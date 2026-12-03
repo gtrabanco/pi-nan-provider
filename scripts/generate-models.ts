@@ -53,7 +53,12 @@ const FETCH_TIMEOUT_MS = 15_000;
  * so the generated entry is the single place that value can come from.
  */
 function buildCompat(override: ManualModelOverride | undefined): typeof NAN_COMPAT {
-	return override?.maxTokensField ? { ...NAN_COMPAT, maxTokensField: override.maxTokensField } : { ...NAN_COMPAT };
+	const compat: typeof NAN_COMPAT = { ...NAN_COMPAT };
+	if (override?.maxTokensField) compat.maxTokensField = override.maxTokensField;
+	if (override?.midConvoSystemMessages !== undefined) {
+		compat.supportsMidConvoSystemMessages = override.midConvoSystemMessages;
+	}
+	return compat;
 }
 
 /**
@@ -130,6 +135,18 @@ const NAN_COMPAT = {
 	// `max_completion_tokens`) can override it without widening the value away
 	// from the confirmed string.
 	maxTokensField: "max_tokens" as "max_tokens" | "max_completion_tokens",
+	// Mid-conversation system messages are sent IN PLACE instead of being folded
+	// into the leading prompt (issue #58, maintainer decision C on 2026-12-03).
+	// Collapsing rewrites the request head, which is the prefix a prompt cache
+	// keys on: the approved live probe measured `deepseek-v4-flash` at 0/408
+	// cached prompt tokens collapsed against 256/408 in place, and the offline
+	// corpus of 79,948 turns showed 94.3 % of consecutive-turn pairs with a
+	// mid-conversation system message losing more than five points of cache hit
+	// against 6.3 % of the control. It also follows pi-ai 1.8.0, whose own
+	// provider data declares the flag true in 13 families (121 entries). The
+	// three exceptions pin `false` through MANUAL_OVERRIDES: `deepseek-v4-pro`
+	// follows upstream (#12658) and `hy4`/`hy4-flash` were never probed.
+	supportsMidConvoSystemMessages: true,
 };
 
 /**
@@ -149,7 +166,7 @@ const NAN_COST_NOTE =
 	"cost 0 on every model: NaN bills a credit pool (1 credit ≈ 0.026 €) rather than per-token USD, so pi's per-token cost estimate does not apply. models.dev provider nan started publishing a derived USD conversion on 2026-11-17; it is not a price NaN charges, so it is not adopted (delete NAN_CATALOG_COST in scripts/generate-models.ts to adopt it).";
 
 const NAN_COMPAT_NOTE =
-	"compat matches the maintainer's working ~/.pi/agent/models.json LiteLLM config for api.nan.builders (2026-09-04): supportsDeveloperRole false, supportsReasoningEffort true, maxTokensField max_tokens. NaN's docs example sets only supportsDeveloperRole: true and is not battle-tested. supportsFinishReason true (2026-09-13, issue #2): the LiteLLM gateway intermittently closes SSE streams before emitting finish_reason; with true pi-ai raises 'Stream ended without finish_reason', which matches pi-ai's retryable-provider pattern ('ended without') and is retried automatically, whereas false silently synthesized stop/toolUse and stalled the turn mid-answer. supportsUsageInStreaming true (2026-09-16, issue #7): NaN's published schema is silent about stream_options, but the live gateway honors it — two identical streaming calls per model, differing only in stream_options: { include_usage: true }, returned 0 usage chunks without it and exactly 1 with it (prompt/completion/reasoning/cached token counts) on deepseek-v4-flash, glm5.3-flash, qwen3.6, mimo-v2.5 and gemma4, and a real pi session then recorded token counts where it recorded zeros. pi-ai only sends stream_options when this is not false, and the sanitizer forwards it when the model declares true, so chat models opt in by default and usage is reported (issue #4). A model that does not report streaming usage can still opt out per model with a models.json compat override (supportsUsageInStreaming: false); the sanitizer then strips stream_options and the payload stays strict.";
+	"compat matches the maintainer's working ~/.pi/agent/models.json LiteLLM config for api.nan.builders (2026-09-04): supportsDeveloperRole false, supportsReasoningEffort true, maxTokensField max_tokens. NaN's docs example sets only supportsDeveloperRole: true and is not battle-tested. supportsFinishReason true (2026-09-13, issue #2): the LiteLLM gateway intermittently closes SSE streams before emitting finish_reason; with true pi-ai raises 'Stream ended without finish_reason', which matches pi-ai's retryable-provider pattern ('ended without') and is retried automatically, whereas false silently synthesized stop/toolUse and stalled the turn mid-answer. supportsUsageInStreaming true (2026-09-16, issue #7): NaN's published schema is silent about stream_options, but the live gateway honors it — two identical streaming calls per model, differing only in stream_options: { include_usage: true }, returned 0 usage chunks without it and exactly 1 with it (prompt/completion/reasoning/cached token counts) on deepseek-v4-flash, glm5.3-flash, qwen3.6, mimo-v2.5 and gemma4, and a real pi session then recorded token counts where it recorded zeros. pi-ai only sends stream_options when this is not false, and the sanitizer forwards it when the model declares true, so chat models opt in by default and usage is reported (issue #4). A model that does not report streaming usage can still opt out per model with a models.json compat override (supportsUsageInStreaming: false); the sanitizer then strips stream_options and the payload stays strict. supportsMidConvoSystemMessages true (issue #58, maintainer-approved probe 2026-12-03): collapsing a mid-conversation system message into the leading prompt rewrites the request head and costs the prompt cache — measured on deepseek-v4-flash at 0/408 cached tokens collapsed vs 256/408 in place, with an offline corpus of 79,948 turns showing 94.3% of delta turns losing more than five cache-hit points against 6.3% of the control — and pi-ai 1.8.0 already declares the flag true in 13 of its own provider families. The three exceptions pin false through MANUAL_OVERRIDES (deepseek-v4-pro follows upstream #12658; hy4 and hy4-flash were not probed). NAN_MIDCONVO_SYSTEM=0 turns the catalog value off at read time and a per-model models.json compat override wins last.";
 
 interface ModelsDevModel {
 	id?: string;

@@ -236,6 +236,7 @@ const CARRIED_OVERRIDE_FIELDS = [
 	"reasoningEffortValues",
 	"thinkingLevelMap",
 	"maxTokensField",
+	"midConvoSystemMessages",
 ] as const;
 
 /**
@@ -345,7 +346,14 @@ export function buildModelFacts(
 			input: carriedSource(declaredFields, "input", "models.dev"),
 			reasoning: carriedSource(declaredFields, "reasoning", "models.dev"),
 			cost: carriedSource(declaredFields, "cost", "catalog-cost"),
-			compat: carriedSource(declaredFields, "maxTokensField", entry.compat ? "compat" : "none"),
+			// Both compat-scoped overrides (the issue #34 request field and the
+			// issue #58 mid-conversation flag) make the compat cell an override.
+			compat:
+				declaredFields.includes("maxTokensField") || declaredFields.includes("midConvoSystemMessages")
+					? "override"
+					: entry.compat
+						? "compat"
+						: "none",
 			reasoningEffortValues: declaredFields.includes("reasoningEffortValues") ? "override" : "none",
 			thinkingLevelMap: declaredFields.includes("thinkingLevelMap") ? "override" : "none",
 			toolCalling: declaration.sources.toolCalling,

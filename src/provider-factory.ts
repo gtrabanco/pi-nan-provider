@@ -42,6 +42,13 @@ import { withReasoningOnlyStreamGuard } from "./reasoning-only-stream-guard.ts";
 import { createCacheAnomalyFileSink, withCacheAnomalyCapture, type CacheAnomalySink } from "./cache-anomaly.ts";
 import { createResponseRayFileSink, type ResponseRaySink } from "./response-rays.ts";
 import { createHttpAttemptFileSink, withHttpAttemptCapture, type HttpAttemptSink } from "./http-attempts.ts";
+import {
+	applyMidConvoSystemSetting,
+	createMidConvoCollapseFileSink,
+	resolveMidConvoSystemSetting,
+	withMidConvoSystemGuard,
+	type MidConvoCollapseSink,
+} from "./mid-convo-system.ts";
 import { NAN_IMAGE_API, baselineImageModels, createNanImagesApi } from "./images.ts";
 import {
 	baselineModels,
@@ -80,6 +87,8 @@ export interface NanCompatibleProviderOptions {
 	responseRaySink?: ResponseRaySink;
 	/** Sink for the HTTP attempt sidecar (issue #49); defaults to the agent-dir JSONL file. */
 	httpAttemptSink?: HttpAttemptSink;
+	/** Sink for the mid-conversation system-message repair sidecar (issue #58); defaults to the agent-dir JSONL file. */
+	midConvoSink?: MidConvoCollapseSink;
 }
 
 /**
@@ -196,6 +205,12 @@ export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStre
  *
  * We do NOT override `refreshModels` — the built-in phases stay intact. The
  * overlay only affects read paths.
+ *
+ * The same read-time position carries the mid-conversation system-message
+ * kill-switch (issue #58): `NAN_MIDCONVO_SYSTEM` is re-read on every
+ * `getModels()`/`getAllModels()` call and applied AFTER the #19 overlay, so the
+ * served entries change without a republish and a `models.json` override still
+ * composes on top of them (pi's `mergeCompat` runs later).
  */
 function withStaleCatalogOverlay(
 	provider: Provider<"openai-completions">,
@@ -219,20 +234,24 @@ function withStaleCatalogOverlay(
 	// so this filter is a no-op outside the stale-restore scenario.
 	const isStoredNonChatChatEntry = <T extends { id: string; type?: string }>(m: T): boolean =>
 		m.type !== "image" && NON_CHAT_MODEL_IDS[m.id] !== undefined;
+	// Issue #58: the kill-switch is read once per served set (not once per
+	// module load), so flipping the env applies to the next read.
+	const midConvo = <T extends { compat?: unknown; type?: string }>(m: T): T =>
+		applyMidConvoSystemSetting(m, resolveMidConvoSystemSetting());
 	return {
 		...provider,
 		getModels: () => {
 			const models = provider.getModels();
 			return models
 				.filter((m) => !isStoredNonChatChatEntry(m))
-				.map((m) => policy(applyOverlay(m, overlayMap))) as typeof models;
+				.map((m) => midConvo(policy(applyOverlay(m, overlayMap)))) as typeof models;
 		},
 		getAllModels: () => {
 			const all = provider.getAllModels?.();
 			if (!all) return [];
 			return all
 				.filter((m) => !isStoredNonChatChatEntry(m))
-				.map((m) => policy(applyOverlay(m, overlayMap)));
+				.map((m) => midConvo(policy(applyOverlay(m, overlayMap))));
 		},
 	};
 }
@@ -276,6 +295,7 @@ export async function createNanCompatibleProvider(
 
 	const imageModels = baselineImageModels(source);
 	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
+	const midConvoSink = options.midConvoSink ?? createMidConvoCollapseFileSink();
 
 	return withStaleCatalogOverlay(
 		piAi.createProvider({
@@ -316,12 +336,18 @@ export async function createNanCompatibleProvider(
 			// observation hooks; the stream is untouched.
 			// Next: cache-anomaly evidence capture (issue #35), which adds the
 			// `cf-ray`/id/created observation and the response-ray sidecar.
-			// Then: classifier (error rewrites), guard (marker detection), sanitizer
-			// (payload) — innermost.
+			// Then: classifier (error rewrites), mid-conversation repair (issue #58),
+			// reasoning-only guard (marker detection), sanitizer (payload) — innermost.
+			// The repair sits INSIDE the classifier: it must read the gateway's raw
+			// 400 text before the classifier rewrites it, and a retried terminal error
+			// still flows out through the classifier and the marker guard above.
 			api: withHttpAttemptCapture(
 				withCacheAnomalyCapture(
 					withContextOverflowClassification(
-						withReasoningOnlyStreamGuard(wrapApiForStrictSanitization(apiFactory())),
+						withMidConvoSystemGuard(
+							withReasoningOnlyStreamGuard(wrapApiForStrictSanitization(apiFactory())),
+							{ sink: midConvoSink },
+						),
 					),
 					{
 						sink: options.cacheAnomalySink ?? createCacheAnomalyFileSink(),

@@ -20,12 +20,17 @@
  *  3. The overflow classifier keeps NaN's behavior: the opaque 400 is not an
  *     overflow, and 1.8.0's new OpenCode Go byte-limit pattern
  *     (`decoded body exceeds N bytes`) does not capture a NaN message.
- *  4. `supportsMidConvoSystemMessages` is NOT adopted (issue #56 §4 is gated on
- *     a live probe the maintainer must approve): no catalog entry declares it,
- *     so a mid-conversation system message is collapsed into the head exactly
- *     as on 1.7.0 — while the same model with the flag set keeps it in place.
- *     The flag itself is not new in 1.8.0; only its value moved, inside pi-ai's
- *     own `providers/data/deepseek.json`.
+ *  4. `supportsMidConvoSystemMessages` is now ADOPTED (issue #58 applied on
+ *     top of #56 §4, which was gated on the maintainer-approved live probe):
+ *     the catalog declares it on every chat entry — `true` for the ten probed
+ *     ids, `false` for `deepseek-v4-pro` (upstream #12658) and for
+ *     `hy4`/`hy4-flash` (never probed). What is pinned HERE is the pi-ai
+ *     contract behind that: with the flag a mid-conversation system message is
+ *     kept in place, without it the transcript is collapsed into the head. The
+ *     flag itself is not new in 1.8.0; only its value moved, inside pi-ai's own
+ *     `providers/data/deepseek.json`. The catalog's declarations, the
+ *     read-time kill-switch and the 400 repair guard are pinned by
+ *     `test/issue-58-mid-convo-system.test.ts`.
  *
  * Wire-level, no network: fetch is injected.
  */
@@ -177,15 +182,23 @@ describe("pi-ai 1.8.0 contract — the overflow classifier keeps NaN's behavior"
 	});
 });
 
-describe("pi-ai 1.8.0 contract — supportsMidConvoSystemMessages is not adopted (#56 §4)", () => {
-	test("no catalog entry declares the flag", () => {
+describe("pi-ai 1.8.0 contract — supportsMidConvoSystemMessages is declared per model (#58 §4)", () => {
+	test("every catalog entry declares it, and the OFF set is exactly the three exceptions", () => {
+		const off = new Set(["deepseek-v4-pro", "hy4", "hy4-flash"]);
 		for (const entry of NAN_GENERATED_MODELS) {
-			expect(entry.compat ?? {}).not.toHaveProperty("supportsMidConvoSystemMessages");
+			const declared = (entry.compat ?? {}).supportsMidConvoSystemMessages;
+			expect(typeof declared, entry.id).toBe("boolean");
+			expect(declared, entry.id).toBe(!off.has(entry.id));
 		}
 	});
 
 	test("without the flag a mid-conversation system message is collapsed into the head", async () => {
-		const messages = await runWithMidConversationSystemMessage(modelFor("qwen3.6"));
+		const model = modelFor("qwen3.6");
+		const unflagged: Model<"openai-completions"> = {
+			...model,
+			compat: { ...model.compat, supportsMidConvoSystemMessages: false },
+		};
+		const messages = await runWithMidConversationSystemMessage(unflagged);
 		const system = messages.filter((message) => message.role === "system");
 		expect(system).toHaveLength(1);
 		expect(messages[0]!.role).toBe("system");
@@ -193,13 +206,8 @@ describe("pi-ai 1.8.0 contract — supportsMidConvoSystemMessages is not adopted
 		expect(String(messages[0]!.content)).toContain("Tools changed.");
 	});
 
-	test("with the flag set the same transcript keeps the system message in place", async () => {
-		const model = modelFor("qwen3.6");
-		const flagged: Model<"openai-completions"> = {
-			...model,
-			compat: { ...model.compat, supportsMidConvoSystemMessages: true },
-		};
-		const messages = await runWithMidConversationSystemMessage(flagged);
+	test("with the catalog flag the same transcript keeps the system message in place", async () => {
+		const messages = await runWithMidConversationSystemMessage(modelFor("qwen3.6"));
 		const system = messages.filter((message) => message.role === "system");
 		expect(system).toHaveLength(2);
 		expect(String(system[0]!.content)).toContain("You are a NaN helper");

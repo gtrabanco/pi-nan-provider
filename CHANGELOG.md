@@ -5,6 +5,55 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-03
+
+### Added
+
+- **Mid-conversation system messages are sent in place** (`compat.supportsMidConvoSystemMessages: true`
+  on the catalog default, [issue #58](https://github.com/gtrabanco/pi-nan-provider/issues/58)).
+  pi appends a `system` message mid-transcript when the prompt is amended or a
+  tool definition changes; folding it into the leading prompt rewrites the
+  request head, the prefix NaN's prompt cache keys on, so the whole conversation
+  is re-prefilled. Measured on the live gateway (2026-12-03):
+  `deepseek-v4-flash` went from **0/408** cached prompt tokens (folded) to
+  **256/408** (in place), and the offline corpus of 79,948 turns shows 94.3 % of
+  the turn pairs carrying such a message losing more than five cache-hit points
+  against 6.3 % of the control. It also follows pi-ai 1.8.0, whose own provider
+  data declares the flag in 13 families (121 entries).
+
+  Applied to the ten catalog models approved in issue #58 §1:
+  `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`,
+  `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash` and `gemma4`.
+  Five were probed live on 2026-12-03 (`deepseek-v4-flash`, `glm5.3-flash`,
+  `qwen3.6`, `mimo-v2.6-flash`, `gemma4`); `kimi-k3.1-pro` follows upstream,
+  and `glm5.3`, `qwen3.8-flash`, `qwen3.8-max` and `qwen4-max` follow their
+  family's probe plus the prefix-superset property (issue #58 §1–§2).
+
+  Kept **off where it is not the recommended shape**: `deepseek-v4-pro`, because
+  upstream pi-ai keeps that model out of the flag on purpose while its sibling
+  `deepseek-flash` is on (`earendil-works/pi#12658`, "gets one merged leading
+  prompt") — the same per-model exception upstream ships.
+
+  Kept **off for now because they were not probed**: `hy4` and `hy4-flash`
+  (the live probe needed credits and was not run). Off here means "unmeasured",
+  not "rejected", and both are documented as such.
+- **`NAN_MIDCONVO_SYSTEM` kill-switch**: `0`/`false`/`no` removes the flag,
+  `1`/`true`/`on` forces it, re-read on every `getModels()`/`getAllModels()`
+  call so it applies to the next request without a restart or a republish. A
+  per-model `models.json` `compat` override composes last and still wins.
+- **Self-repairing 400 guard**: a NaN `400 Invalid request. Check your request
+  parameters.` on a request that does carry mid-conversation system messages is
+  collapsed into the head and retried once, with the event recorded in
+  `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`).
+  A 400 that is plausibly a context overflow stays with the issue #3 classifier
+  — a retry cannot shrink the request — and no other error is retried.
+
+### Changed
+
+- `NAN_MODEL_FACTS`' `compat` cell provenance now reports `override` when either
+  compat-scoped override (the issue #34 request field or the issue #58 flag)
+  supplies the value.
+
 ## [1.8.0] - 2026-12-03
 
 Verified against **pi 1.8.0 / pi-ai 1.8.0**. No `src/` change: the upgrade moves

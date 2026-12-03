@@ -23,6 +23,7 @@ Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-co
 | **Reintento de streams truncados** | `supportsFinishReason: true` convierte un stream SSE cerrado antes de `finish_reason` en un error reintentable en vez de un stall silencioso ([#2](https://github.com/gtrabanco/pi-nan-provider/issues/2)). |
 | **Uso de tokens en streaming** | `stream_options.include_usage` activo por defecto, así que pi reporta recuentos reales de entrada/salida/razonamiento/caché ([#4](https://github.com/gtrabanco/pi-nan-provider/issues/4), [#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)). |
 | **Controles de razonamiento** | `reasoningEffortValues` + `thinkingLevelMap` por modelo ([#16](https://github.com/gtrabanco/pi-nan-provider/issues/16)), el guard de stream solo-razonamiento ([#21](https://github.com/gtrabanco/pi-nan-provider/issues/21)) y el campo de tokens máximo por modelo (`qwen3.8-max` mantiene `max_completion_tokens`; `qwen3.8-flash` volvió a `max_tokens` tras el arreglo del gateway de NaN, [#34](https://github.com/gtrabanco/pi-nan-provider/issues/34) → [#36](https://github.com/gtrabanco/pi-nan-provider/issues/36)). |
+| **Mensajes de sistema a mitad de conversación** | El `system` que pi añade a mitad del transcript se envía en su sitio en vez de doblado en el prompt inicial, lo que mantiene viva la caché de prompt de NaN ([#58](https://github.com/gtrabanco/pi-nan-provider/issues/58)); `NAN_MIDCONVO_SYSTEM` y un override por modelo en `models.json` lo apagan, y un 400 genérico causado por la forma en su sitio se dobla y se reintenta una vez. |
 | **Export de model facts** | `NAN_MODEL_FACTS` — una entrada congelada y tipada por modelo de chat facturado: límites, tarifas, contrato de razonamiento, protocolo de herramientas, semántica de `max_tokens`, presupuesto de pensamiento, modo de caché y clase de facturación, con un id de procedencia en cada celda ([#47](https://github.com/gtrabanco/pi-nan-provider/issues/47)). |
 | **Cabecera de atribución** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` en cada petición, eliminada con `NAN_NO_ATTRIBUTION` (y con el opt-out de telemetría de instalación de pi ≤ 1.6). |
 | **Modelos de imagen nativos** | `flux-2-klein` y `qwen-image-2.1` registrados como modelos de pi `type: "image"`, accesibles desde codemode y extensiones, con las opciones canónicas `{ size, aspectRatio }` de pi 1.7. |
@@ -137,6 +138,34 @@ Puedes sobrescribir el `compat` de cualquier modelo en `~/.pi/agent/models.json`
   }
 }
 ```
+
+### 💬 Mensajes de sistema a mitad de conversación
+
+pi añade un mensaje `system` al transcript cuando el prompt se amplía o cambia la definición de una tool. Que llegue a la pasarela **en su sitio** o doblado dentro del mensaje de sistema inicial lo decide un flag de compat de pi-ai (`compat.supportsMidConvoSystemMessages`); el catálogo lo declara **activo** en todos los modelos de chat que el maintainer aprobó en la issue #58 §1.
+
+Doblar reescribe la cabecera de la petición —exactamente el prefijo sobre el que indexa la caché de prompt—, así que toda la conversación se vuelve a prellenar:
+
+| Evidencia | Resultado |
+| :--- | :--- |
+| Sonda live, 2026-12-03 (`deepseek-v4-flash`, tokens de prompt cacheados) | **0/408** doblado vs **256/408** en su sitio |
+| Corpus offline, 79.948 turnos (2026-11-10 → 12-03) | **94,3 %** de los pares de turnos con un system message intermedio perdieron más de 5 puntos de cache hit, vs **6,3 %** del control |
+| Los datos de providers del propio pi-ai 1.8.0 | activo en **13 familias** (121 entradas): anthropic, openai, openrouter, azure, github-copilot, moonshotai(-cn), kimi-coding, fireworks, opencode(-go), deepseek, openai-codex |
+
+La misma sonda midió `mimo-v2.6-flash` como neutro (la misma caché en ambas formas) y `qwen3.6` como block-aligned (en su sitio ni mejora ni empeora a 6,4k tokens), así que ambos siguen el default de upstream. Tablas completas de la sonda: [issue #58](https://github.com/gtrabanco/pi-nan-provider/issues/58).
+
+| Modelos | Flag | Por qué |
+| :--- | :---: | :--- |
+| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ activo | Aprobados en la issue #58 §1: sondeados en vivo el 2026-12-03 para `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `mimo-v2.6-flash` y `gemma4` (en su sitio aceptado, HTTP 200, nunca peor — ganancia de caché del 62,7 % en `deepseek-v4-flash`); `kimi-k3.1-pro` sigue a upstream, `glm5.3`, `qwen3.8-flash`, `qwen3.8-max` y `qwen4-max` siguen la sonda de su familia y la propiedad de superset de prefijo |
+| `deepseek-v4-pro` | ❌ apagado | pi-ai lo deja apagado a propósito mientras su hermano `deepseek-flash` lo lleva activo ([#12658](https://github.com/earendil-works/pi/issues/12658): "gets one merged leading prompt") |
+| `hy4`, `hy4-flash` | ❌ apagado | **No sondeados** (sin créditos para lanzar la sonda). Apagado aquí significa "sin medir", no "rechazado": actívalo por sesión con `NAN_MIDCONVO_SYSTEM=1` si quieres medirlo |
+
+Tres formas de cambiarlo, en el orden en que se aplican:
+
+1. **Catálogo** (este paquete): `MANUAL_OVERRIDES` en `scripts/manual-overrides.ts` decide el valor generado — un id sin `midConvoSystemMessages` hereda el default activo, y `midConvoSystemMessages: false` lo apaga. Regenera con `bun run generate-models`.
+2. **Entorno** (cualquier sesión): `NAN_MIDCONVO_SYSTEM` — `0`/`false`/`no` quita el flag, `1`/`true`/`on` lo fuerza. Se relee en cada llamada a `getModels()`/`getAllModels()`, así que aplica a la siguiente petición sin reiniciar ni republicar.
+3. **`models.json`** (tu máquina): `compat: { "supportsMidConvoSystemMessages": false }`. pi mezcla compat campo a campo (`mergeCompat`), así que esto gana al final sin cargarse el resto de claves de compat.
+
+**Si la pasarela llegara a rechazar la forma en su sitio**, el proveedor lo repara en lugar de tirar el turno: un `400 Invalid request. Check your request parameters.` de NaN sobre una petición que sí lleva system messages intermedios se dobla y se reintenta **una vez**, y el evento queda registrado en `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`). Un 400 que sea plausiblemente un desbordamiento de contexto se queda con el clasificador de overflow (issue #3) —un reintento no encoge la petición— y ningún otro error se reintenta.
 
 ## 🔑 Autenticación
 
