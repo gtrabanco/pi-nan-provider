@@ -222,11 +222,14 @@ describe("manual overrides in the generated catalog", () => {
 			expect(entry, `generated catalog is missing overridden model "${modelId}"`).toBeDefined();
 			const { note, ...fields } = override;
 			for (const [field, value] of Object.entries(fields)) {
-				if (field === "maxTokensField") {
-					// compat-scoped field (issue #34): ManualModelOverride.maxTokensField
-					// is applied to the generated entry's compat by the generator's
+				if (field === "maxTokensField" || field === "midConvoSystemMessages") {
+					// compat-scoped fields (issue #34 request field, issue #58
+					// mid-conversation flag): ManualModelOverride values that are
+					// applied to the generated entry's compat by the generator's
 					// buildCompat, not to the entry itself.
-					expect(entry!.compat?.maxTokensField, `${modelId}.compat.maxTokensField`).toEqual(override.maxTokensField);
+					const compatKey = field === "maxTokensField" ? "maxTokensField" : "supportsMidConvoSystemMessages";
+					const compat = (entry!.compat ?? {}) as Record<string, unknown>;
+					expect(compat[compatKey], `${modelId}.compat.${compatKey}`).toEqual(value);
 				} else {
 					expect((entry as unknown as Record<string, unknown>)[field], `${modelId}.${field}`).toEqual(value);
 				}

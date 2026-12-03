@@ -58,6 +58,16 @@ export interface ManualModelOverride {
 	 * the model's effective compat in src/provider-factory.ts).
 	 */
 	maxTokensField?: "max_tokens" | "max_completion_tokens";
+	/**
+	 * Per-model `compat.supportsMidConvoSystemMessages` pin, applied over
+	 * NAN_COMPAT (issue #58). The catalog default is `true` — a mid-conversation
+	 * system message is sent in place instead of being folded into the leading
+	 * prompt, which is what keeps NaN's prompt cache alive — so only a model that
+	 * must NOT carry the flag declares it here: `false` follows upstream (pi-ai
+	 * keeps `deepseek-v4-pro` collapsed on purpose, #12658) or records a model
+	 * that was never probed (no measurement, no claim).
+	 */
+	midConvoSystemMessages?: boolean;
 	/** Required provenance note; emitted verbatim onto the generated entry. */
 	note: string;
 }
@@ -155,8 +165,9 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		maxTokens: 65_536,
 		reasoningEffortValues: ["none"],
 		thinkingLevelMap: { off: "none" },
+		midConvoSystemMessages: false,
 		note:
-			"Hy4 Flash, Tencent's fast Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it, so it enters as a manual-only entry. contextWindow 1,048,576: the card says '1M token context' and NaN's 1M convention is 1,048,576 (https://nan.builders/docs/pi), which the first-party models.dev entry openrouter/tencent/hy4-flash also reports. maxTokens 65,536: the card says 'Max answer 64K tokens' (64K = 65,536), and its reasoning section says 'max_tokens bounds reasoning plus answer, up to 64,000', so the classic max_tokens field stays. input text+image and reasoning true per the card ('Tool calling and reasoning'). The docs keep this model out of the effort table ('Reasons by default, with no default level applied ... To turn reasoning off send reasoning_effort: none; the model ignores enable_thinking on its own'), so reasoningEffortValues declares only the documented off value and thinkingLevelMap { off: 'none' } puts it on the wire." +
+			"Hy4 Flash, Tencent's fast Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it, so it enters as a manual-only entry. contextWindow 1,048,576: the card says '1M token context' and NaN's 1M convention is 1,048,576 (https://nan.builders/docs/pi), which the first-party models.dev entry openrouter/tencent/hy4-flash also reports. maxTokens 65,536: the card says 'Max answer 64K tokens' (64K = 65,536), and its reasoning section says 'max_tokens bounds reasoning plus answer, up to 64,000', so the classic max_tokens field stays. input text+image and reasoning true per the card ('Tool calling and reasoning'). The docs keep this model out of the effort table ('Reasons by default, with no default level applied ... To turn reasoning off send reasoning_effort: none; the model ignores enable_thinking on its own'), so reasoningEffortValues declares only the documented off value and thinkingLevelMap { off: 'none' } puts it on the wire. supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 	"kimi-k3.1-pro": {
@@ -194,8 +205,9 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		maxTokens: 393_216,
 		reasoningEffortValues: [],
 		note:
-			"DeepSeek V4-Pro (0813 version), documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 393,216: the card says 'Max answer 393K tokens', the same 393,216 the docs clamp deepseek-v4-flash to; models.dev nan reports 384,000, so the docs value wins (maintainer instruction: docs are the source of truth). input text only per the card ('text generation & chat · reasoning'). Reasoning: the card only says 'Reasoning model', and the docs state the `none` aliases are NOT mapped on this model, so no reasoningEffortValues and no thinkingLevelMap are declared." +
+			"DeepSeek V4-Pro (0813 version), documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 393,216: the card says 'Max answer 393K tokens', the same 393,216 the docs clamp deepseek-v4-flash to; models.dev nan reports 384,000, so the docs value wins (maintainer instruction: docs are the source of truth). input text only per the card ('text generation & chat · reasoning'). Reasoning: the card only says 'Reasoning model', and the docs state the `none` aliases are NOT mapped on this model, so no reasoningEffortValues and no thinkingLevelMap are declared. supportsMidConvoSystemMessages false: upstream pi-ai 1.8.0 keeps `chat:deepseek-v4-pro` out of the flag on purpose while its sibling `chat:deepseek-flash` declares it true (#12658, 'gets one merged leading prompt'), so this model follows upstream instead of the catalog default (issue #58)." +
 			LARGER_MODEL_NOTE_SUFFIX,
+		midConvoSystemMessages: false,
 	},
 	hy4: {
 		name: "Hy4",
@@ -206,8 +218,9 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		maxTokens: 65_536,
 		reasoningEffortValues: ["none"],
 		thinkingLevelMap: { off: "none" },
+		midConvoSystemMessages: false,
 		note:
-			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so thinkingLevelMap { off: 'none' } supplies the documented off switch ('To turn reasoning off, send none ... it works on every model except GLM'). No other level is documented for it, so reasoningEffortValues declares only 'none'." +
+			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so thinkingLevelMap { off: 'none' } supplies the documented off switch ('To turn reasoning off, send none ... it works on every model except GLM'). No other level is documented for it, so reasoningEffortValues declares only 'none'. supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 };
