@@ -36,6 +36,82 @@ the generator omits it and flags it (`needs manual verification`); do not invent
 numbers to fill the gap. The same applies to auth mechanics: only documented pi
 behavior (`docs/custom-provider.md` shipped with pi) — no invented flows.
 
+## New model checklist: `supportsMidConvoSystemMessages` (issue #58/#59)
+
+When adding a new NaN chat model to the catalog (`MANUAL_OVERRIDES`, `LARGER_MODELS`
+or via models.dev regeneration), check whether upstream pi-ai
+(`@earendil-works/pi-ai`, `dist/providers/data/*.json`) already ships
+`compat.supportsMidConvoSystemMessages: true` for that model id — or for the
+same backend model under another provider (e.g. `kimi-k3.1-pro` runs true for
+moonshotai/kimi-coding):
+
+1. **Upstream has it (`true`):** adopt the flag for our catalog entry in the
+   same PR, carrying the upstream provenance in the `MANUAL_OVERRIDES` note
+   (URL/date) instead of running our own probe. No extra cost.
+2. **Upstream ships an explicit `false`, or documents removing the flag, for a KNOWN backend
+   match** (upstream serves the same model, as #12658 did for `deepseek-v4-pro`): respect
+   upstream's decision — do not probe without asking. An entry that merely lacks the key is NOT
+   this case; it is case 3.
+3. **No upstream entry for that model:** decide between (a) our own live probe
+   (the reduced 4-call battery of issue #58 §2, ≤ ~1.5k prompt tokens, put the
+   bulk on an unlimited model for the head filler only if chat parity allows;
+   maintainer approval required per the live-API gate) or (b) filing an issue
+   for the NaN team to run the probe themselves (pattern: issue #59). Default
+   when credits for probes are tight: file the issue, keep the flag OFF for
+   that id until measured.
+4. **Never assume.** Absence of upstream adoption is not evidence the backend
+   rejects mid-conversation system messages; it only means nobody measured it.
+   ON requires either upstream adoption for that backend or a clean probe.
+5. **Integrate like the others.** Once a model qualifies (upstream `true` or clean probe),
+   adopt through `MANUAL_OVERRIDES` with provenance AND keep the
+   `test/pi-ai-1-8-0-contract.test.ts` declaration pin honest for that id — an ON id must be
+   absent from its OFF set (the per-id contract lives in
+   `test/issue-58-mid-convo-system.test.ts`: ON list, OFF list, provenance in the entry notes).
+
+(Issues #58 and #59 are the historical record and the NaN-team handoff respectively; for NaN
+review purposes #59 is authoritative on what THEIR probe covers — do not mutate it for
+repo-internal bookkeeping. Referenced from here rather than rewritten.)
+
+Re-verify an adopted id when the probing assumptions in issue #59 §5 change
+(backend/chat-template change, gateway cache-policy change, pi-ai mechanism
+change, ~3-month staleness).
+
+**Before probing (and before trusting a past probe), re-verify the pi-ai mechanism against the
+installed/source version — the probe is only valid while the upstream implementation holds:**
+
+- `dist/utils/transcript.js`: `resolveTranscript(context, supportsMidConvoSystemMessages)` still
+  calls `collapseSystemMessages` when falsy (replaying every system message into ONE leading
+  message) and keeps later system messages in place when true.
+- `dist/api/openai-completions.js`: both transcript paths (`buildParams` and
+  `convertMessages`) still pick the tool mode via
+  `supportsMidConvoSystemMessages === true && supportsMidConvoToolAdditions === true`, and
+  `getCompat` still honors per-model `model.compat.supportsMidConvoSystemMessages` over the
+  `detectCompat` default (`false`).
+- If the mechanism, the keys or the defaults changed upstream, re-derive the probe from the new
+  code first; do not run the old battery blind.
+
+**Probe procedure (reduced battery; harmless when the mechanism above is unchanged) — 4 calls
+against `POST /v1/chat/completions`, max_tokens 16, reasoning_effort none/minimal, seeded
+deterministic filler for the system text:**
+
+1. `warm1`: `[system A (~170 words), user "Reply with exactly: OK-1"]` — must answer 200.
+2. `warm2`: `[A, user 1, assistant(warm1's real reply), user 2]` — should report
+   `cached_tokens > 0` (validates the route reports the metric; many backends only report above
+   a few-k tokens, so zeros here mean "retry at scale", not "no cache").
+3. `COLLAPSE` (what pi sends with the flag false):
+   `[system(A + "\n\n" + B), user 1, assistant, user 2, assistant, user 3 (synthetic OK-3),
+   user 4]`.
+4. `IN-PLACE` (what the flag emits): `[A, user 1, assistant, user 2, assistant, user 3,
+   system B mid-conversation, user 4]` — B must be **byte-identical** in steps 3 and 4.
+
+Record per call: HTTP status, `prompt_tokens`, `usage.prompt_tokens_details.cached_tokens`,
+`completion_tokens`. Decision: IN-PLACE 200 with cached ≥ COLLAPSE → eligible for ON; IN-PLACE
+400 → keep OFF, file for NaN (pattern issue #59). At ~400-token scale, treating zeros as
+"neutral" requires the large-prefix repeat (~6.4k-token head, 7 calls) of issue #58 §2 first.
+If the provider accepts tools, optionally probe a mid-conversation `toolsAdded` delta for the
+second flag (`supportsMidConvoToolAdditions`). Keep prompts byte-stable across replays so the
+gateway's prefix cache between the two variants is comparable; never paraphrase B between runs.
+
 ## Verify before done
 
 Run both before considering any task done:
@@ -505,13 +581,13 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
     (`api/openai-completions.js:80`) and `collapseSystemMessages` exist on
     1.7.0 too. 1.8.0 only moves the value inside its own
     `providers/data/deepseek.json` (`chat:deepseek-v4-pro` true → absent,
-    `chat:deepseek-flash` absent → true). NaN models declare no such compat
-    key, so the default stays *collapse every system message into the head*,
-    and issue #56 §4 (adopting the flag) remains gated on a live gateway
-    measurement the maintainer must approve; the mechanism is pinned offline in
-    `test/pi-ai-1-8-0-contract.test.ts` (flag absent → one leading system
-    message carrying the later text; flag set → the later message stays in
-    place).
+    `chat:deepseek-flash` absent → true). **The flag is now ADOPTED by issue
+    #58** (the gate #56 §4 named — a maintainer-approved live probe — was met on
+    2026-12-03): every catalog chat model declares it, `true` for the ten probed
+    ids and `false` for `deepseek-v4-pro`/`hy4`/`hy4-flash`. The mechanism is
+    pinned in `test/pi-ai-1-8-0-contract.test.ts` (flag absent or false → one
+    leading system message carrying the later text; flag set → the later
+    message stays in place).
   - `mcp.json` `$schema`: pi 1.8.0 prescribes
     `"$schema": "https://pi.dev/schemas/mcp.schema.json"` and ships
     `schemas/mcp.schema.json` with that `$id`, but the URL answered **404** on
@@ -519,6 +595,44 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
     `schemas/settings.schema.json` answered 200 — a pi.dev publish gap, not a
     wrong id. Both READMEs document the line as pi does.
   Regression test: `test/pi-ai-1-8-0-contract.test.ts`. Issue #56.
+- **Mid-conversation system messages are sent in place (issue #58, package 1.8.1).**
+  `NAN_COMPAT` declares `supportsMidConvoSystemMessages: true` (the shared compat
+  layer where `supportsFinishReason`/`supportsUsageInStreaming` already live), so
+  every catalog chat model inherits it and `scripts/generate-models.ts#buildCompat`
+  emits it; `MANUAL_OVERRIDES.midConvoSystemMessages` pins the exception. The three
+  exceptions are `deepseek-v4-pro` (`false` follows upstream pi-ai's own
+  `chat:deepseek-v4-pro`, which #12658 leaves collapsed on purpose while
+  `chat:deepseek-flash` is true) and `hy4`/`hy4-flash` (never probed — no credits);
+  the probe record and its tables live in issue #58 §2 and the per-model checklist
+  is the section above. An uncatalogued live id keeps pi-ai's `undefined` (collapse):
+  nobody measured it, so it gets no claim.
+  **Read-time kill-switch:** `NAN_MIDCONVO_SYSTEM` (`0`/`false`/`no` off,
+  `1`/`true`/`on` on) is re-read on every `getModels()`/`getAllModels()` call in
+  `withStaleCatalogOverlay`, AFTER the #19 overlay — `src/mid-convo-system.ts`,
+  `applyMidConvoSystemSetting`. Off DELETES the key instead of writing `false`,
+  because `getCompat` resolves it as `model.compat.supportsMidConvoSystemMessages ??
+  detectCompat().supportsMidConvoSystemMessages` and `detectCompat()` defaults it to
+  `false` (`api/openai-completions.js:1262,1308`): same request bytes, no key.
+  Precedence, documented in both READMEs: catalog (`MANUAL_OVERRIDES` → regenerate)
+  → env → `models.json`, which composes last because pi's `mergeCompat` merges compat
+  per field (`dist/core/provider-composer.js:9-24`). `NAN_MODEL_FACTS`'
+  `compat` cell reports `override` when either compat-scoped override supplies it.
+  **Self-repairing guard:** `withMidConvoSystemGuard` sits INSIDE the #3
+  classifier (factory order: attempt tap → anomaly capture → classifier →
+  mid-convo repair → reasoning-only guard → sanitizer). It acts only when the
+  model's effective flag is true, the transcript really carries a system message
+  after the leading run (`hasMidConversationSystemMessages`), the terminal error is
+  NaN's exact generic 400, the message is not a rate limit, and the estimated request
+  size does NOT already exceed `contextWindow` — that 400 belongs to the #3
+  classifier, and a retry cannot shrink a request. On a match it collapses with
+  pi-ai's own `collapseSystemMessages` (root export, no subpath import) and retries
+  exactly ONCE, only when the error was the stream's first event (a gateway 400
+  emits no `start`, so a splice cannot duplicate delivered text). One row per repair
+  in `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`,
+  `collapsed: true`; newest 5,000, best-effort like the response-ray sidecar).
+  Regression tests: `test/issue-58-mid-convo-system.test.ts` (catalogue, wire,
+  kill-switch, guard, guard scope, sidecar) and the inverted declaration group in
+  `test/pi-ai-1-8-0-contract.test.ts`.
 - **pi 1.7.0 / pi-ai 1.7.0 compat** (verified 2026-11-28, the baseline before
   1.8.0; devDependencies 1.6.0 → 1.7.0, package 1.6.4 → 1.7.0, peer range
   unchanged at `^1.4.0` because only the image options are new and they are
