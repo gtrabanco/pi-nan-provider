@@ -769,3 +769,49 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 
 - Owner reviews the diff on `chore/pi-sdk-1.7.0` and decides whether to push it
   into PR #55. No obligation row is waiting on a follow-up.
+
+## 2026-12-03 — session: external verify of issue-56 (VERIFIED) + findings triage
+
+**Done**
+
+- External verification of `chore/pi-sdk-1.8.0` (`42c4993`) against base
+  `5731945`: full verdict, first receipt for the unit, persisted at
+  `docs/fix/issue-56-pi-sdk-1-8-0/external-verify.md` (local, like the rest of
+  the unit dirs — `docs/` is gitignored except this log). All declared
+  validators re-run green; independent probes derived from the S# wording
+  (installed pi-ai 1.8.0 retry patterns probed: both NaN-facing additions
+  retryable, `^throttling error:` anchored, NaN 400 not retryable, issue #2
+  truncation retryable; overflow pattern does not match the real NaN 400
+  message). **Verdict: VERIFIED — 0 blockers, 3 advisories** (pi.dev mcp
+  schema 404 = F1; models.dev extras drift = F2; upstream overflow-pattern
+  breadth, no NaN message matches). Generator re-run only in `mktemp` scratch:
+  13/13 entries, capability-equal; live tree untouched.
+- Findings triage across all unit dirs (owner order: "triage and fix those
+  that deserve to fix"): issue-49's 2026-11-24 blocker + advisories were
+  already applied and recorded in that unit's SPEC log — re-confirmed green
+  (`test/issue-49-debug-report.test.ts` 17 pass / 0 fail, qualifier at
+  `src/debug-report.ts:1254`, C19 aligned). Issue-35's six 2026-11-18 blockers
+  are all superseded by later units and re-verified green today: B1 suite
+  green with `errors.jsonl` asserted (8/0), B2 `error_summary` present
+  (`src/debug-report.ts:1161`), B3 `--interval` multi-token ranges parse and
+  `2año` reconciled to the 90-day cap, B4 window bounds normalized
+  (`.slice(0,10)` at `:699`), B5 wording scoped + `cwd` MD5-hashed, B6 header
+  determinism rule absolute with corrected figures. Issue-56 F1: upstream
+  publish gap (still 404 today), wontfix here per D-56-04.
+- The one locally fixable finding is **F2** (models.dev extras drift →
+  dedicated catalog refresh, exactly what D-56-06 deferred). It has no issue
+  number, so the ledger home was asked once (new topic unit dir / fold into
+  issue-56 / skip) — the owner ordered commit & push instead of answering, so
+  F2 stays **pending owner decision** and the tree is unchanged by it.
+
+**Checks**
+
+- `bun test` → 630 pass / 0 fail / 3395 expect / 47 files; `bun run typecheck`
+  → exit 0 (re-run before this commit).
+- Scratch generator comparison: `entries: 13 13`, `ids-equal: true`,
+  `capability-equal: true`, `meta-equal-except-fetchedAt: true`.
+
+**Next**
+
+- Owner decides the F2 ledger home (or orders skip). The issue-56 §4 live
+  probe remains gated on explicit approval (default `qwen3.6`, unlimited).
