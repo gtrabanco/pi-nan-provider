@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.1] - 2026-12-03
+
+Catalog provenance refresh (issue #56's F2, folded by owner order). The 2026-11-17
+fetch had drifted on models.dev; the regeneration moves **only the mirror** —
+every field the provider consumes is unchanged (13 ids, capability fields and
+the 0-cost pin identical).
+
+- `scripts/models.generated.ts` regenerated: `family` labels
+  (deepseek-pro, hy, kimi-pro, mimo-flash, qwen-flash, qwen-max), `hy4`
+  `open_weights` false → true and `limit.input` 983010 → 983040, all inside
+  each entry's `extras` provenance mirror, plus `fetchedAt`.
+- New `test/catalog-refresh-2026-12-03.test.ts`: the mirror pins were RED
+  before the regeneration; the capability-invariance guard (13 ids, hy4's
+  provider-consumed fields, the cost pin) stays green and will catch any
+  future refresh that touches provider-consumed data.
+
 ## [1.8.0] - 2026-12-03
 
 Verified against **pi 1.8.0 / pi-ai 1.8.0**. No `src/` change: the upgrade moves

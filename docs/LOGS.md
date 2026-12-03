@@ -815,3 +815,31 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 
 - Owner decides the F2 ledger home (or orders skip). The issue-56 §4 live
   probe remains gated on explicit approval (default `qwen3.6`, unlimited).
+
+## 2026-12-03 — session: F2 folded into issue-56, catalog refresh 1.8.1
+
+**Done**
+
+- Owner order: "F2 fold into this PR" → the models.dev drift deferred by
+  D-56-06 is applied inside `docs/fix/issue-56-pi-sdk-1-8-0/` as D-56-07
+  (release 1.8.1, patch per the version policy).
+- RED first: `test/catalog-refresh-2026-12-03.test.ts` (path-protection
+  justification recorded) → 3 pass / 2 fail before the regeneration (hy4
+  mirror `open_weights`/`limit.input` RED, `fetchedAt` RED; the 13-id and
+  capability-invariance guards green by design).
+- `bun run generate-models` on the live tree: 20 changed lines (10+10), all
+  inside `extras` mirrors plus `fetchedAt` — family labels
+  (deepseek-pro, hy, kimi-pro, mimo-flash, qwen-flash, qwen-max), `hy4`
+  `open_weights` false→true, `hy4` `limit.input` 983010→983040. Capability
+  fields untouched; corpus green 5/0 after.
+
+**Checks**
+
+- `bun test` → 635 pass / 0 fail / 3420 expect / 48 files; `bun run
+  typecheck` → exit 0; README parity exit 0; second generator run idempotent.
+- Version 1.8.1, CHANGELOG `## [1.8.1]`, badges 1.8.1 in both READMEs.
+
+**Next**
+
+- Nothing pending on this unit. F1 (pi.dev 404) stays upstream; the issue-56
+  §4 live probe remains gated on explicit approval (default `qwen3.6`).
