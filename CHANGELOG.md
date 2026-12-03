@@ -21,9 +21,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   against 6.3 % of the control. It also follows pi-ai 1.8.0, whose own provider
   data declares the flag in 13 families (121 entries).
 
-  Applied to the ten probed catalog models: `deepseek-v4-flash`, `glm5.3`,
-  `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`,
-  `kimi-k3.1-pro`, `mimo-v2.6-flash` and `gemma4`.
+  Applied to the ten catalog models approved in issue #58 §1:
+  `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`,
+  `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash` and `gemma4`.
+  Five were probed live on 2026-12-03 (`deepseek-v4-flash`, `glm5.3-flash`,
+  `qwen3.6`, `mimo-v2.6-flash`, `gemma4`); `kimi-k3.1-pro` follows upstream,
+  and `glm5.3`, `qwen3.8-flash`, `qwen3.8-max` and `qwen4-max` follow their
+  family's probe plus the prefix-superset property (issue #58 §1–§2).
 
   Kept **off where it is not the recommended shape**: `deepseek-v4-pro`, because
   upstream pi-ai keeps that model out of the flag on purpose while its sibling

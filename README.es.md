@@ -141,7 +141,7 @@ Puedes sobrescribir el `compat` de cualquier modelo en `~/.pi/agent/models.json`
 
 ### 💬 Mensajes de sistema a mitad de conversación
 
-pi añade un mensaje `system` al transcript cuando el prompt se amplía o cambia la definición de una tool. Que llegue a la pasarela **en su sitio** o doblado dentro del mensaje de sistema inicial lo decide un flag de compat de pi-ai (`compat.supportsMidConvoSystemMessages`); el catálogo lo declara **activo** en todos los modelos de chat que la sonda del maintainer aprobó.
+pi añade un mensaje `system` al transcript cuando el prompt se amplía o cambia la definición de una tool. Que llegue a la pasarela **en su sitio** o doblado dentro del mensaje de sistema inicial lo decide un flag de compat de pi-ai (`compat.supportsMidConvoSystemMessages`); el catálogo lo declara **activo** en todos los modelos de chat que el maintainer aprobó en la issue #58 §1.
 
 Doblar reescribe la cabecera de la petición —exactamente el prefijo sobre el que indexa la caché de prompt—, así que toda la conversación se vuelve a prellenar:
 
@@ -155,7 +155,7 @@ La misma sonda midió `mimo-v2.6-flash` como neutro (la misma caché en ambas fo
 
 | Modelos | Flag | Por qué |
 | :--- | :---: | :--- |
-| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ activo | Sondeados el 2026-12-03: aceptan la forma en su sitio (HTTP 200) y nunca es peor, con una ganancia de caché del 62,7 % en `deepseek-v4-flash` |
+| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ activo | Aprobados en la issue #58 §1: sondeados en vivo el 2026-12-03 para `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `mimo-v2.6-flash` y `gemma4` (en su sitio aceptado, HTTP 200, nunca peor — ganancia de caché del 62,7 % en `deepseek-v4-flash`); `kimi-k3.1-pro` sigue a upstream, `glm5.3`, `qwen3.8-flash`, `qwen3.8-max` y `qwen4-max` siguen la sonda de su familia y la propiedad de superset de prefijo |
 | `deepseek-v4-pro` | ❌ apagado | pi-ai lo deja apagado a propósito mientras su hermano `deepseek-flash` lo lleva activo ([#12658](https://github.com/earendil-works/pi/issues/12658): "gets one merged leading prompt") |
 | `hy4`, `hy4-flash` | ❌ apagado | **No sondeados** (sin créditos para lanzar la sonda). Apagado aquí significa "sin medir", no "rechazado": actívalo por sesión con `NAN_MIDCONVO_SYSTEM=1` si quieres medirlo |
 

@@ -882,7 +882,7 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 - RED first: a probe against the base commit (`/tmp/nan-red58-*`, base `src/`
   only) failed 3/3 — no entry declared the flag, the ON model's body carried one
   collapsed system message, and the generic 400 was not retried.
-- `bun test` → 656 pass / 0 fail / 3549 expect / 49 files; `bun run typecheck` →
+- `bun test` → 656 pass / 0 fail / 3577 expect / 49 files; `bun run typecheck` →
   exit 0; `bun test test/issue-58-mid-convo-system.test.ts` → 21 pass;
   `test/pi-ai-1-8-0-contract.test.ts` → 12 pass (declaration group inverted, not
   deleted); `test/issue-47-model-facts.test.ts` → 53 pass.
@@ -907,3 +907,38 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
   bump, and on its own deletes the `CLAUDE.md` alias and its `package.json#files`
   entry. Nothing was reverted; the owner decides whether both land as one
   release.
+
+## 2026-12-03 — issue #58: external-verify advisories triaged and fixed
+
+**Done**
+
+- Correction batch over the `EXTERNAL VERIFY` receipt of
+  `docs/fix/issue-58-mid-convo-system/` (0 blockers, 5 advisories). Triaged:
+  advisories 1/2/3/5 fixed, advisory 4 kept (the `[1.8.0]` changelog bullet is
+  release-scoped history — rewriting it would falsify what 1.8.0 shipped).
+- **Probe-coverage claims (advisory 1 + 3, 7 sites):** CHANGELOG `## [1.8.1]`,
+  both READMEs (section intro + per-model table row), the `AGENTS.md` #58
+  bullet and the `src/mid-convo-system.ts` header no longer say all ten ON ids
+  were probed — they now separate the five ids probed live on 2026-12-03
+  (`deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `mimo-v2.6-flash`, `gemma4`)
+  from `kimi-k3.1-pro` (upstream) and `glm5.3`/`qwen3.8-flash`/`qwen3.8-max`/
+  `qwen4-max` (family probe + prefix-superset property), per issue #58 §1–§2
+  and §4.3's "glm5.3 (no sondeado directamente)".
+- **Ledger annotation (advisory 2):** the O12 evidence row's `bun test` expect
+  count corrected 3549 → 3577 in this unit's SPEC and in the entry above (the
+  recorded value was arithmetically impossible; 3577 reproduces deterministically).
+- **Supersession notes (advisory 5):** dated one-paragraph notes added to
+  `docs/fix/issue-56-pi-sdk-1-8-0/SPEC.md` and its `planning-obligations.md`
+  (O6) — annotations only, the #56 records stay as delivered.
+
+**Checks**
+
+- RED first: the R1 grep found all 7 overstatement sites, R2 both `3549`
+  annotations, R3 no supersession note (exit 1) — all three now green.
+- `bun test` → 656 pass / 0 fail / 3577 expect / 49 files; `bun run typecheck` →
+  exit 0; README `^#{2,4} ` heading diff → exit 0; badges and `package.json`
+  untouched at 1.8.1; no obligation status flipped.
+
+**Next**
+
+- Owner re-verification (delta verdict over the receipt).

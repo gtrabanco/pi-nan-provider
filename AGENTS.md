@@ -583,8 +583,9 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
     `providers/data/deepseek.json` (`chat:deepseek-v4-pro` true → absent,
     `chat:deepseek-flash` absent → true). **The flag is now ADOPTED by issue
     #58** (the gate #56 §4 named — a maintainer-approved live probe — was met on
-    2026-12-03): every catalog chat model declares it, `true` for the ten probed
-    ids and `false` for `deepseek-v4-pro`/`hy4`/`hy4-flash`. The mechanism is
+    2026-12-03): every catalog chat model declares it, `true` for the ten ids
+    approved in issue #58 §1 (five probed live 2026-12-03) and `false` for
+    `deepseek-v4-pro`/`hy4`/`hy4-flash`. The mechanism is
     pinned in `test/pi-ai-1-8-0-contract.test.ts` (flag absent or false → one
     leading system message carrying the later text; flag set → the later
     message stays in place).

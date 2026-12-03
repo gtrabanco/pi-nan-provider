@@ -14,8 +14,9 @@
  * 256/408 — and the offline corpus of 79,948 turns found 94.3 % of
  * consecutive-turn pairs with a mid-conversation system message losing more
  * than five points of cache hit, against 6.3 % of the control. So the catalog
- * now declares the flag ON for every model the probe cleared, following the
- * 13 upstream pi-ai families that already do (121 entries on pi-ai 1.8.0).
+ * now declares the flag ON for every model the maintainer approved (issue
+ * #58 §1), following the 13 upstream pi-ai families that already do (121
+ * entries on pi-ai 1.8.0).
  *
  * Three mechanisms, one module:
  *

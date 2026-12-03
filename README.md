@@ -141,7 +141,7 @@ You can override any model's `compat` per-model in `~/.pi/agent/models.json` (pi
 
 ### 💬 Mid-conversation system messages
 
-pi appends a `system` message to the transcript when the prompt is amended or a tool definition changes. Whether it reaches the gateway **in place** or folded into the leading system message is a pi-ai compat flag (`compat.supportsMidConvoSystemMessages`); the catalog declares it **on** for every chat model the owner's probe cleared.
+pi appends a `system` message to the transcript when the prompt is amended or a tool definition changes. Whether it reaches the gateway **in place** or folded into the leading system message is a pi-ai compat flag (`compat.supportsMidConvoSystemMessages`); the catalog declares it **on** for every chat model the owner approved in issue #58 §1.
 
 Collapsing rewrites the request head — the exact prefix a prompt cache keys on — so the whole conversation is re-prefilled:
 
@@ -155,7 +155,7 @@ The same probe found `mimo-v2.6-flash` neutral (the same cache either way) and `
 
 | Models | Flag | Why |
 | :--- | :---: | :--- |
-| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ on | Probed 2026-12-03: the in-place form is accepted (HTTP 200) and never worse, with a 62.7 % cache win on `deepseek-v4-flash` |
+| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ on | Approved in issue #58 §1: probed live 2026-12-03 for `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `mimo-v2.6-flash` and `gemma4` (in place accepted, HTTP 200, never worse — 62.7 % cache win on `deepseek-v4-flash`); `kimi-k3.1-pro` follows upstream, `glm5.3`, `qwen3.8-flash`, `qwen3.8-max` and `qwen4-max` follow their family's probe and the prefix-superset property |
 | `deepseek-v4-pro` | ❌ off | pi-ai keeps it off on purpose while its sibling `deepseek-flash` is on ([#12658](https://github.com/earendil-works/pi/issues/12658): "gets one merged leading prompt") |
 | `hy4`, `hy4-flash` | ❌ off | **Not probed** (no credits for the run). Off here means "unmeasured", not "rejected": turn it on per session with `NAN_MIDCONVO_SYSTEM=1` if you want to measure it |
 
