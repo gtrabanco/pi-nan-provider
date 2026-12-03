@@ -3,6 +3,60 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-03 — issue #56: baseline pi 1.8.0 / pi-ai 1.8.0
+
+**Done**
+
+- Applied issue #56 inline (intent resolved from state first: no unit, no branch,
+  nothing started → `proceed`). Unit doc + ledgers cut before the first line of
+  code: `docs/fix/issue-56-pi-sdk-1-8-0/` (S1–S8, C1–C8, O1–O9, PE-001–PE-011,
+  D-56-01…D-56-06).
+- **`devDependencies` 1.7.0 → 1.8.0, package 1.7.2 → 1.8.0, peer range still
+  `^1.4.0`. No `src/` change and no `scripts/` change** — the tarball diff of
+  the two releases showed nothing this package consumes moved: pi-ai's
+  `compat.d.ts`/`api/openai-completions.d.ts`/`index.d.ts` and
+  `compat.js`/`index.js`/`models.js`/`api/simple-options.js`/`utils/transcript.js`
+  are byte-identical, the openai-completions movement is OpenRouter
+  `reasoning_details` shaping (7 lines), and pi-coding-agent's public surface
+  only gains `UsageRecord`/`SHELL_COMMAND_ENV_VAR`/`ShellConfig`.
+- **`test/pi-ai-1-8-0-contract.test.ts`** written before the bump (5 failures on
+  1.7.0 → 12 green on 1.8.0): version pins, NaN's now-retryable gateway drops
+  (`upstream_error: upstream SSE stream failed` #12605, `provider stopped with:
+  malformed_response` #12622), the NaN 400 staying non-retryable, the overflow
+  classifier keeping NaN's 400 opaque, and the mid-conversation system message
+  mechanism (collapse without the flag, in place with it).
+- **§4 NOT adopted:** `supportsMidConvoSystemMessages` needs the AGENTS.md
+  permission-gated live probe, which was not run. The issue's premise was also
+  imprecise — the flag exists on 1.7.0; 1.8.0 only moves its value inside
+  pi-ai's own `providers/data/deepseek.json` (`deepseek-v4-pro` → `deepseek-flash`).
+- Docs: `$schema` line in both READMEs' `mcp.json` example + "verified against pi
+  1.8.0 / pi-ai 1.8.0" + both badges; `CHANGELOG [1.8.0]`; `AGENTS.md`
+  "pi 1.8.0 / pi-ai 1.8.0 compat" with the measured findings.
+- Gates: `bun test` → 630 pass / 0 fail / 3395 expect / 47 files (618 before,
+  +12), `bun run typecheck` → exit 0, README heading parity exit 0, `src/` and
+  `scripts/` diffs empty. Wire differential across two scratch trees (1.7.0 vs
+  1.8.0 deps, same `src/`): 12 request bodies (4 models × off/low/max, tools +
+  system prompt + mid-conversation system message) diff clean.
+
+**Reported, not fixed**
+
+- F1: `https://pi.dev/schemas/mcp.schema.json` (the id pi 1.8.0 ships and
+  documents) answered **404** on 2026-12-03 while the sibling `theme`/`settings`
+  schemas answered 200 — a pi.dev publish gap. The README line stays as pi
+  documents it (D-56-04).
+- F2: models.dev drifted since the catalog's 2026-11-17 fetch (`family` labels,
+  `hy4` `open_weights`, `hy4` `limit.input` 983010 → 983040) — all inside each
+  entry's `extras` provenance mirror; a regeneration leaves every capability
+  field identical (D-56-06). Not folded into this change.
+- O9's original validator ("`generate-models` leaves the catalog
+  byte-identical") was unreachable because the generator rewrites `fetchedAt`
+  every run; corrected on the record (D-56-05) to the capability-field
+  measurement.
+
+**Next**: owner's external verification of the diff; the §4 probe remains open
+(needs explicit approval + token budget, default `qwen3.6` unlimited), and the
+previous session's A3 (2:1 / 1:2 image canvases) is still an owner call.
+
 ## 2026-11-28 — session: advisory correction batch 1.7.2 (unit issue-55)
 
 **Done**

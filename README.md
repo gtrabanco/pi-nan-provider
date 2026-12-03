@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.7.2-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.8.0-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + a native MCP server for [pi](https://github.com/earendil-works/pi). 
@@ -9,7 +9,7 @@
 Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-compatible API (`https://api.nan.builders/v1`), and registers the community media MCP server via pi's native `pi.registerMcpServer()`.
 
 > [!NOTE]
-> **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.7.0 / pi-ai 1.7.0**; the peer floor only rises on pi minor realigns.
+> **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.8.0 / pi-ai 1.8.0**; the peer floor only rises on pi minor realigns.
 
 ## ✨ Features
 
@@ -171,6 +171,7 @@ The media bridge is **enabled by default** (session-scoped, visible in `/mcp`). 
 >
 > ```json
 > {
+>   "$schema": "https://pi.dev/schemas/mcp.schema.json",
 >   "mcpServers": {
 >     "fetch": { "command": "uvx", "args": ["mcp-server-fetch"] },
 >     "web-search": {
@@ -181,6 +182,8 @@ The media bridge is **enabled by default** (session-scoped, visible in `/mcp`). 
 >   }
 > }
 > ```
+>
+> The `"$schema"` line (pi ≥ 1.8.0) gives editors validation and completion for the file.
 >
 > Re-check `https://api.nan.builders/mcp` periodically: if NaN publishes tools again, this package can
 > restore the bridge.

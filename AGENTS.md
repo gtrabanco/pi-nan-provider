@@ -463,8 +463,64 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   `src/reasoning-only-stream-guard.ts` (issue #21) keys on that marker;
   earlier comment/message text said "60,000 characters" and was corrected to
   the documented figures.
-- **pi 1.7.0 / pi-ai 1.7.0 compat** (verified 2026-11-28, the current verified
-  baseline; devDependencies 1.6.0 → 1.7.0, package 1.6.4 → 1.7.0, peer range
+- **pi 1.8.0 / pi-ai 1.8.0 compat** (verified 2026-12-03, the current verified
+  baseline; devDependencies 1.7.0 → 1.8.0, package 1.7.2 → 1.8.0, peer range
+  unchanged at `^1.4.0` because nothing here needs 1.8.0). **No `src/` change,
+  no `scripts/` change:** every symbol `src/` imports still exists, and a
+  tarball diff (`npm pack`, 1.7.0 vs 1.8.0) shows `dist/compat.js`,
+  `dist/index.js`, `dist/models.js`, `dist/api/simple-options.js` and
+  `dist/utils/transcript.js` byte-identical, while pi-ai's `compat.d.ts`,
+  `api/openai-completions.d.ts` and `index.d.ts` are byte-identical too. What
+  DID move, and why it does or does not touch this package:
+  - `dist/api/openai-completions.js` changes 7 lines: streamed
+    `reasoning_details` deltas now go through `parseOpenAIReasoningDetail`
+    (signature-only `reasoning.text` becomes `text: ""`) and merge only when
+    the `index` matches — OpenRouter/Bifrost shaping. NaN replays
+    `reasoning_content`, untouched.
+  - `RETRYABLE_PROVIDER_ERROR_PATTERN` gains `upstream.?sse.?stream.?failed`
+    (#12605, "upstream_error: upstream SSE stream failed"),
+    `^throttling error:` (Bedrock's `ThrottlingException` prefix, anchored and
+    case-insensitive) and `provider stopped with: malformed_response` (#12622,
+    Gemini). The first is **directly relevant**: NaN's LiteLLM gateway closes
+    SSE streams mid-turn (issue #2), so that drop is now retried with no
+    package change; the NaN-facing pins live in
+    `test/pi-ai-1-8-0-contract.test.ts`. The deterministic NaN 400 stays
+    non-retryable and the truncated-stream error stays retryable.
+  - `utils/overflow.js` gains one pattern, `/decoded body exceeds \d+ bytes/i`
+    (OpenCode Go byte-size limit). It does not capture a NaN message, so the
+    #3/#18 classifiers are untouched and still needed.
+  - `dist/types.d.ts` adds `KnownImageApi "openrouter-chat-images"` (the old
+    `openrouter-images` stays) and `sessionId?` on
+    `ProviderRequestOptions`/`ImagesOptions`; `pi-coding-agent`'s
+    `dist/index.d.ts` only ADDS `UsageRecord`, `SHELL_COMMAND_ENV_VAR` and
+    `ShellConfig`. Both are additive for `nan-images` and the extension API.
+  - **MCP config types are re-derived from the published `mcp.json` schema**
+    (`core/mcp-servers.d.ts` → `mcp-config-schema.ts`: `MCP_EXPOSURES` gains
+    `deferred`/`hidden`, `MCP_EXPOSURE_ALIASES` added). `description`,
+    `timeout` and `exposure` are unchanged, so `pi.registerMcpServer("nan-media", …)`
+    compiles and registers as before; `core/model-runtime.d.ts` and
+    `core/sdk.d.ts` are identical.
+  - **`supportsMidConvoSystemMessages` is NOT new in 1.8.0** — the compat key,
+    `resolveTranscript(context, getCompat(model).supportsMidConvoSystemMessages)`
+    (`api/openai-completions.js:80`) and `collapseSystemMessages` exist on
+    1.7.0 too. 1.8.0 only moves the value inside its own
+    `providers/data/deepseek.json` (`chat:deepseek-v4-pro` true → absent,
+    `chat:deepseek-flash` absent → true). NaN models declare no such compat
+    key, so the default stays *collapse every system message into the head*,
+    and issue #56 §4 (adopting the flag) remains gated on a live gateway
+    measurement the maintainer must approve; the mechanism is pinned offline in
+    `test/pi-ai-1-8-0-contract.test.ts` (flag absent → one leading system
+    message carrying the later text; flag set → the later message stays in
+    place).
+  - `mcp.json` `$schema`: pi 1.8.0 prescribes
+    `"$schema": "https://pi.dev/schemas/mcp.schema.json"` and ships
+    `schemas/mcp.schema.json` with that `$id`, but the URL answered **404** on
+    2026-12-03 while `schemas/theme.schema.json` and
+    `schemas/settings.schema.json` answered 200 — a pi.dev publish gap, not a
+    wrong id. Both READMEs document the line as pi does.
+  Regression test: `test/pi-ai-1-8-0-contract.test.ts`. Issue #56.
+- **pi 1.7.0 / pi-ai 1.7.0 compat** (verified 2026-11-28, the baseline before
+  1.8.0; devDependencies 1.6.0 → 1.7.0, package 1.6.4 → 1.7.0, peer range
   unchanged at `^1.4.0` because only the image options are new and they are
   read defensively). pi-ai `index.d.ts` only ADDS `PiImage*`/`PiDecision*` type
   re-exports, `compat.d.ts` and `api/openai-completions.d.ts` are byte-identical
@@ -782,7 +838,7 @@ uno cite una versión o requisito que el otro no lleve.
 5. **Cita el peer floor real, no la historia.** El peer range se actualiza con cada
    release de pi: lee `package.json` peerDependencies, no AGENTS.md (que documenta
    releases históricos y puede quedar obsoleto). Para este paquete: el floor es
-   `^1.4.0` (desde package 1.5.0), verificado contra pi 1.7.0 / pi-ai 1.7.0.
+   `^1.4.0` (desde package 1.5.0), verificado contra pi 1.8.0 / pi-ai 1.8.0.
 6. **Las cifras de catálogo van contra `scripts/models.generated.ts`, no contra AGENTS.md.**
    AGENTS.md es documentación de releases y puede contener floor o ranges ya antiguos;
    el catálogo generado es la fuente viva de `contextWindow`/`maxTokens`/`reasoningEffortValues`

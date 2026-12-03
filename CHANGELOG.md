@@ -5,6 +5,49 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.0] - 2026-12-03
+
+Verified against **pi 1.8.0 / pi-ai 1.8.0**. No `src/` change: the upgrade moves
+nothing this package sends, and the peer range stays `^1.4.0`.
+
+### Changed
+
+- **Baseline realigned to pi 1.8.0** (`devDependencies` 1.7.0 → 1.8.0, package
+  version 1.8.0 — the MINOR tracks the pi release line as the version policy
+  requires). pi-ai 1.8.0's `compat.d.ts`, `api/openai-completions.d.ts` and
+  `index.d.ts` are byte-identical to 1.7.0, and so are `compat.js`, `index.js`,
+  `models.js`, `api/simple-options.js` and `utils/transcript.js`; the
+  openai-completions movement is how streamed `reasoning_details` deltas are
+  parsed (OpenRouter/Bifrost). No `src/` or `scripts/` change was needed.
+- **NaN's gateway drops are retried again, upstream.** pi-ai 1.8.0 adds
+  `upstream.?sse.?stream.?failed` (#12605) to the retryable pattern, so an
+  `upstream_error: upstream SSE stream failed` cut from NaN's LiteLLM gateway is
+  retried instead of failing the turn (issue #2's failure mode, another cause).
+  `provider stopped with: malformed_response` (#12622) and the Bedrock-only
+  `^throttling error:` prefix come with the same release; the deterministic NaN
+  `400 Invalid request. Check your request parameters.` stays non-retryable and
+  the truncated-stream error stays retryable.
+- **`supportsMidConvoSystemMessages` is not adopted.** The flag already existed
+  on pi-ai 1.7.0 (1.8.0 only moves it between two DeepSeek entries in its own
+  provider data). Adding it to the NaN catalog needs a live gateway measurement
+  that has not been run, so no catalog entry declares it and a mid-conversation
+  system message is still collapsed into the leading one — the same request
+  bytes as before. The mechanism is pinned offline by
+  `test/pi-ai-1-8-0-contract.test.ts`, so a future probe only has to measure the
+  gateway.
+- **The new overflow pattern does not touch NaN.** pi-ai 1.8.0's classifier
+  gains `/decoded body exceeds \d+ bytes/i` (OpenCode Go); it captures no NaN
+  message, so the package's own two overflow thresholds are untouched and still
+  needed (issues #3 and #18).
+
+### Added
+
+- **`mcp.json` schema line** documented in both READMEs: pi 1.8.0 publishes
+  `https://pi.dev/schemas/mcp.schema.json`, and the `$schema` key gives editors
+  validation and completion for the file. As of 2026-12-03 that URL answers
+  `404` on pi.dev (the sibling `theme`/`settings` schemas answer `200`) while the
+  schema ships inside the `pi-coding-agent` package with that same `$id`.
+
 ## [1.7.2] - 2026-11-28
 
 ### Fixed
