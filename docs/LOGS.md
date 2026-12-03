@@ -843,3 +843,67 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 
 - Nothing pending on this unit. F1 (pi.dev 404) stays upstream; the issue-56
   §4 live probe remains gated on explicit approval (default `qwen3.6`).
+
+## 2026-12-03 — issue #58: mid-conversation system messages sent in place
+
+**Done**
+
+- Applied issue #58 inline (intent resolved from state: no unit, no branch,
+  nothing started → `proceed`). Unit doc + ledgers cut before the first line of
+  code: `docs/fix/issue-58-mid-convo-system/` (S1–S13, C1–C10, O1–O12,
+  PE-001–PE-015, D-58-01…D-58-10).
+- **Catalogue:** `NAN_COMPAT` declares `supportsMidConvoSystemMessages: true`
+  (D-58-01), so every catalog chat model inherits it; `MANUAL_OVERRIDES` pins
+  `false` on `deepseek-v4-pro` (upstream `earendil-works/pi#12658` keeps it
+  collapsed on purpose) and on `hy4`/`hy4-flash` (never probed, no credits).
+  `buildCompat` emits the field, `CARRIED_OVERRIDE_FIELDS` keeps the facts layer
+  honest, and `bun run generate-models` regenerated the catalog: 48/35 lines, all
+  the flag, its provenance notes and `fetchedAt` — no capability drift.
+- **Read-time kill-switch** (`src/mid-convo-system.ts`):
+  `NAN_MIDCONVO_SYSTEM` (`0`/`false`/`no` off, `1`/`true`/`on` on) re-read on
+  every `getModels()`/`getAllModels()` inside `withStaleCatalogOverlay`, after
+  the #19 overlay. Off **deletes** the key — `detectCompat()` already defaults it
+  to `false`, so the request bytes match — and `models.json` still composes last
+  through pi's `mergeCompat`.
+- **Self-repairing guard:** `withMidConvoSystemGuard` sits inside the #3
+  classifier. A NaN generic 400 on a request that does carry mid-conversation
+  system messages is collapsed (pi-ai's own `collapseSystemMessages`) and
+  retried **once**, only when the error is the stream's first event and the
+  estimated size does not already exceed the window (that one is the
+  classifier's). One bounded row per repair in
+  `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`,
+  `collapsed: true`; newest 5,000).
+- Docs: README EN+ES section + Features row (flag, per-model table, three-layer
+  precedence, probe reference), CHANGELOG `## [1.8.1]` with the applied /
+  not-recommended / not-measured split, `AGENTS.md` facts bullet, version 1.8.1.
+
+**Checks**
+
+- RED first: a probe against the base commit (`/tmp/nan-red58-*`, base `src/`
+  only) failed 3/3 — no entry declared the flag, the ON model's body carried one
+  collapsed system message, and the generic 400 was not retried.
+- `bun test` → 656 pass / 0 fail / 3549 expect / 49 files; `bun run typecheck` →
+  exit 0; `bun test test/issue-58-mid-convo-system.test.ts` → 21 pass;
+  `test/pi-ai-1-8-0-contract.test.ts` → 12 pass (declaration group inverted, not
+  deleted); `test/issue-47-model-facts.test.ts` → 53 pass.
+- Wire differential, base `src/` vs this tree: 8 captured request bodies, one
+  expected difference (`mid-glm53`: in place now), every plain and every OFF
+  model body byte-identical.
+- Generator reproducibility on a scratch copy: `capability-equal: true`,
+  `meta-equal-except-fetchedAt: true`, `extras-equal: true`. README heading
+  parity exit 0.
+
+**Next**
+
+- Owner verdict on the diff (external verification). No tracked task left open
+  inside the unit; issue #58 §4.6's post-publish jsonl observation is an
+  observation one week after publishing, not a unit task.
+
+**Live-tree note**
+
+- A concurrent session committed `0df02f3` (`docs(agents): new-model mid-convo
+  checklist; drop CLAUDE.md alias`) at 18:06 while this tree was dirty. That
+  commit swept in this unit's `AGENTS.md` text and the `package.json` 1.8.1
+  bump, and on its own deletes the `CLAUDE.md` alias and its `package.json#files`
+  entry. Nothing was reverted; the owner decides whether both land as one
+  release.

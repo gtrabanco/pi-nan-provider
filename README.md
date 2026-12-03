@@ -23,6 +23,7 @@ Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-comp
 | **Truncated-stream retry** | `supportsFinishReason: true` turns an SSE stream closed before `finish_reason` into a retryable error instead of a silent stall ([#2](https://github.com/gtrabanco/pi-nan-provider/issues/2)). |
 | **Streaming token usage** | `stream_options.include_usage` is on by default, so pi reports real input/output/reasoning/cache counts ([#4](https://github.com/gtrabanco/pi-nan-provider/issues/4), [#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)). |
 | **Reasoning controls** | Per-model `reasoningEffortValues` + `thinkingLevelMap` ([#16](https://github.com/gtrabanco/pi-nan-provider/issues/16)), the reasoning-only stream guard ([#21](https://github.com/gtrabanco/pi-nan-provider/issues/21)), and the per-model max-token field (`qwen3.8-max` keeps `max_completion_tokens`; `qwen3.8-flash` returned to `max_tokens` after NaN's gateway fix, [#34](https://github.com/gtrabanco/pi-nan-provider/issues/34) → [#36](https://github.com/gtrabanco/pi-nan-provider/issues/36)). |
+| **Mid-conversation system messages** | pi's mid-transcript `system` message is sent in place instead of folded into the leading prompt, which keeps NaN's prompt cache alive ([#58](https://github.com/gtrabanco/pi-nan-provider/issues/58)); `NAN_MIDCONVO_SYSTEM` and a per-model `models.json` override turn it off, and a generic 400 caused by the in-place form is collapsed and retried once. |
 | **Model-facts export** | `NAN_MODEL_FACTS` — one frozen, typed entry per billed chat model: limits, cost rates, reasoning contract, tool protocol, `max_tokens` semantics, thinking budget, cache mode and billing class, every cell carrying a provenance id ([#47](https://github.com/gtrabanco/pi-nan-provider/issues/47)). |
 | **Attribution header** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` on every request, removed by `NAN_NO_ATTRIBUTION` (and by pi's install-telemetry opt-out on pi ≤ 1.6). |
 | **Native image models** | `flux-2-klein` and `qwen-image-2.1` registered as pi `type: "image"` models, reachable from codemode and extensions, with pi 1.7's canonical `{ size, aspectRatio }` options. |
@@ -137,6 +138,34 @@ You can override any model's `compat` per-model in `~/.pi/agent/models.json` (pi
   }
 }
 ```
+
+### 💬 Mid-conversation system messages
+
+pi appends a `system` message to the transcript when the prompt is amended or a tool definition changes. Whether it reaches the gateway **in place** or folded into the leading system message is a pi-ai compat flag (`compat.supportsMidConvoSystemMessages`); the catalog declares it **on** for every chat model the owner's probe cleared.
+
+Collapsing rewrites the request head — the exact prefix a prompt cache keys on — so the whole conversation is re-prefilled:
+
+| Evidence | Result |
+| :--- | :--- |
+| Live probe, 2026-12-03 (`deepseek-v4-flash`, cached prompt tokens) | **0/408** collapsed vs **256/408** in place |
+| Offline corpus, 79,948 turns (2026-11-10 → 12-03) | **94.3 %** of the turn pairs carrying a mid-conversation system message lost more than 5 cache-hit points, vs **6.3 %** of the control |
+| pi-ai 1.8.0's own provider data | on in **13 families** (121 entries): anthropic, openai, openrouter, azure, github-copilot, moonshotai(-cn), kimi-coding, fireworks, opencode(-go), deepseek, openai-codex |
+
+The same probe found `mimo-v2.6-flash` neutral (the same cache either way) and `qwen3.6` block-aligned (in place neither improves nor hurts at 6.4k tokens), so both follow the upstream default. Full probe tables: [issue #58](https://github.com/gtrabanco/pi-nan-provider/issues/58).
+
+| Models | Flag | Why |
+| :--- | :---: | :--- |
+| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ on | Probed 2026-12-03: the in-place form is accepted (HTTP 200) and never worse, with a 62.7 % cache win on `deepseek-v4-flash` |
+| `deepseek-v4-pro` | ❌ off | pi-ai keeps it off on purpose while its sibling `deepseek-flash` is on ([#12658](https://github.com/earendil-works/pi/issues/12658): "gets one merged leading prompt") |
+| `hy4`, `hy4-flash` | ❌ off | **Not probed** (no credits for the run). Off here means "unmeasured", not "rejected": turn it on per session with `NAN_MIDCONVO_SYSTEM=1` if you want to measure it |
+
+Three ways to change it, in the order they apply:
+
+1. **Catalog** (this package): `MANUAL_OVERRIDES` in `scripts/manual-overrides.ts` decides the generated value — an id without `midConvoSystemMessages` inherits the ON default, and `midConvoSystemMessages: false` pins it off. Regenerate with `bun run generate-models`.
+2. **Environment** (any session): `NAN_MIDCONVO_SYSTEM` — `0`/`false`/`no` removes the flag, `1`/`true`/`on` forces it. Re-read on every `getModels()`/`getAllModels()` call, so it applies to the next request without a restart or a republish.
+3. **`models.json`** (your machine): `compat: { "supportsMidConvoSystemMessages": false }`. pi merges compat per field (`mergeCompat`), so this wins last without dropping the other compat keys.
+
+**If the gateway ever rejects the in-place form**, the provider repairs it instead of failing the turn: a NaN `400 Invalid request. Check your request parameters.` on a request that does carry mid-conversation system messages is collapsed and retried **once**, and the event is recorded in `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`). A 400 that is plausibly a context overflow stays with the overflow classifier (issue #3) — a retry cannot shrink the request — and no other error is retried.
 
 ## 🔑 Authentication
 
