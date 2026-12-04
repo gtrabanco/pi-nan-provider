@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.2] - 2026-12-04
+
+### Added
+
+- **`qwen4-35b-a3b` in the catalog.** The Qwen 4 small MoE (35B total, 3B
+  active) NaN added in December 2026. The docs
+  ([Models](https://nan.builders/docs/models#qwen4-35b-a3b), checked 2026-12-04)
+  and the live `GET /v1/models` (2026-12-04) list it; models.dev provider `nan`
+  does not, so it ships as a manual-only entry — without it the live merge would
+  hand it the 128K/4K placeholder and pi would compact around 100K of a 262K
+  window. Documented values: **262,144 context / 65,536 max output** (the answer
+  is capped at 65,536 tokens, reasoning included), text+image, reasoning on by
+  default with `reasoning_effort: "none"` as its off switch. The catalog
+  declares `thinkingLevelMap.off: "none"` and only that value: the docs keep
+  the model out of the effort table, so no steering level has a source. Billing
+  is membership-included like `gemma4` (`no counter · credits on packs only`),
+  not a larger model.
+- **`supportsMidConvoSystemMessages` probed on `qwen4-35b-a3b`** (2026-12-04).
+  The issue #58 §2 battery ran 8 calls — a ~3k-char head and a ~90k-char head —
+  and the in-place shape answered **HTTP 200** with 512/624 cached prompt tokens
+  (small) and 17,152/17,318 (large) against COLLAPSE's 256/624 and
+  17,152/17,318. Accepted and never worse, so the model keeps the catalog's ON
+  default.
+
+### Changed
+
+- Catalog provenance for the new model records the docs check date (2026-12-04)
+  and the live `/v1/models` check of the same day; `NAN_MODEL_FACTS` carries its
+  facts (`openai-tools`, `bounds-total`, `credit-standard`, structured output
+  documented, cache mode cited to the docs card's cached-input price).
+
 ## [1.8.1] - 2026-12-03
 
 ### Added

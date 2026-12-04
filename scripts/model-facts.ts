@@ -231,6 +231,22 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 		},
 		{ maxTokensSemantics: "docs-reasoning", thinkingBudget: "docs-reasoning" },
 	),
+	// The December 2026 model: its card prices cached input (0.17 credits per 1M)
+	// and documents no opt-in, so the cache engages automatically. The community
+	// model guide predates it, hence cacheMode cites the docs instead.
+	"qwen4-35b-a3b": declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-standard",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ cacheMode: "docs", structuredOutput: "docs" },
+	),
 	"qwen4-max": declaration(
 		{
 			toolCalling: "openai-tools",

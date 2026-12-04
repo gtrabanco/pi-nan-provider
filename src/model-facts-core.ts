@@ -81,7 +81,7 @@ export const NAN_FACT_SOURCES = Object.freeze({
 		"the shared NAN_COMPAT constant in scripts/generate-models.ts — the compat note in the entry's notes carries its provenance (2026-09-04 config, 2026-09-13 stream close, 2026-09-16 streaming usage)",
 	"catalog-cost":
 		"the shared NAN_CATALOG_COST constant in scripts/generate-models.ts — the cost note in the entry's notes records the credit-pool decision (NaN bills credits, not per-token USD)",
-	docs: "https://nan.builders/docs/models (checked 2026-11-23)",
+	docs: "https://nan.builders/docs/models (checked 2026-12-04)",
 	"docs-reasoning": "https://nan.builders/docs/models#controlling-reasoning (checked 2026-11-23)",
 	"docs-cross-model":
 		"https://nan.builders/docs/models (checked 2026-11-23) — stated on the deepseek-v4-flash model card, which names the GLM models, qwen3.6 and gemma4",

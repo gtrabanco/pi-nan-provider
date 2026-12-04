@@ -181,6 +181,14 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		billingClass: "credit-larger",
 		structuredOutput: "unmeasured",
 	},
+	"qwen4-35b-a3b": {
+		toolCalling: "openai-tools",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-standard",
+		structuredOutput: true,
+	},
 	"qwen4-max": {
 		toolCalling: "openai-tools",
 		maxTokensSemantics: "bounds-total",
@@ -213,7 +221,7 @@ describe("public export (S19, S20)", () => {
 
 	test("one entry per billed chat model, keyed by id, no non-chat id", () => {
 		expect(Object.keys(NAN_MODEL_FACTS).sort()).toEqual(CATALOG_IDS);
-		expect(CATALOG_IDS).toHaveLength(13);
+		expect(CATALOG_IDS).toHaveLength(14);
 		for (const id of CATALOG_IDS) {
 			expect(NON_CHAT_MODEL_IDS[id], `${id} must stay out of the chat facts`).toBeUndefined();
 			expect(factsById[id]!.id).toBe(id);
@@ -354,6 +362,8 @@ describe("provenance per cell (S5)", () => {
 		expect(factsById["mimo-v2.6-flash"]!.provenance.cacheMode).toBe("model-guide");
 		expect(factsById["gemma4"]!.provenance.cacheMode).toBe("none");
 		expect(factsById["qwen4-max"]!.provenance.structuredOutput).toBe("docs");
+		expect(factsById["qwen4-35b-a3b"]!.provenance.structuredOutput).toBe("docs");
+		expect(factsById["qwen4-35b-a3b"]!.provenance.cacheMode).toBe("docs");
 		expect(factsById["glm5.3"]!.provenance.structuredOutput).toBe("docs-cross-model");
 		expect(factsById["qwen3.6"]!.provenance.structuredOutput).toBe("docs-cross-model");
 		for (const id of CATALOG_IDS) {

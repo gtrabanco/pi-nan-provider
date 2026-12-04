@@ -17,7 +17,7 @@ import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
 
 describe("catalog refresh 2026-12-03 (issue #56 F2)", () => {
-	test("the chat catalog still exposes exactly the 13 ids of the 1.8.0 baseline", () => {
+	test("the chat catalog exposes the 1.8.0 baseline plus qwen4-35b-a3b", () => {
 		expect(NAN_GENERATED_MODELS.map((m) => m.id)).toEqual([
 			"deepseek-v4-flash",
 			"deepseek-v4-pro",
@@ -31,6 +31,7 @@ describe("catalog refresh 2026-12-03 (issue #56 F2)", () => {
 			"qwen3.6",
 			"qwen3.8-flash",
 			"qwen3.8-max",
+			"qwen4-35b-a3b",
 			"qwen4-max",
 		]);
 	});

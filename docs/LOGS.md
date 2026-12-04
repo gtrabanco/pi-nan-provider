@@ -942,3 +942,39 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Next**
 
 - Owner re-verification (delta verdict over the receipt).
+
+## 2026-12-04 — qwen4-35b-a3b (December catalog model)
+
+**Done**
+
+- **`qwen4-35b-a3b` added to the catalog** (package 1.8.2). The NaN docs
+  (`#qwen4-35b-a3b`, checked 2026-12-04) and the live `GET /v1/models` list it;
+  models.dev provider `nan` does not, so it enters through `MANUAL_ONLY_MODEL_IDS`
+  + a dedicated `MANUAL_OVERRIDES` entry (not `LARGER_MODELS` — it is billed like
+  `gemma4`: membership-included, credits only on packs). Documented values:
+  262,144 context / 65,536 max output (answer capped, reasoning included),
+  text+image, reasoning on with `none` as the off switch →
+  `reasoningEffortValues: ["none"]`, `thinkingLevelMap { off: "none" }`. Without
+  the entry the live merge would hand it the 128K/4K placeholder.
+- **`supportsMidConvoSystemMessages` probed live 2026-12-04** with the issue #58
+  §2 battery (8 calls, reasoning off, max_tokens 16): small head (~3k chars)
+  IN-PLACE 200 with 512/624 cached prompt tokens vs COLLAPSE 256/624; large head
+  (~90k chars) 17,152/17,318 both shapes. Accepted and never worse → the model
+  keeps the catalog's ON default; the entry's note records the measurement.
+- `NAN_MODEL_FACTS` gets its declaration (`openai-tools`, `bounds-total`,
+  `credit-standard`, structured output `true` from the docs, `cacheMode`
+  `automatic` cited to the card's cached-input price), the `docs` source date
+  moves to 2026-12-04, and both READMEs (models + reasoning + mid-convo tables),
+  `AGENTS.md`, the CHANGELOG and the version badge track the new id (14 chat
+  models).
+
+**Checks**
+
+- `bun test` → 661 pass / 0 fail / 3717 expect / 49 files; `bun run typecheck` →
+  exit 0; README heading-level diff → exit 0; badge and `package.json` at 1.8.2.
+- Path-protection records for the two adjusted test files live in
+  `docs/fix/qwen4-35b-a3b/decisions.md`.
+
+**Next**
+
+- Publish on merge (CI publishes because the version differs from npm).
