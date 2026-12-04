@@ -36,19 +36,19 @@ describe("catalog refresh 2026-12-03 (issue #56 F2)", () => {
 		]);
 	});
 
-	test("hy4's provenance mirror carries the refreshed models.dev values (open_weights true, limit.input 983040)", () => {
-		const extras = byId.get("hy4")?.extras as Record<string, unknown> | undefined;
-		expect(extras).toBeDefined();
-		expect(extras?.["open_weights"]).toBe(true);
-		const limit = extras?.["limit"] as Record<string, unknown> | undefined;
-		expect(limit?.["input"]).toBe(983040);
+	test("the catalog no longer carries a models.dev mirror: MANUAL_OVERRIDES is the only source", () => {
+		// 2026-12-04: models.dev was dropped from the build chain. A stale mirror
+		// would be a second, contradictory capability record.
+		for (const entry of NAN_GENERATED_MODELS) {
+			expect(entry.extras, `${entry.id} extras`).toBeUndefined();
+		}
 	});
 
 	test("hy4's provider-consumed capability fields are unchanged by the refresh", () => {
 		const hy4 = byId.get("hy4");
 		expect(hy4).toBeDefined();
-		expect(hy4?.contextWindow).toBe(1_048_576);
-		expect(hy4?.maxTokens).toBe(65_536);
+		expect(hy4?.contextWindow).toBe(1_000_000);
+		expect(hy4?.maxTokens).toBe(64_000);
 		expect(hy4?.reasoning).toBe(true);
 		expect(hy4?.input).toEqual(["text", "image"]);
 		expect(hy4?.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });

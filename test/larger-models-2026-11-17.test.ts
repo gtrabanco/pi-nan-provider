@@ -125,17 +125,17 @@ describe("2026-11-17 — the two new models reach the catalog", () => {
 			id: "qwen4-max",
 			name: "Qwen4 Max",
 			contextWindow: 1_000_000,
-			maxTokens: 131_072,
+			maxTokens: 131_000,
 			input: ["text", "image"],
 			efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
 		},
 		{
 			id: "hy4-flash",
 			name: "Hy4 Flash",
-			contextWindow: 1_048_576,
-			maxTokens: 65_536,
+			contextWindow: 1_000_000,
+			maxTokens: 64_000,
 			input: ["text", "image"],
-			efforts: ["none"],
+			efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
 		},
 	] as const;
 
@@ -170,11 +170,11 @@ describe("2026-11-17 — the two new models reach the catalog", () => {
 describe("2026-11-17 — documented limits replace the stale 32,768 default", () => {
 	const DOCUMENTED = [
 		// id, contextWindow, maxTokens, input, maxTokensField
-		{ id: "hy4", contextWindow: 1_048_576, maxTokens: 65_536, input: ["text", "image"], field: "max_tokens" },
+		{ id: "hy4", contextWindow: 1_000_000, maxTokens: 64_000, input: ["text", "image"], field: "max_tokens" },
 		{ id: "kimi-k3.1-pro", contextWindow: 1_048_576, maxTokens: 1_048_576, input: ["text", "image"], field: "max_tokens" },
 		{ id: "deepseek-v4-pro", contextWindow: 1_048_576, maxTokens: 393_216, input: ["text"], field: "max_tokens" },
 		{ id: "qwen3.8-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], field: "max_completion_tokens" },
-		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], field: "max_tokens" },
+		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_000, input: ["text", "image"], field: "max_tokens" },
 	] as const;
 
 	for (const expected of DOCUMENTED) {
@@ -215,8 +215,9 @@ describe("2026-11-17 — documented limits replace the stale 32,768 default", ()
 		const entry = byId.get("deepseek-v4-flash");
 		expect(entry!.reasoningEffortValues).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 		expect(entry!.thinkingLevelMap?.off).toBe("none");
-		// The measured ceiling stays: the gateway rejects max_tokens above ~256k.
-		expect(entry!.maxTokens).toBe(32_768);
+		// The 2026-10-02 ceiling was lifted (re-measured 2026-12-04: max_tokens
+		// 393216 answered 200), so the entry follows the gateway.
+		expect(entry!.maxTokens).toBe(393_216);
 	});
 
 	test("qwen3.6 and gemma4 declare the documented ladder including xhigh", () => {
@@ -268,8 +269,15 @@ describe("2026-11-17 — reasoning control reaches the wire", () => {
 	for (const id of ["kimi-k3.1-pro", "deepseek-v4-pro"]) {
 		test(`${id} sends no reasoning_effort (outside the documented contract)`, async () => {
 			const model = modelFor(id);
-			expect(model.thinkingLevelMap).toBeUndefined();
-			expect(byId.get(id)!.reasoningEffortValues).toEqual([]);
+			expect(model.thinkingLevelMap?.off).toBeUndefined();
+			expect(byId.get(id)!.reasoningEffortValues).toEqual([
+				"minimal",
+				"low",
+				"medium",
+				"high",
+				"xhigh",
+				"max",
+			]);
 
 			const gateway = capturingGateway();
 			await runTurn(model, gateway);
@@ -351,15 +359,23 @@ describe("2026-11-17 — xhigh and max are selectable where the docs document th
 		});
 	}
 
-	// The models whose docs document only the off switch, plus the two outside
-	// the reasoning contract, must not advertise levels nobody documented.
-	const OFF_ONLY = ["hy4", "hy4-flash", "qwen3.8-max", "kimi-k3.1-pro", "deepseek-v4-pro"] as const;
-
-	for (const id of OFF_ONLY) {
-		test(`${id} stays at off…high (no documented ladder above high)`, () => {
+	// Every catalog model now advertises the whole ladder (maintainer decision
+	// 2026-12-04: an ignored level costs nothing, a missing one is unselectable).
+	// The two models outside the docs' contract expose it without an `off`
+	// mapping, so `off` still sends nothing for them.
+	for (const id of NAN_GENERATED_MODELS.map((entry) => entry.id)) {
+		test(`${id} exposes off…max and clamps max to max`, () => {
 			const model = modelFor(id);
-			expect(getSupportedThinkingLevels(model)).toEqual(["off", "minimal", "low", "medium", "high"]);
-			expect(clampThinkingLevel(model, "max")).toBe("high");
+			expect(getSupportedThinkingLevels(model)).toEqual([
+				"off",
+				"minimal",
+				"low",
+				"medium",
+				"high",
+				"xhigh",
+				"max",
+			]);
+			expect(clampThinkingLevel(model, "max")).toBe("max");
 		});
 	}
 
@@ -432,10 +448,10 @@ describe("2026-11-17 — the live /models snapshot resolves to catalog capabilit
 		const hy = merged.models.find((model) => model.id === "hy4-flash")!;
 
 		expect(qwen.contextWindow).toBe(1_000_000);
-		expect(qwen.maxTokens).toBe(131_072);
+		expect(qwen.maxTokens).toBe(131_000);
 		expect(qwen.input).toEqual(["text", "image"]);
-		expect(hy.contextWindow).toBe(1_048_576);
-		expect(hy.maxTokens).toBe(65_536);
+		expect(hy.contextWindow).toBe(1_000_000);
+		expect(hy.maxTokens).toBe(64_000);
 		expect(hy.thinkingLevelMap?.off).toBe("none");
 	});
 

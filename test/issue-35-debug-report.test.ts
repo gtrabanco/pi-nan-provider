@@ -213,7 +213,7 @@ describe("issue #35 — report rows and metadata", () => {
 		expect(metadata.versions.provider).toMatch(/^\d+\.\d+\.\d+/);
 		expect(metadata.versions.pi_ai).toMatch(/^\d+\.\d+\.\d+/);
 		expect(metadata.versions.pi).toMatch(/^\d+\.\d+\.\d+/);
-		expect(metadata.catalog.source).toBe("https://models.dev/api.json");
+		expect(metadata.catalog.source).toBe("scripts/manual-overrides.ts");
 		expect(metadata.catalog.fetched_at).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 	});
 

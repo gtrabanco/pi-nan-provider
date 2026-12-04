@@ -1,41 +1,45 @@
 /**
- * MANUAL_OVERRIDES — build-time corrections applied over the models.dev data
- * by scripts/generate-models.ts before emitting scripts/models.generated.ts.
+ * MANUAL_OVERRIDES — the catalog's single source of capability data.
  *
- * models.dev lags behind gateway-side capability changes (context windows,
- * max output tokens, modalities). When a served value diverges from
- * models.dev, record it here instead of hand-editing the generated file.
+ * `scripts/generate-models.ts` reads this table and emits
+ * `scripts/models.generated.ts`; nothing else describes a NaN chat model at
+ * build time. models.dev is no longer consulted (maintainer decision
+ * 2026-12-04): it is updated by hand, lags days behind a NaN launch, and was
+ * unavailable exactly when a new model had to ship.
+ *
+ * The runtime layer adds what only the live gateway can say: `GET /v1/models`
+ * reports `mode`, `max_input_tokens` and `max_output_tokens`, and
+ * `src/fetch-models.ts` applies them over this snapshot — so a model NaN
+ * launches today gets its real limits before any package update. Everything
+ * `/v1/models` does not report (modalities, reasoning, the effort ladder, the
+ * max-tokens field, mid-conversation system messages) lives here.
  *
  * Provenance rules (mirrors AGENTS.md):
- * - `note` is REQUIRED and must state where the value was confirmed
- *   (URL and/or who confirmed it, plus the date) — and, when the override
- *   contradicts a public source, that source and its value, so the entry
- *   can be re-verified later.
- * - Never guess a number. If no confirmation source exists, leave the
- *   models.dev value in place.
+ * - `note` is REQUIRED and must state where the value was confirmed (URL
+ *   and/or who confirmed it, plus the date) — and, when the value contradicts
+ *   a public source, that source and its value, so the entry can be
+ *   re-verified later.
+ * - Never guess a number. There is no upstream mirror to fall back to: the
+ *   generator fails when a field is missing instead of inventing one.
  *
- * Fields override the models.dev-derived entry one-for-one:
- * name, reasoning, input, cost, contextWindow, maxTokens, reasoningEffortValues,
- * thinkingLevelMap. `maxTokensField` is the exception: it lands on the entry's
- * `compat` (see the field docs below).
- *
- * An override may also act as a pin — a value models.dev already agrees with,
- * kept so an upstream regression cannot silently drop a confirmed capability.
- * A pin's note must say it is a pin; never present it as a divergence.
+ * An entry may also act as a pin — a value a public source already agrees
+ * with, kept so an upstream change cannot silently drop a confirmed
+ * capability. A pin's note must say it is a pin; never present it as a
+ * divergence.
  */
 
 export interface ManualModelOverride {
-	/** Display name override. */
+	/** Display name. */
 	name?: string;
-	/** Reasoning support override. */
+	/** Whether the model reasons (pi shows thinking levels). */
 	reasoning?: boolean;
-	/** pi-representable input modalities override. */
+	/** pi-representable input modalities. */
 	input?: ("text" | "image")[];
-	/** Per-token cost override (USD/Mtok; NaN is membership-quota based, so 0 unless confirmed otherwise). */
+	/** Per-token cost (USD/Mtok; NaN is membership-quota based, so 0 unless confirmed otherwise). */
 	cost?: { input: number; output: number; cacheRead: number; cacheWrite: number };
-	/** Context window override (tokens). */
+	/** Context window (tokens). */
 	contextWindow?: number;
-	/** Max output tokens override. */
+	/** Max output tokens. */
 	maxTokens?: number;
 	/** Reasoning effort values as declared by NaN docs. An empty array means the parameter is accepted but depth is model-managed (not adjustable by the user). */
 	reasoningEffortValues?: string[];
@@ -104,11 +108,38 @@ export interface ManualModelOverride {
 
 /**
  * Provenance for the manual-only mimo-v2.6-flash entry, shared by
- * MANUAL_ONLY_MODEL_IDS (generator) and MANUAL_ONLY_MODELS (tests) so both
+ * MODEL_DETAIL_NOTES (generator) and DETAILED_MODELS (tests) so both
  * sides assert the exact same string.
  */
-const MANUAL_ONLY_NOTE =
-	"omnimodal model (text, image, audio input) served by NaN; limits and modalities from https://nan.builders/docs/models#mimo-v2-6-flash (checked 2026-09-25, quotas re-checked 2026-09-29): 1,048,576 context / 131,072 max output / 1.0B monthly quota per member. Tool calling: yes. Streaming: yes. Input modalities (pi-representable): text, image (audio not representable in pi's Model type). Fallback entry: emitted only while models.dev provider nan does not list the model — models.dev started listing it on 2026-09-29, so the generator then keeps the models.dev values and attaches this note to that entry instead of emitting a second one.";
+const MIMO_DETAIL_NOTE =
+	"omnimodal model (text, image, audio input) served by NaN; limits and modalities from https://nan.builders/docs/models#mimo-v2-6-flash (checked 2026-09-25, quotas re-checked 2026-09-29): 1,048,576 context / 131,072 max output / 1.0B monthly quota per member. Tool calling: yes. Streaming: yes. Input modalities (pi-representable): text, image (audio not representable in pi's Model type).";
+
+/**
+ * Reasoning defaults.
+ *
+ * NaN documents one ladder (https://nan.builders/docs/models#controlling-reasoning)
+ * and every chat model inside the contract accepts it, so the catalog declares
+ * the whole ladder instead of a per-model subset: a level the gateway ignores
+ * costs nothing, while a level missing from `thinkingLevelMap` cannot be
+ * selected in pi at all (`xhigh`/`max` are opt-in through the map).
+ *
+ * `off` stays per model because it is the one level with a measured failure
+ * mode: GLM cannot stop reasoning (`none` yields MORE reasoning tokens than
+ * `minimal`, issue #16), and the two models the docs keep outside the contract
+ * do not map `none` at all.
+ */
+/**
+ * Provenance sentence for the limits the gateway reports about itself.
+ * The live `/v1/models` numbers win at runtime, so the snapshot records them
+ * too: an offline start must not disagree with what the gateway enforces.
+ */
+const LIVE_LIMITS_NOTE =
+	" The live GET https://api.nan.builders/v1/models (checked 2026-12-04) reports the gateway's own numbers, and the catalog keeps them so the offline snapshot matches the gateway exactly:";
+
+const FULL_EFFORT_LADDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const FULL_THINKING_MAP = { off: "none", xhigh: "xhigh", max: "max" };
+const STEERING_EFFORT_LADDER = ["minimal", "low", "medium", "high", "xhigh", "max"];
+const STEERING_THINKING_MAP = { xhigh: "xhigh", max: "max" };
 
 /**
  * NaN's larger models (the NaN docs' own label). Four of them entered the
@@ -149,11 +180,11 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		reasoning: true,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: 1_000_000,
-		maxTokens: 131_072,
-		reasoningEffortValues: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
+		maxTokens: 131_000,
+		reasoningEffortValues: [...FULL_EFFORT_LADDER],
+		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		note:
-			"Qwen4 Max, Alibaba's Qwen 4 flagship, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it, so it enters as a manual-only entry. contextWindow 1,000,000: the card says '1M token context' and both first-party vendor entries on models.dev (vercel/alibaba/qwen4-max and openrouter/qwen/qwen4-max) say 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi), the same rule qwen3.8-max follows. maxTokens 131,072: the card says 'Max answer 131K tokens' and the reasoning section says 'max_tokens bounds the total, reasoning plus answer, up to 131,000'. input text+image and reasoning true per the card. Reasoning: the card says 'reasoning_effort: none turns it off · minimal to max', and the reasoning section repeats that none turns it off on this model, so reasoningEffortValues declares the documented ladder and thinkingLevelMap { off: 'none' } supplies the off switch when pi maps reasoning:'off' to undefined." +
+			"Qwen4 Max, Alibaba's Qwen 4 flagship, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." + LIVE_LIMITS_NOTE + " 1,000,000 context / 131,000 max output (the card's '131K' rounds to 131,072), which is what the gateway enforces. contextWindow 1,000,000: the card says '1M token context' and both first-party vendor entries on models.dev (vercel/alibaba/qwen4-max and openrouter/qwen/qwen4-max) say 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi), the same rule qwen3.8-max follows. maxTokens 131,072: the card says 'Max answer 131K tokens' and the reasoning section says 'max_tokens bounds the total, reasoning plus answer, up to 131,000'. input text+image and reasoning true per the card. Reasoning: the card says 'reasoning_effort: none turns it off · minimal to max', and the reasoning section repeats that none turns it off on this model, so reasoningEffortValues declares the documented ladder and thinkingLevelMap { off: 'none' } supplies the off switch when pi maps reasoning:'off' to undefined." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 	"hy4-flash": {
@@ -161,13 +192,13 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		input: ["text", "image"],
 		reasoning: true,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-		contextWindow: 1_048_576,
-		maxTokens: 65_536,
-		reasoningEffortValues: ["none"],
-		thinkingLevelMap: { off: "none" },
+		contextWindow: 1_000_000,
+		maxTokens: 64_000,
+		reasoningEffortValues: [...FULL_EFFORT_LADDER],
+		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		midConvoSystemMessages: false,
 		note:
-			"Hy4 Flash, Tencent's fast Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it, so it enters as a manual-only entry. contextWindow 1,048,576: the card says '1M token context' and NaN's 1M convention is 1,048,576 (https://nan.builders/docs/pi), which the first-party models.dev entry openrouter/tencent/hy4-flash also reports. maxTokens 65,536: the card says 'Max answer 64K tokens' (64K = 65,536), and its reasoning section says 'max_tokens bounds reasoning plus answer, up to 64,000', so the classic max_tokens field stays. input text+image and reasoning true per the card ('Tool calling and reasoning'). The docs keep this model out of the effort table ('Reasons by default, with no default level applied ... To turn reasoning off send reasoning_effort: none; the model ignores enable_thinking on its own'), so reasoningEffortValues declares only the documented off value and thinkingLevelMap { off: 'none' } puts it on the wire. supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
+			"Hy4 Flash, Tencent's fast Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." + LIVE_LIMITS_NOTE + " 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536, which is what the docs state. contextWindow 1,048,576: the card says '1M token context' and NaN's 1M convention is 1,048,576 (https://nan.builders/docs/pi), which the first-party models.dev entry openrouter/tencent/hy4-flash also reports. maxTokens 65,536: the card says 'Max answer 64K tokens' (64K = 65,536), and its reasoning section says 'max_tokens bounds reasoning plus answer, up to 64,000', so the classic max_tokens field stays. input text+image and reasoning true per the card ('Tool calling and reasoning'). Reasoning: the docs describe this model as 'reasons by default, with no default level applied ... To turn reasoning off send reasoning_effort: none; the model ignores enable_thinking on its own'. The catalog declares the full documented ladder and `off` maps to 'none'; a level the gateway ignores is harmless, while a missing map entry would make it unselectable in pi. supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 	"kimi-k3.1-pro": {
@@ -177,9 +208,10 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 1_048_576,
-		reasoningEffortValues: [],
+		reasoningEffortValues: [...STEERING_EFFORT_LADDER],
+		thinkingLevelMap: { ...STEERING_THINKING_MAP },
 		note:
-			"Kimi K3.1 Pro, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context') and maxTokens 1,048,576 ('Max answer 1M tokens', which models.dev nan reports as limit.output) — pi-ai clamps the outgoing budget with clampMaxTokensToContext, so declaring the documented maximum never sends an over-context max_tokens. input text+image per the card. Reasoning: the card only says 'Reasoning model', and the docs keep this model out of the effort contract while stating that the `none` aliases are NOT mapped on it, so no reasoningEffortValues and no thinkingLevelMap are declared: pi sends no reasoning_effort and the model's own behaviour decides." +
+			"Kimi K3.1 Pro, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context') and maxTokens 1,048,576 ('Max answer 1M tokens', which models.dev nan reports as limit.output) — pi-ai clamps the outgoing budget with clampMaxTokensToContext, so declaring the documented maximum never sends an over-context max_tokens. input text+image per the card. Reasoning: the card only says 'Reasoning model', and the docs keep this model out of the effort contract while stating that the `none` aliases are NOT mapped on it, so the catalog declares the steering ladder (minimal..max) so pi can select a level, but no `off` entry: `thinking: off` sends no reasoning_effort and the model's own behaviour decides, which is what its docs describe." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 	"qwen3.8-max": {
@@ -190,8 +222,8 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		contextWindow: 1_000_000,
 		maxTokens: 131_072,
 		maxTokensField: "max_completion_tokens",
-		reasoningEffortValues: ["none"],
-		thinkingLevelMap: { off: "none" },
+		reasoningEffortValues: [...FULL_EFFORT_LADDER],
+		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		note:
 			"Qwen3.8 Max, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,000,000: the card says '1M token context' and the first-party vendor value on models.dev provider alibaba (qwen3.8-max) is 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi). maxTokens 131,072: the card says 'Max answer 131K tokens'. maxTokensField 'max_completion_tokens': the docs state that on this model 'max_tokens only bounds the visible answer: the reasoning comes on top of it. To cap the total (reasoning plus answer, and so the cost) use max_completion_tokens' — the quota blowout issue #34 fixed for qwen3.8-flash, same fix, same sanitizer exemption (SanitizerOptions.preserveMaxCompletionTokens, wired from compat.maxTokensField in src/provider-factory.ts). input text+image per the card. Reasoning: the docs say 'none turns it off' for this model, so reasoningEffortValues declares 'none' and thinkingLevelMap { off: 'none' } sends it when pi maps reasoning:'off' to undefined." +
 			LARGER_MODEL_NOTE_SUFFIX,
@@ -203,9 +235,10 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 393_216,
-		reasoningEffortValues: [],
+		reasoningEffortValues: [...STEERING_EFFORT_LADDER],
+		thinkingLevelMap: { ...STEERING_THINKING_MAP },
 		note:
-			"DeepSeek V4-Pro (0813 version), documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 393,216: the card says 'Max answer 393K tokens', the same 393,216 the docs clamp deepseek-v4-flash to; models.dev nan reports 384,000, so the docs value wins (maintainer instruction: docs are the source of truth). input text only per the card ('text generation & chat · reasoning'). Reasoning: the card only says 'Reasoning model', and the docs state the `none` aliases are NOT mapped on this model, so no reasoningEffortValues and no thinkingLevelMap are declared. supportsMidConvoSystemMessages false: upstream pi-ai 1.8.0 keeps `chat:deepseek-v4-pro` out of the flag on purpose while its sibling `chat:deepseek-flash` declares it true (#12658, 'gets one merged leading prompt'), so this model follows upstream instead of the catalog default (issue #58)." +
+			"DeepSeek V4-Pro (0813 version), documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 393,216: the card says 'Max answer 393K tokens', the same 393,216 the docs clamp deepseek-v4-flash to; models.dev nan reports 384,000, so the docs value wins (maintainer instruction: docs are the source of truth). input text only per the card ('text generation & chat · reasoning'). Reasoning: the card only says 'Reasoning model', and the docs state the `none` aliases are NOT mapped on this model, so the steering ladder is declared (minimal..max) but no `off` entry: `thinking: off` sends no reasoning_effort and the model decides. supportsMidConvoSystemMessages false: upstream pi-ai 1.8.0 keeps `chat:deepseek-v4-pro` out of the flag on purpose while its sibling `chat:deepseek-flash` declares it true (#12658, 'gets one merged leading prompt'), so this model follows upstream instead of the catalog default (issue #58)." +
 			LARGER_MODEL_NOTE_SUFFIX,
 		midConvoSystemMessages: false,
 	},
@@ -214,13 +247,13 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		input: ["text", "image"],
 		reasoning: true,
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-		contextWindow: 1_048_576,
-		maxTokens: 65_536,
-		reasoningEffortValues: ["none"],
-		thinkingLevelMap: { off: "none" },
+		contextWindow: 1_000_000,
+		maxTokens: 64_000,
+		reasoningEffortValues: [...FULL_EFFORT_LADDER],
+		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		midConvoSystemMessages: false,
 		note:
-			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so thinkingLevelMap { off: 'none' } supplies the documented off switch ('To turn reasoning off, send none ... it works on every model except GLM'). No other level is documented for it, so reasoningEffortValues declares only 'none'. supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
+			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10)." + LIVE_LIMITS_NOTE + " 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536. contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so `off` maps to 'none' ('To turn reasoning off, send none ... it works on every model except GLM') and the full ladder is declared. supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 };
@@ -245,8 +278,8 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 	contextWindow: 262_144,
 	maxTokens: 65_536,
-	reasoningEffortValues: ["none"],
-	thinkingLevelMap: { off: "none" },
+	reasoningEffortValues: [...FULL_EFFORT_LADDER],
+	thinkingLevelMap: { ...FULL_THINKING_MAP },
 	note:
 		"Qwen4 35B A3B (the Qwen 4 small MoE: 35B total, 3B active per token), documented in https://nan.builders/docs/models#qwen4-35b-a3b (checked 2026-12-04) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-04); models.dev provider nan does not list it, so it enters as a manual-only entry. " +
 		"contextWindow 262,144: the card's Context row says '262K tokens' and its modalities row repeats '262K token context'; the third-party models.dev row nano-gpt qwen/qwen4-35b-a3b reports 262,144 for the same open-weight model, while the vercel/kilo rows claiming 1M describe other deployments and are not used. " +
@@ -259,33 +292,14 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 
 /**
  * Models NaN serves that models.dev provider nan may not list. Mirrors the
- * generator's MANUAL_ONLY_MODEL_IDS — kept in sync so the generator and the
- * tests share the same source. An entry stops being emitted as soon as
- * models.dev lists the model; the note above then rides on the models.dev
- * entry, so the manual data never vanishes silently.
+ * generator's MODEL_DETAIL_NOTES: one extra provenance paragraph per model that
+ * needs it (the NaN card URL and the date it was checked). The generator
+ * prefixes it with `detail: "<id>"` so the record is never dropped.
  */
-export const MANUAL_ONLY_MODEL_IDS: Record<string, string> = {
-	"mimo-v2.6-flash": MANUAL_ONLY_NOTE,
+export const MODEL_DETAIL_NOTES: Record<string, string> = {
+	"mimo-v2.6-flash": MIMO_DETAIL_NOTE,
 	"qwen4-35b-a3b": QWEN4_35B_A3B_DETAIL,
 	...Object.fromEntries(Object.keys(LARGER_MODELS).map((id) => [id, LARGER_MODEL_DETAIL])),
-};
-
-/**
- * Manual-only model entries with the full override shape for test assertions.
- * Mirrors MANUAL_ONLY_MODEL_IDS so the generator and the tests share the
- * same set of models.
- */
-export const MANUAL_ONLY_MODELS: Record<string, ManualModelOverride> = {
-	"mimo-v2.6-flash": {
-		input: ["text", "image"],
-		reasoning: true,
-		reasoningEffortValues: [],
-		contextWindow: 1_048_576,
-		maxTokens: 131_072,
-		note: MANUAL_ONLY_NOTE,
-	},
-	"qwen4-35b-a3b": QWEN4_35B_A3B,
-	...LARGER_MODELS,
 };
 
 /**
@@ -328,6 +342,7 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 	"glm5.3": {
 		name: "GLM 5.3",
 		input: ["text"],
+		reasoning: true,
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["minimal", "low", "medium", "high", "xhigh", "max"],
@@ -339,28 +354,37 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"reasoningEffortValues minimal..max and thinkingLevelMap { off: 'minimal' }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' (checked 2026-11-17), so `thinking: off` sends the shortest reasoning the gateway honours. The previous map sent 'low' because the stale docs listed low as the floor. name 'GLM 5.3' per the docs (models.dev says 'GLM-5.3').",
 	},
 	"qwen3.8-flash": {
-		contextWindow: 1_048_576,
-		reasoningEffortValues: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
+		name: "Qwen3.8 Flash",
+		input: ["text", "image"],
+		reasoning: true,
+		contextWindow: 1_000_000,
+		maxTokens: 131_072,
+		reasoningEffortValues: [...FULL_EFFORT_LADDER],
+		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		note:
-			"contextWindow 1,048,576: NaN docs state '1M token context (1,048,576 tokens)' and 'Max answer 131K tokens' (https://nan.builders/docs/models, checked 2026-11-17) — models.dev still lists 262,144. The earlier override was withdrawn 2026-09-07 when the docs read '262K token context, the model's native window'; the docs now state 1M and they are the source of truth (maintainer instruction: docs win over models.dev, which a user updates later). maxTokens stays 131,072, which models.dev already matches and the docs confirm as the 131K max answer. " +
+			"contextWindow 1,000,000: the live GET https://api.nan.builders/v1/models reports 1,000,000 max input (checked 2026-12-04) and the catalog keeps the gateway's number so the offline snapshot matches it; the NaN docs state '1M token context (1,048,576 tokens)' and 'Max answer 131K tokens' (https://nan.builders/docs/models, checked 2026-11-17) — models.dev still lists 262,144. The earlier override was withdrawn 2026-09-07 when the docs read '262K token context, the model's native window'; the docs now state 1M and they are the source of truth (maintainer instruction: docs win over models.dev, which a user updates later). maxTokens stays 131,072, which models.dev already matches and the docs confirm as the 131K max answer. " +
 			"maxTokensField: intermediate history only, no override today. Issue #34 (NaN maintainer confirmation 2026-11-11) reported that max_tokens did NOT bound the reasoning phase on this model and that the excess billed against the quota; package 1.5.3 sent max_completion_tokens as the interim bound. NaN support reported the gateway fix deployed and validated (max_tokens honours 1024, received 2026-11-17), so issue #36 removed the override in package 1.5.7 and the generated entry is back on the classic max_tokens field. qwen3.8-max keeps its own maxTokensField override on separate docs evidence (2026-11-17), not on the #34 interim. " +
 			"reasoningEffortValues none..max and thinkingLevelMap { off: 'none' }: the card says 'Reasoning on by default (reasoning_effort: none turns it off · minimal to max)' and the contract table says 'Off. No reasoning tokens' for `none` (https://nan.builders/docs/models, checked 2026-11-17), so `thinking: off` now actually disables reasoning. The earlier note said the parameter was 'accepted, depth not adjustable' with no map, which was true of the 2026-10-14 docs; the model card and the contract table now state the opposite and the docs win.",
 	},
 	"deepseek-v4-flash": {
+		name: "DeepSeek V4-Flash",
 		input: ["text", "image"],
+		reasoning: true,
 		contextWindow: 1_048_576,
-		maxTokens: 32_768,
+		maxTokens: 393_216,
 		reasoningEffortValues: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
 		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
 		note:
 			"contextWindow 1,048,576: NaN docs state '1M token context' for this model (https://nan.builders/docs/models, checked 2026-11-17). models.dev lists 1,000,000, a rounded form of the same window; the docs value is authoritative (maintainer instruction: docs win over models.dev, which a user updates later). " +
 			"input includes image: NaN serves the Vision-Exp variant ('takes images as input', https://nan.builders/docs/models; the image_url content-parts in https://nan.builders/openapi.json list deepseek-v4-flash among the vision models). models.dev provider nan also lists text+image, so this stays a pin for the vision capability rather than a divergence. " +
-			"maxTokens 32768 per the official NaN pi docs (https://nan.builders/docs/pi, 'the same set the NaN CLI writes', checked 2026-10-02) closing issue #20 — the gateway rejects max_tokens above ~256k for this model with 403 permission_error (measured 2026-10-02: 256,000 → 200; 262,143 → 403), and the previous models.dev-derived 384000 made every pi request fail because pi-ai sends max_tokens = model.maxTokens by default. models.dev still lists 384000, so this override pins the documented value. " +
+			"maxTokens 393,216 per the live GET https://api.nan.builders/v1/models (checked 2026-12-04) and the NaN OpenAPI description of max_output_tokens ('lowered to ... 393216 on deepseek-v4-flash'). History: issue #20 pinned 32,768 on 2026-10-02 because the gateway answered 403 permission_error above ~256k (256,000 → 200; 262,143 → 403). That ceiling was LIFTED: re-measured 2026-12-04 with max_tokens 393,216 and a one-line prompt, the gateway answered HTTP 200 (11 total tokens, finish_reason stop), so the old pin only capped the model's output at a fraction of what it now accepts. The live endpoint wins at runtime anyway; this value keeps the offline snapshot in line with it. " +
 			"reasoningEffortValues: the docs say 'none turns it off · minimal to max' and the contract table says the other values 'steer how much it reasons. They are hints the model follows, not hard caps' (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17), so the documented ladder is declared. The measurement behind issue #16 stays the load-bearing fact and is unchanged: only \"none\" suppresses reasoning (0 reasoning tokens with a full answer; `low` 57, omitted 63, `minimal` 109 — re-probed live 2026-10-14), which is why thinkingLevelMap.off is \"none\". " +
 			"thinkingLevelMap { off: \"none\" } (issue #16, measured 2026-09-27): when pi maps reasoning:\"off\" to reasoningEffort:undefined, the thinkingLevelMap.off=\"none\" supplies the effort so the gateway receives reasoning_effort:\"none\" and does NOT enter runaway reasoning mode.",
 	},
 	"glm5.3-flash": {
+		name: "GLM 5.3 Flash",
+		input: ["text", "image"],
+		reasoning: true,
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["minimal", "low", "medium", "high", "xhigh", "max"],
@@ -371,6 +395,11 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"reasoningEffortValues minimal..max per the card, xhigh included (the docs' value ladder runs none, minimal, low, medium, high, xhigh, max).",
 	},
 	"mimo-v2.6-flash": {
+		name: "MiMo-V2.6-Flash",
+		input: ["text", "image"],
+		reasoning: true,
+		contextWindow: 1_048_576,
+		maxTokens: 131_072,
 		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
 		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
 		note:
@@ -378,17 +407,36 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"thinkingLevelMap { off: \"none\" } (live re-probe 2026-10-14): the 2026-10-14 docs called the parameter 'accepted, depth not adjustable', but the gateway makes it effective at the off end — `none` gave 0 reasoning tokens / a full answer, while `low` gave 22 reasoning tokens and omitting the parameter gave 17. Measured behavior wins over the docs, so `thinking: off` sends reasoning_effort:\"none\" and actually disables reasoning.",
 	},
 	"qwen3.6": {
-		reasoningEffortValues: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
+		name: "Qwen3.6 35B-A3B",
+		input: ["text", "image"],
+		reasoning: true,
+		contextWindow: 262_144,
+		maxTokens: 65_536,
+		reasoningEffortValues: [...FULL_EFFORT_LADDER],
+		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		note:
 			"thinkingLevelMap { off: \"none\" } (issue #16): NaN docs state that with no reasoning_effort parameter every model uses its own default and that default is reasoning ON for qwen3.6 (16,384-token budget), while `none` and `minimal` skip the reasoning phase entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17). pi maps reasoning:\"off\" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:\"none\" and actually disables reasoning. " +
 			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",
 	},
 	"gemma4": {
-		reasoningEffortValues: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
-		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
+		name: "Gemma 4 26B A4B IT",
+		input: ["text", "image"],
+		reasoning: true,
+		contextWindow: 262_144,
+		maxTokens: 32_768,
+		reasoningEffortValues: [...FULL_EFFORT_LADDER],
+		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		note:
 			"thinkingLevelMap { off: \"none\" } (issue #16): NaN docs state that with no reasoning_effort parameter gemma4 defaults to reasoning ON (16,384-token budget), while `none`/`minimal` skip reasoning entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17). pi maps reasoning:\"off\" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:\"none\" and actually disables reasoning. " +
 			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",
 	},
 };
+
+/**
+ * The models that carry a per-model detail note, as full override views.
+ * Derived from MANUAL_OVERRIDES so the generator and the tests read the same
+ * values — one source, no parallel table to drift.
+ */
+export const DETAILED_MODELS: Record<string, ManualModelOverride> = Object.fromEntries(
+	Object.keys(MODEL_DETAIL_NOTES).map((id) => [id, MANUAL_OVERRIDES[id]!]),
+);

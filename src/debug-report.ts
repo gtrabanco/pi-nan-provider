@@ -1148,7 +1148,6 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 		versions,
 		catalog: {
 			source: GENERATED_CATALOG_META.source,
-			models_dev_provider: GENERATED_CATALOG_META.modelsDevProvider,
 			fetched_at: GENERATED_CATALOG_META.fetchedAt,
 			model_count: GENERATED_CATALOG_META.modelCount,
 		},
