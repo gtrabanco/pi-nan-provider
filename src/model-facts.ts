@@ -34,7 +34,6 @@ import {
 
 const BUILD_META: ModelFactsBuildMeta = {
 	source: GENERATED_CATALOG_META.source,
-	modelsDevProvider: GENERATED_CATALOG_META.modelsDevProvider,
 	fetchedAt: GENERATED_CATALOG_META.fetchedAt,
 	modelCount: GENERATED_CATALOG_META.modelCount,
 };

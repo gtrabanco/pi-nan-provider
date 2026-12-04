@@ -25,21 +25,21 @@ CONTRIBUTING "One Rule" — we apply it to ourselves too.)
 Every context-window, max-token, modality, cost, and compat value must trace to a
 source:
 
-- **models.dev** (provider `nan` in `https://models.dev/api.json`) — the default
-  source, pulled by `scripts/generate-models.ts`; or
-- **an explicit manual note** recorded on the generated entry
-  (`notes` in `scripts/models.generated.ts`) stating where the value was confirmed
-  (URL + date).
+- **the live `GET /v1/models`** numbers (`max_input_tokens`, `max_output_tokens`),
+  applied at runtime and overridable by a measured pin; or
+- **an explicit manual note** in `scripts/manual-overrides.ts` stating where the
+  value was confirmed (URL + date), emitted onto the generated entry.
 
-Never guess limits. If a model is missing from models.dev or has incomplete limits,
-the generator omits it and flags it (`needs manual verification`); do not invent
-numbers to fill the gap. The same applies to auth mechanics: only documented pi
-behavior (`docs/custom-provider.md` shipped with pi) — no invented flows.
+Never guess limits. The build has no upstream mirror any more: a field missing
+from `MANUAL_OVERRIDES` fails `bun run generate-models` instead of being filled
+from a guess or a stale catalogue. The same applies to auth mechanics: only
+documented pi behavior (`docs/custom-provider.md` shipped with pi) — no invented
+flows.
 
 ## New model checklist: `supportsMidConvoSystemMessages` (issue #58/#59)
 
-When adding a new NaN chat model to the catalog (`MANUAL_OVERRIDES`, `LARGER_MODELS`
-or via models.dev regeneration), check whether upstream pi-ai
+When adding a new NaN chat model to the catalog (a new `MANUAL_OVERRIDES` /
+`LARGER_MODELS` entry, then `bun run generate-models`), check whether upstream pi-ai
 (`@earendil-works/pi-ai`, `dist/providers/data/*.json`) already ships
 `compat.supportsMidConvoSystemMessages: true` for that model id — or for the
 same backend model under another provider (e.g. `kimi-k3.1-pro` runs true for
@@ -264,20 +264,59 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   override (maintainer-confirmed 2026-09-05) was withdrawn 2026-09-07 — the
   updated NaN docs still say 262K "the model's native window" and models.dev
   agrees at 262,144.
-- **Catalog authority order** (maintainer instruction, 2026-10-14):
-  1. a **manual override**, as long as the docs have not changed since it was
-     written; 2. **https://nan.builders/docs/models** — the source of truth;
-  3. **models.dev** (provider `nan`). When the docs change and an override
-     predates the change, the docs win, **but the override must be re-verified
-     against the live gateway first** — a measured override usually encodes a
-     real failure mode the docs may not describe. **When the live probe
-     disagrees with the docs, the measurement wins** (maintainer instruction,
-     2026-10-14): the docs' `deepseek-v4-flash` "any value (no effect)" claim
-     was disproven by a re-probe, so the measured `none` behavior stayed.
-     models.dev is a
-     downstream mirror a human updates later than the docs or a Discord
-     announcement, so a divergence is never by itself proof the docs are
-     wrong. Every divergence or exclusion is recorded with provenance.
+- **Catalog authority order** (maintainer instruction, revised 2026-12-04):
+  1. a **live measurement** (the gateway's measured behaviour always wins);
+  2. **https://nan.builders/docs/models** as recorded in a
+     `scripts/manual-overrides.ts` note, with its check date;
+  3. the **live `GET /v1/models`** numbers (`max_input_tokens`,
+     `max_output_tokens`), applied at runtime over the snapshot.
+  **models.dev was REMOVED from the chain on 2026-12-04** (maintainer
+  decision): it is updated by hand, usually lags a NaN launch by days, and was
+  unavailable exactly when a new model had to ship. `scripts/generate-models.ts`
+  now performs **no network I/O** — `scripts/manual-overrides.ts` is the single
+  source — and fails instead of guessing when a field is missing. When the docs
+  change and an override predates the change, re-verify against the live
+  gateway first: a measured override usually encodes a real failure mode the
+  docs may not describe. Every divergence or exclusion is recorded with
+  provenance.
+- **Live capability discovery** (verified 2026-12-04 against the live gateway
+  with an `sk-` key): `GET /v1/models` rows carry `mode` (`chat`, `embedding`,
+  `rerank`, `audio_speech`, `audio_transcription`; image/video rows carry no
+  `mode`), `max_input_tokens` and `max_output_tokens` — but only on some rows
+  (`qwen3.6`, `gemma4`, `mimo-v2.6-flash` reported neither limit, and
+  `glm5.3`/`glm5.3-flash`/`qwen3.8-flash` no output limit). `src/fetch-models.ts`
+  parses all three (`listLiveModels`), applies the discovered limits over the
+  committed snapshot on every read (`applyLiveCapabilities`, fed by a
+  module-level map because the #19 overlay rebuilds from the snapshot), and
+  classifies non-chat ids by `mode` before falling back to
+  `NON_CHAT_MODEL_IDS`. **The endpoint always wins over the snapshot for those
+  two limits** — no pin exists — because NaN changes them without notice:
+  `deepseek-v4-flash` advertised 393,216 while issue #20 measured a 403 above
+  ~256k on 2026-10-02, so the catalog pinned 32,768; re-measured 2026-12-04,
+  `max_tokens: 393216` answers HTTP 200 and the pin was withdrawn (it was
+  capping the model). `glm5.3` went 512K → 1M the same way. If a limit ever
+  looks wrong again, measure first and then decide — never re-pin on
+  suspicion. Unmeasured capabilities (`reasoning`, `input`) are never inferred
+  from the endpoint; an uncatalogued chat id stays `reasoning: false`,
+  `input: ["text"]` until a catalog entry declares them.
+- **`GET /api/agents/models` is NOT usable by this package** (checked
+  2026-12-04). It reports exactly the two fields `/v1/models` lacks
+  (`supports_vision`, `supports_reasoning`) plus `context_window` /
+  `max_output_tokens`, but it lives on `cloud-api.nan.builders` behind a
+  signed-in session: an `sk-` key answers `401 {"error":"session_required"}`
+  and the same message lists the only API-key read-only routes
+  (`/api/workspaces`, `/api/workspaces/{uuid}`, `/api/usage/quota`). It is
+  absent from `https://nan.builders/openapi.json`, and
+  `api.nan.builders/api/agents/models` answers 404. **No reachable endpoint
+  publishes `supports_vision` / `supports_reasoning`**: the `Model` schema in
+  `openapi.json` declares only `id`/`object`/`created`/`owned_by` (the `mode`
+  and token-limit fields are undocumented extras), `/v1/models/{id}`,
+  `/api/models`, `/api/models/metadata` and `/v1/capabilities` answer 404, and
+  the modalities/reasoning facts live only as a prose table inside the `model`
+  parameter description — parsing that is the brittle docs-scrape this package
+  avoids. Do not wire it, and do not scrape the CLI session file for it. The
+  ask to NaN: allow API keys on that route, or publish both capability fields
+  on `/v1/models`.
 - **Which models exist**: https://nan.builders/docs/models is the source of
   truth (maintainer instruction, reaffirmed 2026-09-29), cross-checked against
   the `model` param description in https://nan.builders/openapi.json, plus

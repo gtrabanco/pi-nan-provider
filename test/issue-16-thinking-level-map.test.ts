@@ -164,10 +164,11 @@ describe("issue #16 — thinkingLevelMap flows to the wire", () => {
 		// kimi-k3.1-pro is one of the two models the docs keep out of the effort
 		// contract and only name as "Reasoning model"; the `none` aliases are NOT
 		// mapped on it (https://nan.builders/docs/models#controlling-reasoning,
-		// checked 2026-11-17), so the catalog declares no thinkingLevelMap: pi
-		// cannot ask for off, and nothing is sent (the model's own default).
+		// checked 2026-11-17), so the catalog declares the steering ladder but no
+		// `off` entry: pi cannot ask for off, and nothing is sent (the model's own
+		// default).
 		const model = modelFor("kimi-k3.1-pro");
-		expect(model.thinkingLevelMap).toBeUndefined();
+		expect(model.thinkingLevelMap?.off).toBeUndefined();
 		expect(model.reasoning).toBe(true);
 
 		const gateway = capturingGateway();

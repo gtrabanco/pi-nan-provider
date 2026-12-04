@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.8.2-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.8.3-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + MCP nativo para [pi](https://github.com/earendil-works/pi). 
@@ -68,14 +68,14 @@ El proveedor utiliza un **catálogo de modelos en dos capas más un overlay en t
 
 | Capa | Fuente | Propósito |
 | :--- | :--- | :--- |
-| **1. Fallback generado** | `scripts/models.generated.ts` | Snapshot en tiempo de build desde [models.dev](https://models.dev) más overrides manuales con procedencia. Asegura que pi siempre pueda arrancar, incluso si la red falla. |
-| **2. Fetch en vivo de `/models`** | NaN Runtime API | Obtiene los modelos que tu clave realmente puede llamar y los combina con el fallback; `filterModels` oculta lo que la lista en vivo no devuelve. |
+| **1. Snapshot incluido** | `scripts/models.generated.ts` | Generado offline desde `scripts/manual-overrides.ts` — la única fuente de límites, modalidades, razonamiento y compat, con la nota de procedencia de cada valor. Asegura que pi siempre pueda arrancar, incluso si la red falla. models.dev no se consulta. |
+| **2. Fetch en vivo de `/models`** | NaN Runtime API | Obtiene los modelos que tu clave realmente puede llamar **y sus límites de tokens**: `mode`, `max_input_tokens`, `max_output_tokens`. Esos límites mandan sobre el snapshot, así que un modelo que NaN lance hoy se usa con su ventana real sin actualizar el paquete. `filterModels` oculta lo que la lista en vivo no devuelve. |
 | **3. Overlay en tiempo de lectura** | `withStaleCatalogOverlay` (`src/provider-factory.ts`) | Reaplica los datos de capacidad del catálogo generado en cada lectura de `getModels()` / `getAllModels()`, así que un `models-store.json` escrito por una versión anterior del paquete no puede eclipsarlos ([#19](https://github.com/gtrabanco/pi-nan-provider/issues/19)) ni volver a registrar ids no-chat como modelos de chat ([#32](https://github.com/gtrabanco/pi-nan-provider/issues/32)). |
 
 > [!IMPORTANT]
 > **Lista en vivo**: La lista en vivo es la autoridad. Desde el 2026-11-10 NaN ya no tiene modelos exclusivos por tier, así que todos los modelos del catálogo deben estar disponibles para cualquier clave; un modelo que `/models` en vivo no lista para tu clave sigue filtrándose.
 
-Los ids no-chat que devuelve `/models` en vivo (embedding, rerank, TTS, STT, imagen, vídeo) **no se registran** como modelos de chat — la clasificación es el único `NON_CHAT_MODEL_IDS` exportado desde `src/fetch-models.ts` (la misma fuente que usa el generador en build-time). La fusión salta sus marcadores y los coloca en un bucket observable `nonChat`; `baselineModels` también los filtra como capa defensiva, y el overlay en tiempo de lectura elimina las entradas de tipo chat cuyo id está en esa lista — un store antiguo escrito antes de #15 (issue #32) no puede resucitarlos. Esto evita que el selector de chat de pi ofrezca endpoints que no pueden servir chat (las peticiones devolverían 404).
+Los ids no-chat que devuelve `/models` en vivo (embedding, rerank, TTS, STT, imagen, vídeo) **no se registran** como modelos de chat — el campo `mode` del propio endpoint clasifica los que lo publican, y `NON_CHAT_MODEL_IDS` de `src/fetch-models.ts` cubre el resto (los endpoints de imagen y vídeo no publican `mode`). La fusión salta sus marcadores y los coloca en un bucket observable `nonChat`; `baselineModels` también los filtra como capa defensiva, y el overlay en tiempo de lectura elimina las entradas de tipo chat cuyo id está en esa lista — un store antiguo escrito antes de #15 (issue #32) no puede resucitarlos. Esto evita que el selector de chat de pi ofrezca endpoints que no pueden servir chat (las peticiones devolverían 404).
 
 El registro es síncrono a propósito: el catálogo de fallback está disponible al instante, y el runtime de Models de pi dirige el refresco en vivo (refresco de red en el arranque interactivo y periódico, solo caché en el registro), persistiendo el overlay entre ejecuciones.
 
@@ -613,29 +613,31 @@ Modelos de chat:
 | `qwen4-35b-a3b` | 262,144 | 65,536 | texto, imagen | ✅ |
 | `qwen3.6` | 262,144 | 65,536 | texto, imagen | ✅ |
 | `gemma4` | 262,144 | 32,768 | texto, imagen | ✅ |
-| `deepseek-v4-flash` | 1,048,576 | 32,768* | texto, imagen | ✅ |
+| `deepseek-v4-flash` | 1,048,576 | 393,216* | texto, imagen | ✅ |
 | `mimo-v2.6-flash` | 1,048,576 | 131,072 | texto, imagen | ✅ |
 | `glm5.3-flash` | 1,048,576 | 131,072 | texto, imagen | ✅ |
-| `qwen3.8-flash` | 1,048,576 | 131,072 | texto, imagen | ✅ |
+| `qwen3.8-flash` | 1,000,000 | 131,072 | texto, imagen | ✅ |
 | `glm5.3` | 1,048,576 | 131,072 | texto | ✅ |
-| `hy4-flash` | 1,048,576 | 65,536 | texto, imagen | ✅ |
-| `hy4` | 1,048,576 | 65,536 | texto, imagen | ✅ |
+| `hy4-flash` | 1,000,000 | 64,000 | texto, imagen | ✅ |
+| `hy4` | 1,000,000 | 64,000 | texto, imagen | ✅ |
 | `kimi-k3.1-pro` | 1,048,576 | 1,048,576 | texto, imagen | ✅ |
 | `qwen3.8-max` | 1,000,000 | 131,072 | texto, imagen | ✅ |
-| `qwen4-max` | 1,000,000 | 131,072 | texto, imagen | ✅ |
+| `qwen4-max` | 1,000,000 | 131,000 | texto, imagen | ✅ |
 | `deepseek-v4-pro` | 1,048,576 | 393,216 | texto | ✅ |
 
-> Las ventanas de contexto y la salida máxima de la tabla son los valores **documentados** en [los docs de NaN](https://nan.builders/docs/models) (comprobado 2026-11-17, y 2026-12-04 para `qwen4-35b-a3b`), que son la fuente de verdad; models.dev es un espejo que un humano actualiza más tarde y puede ir por detrás. `glm5.3` fue solo-premium y solo-en-vivo hasta que NaN eliminó los modelos exclusivos por tier el 2026-11-10; ahora está en el catálogo estático, **solo texto** (una imagen, audio, vídeo o fichero — o un turno anterior que lleve uno — responde `400`, así que empieza sesión nueva o cambia de modelo).
+> Las **ventanas de contexto y la salida máxima de la tabla son los valores efectivos**, y son los de NaN: `GET /v1/models` publica `max_input_tokens` / `max_output_tokens`, esos números mandan sobre todo en tiempo de ejecución, y el snapshot incluido registra los mismos valores para que un arranque offline no contradiga al gateway (`hy4`, `hy4-flash` y `qwen3.8-flash` a 1.000.000 de contexto; `hy4`/`hy4-flash` a 64.000 y `qwen4-max` a 131.000 de salida máxima — los docs redondean esos valores a 1M/64K/131K = 1.048.576/65.536/131.072). NaN los cambia sin avisar — `glm5.3` pasó de 512K a 1M — y por eso nada del paquete puede contradecir al endpoint. `scripts/manual-overrides.ts` conserva el valor documentado con su cita para los modelos que el endpoint no describe en absoluto (`qwen3.6`, `gemma4`, `mimo-v2.6-flash`).
 >
-> `qwen4-35b-a3b` es el MoE **pequeño** de Qwen 4 (35B totales, 3B activos) que NaN añadió en diciembre de 2026. **No** es un modelo grande: la ficha lo factura como `gemma4` (incluido en la membresía, sin contador; solo las cuentas de packs de créditos consumen créditos). models.dev, proveedor `nan`, no lo lista, así que entra como entrada manual del catálogo; sin ella el merge en vivo le daría el placeholder de 128K/4K.
+> `glm5.3` fue solo-premium y solo-en-vivo hasta que NaN eliminó los modelos exclusivos por tier el 2026-11-10; ahora está en el catálogo estático, **solo texto** (una imagen, audio, vídeo o fichero — o un turno anterior que lleve uno — responde `400`, así que empieza sesión nueva o cambia de modelo).
 >
-> Los **modelos grandes** — `kimi-k3.1-pro`, `qwen3.8-max`, `qwen4-max`, `deepseek-v4-pro`, `hy4`, `hy4-flash` — son los que NaN factura como "larger model" (gastan créditos más rápido). Los cuatro que entraron en el catálogo el 2026-11-10 llevaban una salida máxima plana de 32,768 y ningún mapeo de razonamiento porque los docs aún no los documentaban; desde el 2026-11-17 cada uno declara su propio "Max answer" y su comportamiento de razonamiento documentado. `qwen4-max` y `hy4-flash` son ids nuevos que el catálogo no tenía (models.dev, proveedor `nan`, no lista ninguno de los dos; el `/models` en vivo y los docs sí). La salida máxima es un techo, no una petición: pi-ai recorta el presupuesto saliente al hueco que queda en la ventana de contexto (`clampMaxTokensToContext`), así que un techo de 1M tokens en `kimi-k3.1-pro` nunca se convierte en un `max_tokens` fuera de contexto.
+> `qwen4-35b-a3b` es el MoE **pequeño** de Qwen 4 (35B totales, 3B activos) que NaN añadió en diciembre de 2026. **No** es un modelo grande: la ficha lo factura como `gemma4` (incluido en la membresía, sin contador; solo las cuentas de packs de créditos consumen créditos). Sus límites vienen del endpoint en vivo, así que incluso sin entrada en el catálogo no caería en el placeholder de 128K/4K.
+>
+> Los **modelos grandes** — `kimi-k3.1-pro`, `qwen3.8-max`, `qwen4-max`, `deepseek-v4-pro`, `hy4`, `hy4-flash` — son los que NaN factura como "larger model" (gastan créditos más rápido). Cada uno declara su propio "Max answer" documentado y su comportamiento de razonamiento. La salida máxima es un techo, no una petición: pi-ai recorta el presupuesto saliente al hueco que queda en la ventana de contexto (`clampMaxTokensToContext`), así que un techo de 1M tokens en `kimi-k3.1-pro` nunca se convierte en un `max_tokens` fuera de contexto.
 >
 > `qwen3.8-max` envía `max_completion_tokens` en vez de `max_tokens`: sus docs dicen que `max_tokens` solo limita la respuesta visible y el razonamiento se factura por encima, así que el presupuesto del cliente debe cubrir el total (docs del 2026-11-17). `qwen3.8-flash` usó el mismo campo provisional después de que NaN confirmara el comportamiento el 2026-11-11 ([#34](https://github.com/gtrabanco/pi-nan-provider/issues/34)); el soporte de NaN confirmó el 2026-11-17 que el arreglo del gateway está desplegado y validado, así que [#36](https://github.com/gtrabanco/pi-nan-provider/issues/36) retiró ese override y vuelve a enviar el `max_tokens` clásico (la página de docs aún arrastra la frase antigua; manda el comportamiento del gateway confirmado por soporte).
 >
-> Todos los modelos del catálogo reportan **coste 0**: NaN factura un pool de créditos (1 crédito ≈ 0,026 €), no USD por token, así que la estimación de coste de pi no tiene nada que reportar. models.dev, proveedor `nan`, empezó a publicar una conversión derivada a USD el 2026-11-17; el catálogo no la adopta, porque pi la mostraría como dinero real. Usa `/nan-usage` para el consumo real.
+> Todos los modelos del catálogo reportan **coste 0**: NaN factura un pool de créditos (1 crédito ≈ 0,026 €), no USD por token, y `GET /v1/usage` informa créditos consumidos por modelo, no un precio unitario, así que la estimación de coste de pi no tiene nada que reportar. Usa `/nan-usage` para el consumo real.
 >
-> `*` El límite de salida de 32,768 en `deepseek-v4-flash` es el techo de los docs oficiales de NaN para pi (https://nan.builders/docs/pi, "the same set the NaN CLI writes", issue #20, 2026-10-02); models.dev lista 384,000, pero la pasarela rechaza `max_tokens` por encima de ~256k con 403. `gemma4` se queda con los 32,768 de models.dev: los 65,536 de los bloques de pi/OpenCode están descritos ahí como "a client-side budget rather than a server cap", así que se mantiene el valor menor en vez de arriesgar un `400`.
+> `*` La salida máxima de `deepseek-v4-flash` es **393.216, el número del propio endpoint**. Historia: el 2026-10-02 la pasarela respondía `403 permission_error` para `max_tokens` por encima de ~256k (256.000 → 200; 262.143 → 403), así que el catálogo fijó 32.768 ([#20](https://github.com/gtrabanco/pi-nan-provider/issues/20)). Vuelto a medir el 2026-12-04, `max_tokens: 393216` responde HTTP 200 (`finish_reason: "stop"`), así que el pin se retiró — estaba capando el modelo a una fracción de lo que ahora acepta. Esto es exactamente por qué los valores del `/v1/models` en vivo mandan sobre el snapshot: NaN los cambia sin avisar (lo mismo pasó con `glm5.3`, de 512K a 1M). `gemma4` se queda con 32.768 porque el endpoint no publica límite de salida para él, y los 65.536 de los bloques de pi/OpenCode están descritos ahí como "a client-side budget rather than a server cap".
 
 > [!NOTE]
 > **Techo práctico con caché de prompt fría (issue #18).** Las ventanas de contexto de la tabla son las ventanas reales de los modelos, pero el borde de api.nan.builders (Cloudflare) aborta las respuestas que superan su Proxy Read Timeout de 120 s. Medido con peticiones frías directas (relleno único, sin caché de prompt; 2026-10-01): 208.036 tokens (~960 KB de cuerpo) respondió en 12,9 s mientras que ~220k y ~286k tokens devolvieron **HTTP 524 `origin_response_timeout`** a los ~126 s; los mismos tamaños con caché cálida responden en ~10 s. El techo práctico para peticiones frías queda por tanto muy por debajo de las ventanas declaradas. Desde 1.0.0 el provider reclasifica un 524 en una petición estimada por encima de 200.000 tokens (`NAN_COLD_CACHE_CEILING_TOKENS`) como desbordamiento de contexto para que pi compacte y reintente en vez de quedarse colgado; un 524 en una petición menor se deja intacto (timeout transitorio genuino).
@@ -651,7 +653,7 @@ Modelos de imagen no-chat (disponibles vía `models.generateImages()` /
 `minimax-h3` (generación de vídeo, listado por `/models` en vivo desde el 2026-11-10) también se clasifica como no-chat: nunca se registra como modelo de chat.
 
 > [!NOTE]  
-> `mimo-v2.6-flash` está servido por NaN y desde el 2026-09-29 aparece también en models.dev (proveedor `nan`); la entrada manual que lo sostenía se conserva como fallback y su nota de procedencia sigue unida a la entrada generada.
+> `mimo-v2.6-flash` está servido por NaN; sus límites y modalidades vienen de los docs de NaN (comprobado 2026-09-25, cuotas recomprobadas 2026-09-29) y su nota sigue unida a la entrada generada.
 >
 > `mimo-v2.5` fue eliminado por NaN: ya no aparece ni en [los docs de NaN](https://nan.builders/docs/models) ni en la [lista de modelos del OpenAPI](https://nan.builders/openapi.json) (comprobado 2026-09-29), así que sale del catálogo — lo sustituye `mimo-v2.6-flash` (mismos límites 1,048,576 / 131,072 y cuota mensual de 1.0B). El consumo histórico de `mimo-v2.5` en `/nan-usage` sigue apareciendo en la sección de modelos no documentados.
 
@@ -673,10 +675,10 @@ El parámetro `reasoning_effort` de NaN controla cuánto piensa el modelo antes 
 | `qwen4-35b-a3b` | `none` | Razona por defecto; `reasoning_effort: "none"` (o `enable_thinking: false`) lo apaga, así que `thinking: "off"` envía `none` vía el `thinkingLevelMap` del catálogo. Los docs lo dejan fuera de la tabla de effort, así que no se declara ningún nivel de dirección. `max_tokens` limita la respuesta a 65,536 tokens, razonamiento incluido |
 | `hy4` | `none` | Razona por defecto — la pasarela aplica `low` cuando la petición no nombra ningún nivel, y tu valor siempre gana. `none` lo apaga. `max_tokens` limita razonamiento más respuesta |
 | `hy4-flash` | `none` | Razona por defecto sin nivel por defecto; `reasoning_effort: "none"` lo apaga (ignora `enable_thinking`). `max_tokens` limita razonamiento más respuesta, así que uno pequeño puede volver vacío |
-| `kimi-k3.1-pro`, `deepseek-v4-pro` | *(sin mapeo declarado)* | Los docs dejan a estos dos fuera del contrato de razonamiento y dicen que los alias de `none` **no están mapeados** en ellos, así que el catálogo no declara valores de effort ni `thinkingLevelMap`: `thinking: "off"` no envía ningún parámetro y decide el modelo |
+| `kimi-k3.1-pro`, `deepseek-v4-pro` | `minimal` · `low` · `medium` · `high` · `xhigh` · `max` *(sin mapeo de `off`)* | Los docs dejan a estos dos fuera del contrato de razonamiento y dicen que los alias de `none` **no están mapeados** en ellos, así que el catálogo declara la escalera de dirección pero no mapea `off`: `thinking: "off"` no envía ningún parámetro y decide el modelo |
 
 > [!NOTE]
-> **`xhigh` y `max` son opt-in en pi.** pi-ai solo ofrece esos dos niveles a un modelo cuando su `thinkingLevelMap` los declara (`getSupportedThinkingLevels`; si no, una petición de cualquiera de los dos se degrada en silencio a `high`). Por eso el catálogo lleva entradas de identidad (`xhigh: "xhigh"`, `max: "max"`) en todos los modelos cuya doc declara una escalera hasta `max` — los siete modelos de chat más `mimo-v2.6-flash`, donde la pasarela aplica `xhigh` como `max`. `hy4`, `hy4-flash`, `qwen3.8-max` y `qwen4-35b-a3b` solo documentan su interruptor de apagado, y `kimi-k3.1-pro`/`deepseek-v4-pro` están fuera del contrato, así que esos seis se quedan en `off`…`high`.
+> **Todos los modelos del catálogo exponen la escalera completa.** pi-ai solo ofrece `xhigh` y `max` cuando el `thinkingLevelMap` del modelo los declara (`getSupportedThinkingLevels`; si no, una petición de cualquiera de los dos se degrada en silencio a `high`), así que el catálogo lleva entradas de identidad (`xhigh: "xhigh"`, `max: "max"`) en los catorce modelos y ambos quedan seleccionables. La pasarela ignora un nivel que no implementa, así que declararlo no cuesta nada — mientras que una entrada ausente lo hace inalcanzable en pi. `kimi-k3.1-pro` y `deepseek-v4-pro` exponen la escalera sin mapeo de `off`, porque sus docs dicen que el alias `none` no está mapeado en ellos.
 
 > [!NOTE]  
 > `maxTokens` puede cortar antes de la respuesta visible en algunos modelos. El caso medido es `deepseek-v4-flash`: `max_tokens=512` aún consumió 13,376 tokens de completación, todos de razonamiento (26x el techo, issue #16, 2026-09-27). `qwen3.8-max` documenta la misma forma — `max_tokens` solo limita la respuesta visible — así que su entrada del catálogo envía `max_completion_tokens` para cubrir el total (docs del 2026-11-17). `qwen3.8-flash` fue el caso del #34 (NaN confirmó el mismo comportamiento el 2026-11-11); el soporte de NaN confirmó el 2026-11-17 que el arreglo del gateway está desplegado y validado, así que el paquete 1.5.7 retiró el override provisional y vuelve a enviar el `max_tokens` clásico (issue #36). Según los docs del 2026-11-17, `max_tokens` sí cubre razonamiento más respuesta en `qwen4-max` (hasta 131.000), `hy4`/`hy4-flash` (hasta 64.000) y `mimo-v2.6-flash`; la ficha del 2026-12-04 dice lo mismo para `qwen4-35b-a3b` (limitado a 65,536 tokens, razonamiento incluido). Solo el razonamiento aún puede agotar el presupuesto completo y cerrar el turno con contenido vacío; ese corte lleva el marcador `reasoning_only_stream` de NaN y pi-ai reintenta el turno (issue #21).
@@ -693,7 +695,7 @@ bun run check-pi-sdk-versions           # ¿Hay una versión nueva de pi / pi-ai
 ```
 
 Cada cambio de código debe subir la versión de `package.json` en el mismo PR; los valores de
-capacidad que diverjan de models.dev van en `scripts/manual-overrides.ts` con una nota de
+capacidad van en `scripts/manual-overrides.ts` con una nota de
 procedencia, nunca editados a mano en el catálogo generado.
 
 *Las versiones siguen semver estricto. CI publica automáticamente al hacer merge a `main`. Tras una

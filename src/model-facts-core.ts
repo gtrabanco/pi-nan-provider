@@ -73,8 +73,8 @@ export type NanTriState = boolean | "unmeasured";
  * means adding a citation here first; a cell cannot be sourced from nowhere.
  */
 export const NAN_FACT_SOURCES = Object.freeze({
-	"models.dev":
-		"https://models.dev/api.json, provider \"nan\" — the numeric limits, modalities and reasoning flag come from the generated catalog (fetch date in NAN_MODEL_FACTS_META.fetchedAt)",
+	catalog:
+		"scripts/manual-overrides.ts MANUAL_OVERRIDES — the numeric limits, modalities and reasoning flag come from that table, and every entry's note records where its value was confirmed (usually https://nan.builders/docs/models with its check date); the generation date is NAN_MODEL_FACTS_META.fetchedAt",
 	override:
 		"scripts/manual-overrides.ts MANUAL_OVERRIDES — the value is a recorded override, and the entry's notes carry its per-model provenance note (source URL and date)",
 	compat:
@@ -180,7 +180,6 @@ export interface NanModelFacts {
 /** Build-time metadata every facts record is stamped with. */
 export interface ModelFactsBuildMeta {
 	source: string;
-	modelsDevProvider: string;
 	fetchedAt: string;
 	modelCount: number;
 }
@@ -341,10 +340,10 @@ export function buildModelFacts(
 
 		const declaredFields = overrideKeys[entry.id] ?? [];
 		const provenance: Record<NanFactCell, NanFactSource> = {
-			contextWindow: carriedSource(declaredFields, "contextWindow", "models.dev"),
-			maxTokens: carriedSource(declaredFields, "maxTokens", "models.dev"),
-			input: carriedSource(declaredFields, "input", "models.dev"),
-			reasoning: carriedSource(declaredFields, "reasoning", "models.dev"),
+			contextWindow: carriedSource(declaredFields, "contextWindow", "catalog"),
+			maxTokens: carriedSource(declaredFields, "maxTokens", "catalog"),
+			input: carriedSource(declaredFields, "input", "catalog"),
+			reasoning: carriedSource(declaredFields, "reasoning", "catalog"),
 			cost: carriedSource(declaredFields, "cost", "catalog-cost"),
 			// Both compat-scoped overrides (the issue #34 request field and the
 			// issue #58 mid-conversation flag) make the compat cell an override.

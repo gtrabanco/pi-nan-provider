@@ -8,7 +8,8 @@
  * The resulting provider follows pi-ai's built-in provider shape (see
  * `deepseekProvider()` in pi-ai): `createProvider` + `envApiKeyAuth` + the
  * openai-completions streaming API, with a `fetchModels` overlay that merges
- * the live /models listing with the generated fallback catalog.
+ * the live /models listing (ids, mode and token limits) with the committed
+ * catalog snapshot (`scripts/manual-overrides.ts`).
  *
  * pi-ai import rule (see test/extension-load.test.ts): extensions must
  * statically import ONLY the bare `@earendil-works/pi-ai` root. pi's

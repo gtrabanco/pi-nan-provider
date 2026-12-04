@@ -5,6 +5,77 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3] - 2026-12-04
+
+### Added
+
+- **Live token limits from `GET /v1/models`.** The endpoint reports more than
+  ids: `mode`, `max_input_tokens` and `max_output_tokens` (verified 2026-12-04
+  with an `sk-` key on the live gateway). `src/fetch-models.ts` now parses all
+  three (`listLiveModels`) and applies them over the committed snapshot, so a
+  model NaN launches today is usable at its real context window and output
+  ceiling the moment the next refresh runs — no package release, no docs parse,
+  no 128K/4K placeholder. The discovered limits live in a module-level map
+  because the read-time overlay ([#19](https://github.com/gtrabanco/pi-nan-provider/issues/19))
+  rebuilds every catalogued model from the snapshot on each read; without that
+  step the rebuild would undo the endpoint's numbers. `mode` also classifies
+  ids the `NON_CHAT_MODEL_IDS` constant does not know yet (`embedding`,
+  `rerank`, `audio_speech`, `audio_transcription`, …).
+- **`deepseek-v4-flash`'s withdrawn output ceiling.** Issue #20 pinned 32,768
+  on 2026-10-02 because the gateway answered `403 permission_error` above ~256k
+  (256,000 → 200; 262,143 → 403). Re-measured on 2026-12-04, `max_tokens:
+  393216` answers **HTTP 200** (`finish_reason: "stop"`, 11 total tokens) and
+  the endpoint advertises 393,216, so the pin — and the `maxTokensPinned`
+  mechanism added earlier in this same release — is gone. It only capped the
+  model at a fraction of what it now accepts. Nothing else is allowed to
+  second-guess the live limits.
+- **The snapshot now records the endpoint's own numbers** for the rows it
+  describes: `hy4`/`hy4-flash` 1,000,000 / 64,000, `qwen3.8-flash` 1,000,000,
+  `qwen4-max` 131,000. The documented values (`1M` → 1,048,576, `64K` → 65,536,
+  `131K` → 131,072) stay in the provenance notes. An offline start therefore
+  agrees with the gateway instead of shipping a ceiling above the real one.
+
+### Changed
+
+- **models.dev is gone from the catalog chain.** `bun run generate-models` no
+  longer performs any network I/O: `scripts/manual-overrides.ts` is the single
+  source of limits, modalities, reasoning, the effort ladder, the max-tokens
+  field and the compat flags, and the generator fails instead of guessing when a
+  field is missing. models.dev is updated by hand, usually lags a NaN launch by
+  days and was unavailable exactly when a new model had to ship (maintainer
+  decision, 2026-12-04). Every entry kept its provenance note, so nothing lost
+  its citation; `extras` (the raw models.dev mirror) is no longer emitted, and
+  `NAN_MODEL_FACTS_META` drops `modelsDevProvider` while keeping `source` and
+  `fetchedAt`.
+- **Every catalog model declares the full reasoning ladder.** `xhigh` and `max`
+  are opt-in in pi-ai — a level missing from `thinkingLevelMap` is unreachable
+  and a request for it is silently clamped to `high` — so the catalog now
+  carries identity entries on all fourteen models instead of the subset whose
+  docs table happened to list them. A level the gateway ignores has no effect;
+  a missing entry made it unselectable. `kimi-k3.1-pro` and `deepseek-v4-pro`
+  expose the ladder **without** an `off` mapping, because their docs state the
+  `none` alias is not mapped on them, and `off` therefore still sends no
+  parameter. GLM keeps `off: "minimal"`: `none` does not suppress reasoning
+  there (13,382 tokens measured against 38 for `minimal`, issue #16).
+- `MANUAL_ONLY_MODEL_IDS` / `MANUAL_ONLY_MODELS` were renamed
+  `MODEL_DETAIL_NOTES` / `DETAILED_MODELS`: with no automatic source left, the
+  map is a per-model provenance paragraph, and the generator prefixes it with
+  `detail: "<id>"` instead of `manual-only: "<id>"`.
+
+### Not done
+
+- **No reachable endpoint publishes `supports_vision` / `supports_reasoning`**
+  (verified 2026-12-04). `GET /v1/models` returns only `id`, `object`, `created`,
+  `owned_by` plus the undocumented `mode`, `max_input_tokens` and
+  `max_output_tokens`; `openapi.json` declares no capability boolean anywhere
+  (only the four OpenAI fields in `components.schemas.Model`), and the modality
+  and reasoning facts exist solely as a prose table inside the `model`
+  parameter description. `GET /api/agents/models` — the route the NaN team
+  pointed at — required a signed-in session and answers `401 session_required`
+  for `sk-` keys; `/v1/models/{id}`, `/api/models`, `/api/models/metadata` and
+  `/v1/capabilities` do not exist (404). Requested from the NaN team: allow API
+  keys on `/api/agents/models`, or publish both fields on `/v1/models`.
+
 ## [1.8.2] - 2026-12-04
 
 ### Added

@@ -4,94 +4,80 @@
  *
  * https://github.com/gtrabanco/pi-nan-provider/issues/20
  *
- * The bug: NaN's gateway rejects `deepseek-v4-flash` requests with
- * `max_tokens` above ~256k with HTTP 403 `permission_error` (measured:
- * 256,000 → 200; 262,143 → 403). The generated catalog declared
- * `maxTokens: 384000` (models.dev value), so every pi request to this model
- * that hit the ceiling failed with 403.
+ * HISTORY (2026-10-02): NaN's gateway rejected `deepseek-v4-flash` requests
+ * with `max_tokens` above ~256k with HTTP 403 `permission_error` (measured:
+ * 256,000 → 200; 262,143 → 403), while the catalog declared the 384,000 the
+ * mirror reported — so every pi request that hit the ceiling failed. The fix
+ * pinned 32,768, the value https://nan.builders/docs/pi publishes for pi.
  *
- * The fix: https://nan.builders/docs/pi (the official pi setup page,
- * "the same set the NaN CLI writes") declares `maxTokens: 32768` for
- * deepseek-v4-flash. This is the documented ceiling and the authoritative
- * value. models.dev still lists 384000, so the override pins 32768 in
- * `MANUAL_OVERRIDES`.
+ * RE-MEASURED (2026-12-04): the ceiling was lifted. Sending
+ * `max_tokens: 393216` with a one-line prompt answers **HTTP 200**
+ * (`finish_reason: "stop"`, 11 total tokens), and the endpoint itself
+ * advertises 393,216 via `max_output_tokens`, matching the OpenAPI
+ * description of that field. The pin therefore only capped the model's output
+ * at a fraction of what it accepts, and it is gone: the live `/v1/models`
+ * value always wins over the snapshot (maintainer decision, 2026-12-04 — NaN
+ * changes these numbers without notice, as glm5.3 did going 512K → 1M).
  *
- * Provenance: docs/pi ceiling (https://nan.builders/docs/pi, checked 2026-10-02)
- * closing issue #20, the measured 403 behavior (2026-10-02: 256,000 → 200;
- * 262,143 → 403), and the previous models.dev-derived 384000 making every
- * pi request fail.
+ * This file stays as the record of both measurements: if the 403 ever comes
+ * back, the numbers that reproduced it are here.
  */
 
 import { describe, expect, test } from "bun:test";
 import { MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
-import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
-import { baselineModels, toModel } from "../src/fetch-models.ts";
+import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
+import { baselineModels, mergeLiveWithGenerated, toModel } from "../src/fetch-models.ts";
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
 
-describe("issue #20 — deepseek-v4-flash maxTokens ceiling", () => {
-	test("generated catalog entry for deepseek-v4-flash has maxTokens=32768", () => {
+describe("issue #20 — deepseek-v4-flash max output ceiling", () => {
+	test("the catalog carries the gateway's current ceiling, 393,216", () => {
 		const entry = byId.get("deepseek-v4-flash");
 		expect(entry, "generated catalog must contain deepseek-v4-flash").toBeDefined();
-		expect(entry!.maxTokens).toBe(32_768);
-	});
-
-	test("generated catalog entry for deepseek-v4-flash still has contextWindow=1000000 (unchanged)", () => {
-		const entry = byId.get("deepseek-v4-flash");
+		expect(entry!.maxTokens).toBe(393_216);
 		expect(entry!.contextWindow).toBe(1_048_576);
 	});
 
-	test("baseline model for deepseek-v4-flash exposes maxTokens=32768", () => {
-		const baselines = baselineModels(SOURCE);
-		const model = baselines.find((m) => m.id === "deepseek-v4-flash");
-		expect(model).toBeDefined();
-		expect(model!.maxTokens).toBe(32_768);
-		expect(model!.contextWindow).toBe(1_048_576);
+	test("no measured pin survives: the endpoint always owns the limit", () => {
+		// The 2026-10-02 pin was withdrawn on 2026-12-04 after the gateway
+		// accepted max_tokens 393,216 (HTTP 200). A stale flag here would silently
+		// cap the model again.
+		expect("maxTokensPinned" in byId.get("deepseek-v4-flash")!).toBe(false);
 	});
 
-	test("MANUAL_OVERRIDES['deepseek-v4-flash'] has maxTokens=32768 with provenance note", () => {
-		const override = MANUAL_OVERRIDES["deepseek-v4-flash"];
-		expect(override).toBeDefined();
-		expect(override!.maxTokens).toBe(32_768);
-		// The note must reference the provenance source: docs/pi URL, date, issue #20, and the measured 403 behavior.
-		expect(override!.note).toContain("32768");
-		expect(override!.note).toContain("docs/pi");
-		expect(override!.note).toContain("2026-10-02");
-		expect(override!.note).toContain("403");
-		expect(override!.note).toContain("#20");
+	test("a live 393,216 overrides the snapshot instead of being refused", () => {
+		const merged = mergeLiveWithGenerated(
+			["deepseek-v4-flash"],
+			SOURCE,
+			NAN_GENERATED_MODELS,
+			[{ id: "deepseek-v4-flash", mode: "chat", contextWindow: 1_048_576, maxTokens: 393_216 }],
+		);
+		const model = merged.models[0]!;
+		expect(model.maxTokens).toBe(393_216);
+		expect(model.contextWindow).toBe(1_048_576);
 	});
 
-	test("the note must cite the official NaN pi docs as provenance", () => {
-		const override = MANUAL_OVERRIDES["deepseek-v4-flash"];
-		expect(override!.note).toContain("https://nan.builders/docs/pi");
-		expect(override!.note).toContain("the same set the NaN CLI writes");
+	test("baseline and toModel expose the same ceiling", () => {
+		const model = baselineModels(SOURCE).find((m) => m.id === "deepseek-v4-flash");
+		expect(model!.maxTokens).toBe(393_216);
+		expect(toModel(byId.get("deepseek-v4-flash")!, SOURCE).maxTokens).toBe(393_216);
 	});
 
-	test("the generated note for deepseek-v4-flash includes the maxTokens provenance paragraph", () => {
-		const entry = byId.get("deepseek-v4-flash");
-		expect(entry).toBeDefined();
-		const maxTokensNote = entry!.notes?.find((n) => n.includes("maxTokens 32768"));
-		expect(maxTokensNote, "generated entry must carry the maxTokens provenance note").toBeDefined();
-		expect(maxTokensNote).toContain("#20");
-		expect(maxTokensNote).toContain("2026-10-02");
+	test("the provenance note keeps both measurements", () => {
+		const note = MANUAL_OVERRIDES["deepseek-v4-flash"]!.note;
+		// Current value and its source.
+		expect(note).toContain("393,216");
+		expect(note).toContain("2026-12-04");
+		// The withdrawn ceiling and how it was measured, so a relapse is traceable.
+		expect(note).toContain("#20");
+		expect(note).toContain("2026-10-02");
+		expect(note).toContain("403");
+		expect(note).toContain("LIFTED");
 	});
 
-	test("384000 must NOT appear in the generated catalog for deepseek-v4-flash", () => {
-		const entry = byId.get("deepseek-v4-flash");
-		expect(entry!.maxTokens).not.toBe(384_000);
-		expect(entry!.maxTokens).toBe(32_768);
-	});
-
-	test("the generated catalog still preserves the extras (models.dev) limit.output=384000 for provenance", () => {
-		// extras keeps the raw models.dev data so provenance is preserved.
-		const entry = byId.get("deepseek-v4-flash");
-		expect(entry!.extras).toBeDefined();
-		// models.dev's raw value should still be in extras for traceability.
-		const extrasLimit = (entry!.extras as Record<string, unknown>)["limit"];
-		if (typeof extrasLimit === "object" && extrasLimit !== null && "output" in (extrasLimit as Record<string, unknown>)) {
-			expect((extrasLimit as Record<string, unknown>).output).toBe(384_000);
-		}
+	test("the 384,000 the old mirror reported never comes back", () => {
+		expect(byId.get("deepseek-v4-flash")!.maxTokens).not.toBe(384_000);
 	});
 });
