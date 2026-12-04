@@ -438,4 +438,19 @@ describe("2026-11-17 — the live /models snapshot resolves to catalog capabilit
 		expect(hy.maxTokens).toBe(65_536);
 		expect(hy.thinkingLevelMap?.off).toBe("none");
 	});
+
+	test("qwen4-35b-a3b resolves to its documented 262K/65K entry, not the placeholder", () => {
+		// The December 2026 manual-only entry: its live id must reach the real
+		// capabilities, or pi would compact around 100K of a 262,144 window and
+		// turn reasoning off for a model that reasons by default.
+		const merged = mergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE);
+		const model = merged.models.find((candidate) => candidate.id === "qwen4-35b-a3b")!;
+
+		expect(model.contextWindow).toBe(262_144);
+		expect(model.maxTokens).toBe(65_536);
+		expect(model.input).toEqual(["text", "image"]);
+		expect(model.reasoning).toBe(true);
+		expect(model.thinkingLevelMap?.off).toBe("none");
+		expect(model.compat?.supportsMidConvoSystemMessages).toBe(true);
+	});
 });

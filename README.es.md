@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.8.1-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.8.2-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + MCP nativo para [pi](https://github.com/earendil-works/pi). 
@@ -155,7 +155,7 @@ La misma sonda midió `mimo-v2.6-flash` como neutro (la misma caché en ambas fo
 
 | Modelos | Flag | Por qué |
 | :--- | :---: | :--- |
-| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ activo | Aprobados en la issue #58 §1: sondeados en vivo el 2026-12-03 para `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `mimo-v2.6-flash` y `gemma4` (en su sitio aceptado, HTTP 200, nunca peor — ganancia de caché del 62,7 % en `deepseek-v4-flash`); `kimi-k3.1-pro` sigue a upstream, `glm5.3`, `qwen3.8-flash`, `qwen3.8-max` y `qwen4-max` siguen la sonda de su familia y la propiedad de superset de prefijo |
+| `deepseek-v4-flash`, `glm5.3`, `glm5.3-flash`, `qwen3.6`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-35b-a3b`, `qwen4-max`, `kimi-k3.1-pro`, `mimo-v2.6-flash`, `gemma4` | ✅ activo | Aprobados en la issue #58 §1: sondeados en vivo el 2026-12-03 para `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `mimo-v2.6-flash` y `gemma4` (en su sitio aceptado, HTTP 200, nunca peor — ganancia de caché del 62,7 % en `deepseek-v4-flash`); `qwen4-35b-a3b` sondeado en vivo el 2026-12-04 (HTTP 200, 512/624 tokens de prompt cacheados en su sitio frente a 256/624 doblado con una cabecera de ~3k caracteres, 17.152/17.318 con una de ~90k); `kimi-k3.1-pro` sigue a upstream, `glm5.3`, `qwen3.8-flash`, `qwen3.8-max` y `qwen4-max` siguen la sonda de su familia y la propiedad de superset de prefijo |
 | `deepseek-v4-pro` | ❌ apagado | pi-ai lo deja apagado a propósito mientras su hermano `deepseek-flash` lo lleva activo ([#12658](https://github.com/earendil-works/pi/issues/12658): "gets one merged leading prompt") |
 | `hy4`, `hy4-flash` | ❌ apagado | **No sondeados** (sin créditos para lanzar la sonda). Apagado aquí significa "sin medir", no "rechazado": actívalo por sesión con `NAN_MIDCONVO_SYSTEM=1` si quieres medirlo |
 
@@ -576,7 +576,7 @@ NAN_MODEL_FACTS_META.sources["docs"];          // URL + fecha de comprobación
 - **Hechos, no política.** El registro dice qué *es* un modelo. Cómo lo uses —
   fases por contexto, una escalera de enrutado, una estrategia de caché — sigue
   siendo tuyo.
-- **Una entrada por modelo de chat facturado** (13 hoy), con el id de modelo como
+- **Una entrada por modelo de chat facturado** (14 hoy), con el id de modelo como
   clave. Los endpoints que no son de chat (embedding, rerank, TTS, STT, imagen,
   vídeo) no son modelos de chat y no se exportan.
 - **Procedencia por celda.** Cada celda nombra un id de fuente;
@@ -610,6 +610,7 @@ Modelos de chat:
 
 | Modelo | Contexto | Máx. Salida | Entrada | Razonamiento |
 | :--- | :--- | :--- | :--- | :---: |
+| `qwen4-35b-a3b` | 262,144 | 65,536 | texto, imagen | ✅ |
 | `qwen3.6` | 262,144 | 65,536 | texto, imagen | ✅ |
 | `gemma4` | 262,144 | 32,768 | texto, imagen | ✅ |
 | `deepseek-v4-flash` | 1,048,576 | 32,768* | texto, imagen | ✅ |
@@ -624,7 +625,9 @@ Modelos de chat:
 | `qwen4-max` | 1,000,000 | 131,072 | texto, imagen | ✅ |
 | `deepseek-v4-pro` | 1,048,576 | 393,216 | texto | ✅ |
 
-> Las ventanas de contexto y la salida máxima de la tabla son los valores **documentados** en [los docs de NaN](https://nan.builders/docs/models) (comprobado 2026-11-17), que son la fuente de verdad; models.dev es un espejo que un humano actualiza más tarde y puede ir por detrás. `glm5.3` fue solo-premium y solo-en-vivo hasta que NaN eliminó los modelos exclusivos por tier el 2026-11-10; ahora está en el catálogo estático, **solo texto** (una imagen, audio, vídeo o fichero — o un turno anterior que lleve uno — responde `400`, así que empieza sesión nueva o cambia de modelo).
+> Las ventanas de contexto y la salida máxima de la tabla son los valores **documentados** en [los docs de NaN](https://nan.builders/docs/models) (comprobado 2026-11-17, y 2026-12-04 para `qwen4-35b-a3b`), que son la fuente de verdad; models.dev es un espejo que un humano actualiza más tarde y puede ir por detrás. `glm5.3` fue solo-premium y solo-en-vivo hasta que NaN eliminó los modelos exclusivos por tier el 2026-11-10; ahora está en el catálogo estático, **solo texto** (una imagen, audio, vídeo o fichero — o un turno anterior que lleve uno — responde `400`, así que empieza sesión nueva o cambia de modelo).
+>
+> `qwen4-35b-a3b` es el MoE **pequeño** de Qwen 4 (35B totales, 3B activos) que NaN añadió en diciembre de 2026. **No** es un modelo grande: la ficha lo factura como `gemma4` (incluido en la membresía, sin contador; solo las cuentas de packs de créditos consumen créditos). models.dev, proveedor `nan`, no lo lista, así que entra como entrada manual del catálogo; sin ella el merge en vivo le daría el placeholder de 128K/4K.
 >
 > Los **modelos grandes** — `kimi-k3.1-pro`, `qwen3.8-max`, `qwen4-max`, `deepseek-v4-pro`, `hy4`, `hy4-flash` — son los que NaN factura como "larger model" (gastan créditos más rápido). Los cuatro que entraron en el catálogo el 2026-11-10 llevaban una salida máxima plana de 32,768 y ningún mapeo de razonamiento porque los docs aún no los documentaban; desde el 2026-11-17 cada uno declara su propio "Max answer" y su comportamiento de razonamiento documentado. `qwen4-max` y `hy4-flash` son ids nuevos que el catálogo no tenía (models.dev, proveedor `nan`, no lista ninguno de los dos; el `/models` en vivo y los docs sí). La salida máxima es un techo, no una petición: pi-ai recorta el presupuesto saliente al hueco que queda en la ventana de contexto (`clampMaxTokensToContext`), así que un techo de 1M tokens en `kimi-k3.1-pro` nunca se convierte en un `max_tokens` fuera de contexto.
 >
@@ -667,15 +670,16 @@ El parámetro `reasoning_effort` de NaN controla cuánto piensa el modelo antes 
 | `qwen4-max` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` apaga el razonamiento, `minimal` a `max` lo dirigen, y `max_tokens` limita razonamiento **más** respuesta. Los docs recomiendan fijar un presupuesto: una respuesta abierta puede tardar muchos minutos |
 | `mimo-v2.6-flash` | `none` · `low` · `medium` · `high` · `max` | `none` apaga el razonamiento (`minimal` se aplica como `low` y `xhigh` como `max`, así que esos dos no se declaran aparte); el razonamiento cuenta dentro de `max_tokens`. Medido en vivo 2026-10-14: `none` da 0 tokens de razonamiento con respuesta completa |
 | `qwen3.8-max` | `none` | `none` apaga el razonamiento. `max_tokens` solo limita la respuesta visible, así que el catálogo envía `max_completion_tokens` para cubrir el total. Un presupuesto de razonamiento (`thinking_budget`) no se respeta en este modelo |
+| `qwen4-35b-a3b` | `none` | Razona por defecto; `reasoning_effort: "none"` (o `enable_thinking: false`) lo apaga, así que `thinking: "off"` envía `none` vía el `thinkingLevelMap` del catálogo. Los docs lo dejan fuera de la tabla de effort, así que no se declara ningún nivel de dirección. `max_tokens` limita la respuesta a 65,536 tokens, razonamiento incluido |
 | `hy4` | `none` | Razona por defecto — la pasarela aplica `low` cuando la petición no nombra ningún nivel, y tu valor siempre gana. `none` lo apaga. `max_tokens` limita razonamiento más respuesta |
 | `hy4-flash` | `none` | Razona por defecto sin nivel por defecto; `reasoning_effort: "none"` lo apaga (ignora `enable_thinking`). `max_tokens` limita razonamiento más respuesta, así que uno pequeño puede volver vacío |
 | `kimi-k3.1-pro`, `deepseek-v4-pro` | *(sin mapeo declarado)* | Los docs dejan a estos dos fuera del contrato de razonamiento y dicen que los alias de `none` **no están mapeados** en ellos, así que el catálogo no declara valores de effort ni `thinkingLevelMap`: `thinking: "off"` no envía ningún parámetro y decide el modelo |
 
 > [!NOTE]
-> **`xhigh` y `max` son opt-in en pi.** pi-ai solo ofrece esos dos niveles a un modelo cuando su `thinkingLevelMap` los declara (`getSupportedThinkingLevels`; si no, una petición de cualquiera de los dos se degrada en silencio a `high`). Por eso el catálogo lleva entradas de identidad (`xhigh: "xhigh"`, `max: "max"`) en todos los modelos cuya doc declara una escalera hasta `max` — los siete modelos de chat más `mimo-v2.6-flash`, donde la pasarela aplica `xhigh` como `max`. `hy4`, `hy4-flash` y `qwen3.8-max` solo documentan su interruptor de apagado, y `kimi-k3.1-pro`/`deepseek-v4-pro` están fuera del contrato, así que esos cinco se quedan en `off`…`high`.
+> **`xhigh` y `max` son opt-in en pi.** pi-ai solo ofrece esos dos niveles a un modelo cuando su `thinkingLevelMap` los declara (`getSupportedThinkingLevels`; si no, una petición de cualquiera de los dos se degrada en silencio a `high`). Por eso el catálogo lleva entradas de identidad (`xhigh: "xhigh"`, `max: "max"`) en todos los modelos cuya doc declara una escalera hasta `max` — los siete modelos de chat más `mimo-v2.6-flash`, donde la pasarela aplica `xhigh` como `max`. `hy4`, `hy4-flash`, `qwen3.8-max` y `qwen4-35b-a3b` solo documentan su interruptor de apagado, y `kimi-k3.1-pro`/`deepseek-v4-pro` están fuera del contrato, así que esos seis se quedan en `off`…`high`.
 
 > [!NOTE]  
-> `maxTokens` puede cortar antes de la respuesta visible en algunos modelos. El caso medido es `deepseek-v4-flash`: `max_tokens=512` aún consumió 13,376 tokens de completación, todos de razonamiento (26x el techo, issue #16, 2026-09-27). `qwen3.8-max` documenta la misma forma — `max_tokens` solo limita la respuesta visible — así que su entrada del catálogo envía `max_completion_tokens` para cubrir el total (docs del 2026-11-17). `qwen3.8-flash` fue el caso del #34 (NaN confirmó el mismo comportamiento el 2026-11-11); el soporte de NaN confirmó el 2026-11-17 que el arreglo del gateway está desplegado y validado, así que el paquete 1.5.7 retiró el override provisional y vuelve a enviar el `max_tokens` clásico (issue #36). Según los docs del 2026-11-17, `max_tokens` sí cubre razonamiento más respuesta en `qwen4-max` (hasta 131.000), `hy4`/`hy4-flash` (hasta 64.000) y `mimo-v2.6-flash`. Solo el razonamiento aún puede agotar el presupuesto completo y cerrar el turno con contenido vacío; ese corte lleva el marcador `reasoning_only_stream` de NaN y pi-ai reintenta el turno (issue #21).
+> `maxTokens` puede cortar antes de la respuesta visible en algunos modelos. El caso medido es `deepseek-v4-flash`: `max_tokens=512` aún consumió 13,376 tokens de completación, todos de razonamiento (26x el techo, issue #16, 2026-09-27). `qwen3.8-max` documenta la misma forma — `max_tokens` solo limita la respuesta visible — así que su entrada del catálogo envía `max_completion_tokens` para cubrir el total (docs del 2026-11-17). `qwen3.8-flash` fue el caso del #34 (NaN confirmó el mismo comportamiento el 2026-11-11); el soporte de NaN confirmó el 2026-11-17 que el arreglo del gateway está desplegado y validado, así que el paquete 1.5.7 retiró el override provisional y vuelve a enviar el `max_tokens` clásico (issue #36). Según los docs del 2026-11-17, `max_tokens` sí cubre razonamiento más respuesta en `qwen4-max` (hasta 131.000), `hy4`/`hy4-flash` (hasta 64.000) y `mimo-v2.6-flash`; la ficha del 2026-12-04 dice lo mismo para `qwen4-35b-a3b` (limitado a 65,536 tokens, razonamiento incluido). Solo el razonamiento aún puede agotar el presupuesto completo y cerrar el turno con contenido vacío; ese corte lleva el marcador `reasoning_only_stream` de NaN y pi-ai reintenta el turno (issue #21).
 
 ## 🚀 Desarrollo
 

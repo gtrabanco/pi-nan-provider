@@ -56,7 +56,7 @@ type Json = Record<string, unknown>;
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 
-/** The ten ids the maintainer approved as ON (issue #58 §1). */
+/** The eleven ids the maintainer approved as ON (issue #58 §1 + qwen4-35b-a3b). */
 const ON_MODEL_IDS = [
 	"deepseek-v4-flash",
 	"glm5.3",
@@ -64,11 +64,15 @@ const ON_MODEL_IDS = [
 	"qwen3.6",
 	"qwen3.8-flash",
 	"qwen3.8-max",
+	"qwen4-35b-a3b",
 	"qwen4-max",
 	"kimi-k3.1-pro",
 	"mimo-v2.6-flash",
 	"gemma4",
 ] as const;
+
+/** ON ids whose own live probe ran on a different date than the 2026-12-03 batch. */
+const MID_CONVO_PROBE_DATES: Record<string, string> = { "qwen4-35b-a3b": "2026-12-04" };
 
 /** The three ids that stay OFF, and why scan of the issue. */
 const OFF_MODEL_IDS = ["deepseek-v4-pro", "hy4", "hy4-flash"] as const;
@@ -196,12 +200,12 @@ function contentTextOf(body: Json, index: number): string {
 }
 
 describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
-	test("every chat entry declares it: true on the ten ON ids, false on the three OFF ids", () => {
+	test("every chat entry declares it: true on the eleven ON ids, false on the three OFF ids", () => {
 		const declared = new Map<string, unknown>();
 		for (const entry of NAN_GENERATED_MODELS) {
 			declared.set(entry.id, (entry.compat ?? {}).supportsMidConvoSystemMessages);
 		}
-		expect(NAN_GENERATED_MODELS).toHaveLength(13);
+		expect(NAN_GENERATED_MODELS).toHaveLength(14);
 		for (const id of ON_MODEL_IDS) {
 			expect(declared.get(id), `${id} must be ON`).toBe(true);
 		}
@@ -225,9 +229,10 @@ describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
 		// OFF ids document their own reason (upstream #12658, or never measured).
 		for (const id of ON_MODEL_IDS) {
 			const notes = entryFor(id).notes ?? [];
+			const probeDate = MID_CONVO_PROBE_DATES[id] ?? "2026-12-03";
 			expect(
-				notes.some((note) => note.includes("supportsMidConvoSystemMessages") && note.includes("2026-12-03")),
-				`${id} must cite the 2026-12-03 probe`,
+				notes.some((note) => note.includes("supportsMidConvoSystemMessages") && note.includes(probeDate)),
+				`${id} must cite the ${probeDate} probe`,
 			).toBe(true);
 		}
 		expect(

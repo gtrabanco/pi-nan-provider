@@ -18,13 +18,14 @@ import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
 
 describe("manual overrides in the generated catalog", () => {
-	test("catalog matches the served NaN chat models (docs/models 2026-11-17)", () => {
+	test("catalog matches the served NaN chat models (docs/models 2026-11-17 + 2026-12-04)", () => {
 		// Official chat models per https://nan.builders/docs/models and the model
 		// param description in https://nan.builders/openapi.json (checked
-		// 2026-11-17): the seven community models (deepseek-v4-flash,
-		// mimo-v2.6-flash, qwen3.8-flash, glm5.3-flash, qwen3.6, gemma4, glm5.3)
-		// plus the six larger models the docs now document (kimi-k3.1-pro,
-		// qwen3.8-max, qwen4-max, deepseek-v4-pro, hy4, hy4-flash).
+		// 2026-11-17; qwen4-35b-a3b checked 2026-12-04): the seven community models
+		// (deepseek-v4-flash, mimo-v2.6-flash, qwen3.8-flash, glm5.3-flash, qwen3.6,
+		// gemma4, glm5.3) plus the six larger models the docs now document
+		// (kimi-k3.1-pro, qwen3.8-max, qwen4-max, deepseek-v4-pro, hy4, hy4-flash)
+		// and the December 2026 qwen4-35b-a3b.
 		// mimo-v2.5 is gone from every source (removed by NaN). NaN removed
 		// tier-exclusive models on 2026-11-10, so glm5.3 is a general catalog model.
 		expect([...byId.keys()].sort()).toEqual(
@@ -41,6 +42,7 @@ describe("manual overrides in the generated catalog", () => {
 				"qwen3.6",
 				"qwen3.8-flash",
 				"qwen3.8-max",
+				"qwen4-35b-a3b",
 				"qwen4-max",
 			],
 		);
@@ -78,6 +80,28 @@ describe("manual overrides in the generated catalog", () => {
 			expect(provenance.length, `${expected.id} provenance note`).toBeGreaterThan(0);
 		});
 	}
+
+	test("qwen4-35b-a3b ships its documented limits and off switch (docs 2026-12-04)", () => {
+		// The December 2026 Qwen 4 small MoE. models.dev provider nan does not list
+		// it, so without this manual-only entry the live merge would hand it the
+		// 128K/4K placeholder. Docs: 262K context, 65,536 max answer (reasoning
+		// included), text+image, reasons by default with `none` as the off switch.
+		const entry = byId.get("qwen4-35b-a3b");
+		expect(entry).toBeDefined();
+		expect(entry!.name).toBe("Qwen4 35B A3B");
+		expect(entry!.contextWindow).toBe(262_144);
+		expect(entry!.maxTokens).toBe(65_536);
+		expect(entry!.input).toEqual(["text", "image"]);
+		expect(entry!.reasoning).toBe(true);
+		expect(entry!.reasoningEffortValues).toEqual(["none"]);
+		expect(entry!.thinkingLevelMap).toEqual({ off: "none" });
+		expect(entry!.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+		expect(entry!.compat?.maxTokensField).toBe("max_tokens");
+		expect(entry!.compat?.supportsMidConvoSystemMessages).toBe(true);
+		const note = (entry!.notes ?? []).join(" ");
+		expect(note).toContain("https://nan.builders/docs/models#qwen4-35b-a3b");
+		expect(note).toContain("2026-12-04");
+	});
 
 	test("mimo-v2.5 stays excluded after NaN removed it from the docs", () => {
 		// Removed by the provider: zero mentions in https://nan.builders/docs/models

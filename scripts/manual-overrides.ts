@@ -229,6 +229,35 @@ const LARGER_MODEL_DETAIL =
 	"NaN larger model documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17), but absent from models.dev provider nan";
 
 /**
+ * qwen4-35b-a3b — the Qwen 4 small MoE, the model NaN added in December 2026.
+ * It is NOT one of the "larger models": the docs bill it like gemma4 (included
+ * in the membership; only credit-pack accounts draw credits), so it gets its
+ * own entry instead of joining LARGER_MODELS. models.dev provider nan does not
+ * list it, so it needs a manual-only entry until it does.
+ */
+const QWEN4_35B_A3B_DETAIL =
+	"NaN chat model documented in https://nan.builders/docs/models#qwen4-35b-a3b (checked 2026-12-04) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-04), but absent from models.dev provider nan";
+
+const QWEN4_35B_A3B: ManualModelOverride = {
+	name: "Qwen4 35B A3B",
+	input: ["text", "image"],
+	reasoning: true,
+	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+	contextWindow: 262_144,
+	maxTokens: 65_536,
+	reasoningEffortValues: ["none"],
+	thinkingLevelMap: { off: "none" },
+	note:
+		"Qwen4 35B A3B (the Qwen 4 small MoE: 35B total, 3B active per token), documented in https://nan.builders/docs/models#qwen4-35b-a3b (checked 2026-12-04) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-04); models.dev provider nan does not list it, so it enters as a manual-only entry. " +
+		"contextWindow 262,144: the card's Context row says '262K tokens' and its modalities row repeats '262K token context'; the third-party models.dev row nano-gpt qwen/qwen4-35b-a3b reports 262,144 for the same open-weight model, while the vercel/kilo rows claiming 1M describe other deployments and are not used. " +
+		"maxTokens 65,536: the card says 'Max answer 65,536 tokens', the reasoning section says 'The answer is capped at 65,536 tokens, reasoning included', and the output-budget section adds that a budget above the maximum is lowered to 65536 on this model — so the classic max_tokens field bounds the total and no max_completion_tokens override is needed. " +
+		"input text+image per the card ('Vision (image input)'). reasoning true and thinkingLevelMap { off: 'none' }: the card says 'Reasons by default (reasoning_effort: none turns it off)' and the reasoning section repeats 'To turn reasoning off, send reasoning_effort: none (or enable_thinking: false)', so `thinking: off` reaches the gateway as reasoning_effort 'none'. reasoningEffortValues declares only 'none' because the docs keep this model out of the effort table ('not in the table below yet'), so no steering level is documented for it. " +
+		"Billing: the card's Billing row reads 'no counter · credits on packs only' and it is 'included in your membership like gemma4', so it is billed like the standard models, not as a larger model. " +
+		"supportsMidConvoSystemMessages stays on the catalog default true: probed live on 2026-12-04 with the issue #58 §2 battery (4 calls on a ~3k-char head and 4 on a ~90k-char head) — the IN-PLACE shape answered 200 with cached prompt tokens 512/624 (small) and 17,152/17,318 (large) against COLLAPSE's 256/624 and 17,152/17,318, so it is accepted and never worse than the collapsed form." +
+		LARGER_MODEL_NOTE_SUFFIX,
+};
+
+/**
  * Models NaN serves that models.dev provider nan may not list. Mirrors the
  * generator's MANUAL_ONLY_MODEL_IDS — kept in sync so the generator and the
  * tests share the same source. An entry stops being emitted as soon as
@@ -237,6 +266,7 @@ const LARGER_MODEL_DETAIL =
  */
 export const MANUAL_ONLY_MODEL_IDS: Record<string, string> = {
 	"mimo-v2.6-flash": MANUAL_ONLY_NOTE,
+	"qwen4-35b-a3b": QWEN4_35B_A3B_DETAIL,
 	...Object.fromEntries(Object.keys(LARGER_MODELS).map((id) => [id, LARGER_MODEL_DETAIL])),
 };
 
@@ -254,6 +284,7 @@ export const MANUAL_ONLY_MODELS: Record<string, ManualModelOverride> = {
 		maxTokens: 131_072,
 		note: MANUAL_ONLY_NOTE,
 	},
+	"qwen4-35b-a3b": QWEN4_35B_A3B,
 	...LARGER_MODELS,
 };
 
@@ -284,11 +315,15 @@ export const MANUAL_ONLY_MODELS: Record<string, ManualModelOverride> = {
  *   `none` off.
  * - hy4-flash: reasons by default with no default level; `none` off.
  * - qwen3.8-max: `none` off.
+ * - qwen4-35b-a3b: reasons by default, `none` off; the docs keep it out of the
+ *   effort table ('not in the table below yet'), so `none` is the only declared
+ *   value.
  * - kimi-k3.1-pro, deepseek-v4-pro: the docs keep them out of the contract and
  *   the `none` aliases are not mapped on them, so nothing is declared and
  *   nothing is sent.
  */
 export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
+	"qwen4-35b-a3b": QWEN4_35B_A3B,
 	...LARGER_MODELS,
 	"glm5.3": {
 		name: "GLM 5.3",
