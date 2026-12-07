@@ -29,9 +29,16 @@
  *   - no content, no credentials, no URLs and no payload fingerprint: header
  *     values are whitelisted by name, everything else is dropped;
  *   - local-only and best-effort: a full disk warns once and never breaks a
- *     stream; the file keeps the newest `HTTP_ATTEMPTS_MAX_LINES` lines.
+ *     stream; the file keeps the newest `HTTP_ATTEMPTS_MAX_LINES` lines;
+ *   - the sidecar stays the same record shape (issue #64); what changed is the
+ *     cost: `payload_bytes` is measured with `Buffer.byteLength` (no per-call
+ *     `TextEncoder` copy) and the per-chunk extraction stops once
+ *     `id`/`created`/`finish_reason` are captured — or as soon as a gateway
+ *     `error` chunk arrives — while the caller's hook keeps receiving every
+ *     chunk.
  */
 
+import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -349,6 +356,19 @@ function numberOrZero(value: unknown): number {
 	return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
+/**
+ * The utf8 byte length of the serialized payload, or null when it cannot be
+ * serialized. `Buffer.byteLength` counts the same bytes `TextEncoder.encode`
+ * produced, without allocating the ~2 MB `Uint8Array` copy per turn.
+ */
+function measurePayloadBytes(payload: unknown): number | null {
+	try {
+		return Buffer.byteLength(JSON.stringify(payload) ?? "", "utf8");
+	} catch {
+		return null;
+	}
+}
+
 /** The request parameters and serialized size of the final outgoing payload. */
 function readRequestParams(payload: unknown): {
 	bytes: number | null;
@@ -366,13 +386,7 @@ function readRequestParams(payload: unknown): {
 					: null,
 		stream: typeof body.stream === "boolean" ? body.stream : null,
 	};
-	let bytes: number | null = null;
-	try {
-		bytes = new TextEncoder().encode(JSON.stringify(payload) ?? "").length;
-	} catch {
-		bytes = null;
-	}
-	return { bytes, params };
+	return { bytes: measurePayloadBytes(payload), params };
 }
 
 export interface HttpAttemptCaptureOptions {
@@ -446,6 +460,8 @@ export function withHttpAttemptCapture(api: ProviderStreams, options: HttpAttemp
 			finishReason: string | null;
 			streamErrorType: string | null;
 			streamErrorCode: string | null;
+			/** True once every recorded chunk field is captured; skips later reads. */
+			chunksComplete: boolean;
 		} = {
 			payloadBytes: null,
 			request: null,
@@ -457,6 +473,7 @@ export function withHttpAttemptCapture(api: ProviderStreams, options: HttpAttemp
 			finishReason: null,
 			streamErrorType: null,
 			streamErrorCode: null,
+			chunksComplete: false,
 		};
 
 		const userOnPayload = opts.onPayload;
@@ -472,7 +489,12 @@ export function withHttpAttemptCapture(api: ProviderStreams, options: HttpAttemp
 
 		const userOnStreamEvent = opts.onProviderStreamEvent;
 		opts.onProviderStreamEvent = async (chunk: unknown, model: unknown) => {
-			if (isObject(chunk)) {
+			// Every recorded field arrives on the chunks that carry the completion
+			// metadata; once they are all captured (or an error chunk ended the
+			// stream) there is nothing left to read, so the hook only chains to the
+			// caller. An error chunk carries no `choices`, so it ends capture on its
+			// own or its type/code would be lost.
+			if (!state.chunksComplete && isObject(chunk)) {
 				const id = asString(chunk.id);
 				if (id) state.id = id;
 				const created = asNumber(chunk.created);
@@ -481,10 +503,15 @@ export function withHttpAttemptCapture(api: ProviderStreams, options: HttpAttemp
 				if (Array.isArray(choices) && isObject(choices[0]) && typeof choices[0].finish_reason === "string") {
 					state.finishReason = choices[0].finish_reason;
 				}
+				let errorSeen = false;
 				if (isObject(chunk.error)) {
+					errorSeen = true;
 					state.streamErrorType = asString(chunk.error.type);
 					state.streamErrorCode = asString(chunk.error.code);
 				}
+				state.chunksComplete =
+					errorSeen ||
+					(state.id !== null && state.created !== null && state.finishReason !== null);
 			}
 			if (typeof userOnStreamEvent === "function") {
 				return (userOnStreamEvent as (c: unknown, m: unknown) => unknown)(chunk, model);
