@@ -965,14 +965,18 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   stop their per-chunk extraction once `id`/`created`/`finish_reason` (or an
   `error` chunk, which is terminal and carries no `choices`) are captured while
   the caller hook keeps receiving every chunk, and the #21 guard still scans
-  every chunk on purpose. Benchmark on this repo's wrapper chain (`/tmp` harness,
+  every chunk on purpose. Benchmark on this repo's wrapper chain (harness kept at
+  `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`,
   medians of 8 warm turns, 1,200-message payload): 562k tokens 185.6 → 46.9 ms
   per turn and 9.63 → 2.00 MB cold-turn RSS; ~200k tokens 80.7 → 40.3 ms and
   3.13 → 0.75 MB. Bun's `heapUsed` cannot see the removed string/`Uint8Array`
   allocations, so the allocation figure is RSS growth. Regression tests:
   `test/issue-64-per-turn-serialization.test.ts` (11 of its 13 cases were RED on
   the base commit; the two invariants — gateway error capture and the late
-  reasoning-only marker — passed before and after by design).
+  reasoning-only marker — passed before and after by design). `tsconfig.json`
+  excludes `docs/`, so that gitignored harness (and any other unit doc) never
+  enters the typecheck gate; coverage was canary-checked — a type error under
+  `src/` or `scripts/` still fails `tsc`.
 
 ## README (EN/ES) — mantener sincronizado
 

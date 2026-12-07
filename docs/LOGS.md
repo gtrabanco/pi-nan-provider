@@ -3,6 +3,45 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-07 — issue #64: external-verify correction batch (blocker B1)
+
+**Done**
+
+- Intent resolved from state: `fix findings / repair` → the latest
+  `EXTERNAL VERIFY` block in
+  `docs/fix/issue-64-per-turn-serialization/external-verify.md` (1 blocker,
+  4 advisories, `NEEDS-DECISION (1)`) → one correction batch (§9), triage first.
+- **Blocker B1 fixed**: `bun run typecheck` exited 1 with 7 errors, all in this
+  unit's own gitignored harness
+  `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`, because
+  `tsconfig.json` declared no `exclude` and swept `docs/`. Added
+  `"exclude": ["node_modules", "docs"]`, validated on a `mktemp -d` copy of
+  HEAD **before** the real tree, with canary controls: a `number = "string"`
+  error under `src/` and under `scripts/` still fails `tsc` (coverage kept),
+  the same canary under `docs/` passes, clean scratch exits 0.
+- O9 flipped `verified → in-progress → verified` around a foreground recheck:
+  `bun run typecheck` → exit 0; `bun test` → 674 pass / 0 fail / 3782 expect /
+  50 files; `git diff --name-only origin/main...HEAD -- test/` → only the
+  issue-64 suite; differential `bun run typecheck` base scratch vs change →
+  both exit 0 with no output (no unasked stdout/stderr/exit difference).
+- Related drift fixed in the same batch: the AGENTS.md #64 bullet claimed the
+  benchmark harness lived in a `/tmp` harness — it is kept at
+  `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`; the bullet now
+  says so and records the `tsconfig` exclusion.
+- Advisories A1-A4 dispositioned `wontfix` with reasons: A1 is measurement
+  variance (the direction reproduces), A2/A3 would re-add the per-chunk and
+  serialization cost issue #64 exists to remove, A4 is the base-present `docs/`
+  ignore shared by the 11 other unit dirs.
+
+**Reported, not fixed**
+
+- `roadmap` / `fix-index` rows: this repo has no such index and no emitter →
+  `n/a`, nothing hand-edited.
+- A1 stands as an advisory: the recorded benchmark absolutes stay
+  load/JIT-dependent, only the direction reproduces.
+
+**Next**: owner's external re-verify of the blocker (blockers-only recheck).
+
 ## 2026-12-07 — issue #64: per-turn serialization tax removed
 
 **Done**
