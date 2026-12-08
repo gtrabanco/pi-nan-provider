@@ -592,7 +592,24 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   `nan_truncation: { reason: "reasoning_only_stream" }`.
   `src/reasoning-only-stream-guard.ts` (issue #21) keys on that marker;
   earlier comment/message text said "60,000 characters" and was corrected to
-  the documented figures.
+  the documented figures. The unreleased 1.8.3 line also gives the guard a
+  **circuit breaker** (issue #63): a marker-carrying cut is not always
+  transient, and issue #63's production session burned 13 consecutive ~600 s
+  attempts (~2 h) on the same context because every one of them stayed
+  retryable. The guard now keeps a consecutive-marker count per `model.id`
+  (`REASONING_ONLY_BREAKER_THRESHOLD`, default 2, exported but deliberately
+  **not** a configuration surface): attempts up to the threshold keep the
+  retryable `error` ("timed out", which `RETRYABLE_PROVIDER_ERROR_PATTERN`
+  matches), and from the next one the terminal message becomes **non-retryable**
+  with the model id and the fix guidance (reduce the context, lower the thinking
+  level, or switch models). The count resets on the first stream without the
+  marker and on a model change. Two details are load-bearing: the outcome is
+  recorded once per stream (memoized — `result()` and the iterator events all
+  reach the same message), and the printed count is bounded at threshold+1
+  because a raw count equal to `429|500|502|503|504|520|524|525` would match
+  pi-ai's status-code branch and silently re-arm the retry loop
+  (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
+  non-retryability through pi-ai's own `isRetryableAssistantError`).
 - **pi 1.8.0 / pi-ai 1.8.0 compat** (verified 2026-12-03, the current verified
   baseline; devDependencies 1.7.0 → 1.8.0, package 1.7.2 → 1.8.0, peer range
   unchanged at `^1.4.0` because nothing here needs 1.8.0). **No `src/` change,
