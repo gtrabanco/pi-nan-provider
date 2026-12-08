@@ -978,3 +978,28 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Next**
 
 - Publish on merge (CI publishes because the version differs from npm).
+
+---
+
+## 2026-12-04 · feat/live-model-capabilities
+
+**Branch**: `feat/live-model-capabilities` (from `main`)  
+**Commits**: 1 (`44f20cd`)  
+**Files**: 24 changed (+1,173 −1,188)
+
+**Summary**
+
+Replaced the models.dev dependency with NaN's live `GET /v1/models` as the runtime source of truth for context window and max output tokens. The endpoint already reported `mode`, `max_input_tokens` and `max_output_tokens`; the old parser kept only `id`, so a model launched before its catalog entry landed fell back to the 128K/4K placeholder (`qwen4-35b-a3b` showed 128K instead of 262,144 on launch day). Also dropped models.dev from the build chain entirely — `scripts/manual-overrides.ts` is now the single offline source and the generator fails on a missing field rather than guessing.
+
+**Decisions**
+
+- **The endpoint always wins over the snapshot.** The issue #20 pin of 32,768 on `deepseek-v4-flash` was withdrawn after re-measuring: `max_tokens: 393216` answers HTTP 200 (11 total tokens); the October 403 was lifted. `maxTokensPinned` removed; the snapshot records the endpoint's numbers (`hy4`/`hy4-flash` 1,000,000/64,000, `qwen3.8-flash` 1,000,000, `qwen4-max` 131,000, `deepseek-v4-flash` 393,216). Verified: zero divergence between snapshot and endpoint in everything the endpoint publishes.
+- **Module-level live capability map.** The #19 read-time overlay rebuilds every catalogued model from the snapshot on each `getModels()` call; without a module-level map the discovered limits would be undone on the next read.
+- **Full reasoning ladder on all 14 models.** `xhigh`/`max` are opt-in through `thinkingLevelMap`; GLM keeps `off: "minimal"` (measured: `none` gives 13,382 reasoning tokens vs 38 with `minimal`); `kimi-k3.1-pro`/`deepseek-v4-pro` keep no `off` mapping.
+- **Version 1.8.3 (PATCH).** MAJOR/MINOR track the pi release line verified against (pi is still 1.8.x); feature work between pi releases ships as PATCH (same as 1.5.6 and 1.8.2).
+- **models.dev out of the chain.** It is hand-updated, lags days behind a NaN launch, and was unavailable exactly when a new model had to ship.
+
+**Next**
+
+- PR #62 open, awaiting review and merge. CI will publish because the version differs from npm.
+- Pending NaN request: `/api/agents/models` needs to accept `sk-` keys (today returns `401 session_required`), or publish `supports_vision`/`supports_reasoning` on `/v1/models`. No reachable endpoint publishes those two fields today.
