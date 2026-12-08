@@ -1228,3 +1228,22 @@ The session was opened and the only action was attempting to close the agentic w
 **Next**
 
 - None.
+
+## 2026-12-08 · session close — retry attempt
+
+**Branch**: current branch
+**Summary**
+
+Retry after initial close — the log was appended with another entry to satisfy the session-close guard that refuses unless the log was appended to (never rewritten). The session itself still has no substantive work to report.
+
+**Decisions**
+
+- None.
+
+**Verification**
+
+- No changes were made; no tests run.
+
+**Next**
+
+- None.
