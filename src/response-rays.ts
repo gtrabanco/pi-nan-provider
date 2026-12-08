@@ -19,9 +19,10 @@
  *   - reading tolerates a missing or corrupted file — no rays, no crash.
  */
 
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { createBoundedJsonlSink } from "./jsonl-sink.ts";
 
 /** Default file name inside pi's agent dir. */
 export const RESPONSE_RAYS_FILE = "nan-response-rays.jsonl";
@@ -49,63 +50,21 @@ export function defaultResponseRayPath(): string {
 	return join(getAgentDir(), RESPONSE_RAYS_FILE);
 }
 
-function countLines(text: string): number {
-	if (text.length === 0) return 0;
-	const lines = text.split("\n").length;
-	return text.endsWith("\n") ? lines - 1 : lines;
-}
-
 /**
  * File sink: append one JSON line per response, keeping the file bounded by
- * `maxLines` (compact keeps the newest lines). Never throws — the first
- * failure warns once, then stays quiet so a broken disk cannot spam the
- * console or break a turn. The line counter is initialised once per sink
- * from the existing file, then maintained in process.
+ * `maxLines` (the compact keeps the newest lines and amortizes the rewrite —
+ * issue #77). Never throws — the first failure warns once, then stays quiet so
+ * a broken disk cannot spam the console or break a turn.
  */
 export function createResponseRayFileSink(filePath?: string, options: { maxLines?: number } = {}): ResponseRaySink {
-	const maxLines = options.maxLines ?? RESPONSE_RAYS_MAX_LINES;
-	let warned = false;
-	let counted = false;
-	let lines = 0;
-
-	const warnOnce = (error: unknown): void => {
-		if (warned) return;
-		warned = true;
-		console.warn(
-			`[pi-nan-provider] could not persist response-ray evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
-		);
-	};
-
-	const compact = (path: string): void => {
-		try {
-			const kept = readFileSync(path, "utf8")
-				.split("\n")
-				.filter((line) => line.length > 0)
-				.slice(-maxLines);
-			writeFileSync(path, kept.length > 0 ? `${kept.join("\n")}\n` : "");
-			lines = kept.length;
-		} catch {
-			// Best-effort: a failed compact is retried on the next overflow.
-		}
-	};
-
-	return {
-		record(record) {
-			try {
-				const path = filePath ?? defaultResponseRayPath();
-				mkdirSync(dirname(path), { recursive: true });
-				if (!counted) {
-					counted = true;
-					lines = existsSync(path) ? countLines(readFileSync(path, "utf8")) : 0;
-				}
-				appendFileSync(path, `${JSON.stringify(record)}\n`);
-				lines += 1;
-				if (lines > maxLines) compact(path);
-			} catch (error) {
-				warnOnce(error);
-			}
-		},
-	};
+	return createBoundedJsonlSink({
+		resolvePath: () => filePath ?? defaultResponseRayPath(),
+		maxLines: options.maxLines ?? RESPONSE_RAYS_MAX_LINES,
+		warn: (error) =>
+			console.warn(
+				`[pi-nan-provider] could not persist response-ray evidence (${error instanceof Error ? error.message : String(error)}); streams continue.`,
+			),
+	});
 }
 
 /**
