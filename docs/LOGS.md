@@ -1727,3 +1727,40 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
   directly with one full-hook integration case (est. −1.5 s), and the
   `pi-ai-1-*-contract` suites can be parameterized into one file (triage
   suspicion 3).
+
+## 2026-12-08T19:14:34Z — perf/77-test-suite-budget — narrative
+- **Commits:** 6 (`8b5591f7…a41b1709`)
+- **Files:** 15 files
+
+**Done**
+
+- Intent: apply issue #77 (reduce suite runtime, fix sidecar compaction rewrite-loop,
+  isolate test suite from real agent dir) plus the owner's log-only pre-push gate
+  addendum, and create a PR.
+- RED corpus written in three independent batches (compaction, isolation, hook),
+  proving RED each time before coding (4/8 shim failures, real-sidecar write in
+  base, two hook cases failing).
+- Three code units: `src/jsonl-sink.ts` (new, 10 % watermark), `test/agent-dir-
+  isolation.ts` (preload env guard), `.githooks/log-only-push.sh` (strict
+  whitelist).
+- Measured best: 5.62 s on the push window (6.23 s best of 3 on the previous
+  window); host load 5.7–7.5 on 6 cores. Issue's 5 s target → not met.
+- PR #78: `perf(suite): amortize the bounded sidecars and isolate the test agent
+  dir (#77)` — `OPEN`, base `main`, head `perf/77-test-suite-budget`, MERGEABLE.
+  Body documents the open item and the two levers.
+
+**Decisions**
+
+1. **Watermark 10 % amortizes writes without changing the hard cap.** `compact()`
+   trimming `maxLines / 10` below the cap means 5 000 appends before the next
+   rewrite instead of 1 — 27 MB becomes one rewrite per 5 000 records.
+2. **`bun test --parallel` rejected by measurement.** 13.2–15.7 s vs 6.2 s serial;
+   `--parallel` implies `--isolate` and reloads modules per file. Documented in
+   AGENTS.md.
+3. **No version bump** — still in unreleased 1.8.3, npm serves 1.8.2.
+
+**Next**
+
+- Owner verdict on the 5 s target vs the measured 5.62 s.
+- If the budget must be met: assert the log-only helper with one integration case
+  (≈ −1.5 s) and parameterize the four `pi-ai-1-*-contract` suites into one.
