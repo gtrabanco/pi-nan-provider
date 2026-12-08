@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import type {
 	ImageContent,
 	ImageModel,
@@ -859,16 +860,6 @@ describe("issue #66 — edit-path reference images decode natively", () => {
 		const bytes = patternedBytes(2 * MB, 11);
 		const base64 = Buffer.from(bytes).toString("base64");
 
-		// Reference: the loop this issue removes, measured in the same process
-		// so the bound is machine-relative instead of an absolute ms budget.
-		let loopMs = Infinity;
-		for (let rep = 0; rep < 3; rep++) {
-			const started = performance.now();
-			const decoded = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-			loopMs = Math.min(loopMs, performance.now() - started);
-			expect(decoded.length).toBe(bytes.length);
-		}
-
 		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
 		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
 		const model = imageModelFixture({
@@ -881,14 +872,49 @@ describe("issue #66 — edit-path reference images decode natively", () => {
 			{ type: "image", data: base64, mimeType: "image/png" },
 		]);
 
-		const started = performance.now();
-		const result = await api.generateImages(model, context, { apiKey: "sk-test" });
-		const elapsed = performance.now() - started;
+		// The subject runs first, best-of-5: the reference loop below walks
+		// 2.8 M characters and drops ~6 MiB of garbage per rep, so timing it
+		// first hands the one timed sample a GC pause of its own — and one
+		// sample per side is what made the original single-shot `loopMs / 10`
+		// bound fail about 40 % of full-suite runs under load (external
+		// verify, 2026-12-08).
+		let elapsed = Infinity;
+		for (let rep = 0; rep < 5; rep++) {
+			const started = performance.now();
+			const result = await api.generateImages(model, context, { apiKey: "sk-test" });
+			elapsed = Math.min(elapsed, performance.now() - started);
+			expect(result.stopReason).toBe("stop");
+		}
 
-		expect(result.stopReason).toBe("stop");
-		// 10x margin: the per-character loop lands at ~1.0x, the native decode
-		// at ~0.01x of the same payload (PE-002).
-		expect(elapsed).toBeLessThan(loopMs / 10);
+		// Reference: the loop this issue removes, best-of-5 in the same
+		// process, so the bound stays machine-relative instead of an
+		// absolute ms budget (PE-002).
+		let loopMs = Infinity;
+		for (let rep = 0; rep < 5; rep++) {
+			const started = performance.now();
+			const decoded = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+			loopMs = Math.min(loopMs, performance.now() - started);
+			expect(decoded.length).toBe(bytes.length);
+		}
+
+		// 2x separates the two populations instead of chasing a ratio: at
+		// base the call *contains* this loop, so it can never be a fraction
+		// of the reference (measured there: 99.6 ms against a 19.8 ms
+		// bound — fails by 5x). With the native decode the call lands at
+		// 15–85x the loop on this machine, so a loaded runner cannot push
+		// it under the bound either.
+		expect(elapsed).toBeLessThan(loopMs / 2);
+	});
+
+	test("the shipped reference decode is the native pass, not the per-character loop", () => {
+		// The deterministic half of the guard: timing alone cannot carry
+		// both claims at once (base `elapsed / loop` measured 0.64–1.30,
+		// head 0.012–0.067), so the regression this issue fixes is pinned
+		// on the source text — the same pair C2 checks with `rg`, which is
+		// red on f3b2d48 by construction.
+		const source = readFileSync(new URL("../src/images.ts", import.meta.url), "utf8");
+		expect(source).not.toContain("Uint8Array.from(atob");
+		expect(source).toContain('Buffer.from(image.data, "base64")');
 	});
 });
 

@@ -3,6 +3,46 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-08 — issue #66 correction batch: the external-verify findings
+
+**Done**
+
+- Intent resolved from state first → **`fix findings / repair`**: the unit dir
+  `docs/fix/issue-66-image-base64-decode/` carried this session's
+  `EXTERNAL VERIFY` receipt (NEEDS-DECISION, 1 blocker + 4 advisories) and no
+  correction had landed → one correction batch on those findings (§9 bounds).
+- Triage before touching anything: the blocker fixed; advisories 1–3 fixed;
+  advisory 4 split — the `CHANGELOG.md` clause fixed, the run-dependent
+  `~190 ms` figures kept with their PE-002 provenance (recorded `n/a`).
+- **Blocker root cause** (`test/nan-images.test.ts:891`): the ratio guard
+  timed one cold subject sample against a best-of-3 reference *and ran the
+  reference first*, so the reference's ~6 MiB of garbage landed inside the
+  subject's window. `bun test` failed **4 of 10** head runs (724 → 723 pass)
+  while `f3b2d48` stayed **3/3 green at 721 pass** under the same load.
+- **Fix**: subject timed first, best-of-5, against a best-of-5 reference with
+  a `loopMs / 2` bound, plus a structural group pinning the source pair (no
+  `Uint8Array.from(atob`, `Buffer.from(image.data, "base64")`) — one
+  threshold cannot separate the measured populations with margin on both
+  sides (base `elapsed/loop` 0.64–1.30, head 0.012–0.067). C2/O2's
+  "a tenth" / `loopMs / 10` text corrected in place and recorded in `## Log`.
+- Ledger: `O11..O15` cut at P5 and flipped `verified` on foreground runs;
+  `S13` gained its dated disposition (advisory 1); `PE-006` corrected with the
+  re-measured Node/Bun messages (advisory 2); `AGENTS.md` "16-byte head" →
+  "first 16 base64 characters (≈12 bytes)" (advisory 3); `CHANGELOG.md`
+  "more than a second" → "most of a second" (advisory 4's clause).
+- Gates: `bun test` **725 pass / 0 fail** across 7 consecutive foreground
+  runs (5 at load average 3.9–4.6, 2 under synthetic CPU load peaking at
+  8.06); `bun run typecheck` exit 0; the final file on a
+  `git archive f3b2d48` scratch → 42 pass / **2 fail** (both new checks RED).
+  `src/` untouched by the batch (`git diff --stat cffcd36 -- src/` empty), so
+  the 16-scenario base-vs-head differential stands. No `package.json` bump
+  (S2).
+
+**Next**
+
+- Hand the diff to the owner for the external recheck; no pending tracked
+  task.
+
 ## 2026-12-08 — issue #66: native base64 decode for `/images/edits` references
 
 **Done**

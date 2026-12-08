@@ -66,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   binary string plus a per-character JS loop building the byte array. A 2 MiB
   reference measured ~190 ms that way on Bun 1.4.6 against ~1 ms for the native
   path (`Buffer.from(data, "base64")`, the `node:buffer` primitive `src/zip.ts`
-  already imports), so a four-reference edit stops moving more than a second of
+  already imports), so a four-reference edit stops moving most of a second of
   user-visible latency into the runtime. The local failure state is kept: an
   `atob` validation pass still rejects base64 outside the standard alphabet
   before any request is spent, which `Buffer.from` alone would have skipped

@@ -880,7 +880,7 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   base64 outside the standard alphabet, characters `Buffer.from` silently skips
   (measured on Node 26.13.0 and Bun 1.4.6; this keeps the local error instead of
   spending a quota request on garbage). `sniffImageMimeType` keeps its own
-  `atob` read of the 16-byte head. A base-vs-change differential over the edit
+  `atob` read of the first 16 base64 characters (≈12 bytes). A base-vs-change differential over the edit
   path is byte-identical for valid, truncated and invalid payloads alike.
   `Uint8Array.fromBase64` is deliberately **not** used: it is a TC39 stage-3
   proposal, so it would need a feature probe first.
