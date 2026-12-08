@@ -1820,3 +1820,54 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
 
 - Owner verdict: blocker 3 (≤ 5 s budget) and whether to push this batch to
   PR #78.
+
+## 2026-12-08T21:21:46Z — perf/77-test-suite-budget — second correction batch: budget, ledgers, versioned unit
+
+**Done**
+
+- The owner read the non-folded list and picked findings 1–4 to fix (“fix 1, 2,
+  3 y 4”), leaving 5 and 6 open as ceremony. One batch, one recheck, then push.
+- **1 — O1 ≤ 5 s (the last blocker).** The overrun was not the suite's shape:
+  the host's global `commit.gpgsign` charged **424 ms** per fixture commit in
+  the pre-push corpus against **13 ms** with `--no-gpg-sign` at the same load
+  ~1.0 — seven commits ≈ 2.9 s of signatures no assertion reads (a locked key
+  would have failed the corpus outright). One flag in the `commit()` helper;
+  ranges, paths, hook invocations and all eight scenarios unchanged. Hook corpus
+  4.61 s → **0.44 s**; `bun test` → **767 pass / 0 fail in 2.99 / 2.99 / 3.14 s**
+  (best of 3, foreground, load ~1.7) → O1 `verified`, C1 met.
+- **2 — stale protection row.** A `SUPERSEDES` row in `path-protection-records@1`
+  now states the isolation corpus's real property (canary attribution) next to
+  the frozen “byte- and mtime-identical” record, which stays as a dated record.
+- **3 — unit ledgers versioned.** `git add -f docs/fix/issue-77-test-suite-budget/`
+  tracks the five ledgers plus the receipt so a fresh clone can audit them;
+  `.gitignore` records the escape hatch (issue-35 precedent).
+- **4 — `746` literals.** O2's invariant + validator and SPEC's C1 are
+  count-independent now (“the count only grows”, 746 → 767); statuses untouched.
+  The CHANGELOG's “budget not met” note, written earlier in this same session,
+  is removed because the rule now holds.
+
+**Decisions**
+
+1. **Signing belongs to the host, not the fixture.** `--no-gpg-sign` removes an
+   environment dependency that could also fail the corpus; no assertion moves.
+2. **The target was met by measurement, not by re-deciding it.** AGENTS.md keeps
+   its ≤ 5 s rule verbatim; the numbers live in the unit's `## Evidence`.
+3. **Declined (owner's list):** no pty test for the hook's TTY branch (`script`
+   is util-linux-only and `python3` is not a declared dependency), and O6's
+   byte-size validator half stays as written (unfixable by design without a
+   canary; the preload already covers every in-process write).
+
+**Checks**
+
+- `bun test` → **767 pass / 0 fail** (3.01 s wall, load 0.43); `bun run typecheck`
+  → exit 0; corpora hook 8 / isolation 5 / sidecar 8, all pass.
+- `git diff --name-status 33ef131 -- test/` → five `A` rows (O2 holds); frozen
+  guards diff → 0 lines (O12 holds); README heading levels aligned.
+- Both commits pushed through the gate (generate-models + tests + typecheck):
+  `d638b48` and `85ff31a`.
+
+**Next**
+
+- Two findings stay open by instruction (TTY-branch test; O6 byte-size half) —
+  assessed as ceremony, no action planned. Every obligation row is `verified`
+  and the branch carries PR #78.
