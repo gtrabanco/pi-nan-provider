@@ -135,7 +135,27 @@ bun run typecheck  # typecheck must be clean (bunx resolves tsc; bun publish lif
 
 The same gate is enforced before every `git push` by `.githooks/pre-push`
 (activate per clone with `git config core.hooksPath .githooks`; escape hatch
-`git push --no-verify`, never for failing tests).
+`git push --no-verify`, never for failing tests). A push whose every changed
+path is a session log (`docs/LOGS.md`, `.agentic-workflow/journal/**`) skips the
+gate: no code changed, so there is nothing to regenerate or verify. Any other
+path keeps the full gate, and so do a new remote branch, an object the clone
+does not have and a ref deletion, because the range cannot be proven log-only.
+
+## Test-suite budget
+
+`bun test` must finish in **≤ 5 s**, measured in the foreground without
+exceptional load. A new assertion that breaks the budget: optimize the setup, or
+ask the owner for a motivated exception — **never** delete a frozen failure
+reproducer to meet it.
+
+Two costs are already gone (issue #77): the suite owns a temp agent dir
+(`test/agent-dir-isolation.ts`, preloaded by `bunfig.toml`, so no test writes
+fake evidence into `~/.pi/agent`), and the evidence sidecars compact with a
+10 % watermark instead of rewriting the whole file on every record once they
+reach their cap. Keep the serial command: `bun test --parallel` was measured
+**slower** here (16.1 s vs 7.8 s on a shared 6-core host) because `--parallel`
+implies `--isolate` and reloads every module per test file; only adopt it with a
+measurement on the machine that will run it.
 
 Regenerate the catalog after touching `scripts/generate-models.ts`:
 
@@ -974,6 +994,28 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   next read. A field-list comparison was rejected on purpose: it drifts the day
   `toModel` grows a field, silently keeping a stale value. Regression tests:
   `test/issue-65-served-set-pipeline.test.ts`.
+
+- **Evidence sidecars: one bounded writer with a 10 % watermark (issue #77,
+  measured 2026-12-08).** `src/jsonl-sink.ts` owns the append/compact contract
+  for the three local sidecars (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`,
+  `nan-mid-convo-system.jsonl`); the three `create*FileSink` creators delegate to
+  it. The old copies kept exactly `maxLines` rows after a compact, so the next
+  append made `lines = maxLines + 1` and compacted again: once a file reached its
+  cap **every record rewrote the whole file** — measured 253–1003 ms per record on
+  a 27 MB / 50 000-line attempts sidecar, a per-turn stall for real sessions and
+  the dominant cost of `bun test`. A compact now trims `maxLines / 10` rows below
+  the cap (`sidecarCompactionPlan`), which buys exactly that many appends before
+  the next rewrite while the hard cap and the newest-row contract stay put. The
+  suite also owns its agent dir now: `test/agent-dir-isolation.ts` is preloaded
+  by `bunfig.toml`, points `PI_CODING_AGENT_DIR` at a per-process temp dir, keeps
+  that dir as the fallback when a suite clears the variable as cleanup, and
+  removes it on exit — before this, wire suites appended fake rows into the
+  developer's real sidecars. `.githooks/pre-push` skips catalog regen + tests +
+  typecheck when every pushed path is `docs/LOGS.md` or
+  `.agentic-workflow/journal/**`. Regression
+  tests: `test/issue-77-sidecar-compaction.test.ts`,
+  `test/issue-77-agent-dir-isolation.test.ts`,
+  `test/issue-77-pre-push-log-only.test.ts`.
 
 - **Cache-anomaly evidence + `/nan-debug` (issue #35, verified 2026-11-11 on
   pi-ai 1.5.1; the upstream cache was disabled 2026-11-17):** NaN support
