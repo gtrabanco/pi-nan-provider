@@ -1471,3 +1471,28 @@ chunks); classification differs only where a breaker trips.
 - Open owner decision carried from #65: whether `docs/fix/**` should be
   force-added per unit (the ledgers of this unit are complete and verified on
   disk either way).
+
+## 2026-12-08T16:56Z — fix/63-reasoning-only-circuit-breaker — PR opened
+
+**Summary**
+
+PR [#76](https://github.com/gtrabanco/pi-nan-provider/pull/76) opened on the
+owner's instruction: base `main`, head `fix/63-reasoning-only-circuit-breaker`,
+4 commits (`ac713ab` corpus → `453c6e7` guard → `36faf8a` docs/1.8.3 changelog →
+`c1dbadd` session log). Forge reports `state: OPEN`, `mergeable: MERGEABLE`,
+`mergeStateStatus: CLEAN`.
+
+**Decisions**
+
+No checks appear on the PR by design: the repository has no `pull_request`
+workflow (only the manual `workflow_dispatch` publish plus the two weekly
+dependency checks), so the local foreground gate stays the evidence for this PR
+(`bun test` 742 pass / 0 fail / 4079 expect / 54 files, `bun run typecheck`
+exit 0). The PR body carries the AI-assistance line in the conversation
+language, as the repo's forge policy requires.
+
+**Next**
+
+External verify (`/aw-local-review`) on head `c1dbadd`; then the owner's merge.
+Open owner decision unchanged: whether `docs/fix/**` gets force-added per unit —
+this unit's ledgers and receipt harnesses live on disk only.
