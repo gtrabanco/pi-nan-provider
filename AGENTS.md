@@ -20,6 +20,18 @@ You must understand and be able to explain any code you write. If you cannot exp
 why a line exists, delete it or learn why before shipping. (Mirrors pi's own
 CONTRIBUTING "One Rule" — we apply it to ourselves too.)
 
+## Search tooling: ripgrep first, grep only as fallback
+
+Search this repository with **`rg` (ripgrep), never `grep`**: content and symbol
+searches (`rg`, `rg -l`, `rg -n`, `rg -c`), file discovery by name or path
+(`rg --files`), and any exploration step that would classically be a `grep`.
+
+Fall back to `grep` **only when ripgrep fails** — it is not installed, it exits
+with an error, or the search needs a capability `rg` lacks. When you fall back,
+state the reason in one line so the deviation is visible. `find` and `ls` stay
+valid for non-content tasks (permissions, sizes, empty directories), and
+`git grep` is fine when the search must be scoped to tracked history.
+
 ## No fabricated model metadata
 
 Every context-window, max-token, modality, cost, and compat value must trace to a
