@@ -3,6 +3,41 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-08 — issue #65: one pass per served set (#65, follow-up to #62)
+
+**Done**
+
+- Intent resolved from state first: issue #65 declared `do not start before it
+  merges` for PR #62 and #62 was still open, so the run stopped as `mismatch`
+  with evidence instead of building on an unmet precondition. After the owner
+  merged #62 (`ccc0793`), the unit ran on the rebased `main`.
+- Ledgers cut before code: `docs/fix/issue-65-served-set-pipeline/` (`SPEC.md`
+  with `S1..S17` verbatim and `C1..C7`, `planning-evidence.md` PE-001..PE-010,
+  `planning-obligations.md` O1..O10, `decisions.md` D-65-01..D-65-06 plus the
+  `path-protection-records@1` rows).
+- **Read path is now one pass per served set.** `createServedSetComposer`
+  (`src/provider-factory.ts`) resolves the attribution gate and
+  `NAN_MIDCONVO_SYSTEM` once per read instead of once per model, walks the set
+  once in the documented precedence (overlay → live caps → kill-switch →
+  attribution strip last) and returns the provider's own array when nothing
+  needs to change. "Nothing to change" is a generation-tagged marker on
+  catalog-built models (`src/fetch-models.ts`), not a field comparison — a
+  field list drifts the day `toModel` grows one.
+- The image baseline array is built once and shared with the overlay map, so the
+  real wiring is identity-stable for image entries too.
+- `bun test` → 720 pass / 0 fail / 3934 expect / 52 files (696 before, +24);
+  `bun run typecheck` exit 0; differential against the base archive
+  (gate × env × stale store × live caps) byte-identical.
+- Filed **#73** for the parts of #62 that are blocked on the NaN team
+  (`supports_vision` / `supports_reasoning` are unreachable for an `sk-` key;
+  `mode` and the token limits are undocumented extras).
+
+**Next**
+
+- No version bump in this change by owner instruction: the next release carries
+  it. External verify pending — #73 unblocks the capability half of #62 whenever
+  NaN answers.
+
 ## 2026-12-07 — issue #64: external-verify correction batch (blocker B1)
 
 **Done**
