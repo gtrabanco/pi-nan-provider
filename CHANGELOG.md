@@ -37,6 +37,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The read path is one pass per served set (issue
+  [#65](https://github.com/gtrabanco/pi-nan-provider/issues/65)).** Every
+  `getModels()`/`getAllModels()` read used to run its side work once **per
+  model**: the attribution gate called pi's `getSettings()` through a closure,
+  `applyMidConvoSystemSetting` re-parsed `NAN_MIDCONVO_SYSTEM` through its
+  default argument even though the module comment promised the kill-switch "is
+  read once per served set", and the live-capability spread added by #62 made it
+  a third per-model step. `createServedSetComposer` in `src/provider-factory.ts`
+  now resolves both controls **once per read call** and walks the set a single
+  time in the documented precedence — overlay (which already owns the endpoint
+  limits) → kill-switch → attribution strip last, so a baked header never
+  survives a disabled gate. A set that needs nothing is returned as the
+  provider's own array, the healthy-session case, with no intermediate objects;
+  that call is decided by a generation-tagged marker (`catalogBuilt` /
+  `isCatalogCurrent` in `src/fetch-models.ts`) rather than a field comparison,
+  so a persisted store entry always takes the overlay — the #19 behaviour that
+  repairs stale capability data — and a live-caps change re-applies on the next
+  read. Served entries are behavior-identical (same objects, same precedence, no
+  wire or catalog change); the win is intent-correctness plus the removed
+  per-model allocations — µs per read, not a turn-level change, since reads
+  happen at startup, `/model` switches and catalog refreshes. Pinned by
+  `test/issue-65-served-set-pipeline.test.ts` (equivalence against the pre-change
+  chain over catalog/stale/image/non-chat/uncatalogued entries, resolution
+  counters, identity and the flip group) and
+  `test/issue-65-cross-provider-caps.test.ts` (a provider created while endpoint
+  caps already exist serves them on its first reads).
 - **One bounded writer for the evidence sidecars, with a 10 % compaction
   watermark (issue [#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)).**
   `src/jsonl-sink.ts` now owns the append/compact contract shared by

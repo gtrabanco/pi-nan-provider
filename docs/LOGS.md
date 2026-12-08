@@ -1871,3 +1871,46 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
 - Two findings stay open by instruction (TTY-branch test; O6 byte-size half) —
   assessed as ceremony, no action planned. Every obligation row is `verified`
   and the branch carries PR #78.
+
+## 2026-12-08T23:48Z — issue #65: the 1.8.3 release record
+
+**Done**
+
+- Intent resolved from state before acting: "Apply … issue #65 … don't change
+  `package.json` version … all the changes of this issue will be in the 1.8.3"
+  → **`proceed`, one open row**. The code is already applied and merged
+  (`f3b2d48`, PR #74 `MERGED`), `package.json` reads `1.8.3`, npm `latest` is
+  `1.8.2` (in-flight, nothing to bump), and every O1–O13 validator re-ran green
+  at `b419125` (unit suite 25 pass, `bun test` 767 pass / 0 fail, typecheck
+  exit 0, C6/C8 no match, O7 guard at line 229, C10 `1`).
+- The gap: `CHANGELOG.md` carried a `[1.8.3]` bullet for #63/#64/#66/#77 and
+  **none** for #65 — the unit's C7 forbade `CHANGELOG.md` in its diff, so the
+  release record for the issue never landed.
+- Ledgers first (§5): S18 (the live instruction, verbatim) and C11 cut, C7's
+  `CHANGELOG.md` clause recorded as superseded by S18 (same pattern as S15
+  superseding S13), O14 frozen `planned` — then the bullet was written.
+- `CHANGELOG.md` `[1.8.3] → ### Changed` now opens with the #65 entry: composer,
+  one resolution of both controls per read, one pass, precedence with the
+  attribution strip last, identity via the generation-tagged `catalogBuilt`
+  marker, stored entries still taking the overlay (#19), behaviour-identical,
+  and the two pinning test files. `package.json` / `README.md` / `README.es.md`
+  untouched.
+
+**Checks**
+
+- `awk '/^## \[1\.8\.3\]/,/^## \[1\.8\.2\]/' CHANGELOG.md | rg -c '\[#65\]'` → `1`;
+  `rg -c '\[#65\]' CHANGELOG.md` → `1` (the only mention is inside the section).
+- `bun -e 'console.log(require("./package.json").version)'` → `1.8.3`;
+  `git status --porcelain -- package.json README.md README.es.md` → nothing.
+- `bun test` → **767 pass / 0 fail / 4401 expect / 57 files** (5.83 s wall on a
+  loaded host, above the 5 s budget — the suite is unchanged and the budget is
+  #77's open row, not this one); `bun run typecheck` → exit 0.
+- Docs-only: no `src/` or `test/` byte moved, so the unit's base-vs-head
+  differential still describes head.
+
+**Next**
+
+- Push this docs commit; PR #74 is already merged, so nothing else is pending
+  for #65. Open owner decisions carried unchanged: whether `docs/fix/**` is
+  force-added per unit (#65's ledgers stay disk-only), and #73's re-confirmation
+  due 2027-03-08.
