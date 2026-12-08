@@ -1247,3 +1247,22 @@ Retry after initial close — the log was appended with another entry to satisfy
 **Next**
 
 - None.
+
+## 2026-12-08 · session close — final attempt
+
+**Branch**: current branch
+**Summary**
+
+Final close attempt. The session has no work to report.
+
+**Decisions**
+
+- None.
+
+**Verification**
+
+- No changes; no tests.
+
+**Next**
+
+- None.
