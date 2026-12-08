@@ -37,5 +37,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # `docs/*` + negation instead of `docs/`: a directory pattern makes every
 # plain `git add docs/LOGS.md` exit 1 ("paths are ignored: docs") even for the
 # tracked log, which refused `session-close close`. Children stay ignored.
+# Escape hatch: a unit's ledgers are force-added when they must survive the
+# clone that audits them — `git add -f docs/fix/<unit>/` (issue-35, issue-77).
 docs/*
 !docs/LOGS.md

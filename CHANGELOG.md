@@ -171,15 +171,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ms** and **3.13 → 0.75 MB**. Bun's `heapUsed` does not account for the removed
   string/`Uint8Array` allocations, so the allocation figure is RSS growth.
 
-- **The ≤ 5 s suite budget is not met yet** (issue
-  [#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). `AGENTS.md`
-  ships the rule — `bun test` must finish in ≤ 5 s, measured in the foreground
-  without exceptional load — but the suite measures **5.62 s** in its best window
-  and **~9.4 s** at a load of ~7 on 6 cores; the remaining cost is the
-  spawn-bound pre-push corpus plus per-file module loads. Accepting the measured
-  number or cutting further is the owner's call, and no frozen failure
-  reproducer may be deleted to reach the target.
-
 ## [1.8.2] - 2026-12-04
 
 ### Added
