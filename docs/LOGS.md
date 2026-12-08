@@ -12,6 +12,12 @@ the thread without re-reading git history.
   `src/images.ts:408` → `proceed`. Owner instruction: **no `package.json`
   bump** — the change ships inside the in-flight `1.8.3` (`package.json` 1.8.3,
   npm latest 1.8.2).
+- Intent resolved from state after: PR opened → **PR #75** on
+  `perf/66-image-base64-decode` against `main` (title: "perf(images): decode
+  reference images natively, keep base64 validation (#66)").
+  `mergeable: MERGEABLE`, not draft, 5 files, +214/−5. `state: OPEN` (verified
+  `gh pr view 75 --json state`), no CI workflow on the repo (publish is manual
+  `workflow_dispatch` only).
 - Ledgers cut before code in the XS shape (embedded in the unit doc):
   `docs/fix/issue-66-image-base64-decode/SPEC.md` with `S1..S13`, `C1..C9`,
   `PE-001..PE-009`, `O1..O10`.
@@ -41,6 +47,8 @@ the thread without re-reading git history.
 - No version bump by owner instruction: `1.8.3` already carries the change in
   `CHANGELOG.md`. External verify pending; the remaining candidates from the
   same audit are #67, #68, #69 and #70.
+- PR #75 is open, mergeable, awaiting a human review/merge.
+- Scratch dirs (`/tmp/nan66probe`, `/tmp/nan66base`) removed.
 
 ## 2026-12-08 — issue #65: one pass per served set (#65, follow-up to #62)
 
