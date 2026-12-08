@@ -76,6 +76,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `/v1/capabilities` do not exist (404). Requested from the NaN team: allow API
   keys on `/api/agents/models`, or publish both fields on `/v1/models`.
 
+- **The per-turn serialization tax is gone** (issue
+  [#64](https://github.com/gtrabanco/pi-nan-provider/issues/64)). Four pieces of
+  work ran synchronously before every `/chat/completions` left; all four now
+  cost nothing on a clean turn:
+  - cache-anomaly keeps a **reference** to the request payload per model and
+    hashes both sides only when the duplicate `id`+`created` signature is
+    detected. NaN disabled the gateway response cache on 2026-11-17, so that
+    capture is a relapse tripwire — it no longer costs a full `JSON.stringify` +
+    SHA-256 on every turn.
+  - `payload_bytes` in `nan-http-attempts.jsonl` is measured with
+    `Buffer.byteLength` instead of allocating a `TextEncoder` and a full
+    `Uint8Array` copy of the payload per turn.
+  - The token estimate behind the issue #3 / issue #18 error classifiers is now
+    a thunk resolved only on a terminal rewrite branch, memoized per request so
+    the issue #58 guard reads the same number instead of serializing the
+    transcript a second time.
+  - The issue #49 attempt tap and the issue #35 anomaly capture stop reading
+    chunk fields once `id`/`created`/`finish_reason` (or a terminal gateway
+    `error` chunk) are captured. The issue #21 reasoning-only guard still scans
+    **every** chunk — that is its contract, and a late-chunk marker is pinned by
+    a test.
+- **Nothing recorded changed shape.** `nan-cache-anomalies.jsonl` and
+  `nan-http-attempts.jsonl` keep byte-identical records (verified with a
+  base-vs-change differential), the `src/provider-factory.ts` composition order
+  is untouched, and the sanitizer is untouched. No new configuration surface.
+- **Measured** on this package's own wrapper chain (1,200-message payload,
+  3,000 raw chunks, medians of 8 warm turns): 562k tokens **185.6 → 46.9 ms** per
+  turn and **9.63 → 2.00 MB** cold-turn RSS growth; ~200k tokens **80.7 → 40.3
+  ms** and **3.13 → 0.75 MB**. Bun's `heapUsed` does not account for the removed
+  string/`Uint8Array` allocations, so the allocation figure is RSS growth.
+
 ## [1.8.2] - 2026-12-04
 
 ### Added

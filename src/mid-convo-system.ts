@@ -62,7 +62,7 @@ import {
 	type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { estimateRequestTokens, isGenericNanBadRequest } from "./context-overflow-classifier.ts";
+import { memoizedRequestTokens, isGenericNanBadRequest } from "./context-overflow-classifier.ts";
 
 /** Read-time kill-switch: `0`/`false`/`no` disables, `1`/`true`/`on` forces. */
 export const MID_CONVO_SYSTEM_ENV = "NAN_MIDCONVO_SYSTEM";
@@ -253,8 +253,9 @@ export function midConvoRepairApplies(
 	const window = model.contextWindow;
 	// The estimator only serializes the transcript; tools and prompt travel
 	// inside the leading system message (normalizeContext), so the messages
-	// array is the whole request.
-	const estimated = estimateRequestTokens({ messages: (context?.messages ?? []) as never });
+	// array is the whole request. It is the same memoized value the #3
+	// classifier outside this guard reads for the same request (issue #64).
+	const estimated = memoizedRequestTokens(context as never);
 	if (typeof window === "number" && Number.isFinite(window) && window > 0 && estimated > window) return false;
 	return true;
 }

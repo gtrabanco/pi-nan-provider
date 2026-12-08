@@ -3,6 +3,96 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-07 — issue #64: external-verify correction batch (blocker B1)
+
+**Done**
+
+- Intent resolved from state: `fix findings / repair` → the latest
+  `EXTERNAL VERIFY` block in
+  `docs/fix/issue-64-per-turn-serialization/external-verify.md` (1 blocker,
+  4 advisories, `NEEDS-DECISION (1)`) → one correction batch (§9), triage first.
+- **Blocker B1 fixed**: `bun run typecheck` exited 1 with 7 errors, all in this
+  unit's own gitignored harness
+  `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`, because
+  `tsconfig.json` declared no `exclude` and swept `docs/`. Added
+  `"exclude": ["node_modules", "docs"]`, validated on a `mktemp -d` copy of
+  HEAD **before** the real tree, with canary controls: a `number = "string"`
+  error under `src/` and under `scripts/` still fails `tsc` (coverage kept),
+  the same canary under `docs/` passes, clean scratch exits 0.
+- O9 flipped `verified → in-progress → verified` around a foreground recheck:
+  `bun run typecheck` → exit 0; `bun test` → 674 pass / 0 fail / 3782 expect /
+  50 files; `git diff --name-only origin/main...HEAD -- test/` → only the
+  issue-64 suite; differential `bun run typecheck` base scratch vs change →
+  both exit 0 with no output (no unasked stdout/stderr/exit difference).
+- Related drift fixed in the same batch: the AGENTS.md #64 bullet claimed the
+  benchmark harness lived in a `/tmp` harness — it is kept at
+  `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`; the bullet now
+  says so and records the `tsconfig` exclusion.
+- Advisories A1-A4 dispositioned `wontfix` with reasons: A1 is measurement
+  variance (the direction reproduces), A2/A3 would re-add the per-chunk and
+  serialization cost issue #64 exists to remove, A4 is the base-present `docs/`
+  ignore shared by the 11 other unit dirs.
+
+**Reported, not fixed**
+
+- `roadmap` / `fix-index` rows: this repo has no such index and no emitter →
+  `n/a`, nothing hand-edited.
+- A1 stands as an advisory: the recorded benchmark absolutes stay
+  load/JIT-dependent, only the direction reproduces.
+
+**Next**: owner's external re-verify of the blocker (blockers-only recheck).
+
+## 2026-12-07 — issue #64: per-turn serialization tax removed
+
+**Done**
+
+- Applied issue #64 inline (intent resolved from state first: no unit dir, no
+  branch, issue marked "proposal — not implemented" → `proceed`). Unit doc and
+  ledgers cut before the first line of code:
+  `docs/fix/issue-64-per-turn-serialization/` (S1–S17 verbatim, C1–C9,
+  O1–O11, PE-001–PE-015, D-64-01…D-64-08).
+- **RED corpus first** (`test/issue-64-per-turn-serialization.test.ts`, 13
+  cases): against the base `src/` it reports **2 pass / 11 fail** — the two
+  passes are the invariants that must hold before and after (a gateway `error`
+  chunk is still recorded; a late `nan_truncation` marker is still rewritten).
+- `src/cache-anomaly.ts`: the payload reference is kept per model and both
+  sides are hashed only on the duplicate `id`+`created` signature
+  (injectable `fingerprint`, default unchanged); the per-chunk extraction stops
+  once `id`+`created` are captured.
+- `src/http-attempts.ts`: `payload_bytes` via `Buffer.byteLength`
+  (`measurePayloadBytes`), no per-call `TextEncoder`; the attempt tap stops
+  reading chunk fields once `id`/`created`/`finish_reason` are captured or a
+  terminal `error` chunk arrives.
+- `src/context-overflow-classifier.ts` + `src/mid-convo-system.ts`: the token
+  estimate is a thunk resolved only inside a terminal rewrite branch and
+  memoized per request context (`memoizedRequestTokens`), so the #3 classifier
+  and the #58 guard serialize the transcript once, not twice.
+- AGENTS.md records the measured fact and the "do not reintroduce eager
+  hashing" reasoning; CHANGELOG `[1.8.3]`; version 1.8.3 + both badges.
+- Gates: `bun test` → **674 pass / 0 fail / 3783 expect / 50 files** (661
+  before, +13, no pre-existing case touched); `bun run typecheck` → exit 0;
+  `git diff --name-only -- test/` lists only the new file.
+- Differential: the anomaly and attempt records are **byte-identical** between
+  the base commit and the change (same scripted scenario, `diff` empty).
+- Benchmark (own wrapper chain, 1,200-message payload, 3,000 chunks, medians of
+  8 warm turns): 562k tokens 185.6 → 46.9 ms/turn and 9.63 → 2.00 MB cold-turn
+  RSS; ~200k tokens 80.7 → 40.3 ms and 3.13 → 0.75 MB.
+
+**Reported, not fixed**
+
+- Bun's `heapUsed` does not account for the large string/`Uint8Array`
+  allocations the change removes (verified: a 4 MB string moved `heapUsed` by
+  16 KB while RSS grew 5 MB), so the allocation column is RSS growth of one cold
+  turn, JIT included — not the issue's "transient allocations" figure. The CPU
+  column is the comparable one.
+- The README feature rows were deliberately left alone (D-64-06): the change is
+  internal, so the only README movement is the version badge.
+
+**Next**: owner's external verification of the diff (no `review-change` run on
+this change, per the inline workflow). Remaining out-of-scope items from the
+same audit family are issues #65–#70; the single-pass sanitizer refactor and the
+`/nan-debug` cold-path joins stay tracked separately (S9).
+
 ## 2026-12-03 — issue #56: baseline pi 1.8.0 / pi-ai 1.8.0
 
 **Done**
