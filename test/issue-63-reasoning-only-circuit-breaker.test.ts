@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type {
 	AssistantMessage,
 	AssistantMessageEventStream,
@@ -8,6 +11,7 @@ import type {
 import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
+import { buildDebugReport, classifyErrorMessage } from "../src/debug-report.ts";
 import {
 	REASONING_ONLY_BREAKER_THRESHOLD,
 	resetReasoningOnlyStreamBreaker,
@@ -351,5 +355,90 @@ describe("issue #63 — the messages stop quoting numbers the marker does not ca
 
 		// The retryable branch keeps a word pi-ai classifies as retryable on purpose.
 		expect(errorMessageOf(retryable)).toContain("timed out");
+	});
+});
+
+// ── Correction batch (external-verify receipt 2026-12-08, NEEDS-DECISION 2) ──
+// Corpus = the two blocker reproducers; RED before the fix (S1).
+
+describe("external-verify correction: /nan-debug recognizes the breaker message (EXV blocker 2)", () => {
+	/** One assistant turn carrying a guard-produced errorMessage, as pi persists it. */
+	function assistantLine(errorMessage: string, responseId: string): string {
+		return JSON.stringify({
+			type: "message",
+			timestamp: "2026-12-08T10:00:00.000Z",
+			message: {
+				role: "assistant",
+				provider: "nan",
+				api: "openai-completions",
+				model: MODEL_A,
+				content: [],
+				usage: {
+					input: 421000, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 23612,
+					totalTokens: 444612,
+					cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+				},
+				stopReason: "error",
+				errorMessage,
+				responseId,
+				timestamp: Date.parse("2026-12-08T10:00:00.000Z"),
+				durationMs: 606368,
+			},
+		});
+	}
+
+	/** Produce the real breaker message by driving the guard, never by copying text. */
+	async function breakerMessage(): Promise<string> {
+		await attemptSequence(REASONING_ONLY_BREAKER_THRESHOLD);
+		return errorMessageOf(await attempt({ marker: true }));
+	}
+
+	test("classifyErrorMessage maps the breaker message to transport, not other", async () => {
+		const text = await breakerMessage();
+		expect(classifyErrorMessage(text)).toBe("transport");
+	});
+
+	test("a session with a retryable turn and a breaker turn counts both as reasoning-only anomalies", async () => {
+		const retryable = errorMessageOf(await attempt({ marker: true }));
+		const breaker = await breakerMessage();
+
+		const agentDir = mkdtempSync(join(tmpdir(), "nan63-exv-debug-"));
+		try {
+			const dir = join(agentDir, "sessions", "2026-12-08");
+			mkdirSync(dir, { recursive: true });
+			writeFileSync(
+				join(dir, "2026-12-08T10-00-00-000Z_a.jsonl"),
+				`${[
+					JSON.stringify({ type: "session", version: 3, id: "a", cwd: "/home/agent/p", timestamp: "2026-12-08T09:59:00.000Z" }),
+					assistantLine(retryable, "chatcmpl-retryable"),
+					assistantLine(breaker, "chatcmpl-breaker"),
+				].join("\n")}\n`,
+			);
+
+			const report = await buildDebugReport({
+				agentDir,
+				now: new Date("2026-12-08T12:00:00.000Z"),
+				windowDays: 2,
+			});
+			expect(report.counts.anomalies.reasoningOnlyStream).toBe(2);
+			expect(report.turns.find((t) => t.response_id === "chatcmpl-retryable")?.error).toBe("transport");
+			expect(report.turns.find((t) => t.response_id === "chatcmpl-breaker")?.error).toBe("transport");
+		} finally {
+			rmSync(agentDir, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("external-verify correction: the comments state the conditional contract (EXV blocker 1)", () => {
+	test("the provider-factory wiring comment no longer asserts the old always-retryable truth", () => {
+		const source = readFileSync(new URL("../src/provider-factory.ts", import.meta.url), "utf8");
+		expect(source).not.toContain("so pi-ai retries it as a retryable error");
+		expect(source).toContain("REASONING_ONLY_BREAKER_THRESHOLD");
+	});
+
+	test("the guard header conditions the retryable rewrite instead of claiming it unconditioned", () => {
+		const source = readFileSync(new URL("../src/reasoning-only-stream-guard.ts", import.meta.url), "utf8");
+		expect(source).not.toContain("classifies as retryable.");
+		expect(source).toContain("classifies as retryable for the first");
 	});
 });
