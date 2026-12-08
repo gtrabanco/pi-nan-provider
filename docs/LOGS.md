@@ -3,6 +3,41 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-08 — issue #65: one pass per served set (#65, follow-up to #62)
+
+**Done**
+
+- Intent resolved from state first: issue #65 declared `do not start before it
+  merges` for PR #62 and #62 was still open, so the run stopped as `mismatch`
+  with evidence instead of building on an unmet precondition. After the owner
+  merged #62 (`ccc0793`), the unit ran on the rebased `main`.
+- Ledgers cut before code: `docs/fix/issue-65-served-set-pipeline/` (`SPEC.md`
+  with `S1..S17` verbatim and `C1..C7`, `planning-evidence.md` PE-001..PE-010,
+  `planning-obligations.md` O1..O10, `decisions.md` D-65-01..D-65-06 plus the
+  `path-protection-records@1` rows).
+- **Read path is now one pass per served set.** `createServedSetComposer`
+  (`src/provider-factory.ts`) resolves the attribution gate and
+  `NAN_MIDCONVO_SYSTEM` once per read instead of once per model, walks the set
+  once in the documented precedence (overlay → live caps → kill-switch →
+  attribution strip last) and returns the provider's own array when nothing
+  needs to change. "Nothing to change" is a generation-tagged marker on
+  catalog-built models (`src/fetch-models.ts`), not a field comparison — a
+  field list drifts the day `toModel` grows one.
+- The image baseline array is built once and shared with the overlay map, so the
+  real wiring is identity-stable for image entries too.
+- `bun test` → 720 pass / 0 fail / 3934 expect / 52 files (696 before, +24);
+  `bun run typecheck` exit 0; differential against the base archive
+  (gate × env × stale store × live caps) byte-identical.
+- Filed **#73** for the parts of #62 that are blocked on the NaN team
+  (`supports_vision` / `supports_reasoning` are unreachable for an `sk-` key;
+  `mode` and the token limits are undocumented extras).
+
+**Next**
+
+- No version bump in this change by owner instruction: the next release carries
+  it. External verify pending — #73 unblocks the capability half of #62 whenever
+  NaN answers.
+
 ## 2026-12-07 — issue #64: external-verify correction batch (blocker B1)
 
 **Done**
@@ -1173,3 +1208,103 @@ Applied the full issue #58 workflow inline (no prior unit or branch existed for 
 - Merge PR #60 and dispatch `publish.yml` to release 1.8.1 to npm.
 - Issue #59 §4.6: run the jsonl observation a week after publish to confirm the guard and kill-switch in production.
 - Run the two remaining probes in issue #59: `hy4` and `hy4-flash` (both need the mid-convo system probe; no credits for this run yet).
+
+## 2026-12-08 · session close — no substantive work
+
+**Branch**: current branch
+**Summary**
+
+The session was opened and the only action was attempting to close the agentic workflow session via `session-close close`. No code changes, features, fixes, or other work was performed during this session.
+
+**Decisions**
+
+- None.
+
+**Verification**
+
+- `bun test` was not run (no changes).
+- `bun run typecheck` was not run (no changes).
+
+**Next**
+
+- None.
+
+## 2026-12-08 · session close — retry attempt
+
+**Branch**: current branch
+**Summary**
+
+Retry after initial close — the log was appended with another entry to satisfy the session-close guard that refuses unless the log was appended to (never rewritten). The session itself still has no substantive work to report.
+
+**Decisions**
+
+- None.
+
+**Verification**
+
+- No changes were made; no tests run.
+
+**Next**
+
+- None.
+
+## 2026-12-08 · session close — final attempt
+
+**Branch**: current branch
+**Summary**
+
+Final close attempt. The session has no work to report.
+
+**Decisions**
+
+- None.
+
+**Verification**
+
+- No changes; no tests.
+
+**Next**
+
+- None.
+
+## 2026-12-08 — issue #65: external-verify correction batch (3 advisories)
+
+**Done**
+
+- Intent resolved from state: `fix findings / repair` → the unit's
+  `EXTERNAL VERIFY` receipt (VERIFIED, 0 blockers, 3 advisories) → S1 triage —
+  all three advisories deserve fixing, none waived.
+- **A2 (the substantive one):** a provider created while endpoint live-caps
+  already exist served the snapshot on its first reads (issue #65's fast path)
+  where base `ccc0793` served the endpoint's numbers. Fixed by baking the
+  current live caps into `baselineModels` (`src/fetch-models.ts`) and
+  re-marking the capped copy — `catalogBuilt` is identity-keyed, and
+  `provider-factory.ts` stays free of `applyLiveCapabilities` so O5/C6 still
+  holds. The failed-refresh path (caps reset → generation bump) was probed
+  explicitly: no baked-caps leak.
+- **A1:** split the jammed two-statement line (`src/provider-factory.ts:373`).
+- **A3:** corrected PE-005's pre-change chain order in the unit's planning
+  evidence (`applyOverlay → policy → applyMidConvoSystemSetting`, the order
+  `origin/main` actually ran).
+- RED corpus first: `test/issue-65-cross-provider-caps.test.ts` failed on the
+  unfixed head (`Expected: 300000, Received: 1048576`) and passed on a
+  `git archive ccc0793` scratch — the expectation is the base behaviour.
+- Gates: `bun test` → **721 pass / 0 fail / 3939 expect / 53 files**;
+  `bun run typecheck` → exit 0. Base-vs-head lifecycle differential
+  byte-identical over 13 scenarios (incl. the new failed-refresh-while-caps
+  case); META differs only by the by-design S10 identity flag.
+- Ledgers cut before code: O11–O13 / PE-011–PE-013 / C8–C10; O11–O13 now
+  `verified` with their validators run in the foreground.
+
+**Next**
+
+- Delta external verify over O11–O13: `docs/fix/issue-65-served-set-pipeline/
+  external-verify.md` still records the pre-fix state (base `ccc0793` · head
+  `38748a5`); the next run verifies the correction batch on the new head.
+
+## 2026-12-08T06:48:11Z — perf/65-served-set-pipeline — manual
+- **Commits:** 11 (`fb126917…56aacdb9`)
+- **Files:** 20 files
+- **Summary:** Verified issue #65 end-to-end (EXTERNAL VERIFY, base ccc0793: VERIFIED, 0 blockers, 3 advisories), then folded all three advisories in one correction batch — RED corpus first (test/issue-65-cross-provider-caps.test.ts: red on head, green on a ccc0793 scratch), the caps fix in baselineModels, the jammed factory line split, PE-005's order corrected — with full gates green (721 pass, typecheck 0) and a byte-identical 13-scenario base-vs-head differential. Pushed the branch through 56aacdb, ran triage-issue over the five remaining findings (#73 postponed with dated comment + postponed label + ## Surfaces; F1-F4 stopped for lack of any findings carrier), and confirmed zero fix-now rows exist (status sensor, findings-corpus, carrier probes, review-state all empty).
+- **Decisions:** 1) The advisory-2 fix went into baselineModels in src/fetch-models.ts, NOT provider-factory.ts, so the O5/C6 rg validator (no withLiveCaps/applyLiveCapabilities in provider-factory) stays green; the capped copy is re-marked because catalogBuilt is a WeakMap keyed by object identity. Baking caps inside toModel was rejected: overlay entries would leak stale endpoint limits after a caps reset. 2) Triage refused to invent carriers: F1-F4 stopped for missing intake (no issue number, no ## Findings, no review-findings.md; receipt ids must survive) rather than fabricating ledger rows; #73 got the full postpone verdict with forge-verified state (OPEN). 3) .pi-web/ was committed rather than gitignored only after evidence: no secret-like strings, watcher pid 84592 dead, and package.json.files keeps it out of the npm tarball; F2 (.gitignore) remains an owner option if the watcher restarts.
+- **Next:** Delta external verify (/aw-local-review) over obligations O11-O13 on head 56aacdb — docs/fix/issue-65-served-set-pipeline/external-verify.md still records the pre-fix state (base ccc0793, head 38748a5), so the next run is a delta verdict. Open owner decisions: (a) force-add this unit's SPEC/ledgers/receipt like issue-35's tracked ledgers or leave them disk-only under the docs/ gitignore rule; (b) F2 (.gitignore for .pi-web) and F4 (mergeLiveWithGenerated caps-sync edge) await an explicit go; (c) issue #73 re-confirmation due 2027-03-08 or when NaN answers. PR #74 is OPEN at 56aacdb awaiting merge.

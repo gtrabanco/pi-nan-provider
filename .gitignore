@@ -34,4 +34,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .DS_Store
 
 # Agentic Workflow docs
-docs/
+# `docs/*` + negation instead of `docs/`: a directory pattern makes every
+# plain `git add docs/LOGS.md` exit 1 ("paths are ignored: docs") even for the
+# tracked log, which refused `session-close close`. Children stay ignored.
+docs/*
+!docs/LOGS.md

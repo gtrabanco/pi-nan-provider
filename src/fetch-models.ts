@@ -132,6 +132,40 @@ export interface CatalogSource {
 }
 
 /** Convert a generated catalog entry into a pi-ai Model for the given provider. */
+// ── Catalog-built marker (issue #65) ────────────────────────────────────────
+
+/**
+ * Bumped whenever the discovered capabilities are replaced or dropped. Models
+ * built from the catalog are tagged with the generation they were built under
+ * (see `markCatalogBuilt`), so a caps change invalidates every one of them and
+ * the next read re-applies the endpoint's numbers.
+ */
+let liveCapsGeneration = 0;
+
+/**
+ * Objects this module built from the generated catalog, tagged with the live-caps
+ * generation in force at build time. The read path (issue #65) uses this to know
+ * that a served model already carries catalog capability data, so rebuilding it
+ * would be a no-op — without ever comparing capability fields, which would drift
+ * the day `toModel` grows one.
+ */
+const catalogBuilt = new WeakMap<object, number>();
+
+function markCatalogBuilt<T extends object>(model: T): T {
+	catalogBuilt.set(model, liveCapsGeneration);
+	return model;
+}
+
+/**
+ * True when `model` was built by this module under the live-caps generation
+ * still in force, i.e. catalog data (and any discovered limits) is already on
+ * it. A persisted entry restored by pi is never tagged, so it always takes the
+ * read-time overlay — the issue #19 behaviour this enables keeping.
+ */
+export function isCatalogCurrent(model: object): boolean {
+	return catalogBuilt.get(model) === liveCapsGeneration;
+}
+
 export function toModel(entry: GeneratedModelEntry, source: CatalogSource): Model<"openai-completions"> {
 	const model: Model<"openai-completions"> = {
 		id: entry.id,
@@ -147,16 +181,23 @@ export function toModel(entry: GeneratedModelEntry, source: CatalogSource): Mode
 		...(entry.compat ? { compat: { ...entry.compat } } : {}),
 		...(entry.thinkingLevelMap ? { thinkingLevelMap: { ...entry.thinkingLevelMap } } : {}),
 	};
-	return withProviderAttribution(model);
+	return markCatalogBuilt(withProviderAttribution(model));
 }
 
 /** The generated fallback catalog as pi-ai Models for the given provider. */
 export function baselineModels(source: CatalogSource): Model<"openai-completions">[] {
 	// Defensive: the generated baseline never contains non-chat ids today,
 	// but the invariant must hold on every path (issue #15).
+	//
+	// Issue #65 correction (EXTERNAL VERIFY advisory 2): a baseline built while
+	// endpoint live-caps already exist must carry them — the read path serves a
+	// marked-current baseline untouched, so an uncapped build would answer with
+	// the snapshot where the pre-change chain applied `applyLiveCapabilities` on
+	// every read. The capped copy is re-marked because `catalogBuilt` is keyed
+	// by object identity. With no caps in force this is a no-op (same objects).
 	return NAN_GENERATED_MODELS.filter(
 		(entry) => !NON_CHAT_MODEL_IDS[entry.id],
-	).map((entry) => toModel(entry, source));
+	).map((entry) => markCatalogBuilt(applyLiveCapabilities(toModel(entry, source))));
 }
 
 export interface LiveModelListOptions {
@@ -285,11 +326,13 @@ let liveCapabilities: Map<string, LiveModelCapabilities> = new Map();
 
 /** Replace the discovered capability map (one wholesale swap per refresh). */
 export function setLiveCapabilities(models: readonly LiveModelCapabilities[]): void {
+	liveCapsGeneration += 1;
 	liveCapabilities = new Map(models.map((model) => [model.id, model]));
 }
 
 /** Drop the discovered capabilities (refresh failed, or a test boundary). */
 export function resetLiveCapabilities(): void {
+	liveCapsGeneration += 1;
 	liveCapabilities = new Map();
 }
 
@@ -567,7 +610,7 @@ function withLiveCaps(
 	const next = { ...model };
 	if (live.contextWindow) next.contextWindow = live.contextWindow;
 	if (live.maxTokens) next.maxTokens = live.maxTokens;
-	return next;
+	return markCatalogBuilt(next);
 }
 
 // ── Combined overlay for chat + image models (GAP 1: getAllModels wrapping) ─
@@ -646,6 +689,10 @@ export function applyOverlay<T extends _ModelLike>(
 	// endpoint's own limits win over the committed snapshot — they describe the
 	// live gateway, the snapshot only describes the day it was generated.
 	if (entry.chat && model.api === NAN_COMPAT_API) {
+		// Issue #65: a served entry this module already built (and whose live-caps
+		// generation is still current) is exactly what the rebuild would produce,
+		// so the read path can serve it untouched instead of allocating a copy.
+		if (isCatalogCurrent(model)) return model;
 		return applyLiveCapabilities((entry.chat as unknown as T) ?? model);
 	}
 	return model;
