@@ -20,7 +20,9 @@
  * `nan_truncation.reason === "reasoning_only_stream"` marker. When seen,
  * rewrite the terminal message (both the async-iterator `done`/`error` events and
  * `result()`) to `stopReason: "error"` with an errorMessage pi-ai's
- * `RETRYABLE_PROVIDER_ERROR_PATTERN` classifies as retryable.
+ * `RETRYABLE_PROVIDER_ERROR_PATTERN` classifies as retryable for the first
+ * `REASONING_ONLY_BREAKER_THRESHOLD` consecutive cuts of a model — see the
+ * circuit breaker below; from the next cut on it is deliberately non-retryable.
  *
  * Circuit breaker (issue #63): a marker-carrying stream is not always transient.
  * One production session hit 13 consecutive reasoning-only cuts of ~600 s each on

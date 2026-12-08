@@ -97,7 +97,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   count resets on the first stream without the marker and on a model change. The
   printed count is bounded at threshold+1 on purpose: a raw count equal to
   `429|500|502|503|504|520|524|525` matches pi-ai's status-code branch and would
-  silently re-arm the retry loop. See
+  silently re-arm the retry loop. `/nan-debug` keeps recognizing both rewrites as
+  reasoning-only transport anomalies — its classifier now matches the breaker
+  wording too, so a session that trips the breaker still counts in
+  `reasoningOnlyStream` instead of falling to `other`. See
   [#63](https://github.com/gtrabanco/pi-nan-provider/issues/63).
 
 ### Not done

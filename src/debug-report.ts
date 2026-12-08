@@ -467,7 +467,7 @@ const ERROR_PATTERNS: ReadonlyArray<readonly [DebugErrorClass, RegExp]> = [
 	["overflow", /context (?:overflow|window|length)|prompt is too long|maximum context|too many tokens|exceeds? (?:the )?(?:model'?s )?context|origin_response_timeout|\b524\b/i],
 	["rate_limited", /rate.?limit|too many requests|\b429\b/i],
 	["invalid_request", /invalid request|check your request parameters|\b400\b/i],
-	["transport", /timed? ?out|timeout|aborted|abort|network|fetch failed|econn|etimedout|socket|stream ended|ended without|reasoning-only stream guard/i],
+	["transport", /timed? ?out|timeout|aborted|abort|network|fetch failed|econn|etimedout|socket|stream ended|ended without|reasoning-only stream (?:guard|repeated)/i],
 ];
 
 /**
@@ -486,7 +486,7 @@ export function classifyErrorMessage(message: string | undefined): DebugErrorCla
 }
 
 function isReasoningOnlyStreamError(message: string | undefined): boolean {
-	return typeof message === "string" && /reasoning-only stream guard/i.test(message);
+	return typeof message === "string" && /reasoning-only stream (?:guard|repeated)/i.test(message);
 }
 
 // ── Report types ──────────────────────────────────────────────────────────
