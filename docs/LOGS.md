@@ -1496,3 +1496,52 @@ language, as the repo's forge policy requires.
 External verify (`/aw-local-review`) on head `c1dbadd`; then the owner's merge.
 Open owner decision unchanged: whether `docs/fix/**` gets force-added per unit —
 this unit's ledgers and receipt harnesses live on disk only.
+
+## 2026-12-08T16:59:29Z — fix/63-reasoning-only-circuit-breaker — /log-session
+
+**Summary**
+
+Applied issue #63: the reasoning-only stream guard in `src/reasoning-only-stream-guard.ts`
+now carries a circuit breaker. The #21 guard rewrote every `reasoning_only_stream` cut
+to a retryable error, so a deterministic spiral was retried until `retry.maxRetries`
+gave up — issue #63's session burned 13 consecutive ~600 s attempts (~2 h) on one
+context before the operator aborted. The branch `fix/63-reasoning-only-circuit-breaker`
+carries 5 commits (corpus → guard → docs/1.8.3 changelog → session log → PR recording)
+and PR **#76** (`OPEN`, `MERGEABLE`, `CLEAN`). `package.json` is untouched: this issue
+rides in the still-unreleased 1.8.3.
+
+**Decisions**
+
+1. The printed count is bounded at `threshold+1`. A probe against pi-ai 1.8.0 showed
+   that a raw count equal to `429|500|502|503|504|520|524|525` matches
+   `RETRYABLE_PROVIDER_ERROR_PATTERN`'s status-code branch and would re-arm the retry
+   loop the breaker exists to stop; C3 drives all eight colliding counts and asserts
+   non-retryability through pi-ai's own `isRetryableAssistantError`.
+2. The outcome is memoized per stream (`result()` + iterator events share the message)
+   and recorded *before* the `stopReason === "length"` check, so a marker-less stream
+   resets the count as the issue calls for.
+3. The retryable message keeps "timed out" on purpose and only drops the static
+   "420 s / 45,000-reasoning-character" summary — the marker reports `reason` only,
+   and the incident hit the 600 s cap.
+4. No sidecar row for breaker events: the issue asks for behaviour, and the repo's
+   `.jsonl` carriers exist where an issue asked for them.
+5. No version bump (S9, live owner instruction). The first pass cut 1.8.4; npm still
+   serves 1.8.2 on 2026-12-08, so 1.8.3 is unpublished. The 1.8.4 markers were
+   reverted: both CHANGELOG bullets moved into the existing `[1.8.3]` section (a new
+   `### Fixed` subsection plus one `### Changed` bullet) and C10/O10 rewritten to
+   assert the no-bump contract.
+6. Differential vs base `a776e1f` (11 scenarios, `mktemp` scratch, same injected
+   fetch, no live NaN calls): **0 structural differences** (stopReason, usage,
+   responseId, content, received chunks); classification differs only where the
+   breaker trips. The receipt harnesses (`diff-guard.mjs`, `diff-guard-compare.mjs`,
+   `wording-probe.mjs`) live in the unit dir.
+
+**Next**
+
+- External verify (`/aw-local-review`) on head `dbe65e7`: the unit's ledgers and
+  harnesses are disk-only under `docs/fix/63-reasoning-only-circuit-breaker/`
+  (`docs/*` gitignored), so the review reads them from the worktree.
+- Owner's merge of PR #76.
+- Open owner decision carried from #65: whether `docs/fix/**` should be force-added
+  per unit.
+
