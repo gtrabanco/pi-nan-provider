@@ -1587,3 +1587,43 @@ fixed in the same batch; advisories 1 and 3 got dated `wontfix` dispositions
 - Owner review of the correction batch (the external verifier re-checks only
   the two blocker reproducers per the correction bounds).
 - Push + PR #76 update need the owner's go, as before.
+
+## 2026-12-08T18:30Z — repo-wide — test triage issue, rg rule, pre-push gate
+
+**Summary**
+
+Three owner-directed changes, none of them touching the test suite itself:
+
+1. **Issue [#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)** created
+   with the full test-suite triage already measured, so implementing the lightening
+   does not re-explore: `bun test` = 746 pass / 0 fail / 54 files in **67.80 s**
+   wall (50–115 s under load; user 12.6 s + sys 13.0 s), per-test durations sum
+   to 64.81 s so the time lives in test bodies, top-8 files ≈ 84 % of it
+   (`larger-models-2026-11-17` 22.59 s, `pi-ai-1-5-1-contract` 11.62 s, …), the
+   slowest single test is 1.71 s (wire-style tests), no sleeps in `test/`, one
+   provider constructed per test in `larger-models` (runTurn/runSimpleTurn), and
+   the guarded corpus list that must survive. The LOC idea (15/20 %) was
+   discarded by the owner — measured 15,806 test lines vs 8,191 `src` = 193 % —
+   and replaced by the proposed **≤ 5 s** suite budget rule (draft text inside
+   the issue).
+2. **AGENTS.md**: new `## Search tooling: ripgrep first, grep only as fallback`
+   section — `rg` for every content/symbol search, `grep` only when ripgrep
+   fails (stated reason required); `find`/`ls`/`git grep` keep their own roles.
+3. **Pre-push gate**: `.githooks/pre-push` runs the deterministic `publish.yml`
+   steps locally (`bun run generate-models` + stale-catalog check, `bun test`,
+   `bun run typecheck`) and blocks the push on failure; activated per clone with
+   `git config core.hooksPath .githooks`, documented in CONTRIBUTING.md and
+   noted in AGENTS.md §Verify before done. Failure path verified with a PATH
+   shim (exit 1); the passing path runs for real on the push of this entry.
+
+**Decisions**
+
+- The test lightening ships as issue #77, not inline: the owner scoped this
+  turn to the issue + the rg rule + the standing hook order.
+- The hook mirrors only the deterministic CI steps; the registry lookup and
+  publish stay CI-only (network). Escape hatch `git push --no-verify` is
+  documented as never-for-failing-tests.
+
+**Next**
+
+- Implement issue #77 (suite ≤ 5 s + AGENTS budget rule) when the owner picks it up.
