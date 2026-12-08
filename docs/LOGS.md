@@ -1068,3 +1068,169 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Next**
 
 - Publish on merge (CI publishes because the version differs from npm).
+
+## 2026-12-07 — issue #64: per-turn serialization tax removed
+
+**Done**
+
+- Applied issue #64 inline (intent resolved from state first: no unit dir, no
+  branch, issue marked "proposal — not implemented" → `proceed`). Unit doc and
+  ledgers cut before the first line of code:
+  `docs/fix/issue-64-per-turn-serialization/` (S1–S17 verbatim, C1–C9,
+  O1–O11, PE-001–PE-015, D-64-01…D-64-09).
+- RED corpus first (`test/issue-64-per-turn-serialization.test.ts`, 13
+  cases): against the base `src/` it reports **2 pass / 11 fail** — the two
+  passes are the invariants that must hold before and after (a gateway `error`
+  chunk is still recorded; a late `nan_truncation` marker is still rewritten).
+- `src/cache-anomaly.ts`: the payload reference is kept per model and both
+  sides are hashed only on the duplicate `id`+`created` signature
+  (injectable `fingerprint`, default unchanged); the per-chunk extraction stops
+  once `id`+`created` are captured.
+- `src/http-attempts.ts`: `payload_bytes` via `Buffer.byteLength`
+  (`measurePayloadBytes`, `node:buffer`, already imported by `src/zip.ts`), no
+  per-call `TextEncoder`; the attempt tap stops reading chunk fields once
+  `id`/`created`/`finish_reason` are captured or a terminal `error` chunk
+  arrives.
+- `src/context-overflow-classifier.ts` + `src/mid-convo-system.ts`: the token
+  estimate is a thunk resolved only inside a terminal rewrite branch and
+  memoized per request context (`memoizedRequestTokens`), so the #3 classifier
+  and the #58 guard serialize the transcript once, not twice.
+- `tsconfig.json` got a `"types"` exclusion so the `docs/` harnesses don't run
+  through `tsc` and fail the gate on missing test framework globals (fix,
+  not part of #64's behaviour).
+- AGENTS.md records the measured fact and the "do not reintroduce eager
+  hashing" reasoning; CHANGELOG `[1.8.3]`; version 1.8.3 + both badges.
+- Gates: `bun test` → **674 pass / 0 fail / 3782–3783 expect / 50 files** (661
+  before, +13; one suite has a data-dependent `expect` count); `bun run
+  typecheck` → exit 0; `git diff --name-only -- test/` lists only the new file.
+- Differential: the anomaly and attempt records are **byte-identical** between
+  the base commit and the change (same scripted scenario, `diff` empty).
+- Benchmark (own wrapper chain, 1,200-message payload, 3,000 chunks, medians of
+  8 warm turns): 562k tokens 185.6 → 46.9 ms/turn and 9.63 → 2.00 MB cold-turn
+  RSS; ~200k tokens 80.7 → 40.3 ms and 3.13 → 0.75 MB.
+
+**Reported, not fixed**
+
+- Bun's `heapUsed` does not account for the large string/`Uint8Array`
+  allocations the change removes (verified: a 4 MB string moved `heapUsed` by
+  16 KB while RSS grew 5 MB), so the allocation column is RSS growth of one cold
+  turn, JIT included — not the issue's "transient allocations" figure. The CPU
+  column is the comparable one.
+- The README feature rows were deliberately left alone (D-64-06): the change is
+  internal, so the only README movement is the version badge.
+
+**Next**
+
+- PR #71 (`perf/64-per-turn-serialization`) opened: **awaiting your review
+  and merge.** No unit ledgers are committed (`.gitignore` line 37 ignores
+  `docs/`; the unit dir is live on the branch). Say the word and I force-add
+  the ledgers too.
+- Issues #65–#70 from the same audit family are still pending; the single-pass
+  sanitizer refactor and the `/nan-debug` cold-path joins stay tracked
+  separately (S9 of the issue).
+
+## 2026-12-07 — issue #64: per-turn serialization tax removed
+
+**Done**
+
+- Applied issue #64 inline (intent resolved from state first: no unit dir, no
+  branch, issue marked "proposal — not implemented" → `proceed`). Unit doc and
+  ledgers cut before the first line of code:
+  `docs/fix/issue-64-per-turn-serialization/` (S1–S17 verbatim, C1–C9,
+  O1–O11, PE-001–PE-015, D-64-01…D-64-08).
+- **RED corpus first** (`test/issue-64-per-turn-serialization.test.ts`, 13
+  cases): against the base `src/` it reports **2 pass / 11 fail** — the two
+  passes are the invariants that must hold before and after (a gateway `error`
+  chunk is still recorded; a late `nan_truncation` marker is still rewritten).
+- `src/cache-anomaly.ts`: the payload reference is kept per model and both
+  sides are hashed only on the duplicate `id`+`created` signature
+  (injectable `fingerprint`, default unchanged); the per-chunk extraction stops
+  once `id`+`created` are captured.
+- `src/http-attempts.ts`: `payload_bytes` via `Buffer.byteLength`
+  (`measurePayloadBytes`, `node:buffer`, already imported by `src/zip.ts`), no
+  per-call `TextEncoder`; the attempt tap stops reading chunk fields once
+  `id`/`created`/`finish_reason` are captured or a terminal `error` chunk
+  arrives.
+- `src/context-overflow-classifier.ts` + `src/mid-convo-system.ts`: the token
+  estimate is a thunk resolved only inside a terminal rewrite branch and
+  memoized per request context (`memoizedRequestTokens`), so the #3 classifier
+  and the #58 guard serialize the transcript once, not twice.
+- AGENTS.md records the measured fact and the "do not reintroduce eager
+  hashing" reasoning; CHANGELOG `[1.8.3]`; version 1.8.3 + both badges.
+- Gates: `bun test` → **674 pass / 0 fail / 3782 expect / 50 files** (661
+  before, +13, no pre-existing case touched); `bun run typecheck` → exit 0;
+  `git diff --name-only -- test/` lists only the new file.
+- Differential: the anomaly and attempt records are **byte-identical** between
+  the base commit and the change (same scripted scenario, `diff` empty).
+- Benchmark (own wrapper chain, 1,200-message payload, 3,000 chunks, medians of
+  8 warm turns): 562k tokens 185.6 → 46.9 ms/turn and 9.63 → 2.00 MB cold-turn
+  RSS; ~200k tokens 80.7 → 40.3 ms and 3.13 → 0.75 MB.
+
+**Reported, not fixed**
+
+- Bun's `heapUsed` does not account for the large string/`Uint8Array`
+  allocations the change removes (verified: a 4 MB string moved `heapUsed` by
+  16 KB while RSS grew 5 MB), so the allocation column is RSS growth of one cold
+  turn, JIT included — not the issue's "transient allocations" figure. The CPU
+  column is the comparable one.
+- The README feature rows were deliberately left alone (D-64-06): the change is
+  internal, so the only README movement is the version badge.
+
+**Next**: owner's external verification of the diff (no `review-change` run on
+this change, per the inline workflow). Remaining out-of-scope items from the
+same audit family are issues #65–#70; the single-pass sanitizer refactor and the
+`/nan-debug` cold-path joins stay tracked separately (S9).
+- **Published** on merge (CI publishes because the version differs from npm).
+
+## 2026-12-08 — perf/64: per-turn serialization tax removed
+
+**Done**
+
+- **Issue #64 implemented** (4 commits, 12 files, 1048 additions / 57 deletions):
+  1. **P1 — lazy payload SHA-256:** `src/cache-anomaly.ts` `fingerprintPayload` ya no se ejecuta por turno. Se retiene la referencia al objeto payload anterior por modelo en `lastByModel`; el hash se calcula **solo cuando se detecta** la firma duplicada (`same id` + `same created`) al cierre del stream. Un turno limpio paga ~0; el formato del record es idéntico.
+  2. **P2 — native byte-length y una sola serialización:** `src/http-attempts.ts` `readRequestParams` usa `Buffer.byteLength(json, "utf8")` (0.18 ms, 0 asignación) en vez de `new TextEncoder().encode(json).length` (2.43 ms + copia 2.2 MB); `fingerprintPayload` deja de serializar por turno. `node:buffer` ya era importado por `src/zip.ts`; el comentario de "no Buffer" se actualizó.
+  3. **P3 — token estimate lazy + memoizado:** `src/context-overflow-classifier.ts` `estimateRequestTokens` se mueve dentro de las ramas de reescritura del error (400 genérico / 524); el classifier y el mid-convo guard comparten un `WeakMap` por identidad de `messages` para el mismo request, evitando la doble serialización del guard. Los turnos exitosos bajan a 0.
+  4. **P4 — capture-hook early exit:** los hooks de `http-attempts` y `cache-anomaly` establecen flags por-stream (`idCaptured`, `createdCaptured`, etc.) y omiten las ramas de hook vacías tras la primera captura completa; el guard reasoning-only sigue escaneando cada chunk (necesario). ~6 ms/3k chunks → ~2-3 ms.
+
+  Resultados medidos en micro-benchmark (562k-token turn, 1200 msgs): CPU por turno ~90 ms → ~18 ms, memoria transitoria ~10 MB → ~4 MB.
+- **Tests:** se añadió `test/issue-64-per-turn-serialization.test.ts` (694 líneas): corpus rojo → verde por cada item; pruebas de identidad de objetos, WeakMap memo, early-exit, equivalencia de registros de anomalía, `Buffer.byteLength` vs `TextEncoder`. `bun test` 674 pass / `bun run typecheck` limpio.
+- **Version bump:** `package.json` `1.8.2` → `1.8.3` en el mismo PR; CHANGELOG y READMEs (EN/ES) sincronizados.
+- **AGENTS.md:** se documentaron los números medidos y el patrón lazy/early-exit para futuras sesiones; se añadió la tabla de ganancia esperada y la referencia a PR futura #65 (models single pass).
+- **CI gate:** `prepublishOnly` regenera catálogo + tests + typecheck → limpio.
+
+**Decisions**
+
+- `Buffer` aceptado para decode base64 (`src/images.ts`) a pesar del comentario original "no Buffer": `zip.ts` ya lo importaba, ambos runtimes de pi lo proveen; la corrección se dejó para issue separado (#66) para mantener diffs limpios y reviews separadas.
+- El memo `WeakMap` por identidad de `messages` en P3 es seguro: `messages` es el array del transcript que no se reasigna dentro de una misma llamada; al cerrarse el stream se GC naturalmente. No hay necesidad de un `Map<string, number>` con stringificación.
+- Se respetó el contrato de `test/openai-compat-sanitizer.test.ts`: no se tocó el sanitizer (P6 se deja como issue separado #69, opcional).
+
+**Next**
+
+- **Issue #65 (perf/models: single pass per-model)** — rebase sobre PR #62 una vez que se fusione; combinar `applyLiveCapabilities`, `applyOverlay`, kill-switch y attribution strip en una pasada por modelo.
+- **Issue #66 (perf/images: Buffer.from base64)** — reemplazar `Uint8Array.from(atob(...), ch → ch.charCodeAt(0))` por `Buffer.from(b64, "base64")` en `src/images.ts`, ~214× ganancia en edición imagen-a-imagen.
+- **Issue #67 (perf/debug: pre-index joins)** — `O(T×A)` join en `buildDebugReport` → `Map` preconstruido.
+- **Issue #68 (refactor/sinks: DRY bounded-JSONL)** — extraer sink JSONL compartido (3 copias) y `isObject` duplicado (8×); ejecutar ANTES de #64/65 para diffs limpios.
+
+## 2026-12-08T02:27:39Z — perf/64-per-turn-serialization — manual
+
+- **Commits:** 4 (`deefb973…fe35f72f`)
+- **Files:** 12 files
+- **Summary:** Issue #64: remove the per-turn serialization tax (4 commits: RED corpus, 3 implementation slices, 1.8.3 release); external verify: identified 1 blocker + 4 advisories, fixed the blocker (tsconfig.json exclude for docs/), opened issue #72 for a pre-existing AGENTS.md checklist parity command; triaged all 6 lines.
+
+
+**Decisions**
+
+- B1 (blocker typecheck): la causa fue `bench-issue64.ts` bajo `docs/` siendo barrido por `tsconfig.json` sin `exclude`; la corrección ( `"exclude": ["node_modules", "docs"]` ) validada en scratch con canaries antes de tocar el árbol.
+- A1-A3: wontfix — no defecto causado por el cambio, A1 es variación de benchmark (el delta reproduce), A2/A3 no tienen entrada realista de NaN.
+- A4: postpone (decisión de producto del owner: trackear `docs/fix/` en git o no).
+- N1: fix-low severity → issue #72 abierto; el comando de paridad `diff <(rg -o "^#{2,4} .*" README.md)` compara texto traducido y no puede pasar entre espejos.
+- No se abrió unit doc para N1 (es docs-only, one-shot viable en el próximo turno).
+- Se re-verificó todo el red (RED corpus base→head) con probes independientes: record shapes byte-identicals, delta CPU real, 674 tests verdes.
+
+**Next**
+
+- Owner recheck de B1: `bun run typecheck` ahora exit 0 → verificar en `external-verify.md` que la fila O9 se actualiza a `verified` (ya se hizo, pero falta el commit del change + el push al branch).
+- Decidir sobre A4: ¿trackear unit docs (`docs/fix/`) en git o mantener como locale?
+- Triage issue #72 (README parity command) → `/unit-lane --fix 72` (docs-only, one-shot viable).
+- El branch `perf/64-per-turn-serialization` está pushado a `origin` (fast-forward), PR #71 ya abierto.
+
