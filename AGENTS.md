@@ -133,6 +133,10 @@ bun test        # all tests must pass
 bun run typecheck  # typecheck must be clean (bunx resolves tsc; bun publish lifecycle lacks node_modules/.bin on PATH)
 ```
 
+The same gate is enforced before every `git push` by `.githooks/pre-push`
+(activate per clone with `git config core.hooksPath .githooks`; escape hatch
+`git push --no-verify`, never for failing tests).
+
 Regenerate the catalog after touching `scripts/generate-models.ts`:
 
 ```bash
