@@ -1025,3 +1025,30 @@ Updated issue #59 body with two changes:
 **Next**
 
 - When NaN runs the probes on #59, the issue body has all the measurement tables ready. `deepseek-v4-pro` probe is optional (upstream says no, but its sibling flash says yes — worth confirming).
+
+## 2026-12-08 · feat/live-model-capabilities — issue #58 landed
+
+**Branch**: `feat/live-model-capabilities` → merged to `main` via PR #60
+
+**Summary**
+
+Applied the full issue #58 workflow inline (no prior unit or branch existed for this task). The unit delivered `compat.supportsMidConvoSystemMessages: true` for 10 catalog models, a read-time kill-switch (`NAN_MIDCONVO_SYSTEM`), and a self-repairing 400 guard — all test-first, RED before implementation, wire-differential verified against the base commit. PR #60 merged to main; publish.yml is workflow_dispatch, so 1.8.1 is not yet on npm.
+
+**Decisions**
+
+- **RED first on the base commit**: 0/3 pass against a scratch copy with only the base `src/` — no entry declared the flag, the ON model carried one collapsed system message, the generic 400 was not retried. This proved the three criteria before any code was written.
+- **Kill-switch deletes the key when off**: not `false`, because `detectCompat()` already defaults to `false`. Same wire, no unnecessary catalog noise.
+- **Guard inside the #3 classifier**: reads raw gateway text before the classifier rewrites it. Skips requests that already exceed the window (that 400 is the classifier's — a retry cannot shrink).
+- **Live probe budget = zero credits**: the maintainer-approved probe from issue #58 §2 is the record; this PR uses it verbatim. `hy4`/`hy4-flash` stay `false` as "not probed" — off means unmeasured, not rejected.
+- **C8 parity corrected (D-58-10)**: the heading-level diff (`rg -o "^#{2,4} "`) instead of full-line text, since a bilingual mirror cannot have identical heading text.
+- **Live-tree collision**: commit `0df02f3` (not mine) swept in my `AGENTS.md` edits and the `package.json` 1.8.1 bump while my tree was dirty; it also deletes `CLAUDE.md` and its `files` entry. Nothing reverted — the owner decided both land together.
+
+**Verification**
+
+`bun test` 656 pass / 0 fail / 49 files. `bun run typecheck` exit 0. Wire differential: 8 captured request bodies, one expected difference (the requested one). README heading parity exit 0.
+
+**Next**
+
+- Merge PR #60 and dispatch `publish.yml` to release 1.8.1 to npm.
+- Issue #59 §4.6: run the jsonl observation a week after publish to confirm the guard and kill-switch in production.
+- Run the two remaining probes in issue #59: `hy4` and `hy4-flash` (both need the mid-convo system probe; no credits for this run yet).
