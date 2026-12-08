@@ -1266,3 +1266,38 @@ Final close attempt. The session has no work to report.
 **Next**
 
 - None.
+
+## 2026-12-08 — issue #65: external-verify correction batch (3 advisories)
+
+**Done**
+
+- Intent resolved from state: `fix findings / repair` → the unit's
+  `EXTERNAL VERIFY` receipt (VERIFIED, 0 blockers, 3 advisories) → S1 triage —
+  all three advisories deserve fixing, none waived.
+- **A2 (the substantive one):** a provider created while endpoint live-caps
+  already exist served the snapshot on its first reads (issue #65's fast path)
+  where base `ccc0793` served the endpoint's numbers. Fixed by baking the
+  current live caps into `baselineModels` (`src/fetch-models.ts`) and
+  re-marking the capped copy — `catalogBuilt` is identity-keyed, and
+  `provider-factory.ts` stays free of `applyLiveCapabilities` so O5/C6 still
+  holds. The failed-refresh path (caps reset → generation bump) was probed
+  explicitly: no baked-caps leak.
+- **A1:** split the jammed two-statement line (`src/provider-factory.ts:373`).
+- **A3:** corrected PE-005's pre-change chain order in the unit's planning
+  evidence (`applyOverlay → policy → applyMidConvoSystemSetting`, the order
+  `origin/main` actually ran).
+- RED corpus first: `test/issue-65-cross-provider-caps.test.ts` failed on the
+  unfixed head (`Expected: 300000, Received: 1048576`) and passed on a
+  `git archive ccc0793` scratch — the expectation is the base behaviour.
+- Gates: `bun test` → **721 pass / 0 fail / 3939 expect / 53 files**;
+  `bun run typecheck` → exit 0. Base-vs-head lifecycle differential
+  byte-identical over 13 scenarios (incl. the new failed-refresh-while-caps
+  case); META differs only by the by-design S10 identity flag.
+- Ledgers cut before code: O11–O13 / PE-011–PE-013 / C8–C10; O11–O13 now
+  `verified` with their validators run in the foreground.
+
+**Next**
+
+- Delta external verify over O11–O13: `docs/fix/issue-65-served-set-pipeline/
+  external-verify.md` still records the pre-fix state (base `ccc0793` · head
+  `38748a5`); the next run verifies the correction batch on the new head.
