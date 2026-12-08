@@ -1221,3 +1221,30 @@ test/live-model-capabilities.test.ts,
 test/pi-ai-1-7-0-contract.test.ts,
 test/pi-ai-1-8-0-contract.test.ts,
 ```
+
+## 2026-12-08 — session: issue-56 realign PR #57 created (no new code)
+
+**Done**
+
+- This session verified issue #56 (pi 1.8.0 / pi-ai 1.8.0 realign) against the
+  live repo: the previous session had already committed the work (commits
+  `37c0846` + `42c4993`), merged it to main via PR #57 (`MERGED`), and logged
+  it at `docs/LOGS.md` entry `0961869`. No new code was written — the tree is
+  clean (only `.pi/` untracked). The entry above already covers all the
+  issue-56 work plus the live-model-capabilities work.
+- **PR #57**: `chore(deps): realign baseline to pi 1.8.0` — merged to main.
+  npm is at 1.8.2; publish.yml is `workflow_dispatch`, so no publish triggered.
+
+**Decisions**
+
+- No new work to log: the issue-56 realign, the mid-convo adoption (#58), the
+  qwen4-35b-a3b addition, and the live-model-capabilities refactor are all
+  already covered in entries `0961869` and `457d186` (the bottom-of-file
+  entries). This session only added the PR creation/merge which was committed
+  by the previous session.
+
+**Next**
+
+- Nothing pending on this unit. The live-model-capabilities PR (#62) is open,
+  waiting for the NaN team to run the #59 probes. The next log entry should
+  cover any work from the next session.
