@@ -422,7 +422,7 @@ export function createNanImagesApi(
 						// the runtime's native path. The old per-character `atob` +
 						// `charCodeAt` loop built a throwaway binary string and walked it
 						// char by char: for a 2 MiB reference that measured ~190 ms
-						// against ~1 ms for the validating `atob` pass plus
+						// (cold run) against ~1 ms for the validating `atob` pass plus
 						// `Buffer.from(data, "base64")` on Bun 1.4.6 (issue #66).
 						// `node:buffer` is already a hard dependency of this package
 						// (`src/zip.ts`), and a Buffer is a Uint8Array subclass, so the
@@ -533,7 +533,8 @@ export function createNanImagesApi(
  */
 function sniffImageMimeType(base64: string): string {
 	try {
-		// Only the first 16 bytes are needed to identify PNG/JPEG/WebP.
+		// Only the first 16 base64 characters (≈12 bytes) are needed to
+		// identify PNG/JPEG/WebP.
 		const decoded = atob(base64.slice(0, 16));
 		const bytes = new Uint8Array(decoded.length);
 		for (let i = 0; i < decoded.length; i++) {

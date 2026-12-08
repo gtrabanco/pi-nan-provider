@@ -875,7 +875,9 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   reference images with `Buffer.from(data, "base64")` (`node:buffer`, already a
   hard dependency via `src/zip.ts`) instead of the per-character
   `Uint8Array.from(atob(...), charCodeAt)` loop — 2 MiB payload: ~190 ms → ~1 ms
-  including validation. `atob` stays as the **validator** because it accepts
+  including validation (cold-run figures: a warmed loop re-measured at 28–64 ms
+  depending on machine load; the direction and order of magnitude hold either
+  way). `atob` stays as the **validator** because it accepts
   exactly what the old path accepted and throws the same `DOMException` on
   base64 outside the standard alphabet, characters `Buffer.from` silently skips
   (measured on Node 26.13.0 and Bun 1.4.6; this keeps the local error instead of

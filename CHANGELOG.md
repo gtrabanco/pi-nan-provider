@@ -64,7 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`/images/edits` decodes reference images natively (issue #66).** The
   base64 → bytes step ran `Uint8Array.from(atob(data), charCodeAt)`: a throwaway
   binary string plus a per-character JS loop building the byte array. A 2 MiB
-  reference measured ~190 ms that way on Bun 1.4.6 against ~1 ms for the native
+  reference measured ~190 ms that way on Bun 1.4.6 (a cold run — a warmed loop
+  re-measured at 28–64 ms depending on machine load) against ~1 ms for the native
   path (`Buffer.from(data, "base64")`, the `node:buffer` primitive `src/zip.ts`
   already imports), so a four-reference edit stops moving most of a second of
   user-visible latency into the runtime. The local failure state is kept: an
