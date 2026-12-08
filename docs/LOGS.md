@@ -1668,3 +1668,62 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
 - Implement issue #77 when the owner picks it up: bring `bun test` from ~68 s
   to ≤ 5 s with the full suite budget rule in AGENTS.md. Until then, every
   `git push` pays the ~68 s cost (plus the initial ~70 s to clone).
+
+## 2026-12-08 — issue #77: suite budget + log-only pre-push gate
+
+**Done**
+
+- Intent resolved from state first → **`continue`** (issue open, no unit dir, no
+  receipt to repair); unit cut at `docs/fix/issue-77-test-suite-budget/`
+  (`SPEC.md`, `planning-evidence.md` PE-001…PE-011, `planning-obligations.md`
+  O1…O12, `decisions.md` with the path-protection records).
+- Measured before coding, and the triage's own suspects were wrong: the suite's
+  cost was not the test bodies. `~/.pi/agent/nan-http-attempts.jsonl` sat at
+  exactly 50 000 lines / 27 MB and **every** `record()` rewrote the whole file
+  (253–1003 ms) because `compact()` reset `lines` to `maxLines`, so the next
+  append overflowed again. Isolating the agent dir alone took
+  `larger-models` from 20.2 s to 0.3 s.
+- `src/jsonl-sink.ts` (new) owns the bounded-JSONL contract with a 10 % trim
+  watermark; the three `create*FileSink` creators delegate to it. Hard cap and
+  newest-row contract unchanged; their existing suites are byte-identical.
+- `test/agent-dir-isolation.ts` preloads a per-process temp `PI_CODING_AGENT_DIR`
+  (and keeps it as the fallback when a suite clears the variable as cleanup), so
+  the suite no longer writes fake evidence into the developer's real sidecars.
+- `.githooks/log-only-push.sh` + the hook: a push whose every changed path is
+  `docs/LOGS.md` or `.agentic-workflow/journal/**` skips catalog regen, tests and
+  typecheck; anything else (and any undecidable range) keeps the full gate.
+- RED first: the compaction corpus failed 4/8 against a shim over the base sinks,
+  the isolation corpus matched the base tree's real-sidecar writes, and the two
+  log-only hook cases failed on the base hook.
+
+**Decisions**
+
+1. **The parallel command was measured and rejected.** `bun test --parallel`
+   (16.1 s) was slower than serial (7.8 s) on this shared 6-core host because
+   `--parallel` implies `--isolate` and reloads every module per file; Bun 1.4.6
+   also ignores `[test] parallel` in `bunfig.toml`. The documented command stays
+   `bun test`, and AGENTS.md records why so it is not re-litigated.
+2. **No version bump:** issue #77 rides in the still-unreleased 1.8.3 (npm
+   serves 1.8.2), same disposition issue #63 took.
+3. **Log-only is a strict whitelist.** README, CHANGELOG, AGENTS.md, `src/`,
+   `test/`, `scripts/` and `.githooks/` all keep the full gate.
+
+**Numbers** (`bun test`, foreground, host load ~8 on 6 cores)
+
+- suite: **71.90 s → 7.63 s** (best of 3), 746 → 766 tests, 0 fail;
+  `bun run typecheck` exit 0.
+- a full suite run no longer changes `~/.pi/agent/nan-http-attempts.jsonl`
+  (45 449 lines before and after).
+- the sidecar differential (base vs change, same records) is byte-identical.
+- budget rule: measured **7.63 s** against the issue's 5 s target — not met on
+  this host; the remaining cost is the new spawn-bound hook corpus (3.1 s) plus
+  per-file module loads, and the owner decides whether to accept the number or
+  cut further.
+
+**Next**
+
+- Owner verdict on the 5 s target vs the measured 7.63 s.
+- If the budget must be met: the hook corpus can assert the decision helper
+  directly with one full-hook integration case (est. −1.5 s), and the
+  `pi-ai-1-*-contract` suites can be parameterized into one file (triage
+  suspicion 3).
