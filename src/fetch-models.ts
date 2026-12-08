@@ -188,9 +188,16 @@ export function toModel(entry: GeneratedModelEntry, source: CatalogSource): Mode
 export function baselineModels(source: CatalogSource): Model<"openai-completions">[] {
 	// Defensive: the generated baseline never contains non-chat ids today,
 	// but the invariant must hold on every path (issue #15).
+	//
+	// Issue #65 correction (EXTERNAL VERIFY advisory 2): a baseline built while
+	// endpoint live-caps already exist must carry them — the read path serves a
+	// marked-current baseline untouched, so an uncapped build would answer with
+	// the snapshot where the pre-change chain applied `applyLiveCapabilities` on
+	// every read. The capped copy is re-marked because `catalogBuilt` is keyed
+	// by object identity. With no caps in force this is a no-op (same objects).
 	return NAN_GENERATED_MODELS.filter(
 		(entry) => !NON_CHAT_MODEL_IDS[entry.id],
-	).map((entry) => toModel(entry, source));
+	).map((entry) => markCatalogBuilt(applyLiveCapabilities(toModel(entry, source))));
 }
 
 export interface LiveModelListOptions {
