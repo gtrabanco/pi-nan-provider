@@ -2,9 +2,29 @@
 # Pre-push gate: the deterministic CI checks, run locally before every push.
 # Mirrors .github/workflows/publish.yml (catalog regen + tests + typecheck);
 # the registry/publish steps stay CI-only. Suite runtime: issue #77.
+# A push that only touches the session log skips the gate (issue #77): no code
+# changed, so there is nothing to regenerate or verify.
 # Escape hatch (never to ship failing tests): git push --no-verify
 set -e
 cd "$(git rev-parse --show-toplevel)"
+
+# git pipes the pushed ref pairs on stdin; stash them once, then let the helper
+# decide whether any of them can affect the code. A manual run from a terminal
+# has no pairs to read — treat that as undecidable (empty list → full gate)
+# instead of blocking the shell inside `cat`.
+refs=$(mktemp)
+trap 'rm -f "$refs"' EXIT
+if [ -t 0 ]; then
+	: > "$refs"
+else
+	cat > "$refs"
+fi
+
+hook_dir=$(dirname "$0")
+if sh "$hook_dir/log-only-push.sh" "$refs"; then
+	echo "pre-push: log-only push — skipping the catalog check, tests and typecheck."
+	exit 0
+fi
 
 CATALOG=scripts/models.generated.ts
 pre_dirty=0

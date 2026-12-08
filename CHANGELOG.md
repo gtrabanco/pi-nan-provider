@@ -37,6 +37,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **One bounded writer for the evidence sidecars, with a 10 % compaction
+  watermark (issue [#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)).**
+  `src/jsonl-sink.ts` now owns the append/compact contract shared by
+  `nan-http-attempts.jsonl`, `nan-response-rays.jsonl` and
+  `nan-mid-convo-system.jsonl`. The three copies kept exactly `maxLines` rows
+  after a compact, so the very next append overflowed and compacted again: once a
+  file reached its cap, **every record rewrote the whole file** — measured at
+  253–1003 ms per record on a 27 MB / 50 000-line attempts sidecar, i.e. a
+  per-turn stall for real sessions. A compact now trims `maxLines / 10` rows
+  below the cap, which buys that many appends before the next rewrite while the
+  hard cap and the newest-row contract stay unchanged.
+- **The suite owns its agent dir.** `bunfig.toml` preloads
+  `test/agent-dir-isolation.ts`, which points `PI_CODING_AGENT_DIR` at a
+  per-process temp dir (kept as the fallback when a suite clears the variable as
+  cleanup) and removes it on exit — before this, the wire suites appended fake
+  evidence rows into the developer's real `~/.pi/agent` sidecars and paid their
+  file cost. The local pre-push gate also skips catalog regeneration, tests and
+  typecheck when every pushed path is `docs/LOGS.md` or
+  `.agentic-workflow/journal/**`: a `/log-session` push cannot change code, while
+  any other path — and any range the hook cannot prove log-only — keeps the full
+  gate. A manual run of the hook from a terminal, which has no ref pairs to read,
+  counts as undecidable too: it runs the full gate instead of blocking the shell
+  inside `cat`.
 - **models.dev is gone from the catalog chain.** `bun run generate-models` no
   longer performs any network I/O: `scripts/manual-overrides.ts` is the single
   source of limits, modalities, reasoning, the effort ladder, the max-tokens

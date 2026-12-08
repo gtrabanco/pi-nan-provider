@@ -1,2 +1,2 @@
 [test]
-preload = ["./test/network-guard.ts"]
+preload = ["./test/network-guard.ts", "./test/agent-dir-isolation.ts"]

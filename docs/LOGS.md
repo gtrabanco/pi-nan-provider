@@ -1668,3 +1668,206 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
 - Implement issue #77 when the owner picks it up: bring `bun test` from ~68 s
   to ≤ 5 s with the full suite budget rule in AGENTS.md. Until then, every
   `git push` pays the ~68 s cost (plus the initial ~70 s to clone).
+
+## 2026-12-08 — issue #77: suite budget + log-only pre-push gate
+
+**Done**
+
+- Intent resolved from state first → **`continue`** (issue open, no unit dir, no
+  receipt to repair); unit cut at `docs/fix/issue-77-test-suite-budget/`
+  (`SPEC.md`, `planning-evidence.md` PE-001…PE-011, `planning-obligations.md`
+  O1…O12, `decisions.md` with the path-protection records).
+- Measured before coding, and the triage's own suspects were wrong: the suite's
+  cost was not the test bodies. `~/.pi/agent/nan-http-attempts.jsonl` sat at
+  exactly 50 000 lines / 27 MB and **every** `record()` rewrote the whole file
+  (253–1003 ms) because `compact()` reset `lines` to `maxLines`, so the next
+  append overflowed again. Isolating the agent dir alone took
+  `larger-models` from 20.2 s to 0.3 s.
+- `src/jsonl-sink.ts` (new) owns the bounded-JSONL contract with a 10 % trim
+  watermark; the three `create*FileSink` creators delegate to it. Hard cap and
+  newest-row contract unchanged; their existing suites are byte-identical.
+- `test/agent-dir-isolation.ts` preloads a per-process temp `PI_CODING_AGENT_DIR`
+  (and keeps it as the fallback when a suite clears the variable as cleanup), so
+  the suite no longer writes fake evidence into the developer's real sidecars.
+- `.githooks/log-only-push.sh` + the hook: a push whose every changed path is
+  `docs/LOGS.md` or `.agentic-workflow/journal/**` skips catalog regen, tests and
+  typecheck; anything else (and any undecidable range) keeps the full gate.
+- RED first: the compaction corpus failed 4/8 against a shim over the base sinks,
+  the isolation corpus matched the base tree's real-sidecar writes, and the two
+  log-only hook cases failed on the base hook.
+
+**Decisions**
+
+1. **The parallel command was measured and rejected.** `bun test --parallel`
+   (16.1 s) was slower than serial (7.8 s) on this shared 6-core host because
+   `--parallel` implies `--isolate` and reloads every module per file; Bun 1.4.6
+   also ignores `[test] parallel` in `bunfig.toml`. The documented command stays
+   `bun test`, and AGENTS.md records why so it is not re-litigated.
+2. **No version bump:** issue #77 rides in the still-unreleased 1.8.3 (npm
+   serves 1.8.2), same disposition issue #63 took.
+3. **Log-only is a strict whitelist.** README, CHANGELOG, AGENTS.md, `src/`,
+   `test/`, `scripts/` and `.githooks/` all keep the full gate.
+
+**Numbers** (`bun test`, foreground, host load ~8 on 6 cores)
+
+- suite: **71.90 s → 6.23 s** (best of 6), 746 → 766 tests, 0 fail;
+  `bun run typecheck` exit 0.
+- a full suite run no longer changes `~/.pi/agent/nan-http-attempts.jsonl`
+  (45 449 lines before and after).
+- the sidecar differential (base vs change, same records) is byte-identical.
+- budget rule: best measured **6.23 s** against the issue's 5 s target — not met on
+  this host; the remaining cost is the new spawn-bound hook corpus (3.1 s) plus
+  per-file module loads, and the owner decides whether to accept the number or
+  cut further.
+
+**Next**
+
+- Owner verdict on the 5 s target vs the measured 6.23 s.
+- If the budget must be met: the hook corpus can assert the decision helper
+  directly with one full-hook integration case (est. −1.5 s), and the
+  `pi-ai-1-*-contract` suites can be parameterized into one file (triage
+  suspicion 3).
+
+## 2026-12-08T19:14:34Z — perf/77-test-suite-budget — narrative
+- **Commits:** 6 (`8b5591f7…a41b1709`)
+- **Files:** 15 files
+
+**Done**
+
+- Intent: apply issue #77 (reduce suite runtime, fix sidecar compaction rewrite-loop,
+  isolate test suite from real agent dir) plus the owner's log-only pre-push gate
+  addendum, and create a PR.
+- RED corpus written in three independent batches (compaction, isolation, hook),
+  proving RED each time before coding (4/8 shim failures, real-sidecar write in
+  base, two hook cases failing).
+- Three code units: `src/jsonl-sink.ts` (new, 10 % watermark), `test/agent-dir-
+  isolation.ts` (preload env guard), `.githooks/log-only-push.sh` (strict
+  whitelist).
+- Measured best: 5.62 s on the push window (6.23 s best of 3 on the previous
+  window); host load 5.7–7.5 on 6 cores. Issue's 5 s target → not met.
+- PR #78: `perf(suite): amortize the bounded sidecars and isolate the test agent
+  dir (#77)` — `OPEN`, base `main`, head `perf/77-test-suite-budget`, MERGEABLE.
+  Body documents the open item and the two levers.
+
+**Decisions**
+
+1. **Watermark 10 % amortizes writes without changing the hard cap.** `compact()`
+   trimming `maxLines / 10` below the cap means 5 000 appends before the next
+   rewrite instead of 1 — 27 MB becomes one rewrite per 5 000 records.
+2. **`bun test --parallel` rejected by measurement.** 13.2–15.7 s vs 6.2 s serial;
+   `--parallel` implies `--isolate` and reloads modules per file. Documented in
+   AGENTS.md.
+3. **No version bump** — still in unreleased 1.8.3, npm serves 1.8.2.
+
+**Next**
+
+- Owner verdict on the 5 s target vs the measured 5.62 s.
+- If the budget must be met: assert the log-only helper with one integration case
+  (≈ −1.5 s) and parameterize the four `pi-ai-1-*-contract` suites into one.
+
+## 2026-12-08T20:17:38Z — perf/77-test-suite-budget — external-verify correction batch
+
+**Done**
+
+- Intent resolved from state first (`fix findings / repair`): the unit's latest
+  `EXTERNAL VERIFY` receipt (2026-12-08, NEEDS-DECISION, 4 blockers + 6
+  advisories) had no correction batch yet, so one batch was run on it.
+- **Blocker 1** (`test/issue-77-agent-dir-isolation.test.ts:99`): the
+  size/mtime comparison raced a live pi session's appends to the developer's
+  real sidecars (~1 full run in 5 failed here). RED first in scratch (foreign
+  writer → `4 pass / 1 fail`), then the corpus attributes rows through a canary
+  the fixture reports (`child-response`) → `5 pass / 0 fail` under the same
+  writer with 39 foreign rows in between; the live corpus and the full suite are
+  green.
+- **Blocker 2**: `CONTRIBUTING.md` still said the gate runs "on every
+  `git push`" and that "every push pays ~68 s (issue #77)" — synced with the
+  AGENTS.md log-only rule.
+- **Blocker 4**: the parallel-command plan survived in `decisions.md`,
+  `SPEC.md` A-02 + scope note and O1's task text — each was superseded in place
+  with the measured reason; the frozen rows themselves were not rewritten.
+- **Advisories folded**: manual-run TTY guard in `.githooks/pre-push`
+  (held-open pty probe: base `33ef131` exits 0.04 s, HEAD `a41b170` blocked in
+  `cat`, working tree exits 0.02 s; new corpus case for an empty ref list),
+  AGENTS's README heading check now compares levels only and passes, both
+  READMEs gained the #77 Features row plus the gate/budget note,
+  `src/jsonl-sink.ts` compaction prose corrected (5 000 free appends, the 5 001st
+  triggers), and the issue #35 S11 cross-reference was restored.
+- **Blocker 3 not fixed**: the ≤ 5 s target is an owner decision — O1 stays
+  `planned` (unit best 5.62 s, verify run 9.06 s at load ~10).
+
+**Decisions**
+
+1. **Attribute, never timestamp.** A machine-global file comparison cannot be
+   made deterministic on a box where sessions run; the child reports the rows it
+   wrote and where, and the test scans the real sidecars for that canary.
+2. **Frozen ledgers annotated, not rewritten.** Supersessions live next to the
+   claim they replace (decision row, A-02 note, obligations `## Notes`) plus this
+   log; the P1 protection row and O6's byte-size half stay as dated records.
+3. **No version bump** — the batch rides the unreleased 1.8.3 (npm serves 1.8.2).
+
+**Checks**
+
+- `bun test` → **767 pass / 0 fail** (9.3 s, load ~7); `bun run typecheck` → exit 0.
+- Corpora: isolation `5 pass`, pre-push `8 pass`, sidecar `8 pass`; O5/O12 diffs
+  → 0 lines; O10 row-shape differential base vs head → IDENTICAL (cap 3 + 7
+  records, all three sinks); log-only range on this repo → skip notice + exit 0,
+  code range helper → exit 1.
+- Disclosure: one throwaway `shape-probe.mts` was written into the worktree for
+  the O10 differential and removed in the same command; the foreign-writer
+  experiments wrote only to `mktemp -d` scratch dirs.
+
+**Next**
+
+- Owner verdict: blocker 3 (≤ 5 s budget) and whether to push this batch to
+  PR #78.
+
+## 2026-12-08T21:21:46Z — perf/77-test-suite-budget — second correction batch: budget, ledgers, versioned unit
+
+**Done**
+
+- The owner read the non-folded list and picked findings 1–4 to fix (“fix 1, 2,
+  3 y 4”), leaving 5 and 6 open as ceremony. One batch, one recheck, then push.
+- **1 — O1 ≤ 5 s (the last blocker).** The overrun was not the suite's shape:
+  the host's global `commit.gpgsign` charged **424 ms** per fixture commit in
+  the pre-push corpus against **13 ms** with `--no-gpg-sign` at the same load
+  ~1.0 — seven commits ≈ 2.9 s of signatures no assertion reads (a locked key
+  would have failed the corpus outright). One flag in the `commit()` helper;
+  ranges, paths, hook invocations and all eight scenarios unchanged. Hook corpus
+  4.61 s → **0.44 s**; `bun test` → **767 pass / 0 fail in 2.99 / 2.99 / 3.14 s**
+  (best of 3, foreground, load ~1.7) → O1 `verified`, C1 met.
+- **2 — stale protection row.** A `SUPERSEDES` row in `path-protection-records@1`
+  now states the isolation corpus's real property (canary attribution) next to
+  the frozen “byte- and mtime-identical” record, which stays as a dated record.
+- **3 — unit ledgers versioned.** `git add -f docs/fix/issue-77-test-suite-budget/`
+  tracks the five ledgers plus the receipt so a fresh clone can audit them;
+  `.gitignore` records the escape hatch (issue-35 precedent).
+- **4 — `746` literals.** O2's invariant + validator and SPEC's C1 are
+  count-independent now (“the count only grows”, 746 → 767); statuses untouched.
+  The CHANGELOG's “budget not met” note, written earlier in this same session,
+  is removed because the rule now holds.
+
+**Decisions**
+
+1. **Signing belongs to the host, not the fixture.** `--no-gpg-sign` removes an
+   environment dependency that could also fail the corpus; no assertion moves.
+2. **The target was met by measurement, not by re-deciding it.** AGENTS.md keeps
+   its ≤ 5 s rule verbatim; the numbers live in the unit's `## Evidence`.
+3. **Declined (owner's list):** no pty test for the hook's TTY branch (`script`
+   is util-linux-only and `python3` is not a declared dependency), and O6's
+   byte-size validator half stays as written (unfixable by design without a
+   canary; the preload already covers every in-process write).
+
+**Checks**
+
+- `bun test` → **767 pass / 0 fail** (3.01 s wall, load 0.43); `bun run typecheck`
+  → exit 0; corpora hook 8 / isolation 5 / sidecar 8, all pass.
+- `git diff --name-status 33ef131 -- test/` → five `A` rows (O2 holds); frozen
+  guards diff → 0 lines (O12 holds); README heading levels aligned.
+- Both commits pushed through the gate (generate-models + tests + typecheck):
+  `d638b48` and `85ff31a`.
+
+**Next**
+
+- Two findings stay open by instruction (TTY-branch test; O6 byte-size half) —
+  assessed as ceremony, no action planned. Every obligation row is `verified`
+  and the branch carries PR #78.
