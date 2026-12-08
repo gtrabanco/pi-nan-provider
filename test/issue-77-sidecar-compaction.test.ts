@@ -57,7 +57,7 @@ const SINKS: Array<{ name: string; file: string; make: (path: string, maxLines: 
 ];
 
 describe("issue #77 — the compaction plan amortizes the rewrite", () => {
-	test("a full 50k-line sidecar rewrites once per 5,000 records, not once per record", () => {
+	test("a full 50k-line sidecar lets 5,000 records pass per rewrite, not one per record", () => {
 		const plan = sidecarCompactionPlan(50_000);
 		expect(plan.compactAt).toBe(50_000);
 		expect(plan.keepAfterCompact).toBe(45_000);

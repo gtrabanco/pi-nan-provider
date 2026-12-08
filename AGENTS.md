@@ -1142,9 +1142,11 @@ uno cite una versión o requisito que el otro no lleve.
    la row existe; si eliminas código, borra la row.
 3. **El orden de los encabezados debe coincidir.** Verifica con:
    ```bash
-   diff <(rg -o "^#{2,4} .*" README.md) <(rg -o "^#{2,4} .*" README.es.md)
+   diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)
    ```
-   cualquier divergencia es un error.
+   cualquier divergencia es un error. Solo se comparan los niveles: el texto de
+   cada encabezado difiere por traducción (issue #72), así que la versión con
+   `.*` nunca puede quedar vacía.
 4. **El badge `[![Version]…)]` en cada README debe cuadrar con `package.json/version`.**
    El badge es un escudo visual: si el README dice `1.5.3` y `package.json` va en `1.5.4`,
    alguien lo verá desfasado.
@@ -1173,7 +1175,7 @@ uno cite una versión o requisito que el otro no lleve.
    procedencia (el issue #16, la medición, las notas de `MANUAL_OVERRIDES`).
 
 **Checklist antes de push:**
-- [ ] `rg -o "^#{2,4} .*" README.md` ↔ `rg -o "^#{2,4} .*" README.es.md` (misma estructura)
+- [ ] `rg -o "^#{2,4} " README.md` ↔ `rg -o "^#{2,4} " README.es.md` (misma estructura de niveles; el texto difiere por traducción, issue #72)
 - [ ] Badge `version-X.Y.Z-blue` coincide con `package.json/version`
 - [ ] Peer range de README = `package.json` `peerDependencies`
 - [ ] Todas las filas de la tabla Features tienen código correspondiente

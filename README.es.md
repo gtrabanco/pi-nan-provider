@@ -30,6 +30,7 @@ Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-co
 | **Puente MCP nativo de media** | El servidor `nan-media` (10 herramientas) registrado con `pi.registerMcpServer()`, gestionado con `/nan-mcp`. |
 | **Informe de créditos** | `/nan-usage` muestra saldo de créditos con barra de progreso, desglose por modelo (input / cached / output en M, créditos consumidos) y periodo de facturación — todo desde `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Evidencia de anomalías de caché** | Captura de `cf-ray` sobre la firma repetida `id` + `created` del gateway ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) más el recolector determinista `/nan-debug` ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) con evidencia de errores por turno, el `cf-ray` de cada respuesta unido a `turns.jsonl` (S11), ventanas flexibles `--interval` ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) y el tap de intentos HTTP ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, cabeceras de la whitelist, reintentos invisibles (`attempt_n`), concurrencia/RPM del proceso y `payload_bytes` — el zip no lleva prompt ni tool content salvo que lo pidas. |
+| **Sidecars de evidencia acotados** | Los tres archivos locales de evidencia (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) compactan con una marca de agua del 10 % en vez de reescribir el fichero entero en cada registro al llegar a su tope, y la suite de tests usa su propio directorio de agente para no escribir filas falsas en `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
 | **Integración con pi** | Refresco de modelos dirigido por el runtime Models de pi, overrides por modelo en `models.json` y el changelog de la extensión (`pi.changelogPath`) que pi muestra tras una actualización. |
 
 Comandos:
@@ -693,6 +694,13 @@ bun run typecheck         # Ejecutar typechecking
 bun run check-nan-mcp-server            # ¿Hay una versión nueva de nan-mcp-server?
 bun run check-pi-sdk-versions           # ¿Hay una versión nueva de pi / pi-ai?
 ```
+
+El gate pre-push local (`.githooks/pre-push`, activado por clon con
+`git config core.hooksPath .githooks`) ejecuta la regeneración del catálogo,
+`bun test` y `bun run typecheck` antes de un push y lo bloquea si alguno falla —
+un push cuyos cambios son solo rutas de log de sesión lo salta, y cualquier otra
+ruta lo mantiene (issue #77). `bun test` debe respetar el presupuesto de suite de
+≤ 5 s registrado en `AGENTS.md`.
 
 Cada cambio de código debe subir la versión de `package.json` en el mismo PR; los valores de
 capacidad van en `scripts/manual-overrides.ts` con una nota de

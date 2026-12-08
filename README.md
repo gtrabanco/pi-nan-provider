@@ -30,6 +30,7 @@ Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-comp
 | **Native MCP media bridge** | The `nan-media` server (10 tools) registered through `pi.registerMcpServer()`, managed with `/nan-mcp`. |
 | **Credits reporting** | `/nan-usage` shows credits balance with a progress bar, per-model breakdown (input / cached / output in M, credits consumed), and billing period — all from `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Cache-anomaly evidence** | `cf-ray` capture on the repeated `id` + `created` gateway signature ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) plus the deterministic `/nan-debug` collector ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) with per-error evidence, every response's `cf-ray` joined into `turns.jsonl` (S11), flexible `--interval` windows ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) and the HTTP attempt tap ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, whitelisted headers, invisible retries (`attempt_n`), process-scoped concurrency/RPM and `payload_bytes` — the zip carries no prompt or tool content unless you opt in. |
+| **Bounded evidence sidecars** | The three local evidence files (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) compact with a 10 % watermark instead of rewriting the whole file on every record once they reach their cap, and the test suite owns its own agent dir, so no test writes fake rows into `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
 | **pi integration** | Model refresh driven by pi's Models runtime, per-model `models.json` overrides, and the extension changelog (`pi.changelogPath`) that pi shows after an update. |
 
 Commands:
@@ -659,6 +660,13 @@ bun run typecheck         # Run typechecking
 bun run check-nan-mcp-server            # Newer nan-mcp-server release?
 bun run check-pi-sdk-versions           # Newer pi / pi-ai release?
 ```
+
+The local pre-push gate (`.githooks/pre-push`, activated per clone with
+`git config core.hooksPath .githooks`) runs the catalog regeneration, `bun test`
+and `bun run typecheck` before a push and blocks it when any of them fails — a
+push whose changed paths are all session-log paths skips the gate, and every
+other path keeps it (issue #77). `bun test` must stay inside the ≤ 5 s suite
+budget recorded in `AGENTS.md`.
 
 Every code change must bump `package.json` in the same PR; every capability value belongs in
 `scripts/manual-overrides.ts` with a provenance note — there is no other source — and

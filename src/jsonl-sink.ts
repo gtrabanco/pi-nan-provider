@@ -15,9 +15,9 @@
  *
  *   - append one JSON line per record, creating the agent dir when needed;
  *   - keep a hard cap: at rest the file never holds more than `maxLines` rows;
- *   - compact with a 10 % watermark (`sidecarCompactionPlan`), so a rewrite
- *     happens once per `compactAt - keepAfterCompact` records instead of once
- *     per record, while the newest rows are what survives;
+ *   - compact with a 10 % watermark (`sidecarCompactionPlan`), so
+ *     `compactAt - keepAfterCompact` records pass between rewrites instead of
+ *     every record paying one, while the newest rows are what survives;
  *   - never throw: the first failure warns once through `warn` (the caller owns
  *     the message) and later failures stay quiet, so a broken disk cannot spam
  *     the console or break a stream.
@@ -35,10 +35,11 @@ export interface SidecarCompactionPlan {
 
 /**
  * The watermark exists so the rewrite amortizes: a compact trims `maxLines / 10`
- * rows below the cap, which buys exactly that many appends before the next one.
- * A cap of 50 000 rows therefore rewrites once per 5 000 records, not per
- * record. Caps below 10 keep the whole cap because a smaller trim would drop
- * evidence for no measurable gain.
+ * rows below the cap, which buys exactly that many appends before the next one
+ * (the append after them triggers it). A cap of 50 000 rows therefore lets 5 000
+ * records pass per rewrite — the 5 001st triggers the next — instead of every
+ * record rewriting the file. Caps below 10 keep the whole cap because a smaller
+ * trim would drop evidence for no measurable gain.
  */
 export function sidecarCompactionPlan(maxLines: number): SidecarCompactionPlan {
 	const watermark = Math.min(Math.floor(maxLines / 10), Math.max(0, maxLines - 1));

@@ -164,8 +164,9 @@ export function defaultMidConvoCollapsePath(): string {
 /**
  * File sink: append one JSON line per repair, keeping the file bounded by
  * `maxLines` (the compact keeps the newest rows and amortizes the rewrite —
- * issue #77). Never throws — the first failure warns once, then stays quiet, so
- * a broken disk can neither break a turn nor spam the console.
+ * issue #77; mirrors the response-ray sink, issue #35 S11). Never throws — the
+ * first failure warns once, then stays quiet, so a broken disk can neither break
+ * a turn nor spam the console.
  */
 export function createMidConvoCollapseFileSink(
 	filePath?: string,
