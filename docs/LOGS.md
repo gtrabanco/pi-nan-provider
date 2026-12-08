@@ -1764,3 +1764,59 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
 - Owner verdict on the 5 s target vs the measured 5.62 s.
 - If the budget must be met: assert the log-only helper with one integration case
   (≈ −1.5 s) and parameterize the four `pi-ai-1-*-contract` suites into one.
+
+## 2026-12-08T20:17:38Z — perf/77-test-suite-budget — external-verify correction batch
+
+**Done**
+
+- Intent resolved from state first (`fix findings / repair`): the unit's latest
+  `EXTERNAL VERIFY` receipt (2026-12-08, NEEDS-DECISION, 4 blockers + 6
+  advisories) had no correction batch yet, so one batch was run on it.
+- **Blocker 1** (`test/issue-77-agent-dir-isolation.test.ts:99`): the
+  size/mtime comparison raced a live pi session's appends to the developer's
+  real sidecars (~1 full run in 5 failed here). RED first in scratch (foreign
+  writer → `4 pass / 1 fail`), then the corpus attributes rows through a canary
+  the fixture reports (`child-response`) → `5 pass / 0 fail` under the same
+  writer with 39 foreign rows in between; the live corpus and the full suite are
+  green.
+- **Blocker 2**: `CONTRIBUTING.md` still said the gate runs "on every
+  `git push`" and that "every push pays ~68 s (issue #77)" — synced with the
+  AGENTS.md log-only rule.
+- **Blocker 4**: the parallel-command plan survived in `decisions.md`,
+  `SPEC.md` A-02 + scope note and O1's task text — each was superseded in place
+  with the measured reason; the frozen rows themselves were not rewritten.
+- **Advisories folded**: manual-run TTY guard in `.githooks/pre-push`
+  (held-open pty probe: base `33ef131` exits 0.04 s, HEAD `a41b170` blocked in
+  `cat`, working tree exits 0.02 s; new corpus case for an empty ref list),
+  AGENTS's README heading check now compares levels only and passes, both
+  READMEs gained the #77 Features row plus the gate/budget note,
+  `src/jsonl-sink.ts` compaction prose corrected (5 000 free appends, the 5 001st
+  triggers), and the issue #35 S11 cross-reference was restored.
+- **Blocker 3 not fixed**: the ≤ 5 s target is an owner decision — O1 stays
+  `planned` (unit best 5.62 s, verify run 9.06 s at load ~10).
+
+**Decisions**
+
+1. **Attribute, never timestamp.** A machine-global file comparison cannot be
+   made deterministic on a box where sessions run; the child reports the rows it
+   wrote and where, and the test scans the real sidecars for that canary.
+2. **Frozen ledgers annotated, not rewritten.** Supersessions live next to the
+   claim they replace (decision row, A-02 note, obligations `## Notes`) plus this
+   log; the P1 protection row and O6's byte-size half stay as dated records.
+3. **No version bump** — the batch rides the unreleased 1.8.3 (npm serves 1.8.2).
+
+**Checks**
+
+- `bun test` → **767 pass / 0 fail** (9.3 s, load ~7); `bun run typecheck` → exit 0.
+- Corpora: isolation `5 pass`, pre-push `8 pass`, sidecar `8 pass`; O5/O12 diffs
+  → 0 lines; O10 row-shape differential base vs head → IDENTICAL (cap 3 + 7
+  records, all three sinks); log-only range on this repo → skip notice + exit 0,
+  code range helper → exit 1.
+- Disclosure: one throwaway `shape-probe.mts` was written into the worktree for
+  the O10 differential and removed in the same command; the foreign-writer
+  experiments wrote only to `mktemp -d` scratch dirs.
+
+**Next**
+
+- Owner verdict: blocker 3 (≤ 5 s budget) and whether to push this batch to
+  PR #78.
