@@ -370,7 +370,8 @@ export async function createNanCompatibleProvider(
 	let liveIds: Set<string> | undefined;
 
 	const imageModels = baselineImageModels(source);
-	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);	const midConvoSink = options.midConvoSink ?? createMidConvoCollapseFileSink();
+	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
+	const midConvoSink = options.midConvoSink ?? createMidConvoCollapseFileSink();
 
 	return withStaleCatalogOverlay(
 		piAi.createProvider({
