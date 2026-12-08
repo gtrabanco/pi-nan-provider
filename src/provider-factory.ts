@@ -398,7 +398,8 @@ export async function createNanCompatibleProvider(
 			},
 			// Sanitize the payload for NaN's strict schema, then wrap a guard that
 			// detects NaN's reasoning-only stream closure marker and rewrites the
-			// terminal message so pi-ai retries it as a retryable error (issue #21).
+			// terminal message: retryable for the first REASONING_ONLY_BREAKER_THRESHOLD
+			// consecutive cuts of a model, non-retryable after (issues #21, #63).
 			// Finally, classify an opaque generic 400 as a context overflow when
 			// the request we just sent was over the model's window (issue #3).
 			//

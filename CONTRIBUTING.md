@@ -29,11 +29,36 @@ The upstream contracts this package must follow live in pi's own docs (`docs/cus
    ```bash
    bun test && bun run typecheck
    ```
+   The same gate runs automatically before every `git push` — see the
+   *Pre-push gate* section below.
 4. If you touched `scripts/generate-models.ts` or catalog-related logic, regenerate and commit the catalog:
    ```bash
    bun run generate-models
    ```
 5. Never fabricate model metadata. Every context-window/max-token/modality/cost/compat value must trace to models.dev or an explicit `notes` entry stating where it was confirmed (URL + date).
+
+## Pre-push gate (local CI)
+
+This repository ships no `pull_request` workflow (only the manual `publish.yml`
+and the two weekly dependency checks), so the deterministic CI checks also run
+locally on every `git push` and **block the push** when they fail. One-time
+activation per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+`.githooks/pre-push` runs, in order:
+
+1. `bun run generate-models` — fails the push if `scripts/models.generated.ts`
+   comes out stale (commit the regenerated catalog);
+2. `bun test` — must exit 0;
+3. `bun run typecheck` — must exit 0.
+
+These are the same deterministic steps `publish.yml` runs; the registry
+lookup and publish steps stay CI-only. Escape hatch: `git push --no-verify`
+— never use it to ship failing tests. Note: while the suite takes ~68 s
+(issue #77), every push pays that cost.
 
 ## Versioning and releases (strict semver)
 

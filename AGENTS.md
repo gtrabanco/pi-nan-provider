@@ -20,6 +20,18 @@ You must understand and be able to explain any code you write. If you cannot exp
 why a line exists, delete it or learn why before shipping. (Mirrors pi's own
 CONTRIBUTING "One Rule" — we apply it to ourselves too.)
 
+## Search tooling: ripgrep first, grep only as fallback
+
+Search this repository with **`rg` (ripgrep), never `grep`**: content and symbol
+searches (`rg`, `rg -l`, `rg -n`, `rg -c`), file discovery by name or path
+(`rg --files`), and any exploration step that would classically be a `grep`.
+
+Fall back to `grep` **only when ripgrep fails** — it is not installed, it exits
+with an error, or the search needs a capability `rg` lacks. When you fall back,
+state the reason in one line so the deviation is visible. `find` and `ls` stay
+valid for non-content tasks (permissions, sizes, empty directories), and
+`git grep` is fine when the search must be scoped to tracked history.
+
 ## No fabricated model metadata
 
 Every context-window, max-token, modality, cost, and compat value must trace to a
@@ -120,6 +132,10 @@ Run both before considering any task done:
 bun test        # all tests must pass
 bun run typecheck  # typecheck must be clean (bunx resolves tsc; bun publish lifecycle lacks node_modules/.bin on PATH)
 ```
+
+The same gate is enforced before every `git push` by `.githooks/pre-push`
+(activate per clone with `git config core.hooksPath .githooks`; escape hatch
+`git push --no-verify`, never for failing tests).
 
 Regenerate the catalog after touching `scripts/generate-models.ts`:
 
@@ -592,7 +608,24 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   `nan_truncation: { reason: "reasoning_only_stream" }`.
   `src/reasoning-only-stream-guard.ts` (issue #21) keys on that marker;
   earlier comment/message text said "60,000 characters" and was corrected to
-  the documented figures.
+  the documented figures. The unreleased 1.8.3 line also gives the guard a
+  **circuit breaker** (issue #63): a marker-carrying cut is not always
+  transient, and issue #63's production session burned 13 consecutive ~600 s
+  attempts (~2 h) on the same context because every one of them stayed
+  retryable. The guard now keeps a consecutive-marker count per `model.id`
+  (`REASONING_ONLY_BREAKER_THRESHOLD`, default 2, exported but deliberately
+  **not** a configuration surface): attempts up to the threshold keep the
+  retryable `error` ("timed out", which `RETRYABLE_PROVIDER_ERROR_PATTERN`
+  matches), and from the next one the terminal message becomes **non-retryable**
+  with the model id and the fix guidance (reduce the context, lower the thinking
+  level, or switch models). The count resets on the first stream without the
+  marker and on a model change. Two details are load-bearing: the outcome is
+  recorded once per stream (memoized — `result()` and the iterator events all
+  reach the same message), and the printed count is bounded at threshold+1
+  because a raw count equal to `429|500|502|503|504|520|524|525` would match
+  pi-ai's status-code branch and silently re-arm the retry loop
+  (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
+  non-retryability through pi-ai's own `isRetryableAssistantError`).
 - **pi 1.8.0 / pi-ai 1.8.0 compat** (verified 2026-12-03, the current verified
   baseline; devDependencies 1.7.0 → 1.8.0, package 1.7.2 → 1.8.0, peer range
   unchanged at `^1.4.0` because nothing here needs 1.8.0). **No `src/` change,

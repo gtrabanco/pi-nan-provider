@@ -1,0 +1,37 @@
+#!/bin/sh
+# Pre-push gate: the deterministic CI checks, run locally before every push.
+# Mirrors .github/workflows/publish.yml (catalog regen + tests + typecheck);
+# the registry/publish steps stay CI-only. Suite runtime: issue #77.
+# Escape hatch (never to ship failing tests): git push --no-verify
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+CATALOG=scripts/models.generated.ts
+pre_dirty=0
+git diff --quiet -- "$CATALOG" || pre_dirty=1
+
+echo "pre-push: bun run generate-models"
+bun run generate-models
+
+# Content must be current. The generator stamps a timestamp on every run
+# (`generated …` in the header, `fetchedAt:` in the meta), so those lines are
+# ignored — otherwise this check would fire on every push by construction.
+if ! git diff --quiet -I'generated 20[0-9][0-9]-' -I'fetchedAt:' -- "$CATALOG"; then
+	echo "pre-push: FAIL — $CATALOG came out stale (beyond its own timestamp)." >&2
+	echo "pre-push: commit the regenerated catalog and retry." >&2
+	exit 1
+fi
+
+# Only the generator's timestamp moved: restore it so a push never leaves a
+# dirty tree behind (skipped if the file was already dirty before the run).
+if [ "$pre_dirty" -eq 0 ]; then
+	git checkout -- "$CATALOG"
+fi
+
+echo "pre-push: bun test"
+bun test
+
+echo "pre-push: bun run typecheck"
+bun run typecheck
+
+echo "pre-push: OK — gates green"

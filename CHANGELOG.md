@@ -75,6 +75,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   µs either way. See
   [#66](https://github.com/gtrabanco/pi-nan-provider/issues/66).
 
+- **The retryable reasoning-only message stops quoting numbers the marker does
+  not carry.** It claimed the "420 s / 45,000-reasoning-character" limit while
+  NaN's marker only reports `reason: "reasoning_only_stream"` — the incident that
+  prompted the breaker below had actually hit the 600 s cap. The message now
+  reports the attempt number instead, and keeps a word pi-ai classifies as
+  retryable on purpose.
+
+### Fixed
+
+- **Reasoning-only streams no longer burn the whole retry budget.** The #21
+  guard rewrote every `reasoning_only_stream` cut to a retryable error, so a
+  deterministic spiral — the same context producing the same reasoning-only turn
+  — was retried until the host's `retry.maxRetries` gave up. Issue #63's
+  production session spent ~2 h on 13 consecutive ~600 s attempts before the
+  operator aborted. `src/reasoning-only-stream-guard.ts` now keeps a
+  consecutive-marker count per `model.id`: the first
+  `REASONING_ONLY_BREAKER_THRESHOLD` (2) cuts of a model stay retryable, and from
+  the next one the turn fails with a non-retryable message naming the model and
+  the fix (reduce the context, lower the thinking level, or switch models). The
+  count resets on the first stream without the marker and on a model change. The
+  printed count is bounded at threshold+1 on purpose: a raw count equal to
+  `429|500|502|503|504|520|524|525` matches pi-ai's status-code branch and would
+  silently re-arm the retry loop. `/nan-debug` keeps recognizing both rewrites as
+  reasoning-only transport anomalies — its classifier now matches the breaker
+  wording too, so a session that trips the breaker still counts in
+  `reasoningOnlyStream` instead of falling to `other`. See
+  [#63](https://github.com/gtrabanco/pi-nan-provider/issues/63).
+
 ### Not done
 
 - **No reachable endpoint publishes `supports_vision` / `supports_reasoning`**

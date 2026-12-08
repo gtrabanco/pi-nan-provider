@@ -1415,3 +1415,256 @@ External verified issue #66 on the original commit `cffcd36` against base `f3b2d
 - F5 (.gitignore policy decision): whether `docs/fix/**` should be force-added to the repo. Your call.
 - Remaining audit candidates #67-70 are open issues; no work deferred.
 - PR #75 is OPEN, mergeable, awaiting a human merge.
+## 2026-12-08T16:53Z — fix/63-reasoning-only-circuit-breaker — implementation
+
+**Summary**
+
+Applied issue #63: `src/reasoning-only-stream-guard.ts` now carries a circuit
+breaker for reasoning-only streams. The #21 guard rewrote every
+`nan_truncation.reason: "reasoning_only_stream"` cut to a retryable error, so a
+deterministic spiral was retried until `retry.maxRetries` gave up — issue #63's
+session burned 13 consecutive ~600 s attempts (~2 h) on the same context before
+the operator aborted. The breaker keeps a consecutive-marker count per
+`model.id`: attempts up to `REASONING_ONLY_BREAKER_THRESHOLD` (2) keep the
+retryable rewrite, every later one is a non-retryable failure naming the model
+and the fix (reduce the context, lower the thinking level, or switch models).
+The count resets on the first stream without the marker and on a model change,
+and both entry points (`stream`, `streamSimple`) share it through one
+`guardedCall` wrapper. Corpus `test/issue-63-reasoning-only-circuit-breaker.test.ts`
+(17 cases) was written RED-first; gates 742 pass / 0 fail / 4079 expect / 54
+files, `bun run typecheck` exit 0.
+
+**Decisions**
+
+1) The printed count is bounded at threshold+1. A probe against the pinned pi-ai
+showed a raw count equal to `429|500|502|503|504|520|524|525` matches
+`RETRYABLE_PROVIDER_ERROR_PATTERN`'s status-code branch, which would silently
+re-arm the very loop the breaker exists to stop; C3 drives the breaker to all
+eight colliding counts and asserts non-retryability through pi-ai's own
+`isRetryableAssistantError`, not through a substring of our choosing.
+2) The outcome is recorded once per stream (memoized, because `result()` and the
+iterator events all reach the same message) and *before* the `stopReason`
+precondition, so a marker-less stream really clears the counter (S6c).
+3) The retryable branch keeps "timed out" on purpose and only drops the static
+"420 s / 45,000-reasoning-character" summary: the marker reports the reason
+only, and the incident had actually hit the 600 s cap.
+4) No sidecar row for breaker events: the issue asks for behaviour, and the
+repo's `.jsonl` carriers exist where an issue asked for them (#35/#49/#58).
+5) No version bump. The first pass cut 1.8.4; the owner corrected it ("este
+issue forma parte de la versión 1.8.3"), which the registry corroborates (npm
+serves 1.8.2, so 1.8.3 is still unpublished). The 1.8.4 markers were reverted,
+both CHANGELOG bullets moved into the existing `[1.8.3]` section (Added →
+Changed → Fixed → Not done) and C10/O10 rewritten to assert the no-bump
+contract.
+6) Differential against a `git archive a776e1f` scratch copy over 11 scenarios:
+0 structural differences (stopReason, usage, responseId, content, received
+chunks); classification differs only where a breaker trips.
+
+**Next**
+
+- External verify (`/aw-local-review`) on branch `fix/63-reasoning-only-circuit-breaker`
+  (commits `36faf8a`, `453c6e7`, `ac713ab`): the unit's ledgers are disk-only
+  under `docs/*` (`docs/fix/63-reasoning-only-circuit-breaker/`), so the review
+  reads them from the worktree, not from git.
+- Push + PR are NOT done: the branch is local and unpushed, awaiting the owner's
+  go (the earlier units pushed and opened PRs on an explicit instruction).
+- Open owner decision carried from #65: whether `docs/fix/**` should be
+  force-added per unit (the ledgers of this unit are complete and verified on
+  disk either way).
+
+## 2026-12-08T16:56Z — fix/63-reasoning-only-circuit-breaker — PR opened
+
+**Summary**
+
+PR [#76](https://github.com/gtrabanco/pi-nan-provider/pull/76) opened on the
+owner's instruction: base `main`, head `fix/63-reasoning-only-circuit-breaker`,
+4 commits (`ac713ab` corpus → `453c6e7` guard → `36faf8a` docs/1.8.3 changelog →
+`c1dbadd` session log). Forge reports `state: OPEN`, `mergeable: MERGEABLE`,
+`mergeStateStatus: CLEAN`.
+
+**Decisions**
+
+No checks appear on the PR by design: the repository has no `pull_request`
+workflow (only the manual `workflow_dispatch` publish plus the two weekly
+dependency checks), so the local foreground gate stays the evidence for this PR
+(`bun test` 742 pass / 0 fail / 4079 expect / 54 files, `bun run typecheck`
+exit 0). The PR body carries the AI-assistance line in the conversation
+language, as the repo's forge policy requires.
+
+**Next**
+
+External verify (`/aw-local-review`) on head `c1dbadd`; then the owner's merge.
+Open owner decision unchanged: whether `docs/fix/**` gets force-added per unit —
+this unit's ledgers and receipt harnesses live on disk only.
+
+## 2026-12-08T16:59:29Z — fix/63-reasoning-only-circuit-breaker — /log-session
+
+**Summary**
+
+Applied issue #63: the reasoning-only stream guard in `src/reasoning-only-stream-guard.ts`
+now carries a circuit breaker. The #21 guard rewrote every `reasoning_only_stream` cut
+to a retryable error, so a deterministic spiral was retried until `retry.maxRetries`
+gave up — issue #63's session burned 13 consecutive ~600 s attempts (~2 h) on one
+context before the operator aborted. The branch `fix/63-reasoning-only-circuit-breaker`
+carries 5 commits (corpus → guard → docs/1.8.3 changelog → session log → PR recording)
+and PR **#76** (`OPEN`, `MERGEABLE`, `CLEAN`). `package.json` is untouched: this issue
+rides in the still-unreleased 1.8.3.
+
+**Decisions**
+
+1. The printed count is bounded at `threshold+1`. A probe against pi-ai 1.8.0 showed
+   that a raw count equal to `429|500|502|503|504|520|524|525` matches
+   `RETRYABLE_PROVIDER_ERROR_PATTERN`'s status-code branch and would re-arm the retry
+   loop the breaker exists to stop; C3 drives all eight colliding counts and asserts
+   non-retryability through pi-ai's own `isRetryableAssistantError`.
+2. The outcome is memoized per stream (`result()` + iterator events share the message)
+   and recorded *before* the `stopReason === "length"` check, so a marker-less stream
+   resets the count as the issue calls for.
+3. The retryable message keeps "timed out" on purpose and only drops the static
+   "420 s / 45,000-reasoning-character" summary — the marker reports `reason` only,
+   and the incident hit the 600 s cap.
+4. No sidecar row for breaker events: the issue asks for behaviour, and the repo's
+   `.jsonl` carriers exist where an issue asked for them.
+5. No version bump (S9, live owner instruction). The first pass cut 1.8.4; npm still
+   serves 1.8.2 on 2026-12-08, so 1.8.3 is unpublished. The 1.8.4 markers were
+   reverted: both CHANGELOG bullets moved into the existing `[1.8.3]` section (a new
+   `### Fixed` subsection plus one `### Changed` bullet) and C10/O10 rewritten to
+   assert the no-bump contract.
+6. Differential vs base `a776e1f` (11 scenarios, `mktemp` scratch, same injected
+   fetch, no live NaN calls): **0 structural differences** (stopReason, usage,
+   responseId, content, received chunks); classification differs only where the
+   breaker trips. The receipt harnesses (`diff-guard.mjs`, `diff-guard-compare.mjs`,
+   `wording-probe.mjs`) live in the unit dir.
+
+**Next**
+
+- External verify (`/aw-local-review`) on head `dbe65e7`: the unit's ledgers and
+  harnesses are disk-only under `docs/fix/63-reasoning-only-circuit-breaker/`
+  (`docs/*` gitignored), so the review reads them from the worktree.
+- Owner's merge of PR #76.
+- Open owner decision carried from #65: whether `docs/fix/**` should be force-added
+  per unit.
+
+
+## 2026-12-08T17:38Z — fix/63-reasoning-only-circuit-breaker — correction batch
+
+**Summary**
+
+Applied the correction batch of the unit's external-verify receipt
+(`docs/fix/63-reasoning-only-circuit-breaker/external-verify.md`, NEEDS-DECISION
+with 2 blockers). Both blockers are fixed and their reproducers now run as RED
+corpus inside the unit's own suite: `/nan-debug` recognized the breaker message
+neither as a `transport` error nor as a `reasoningOnlyStream` anomaly (its two
+recognizers keyed on the phrase `reasoning-only stream guard`, which the new
+`Reasoning-only stream repeated …` wording lacks), and the
+`src/provider-factory.ts` wiring comment still asserted the old always-retryable
+truth. The guard header's unconditioned retryable sentence (advisory 2) was
+fixed in the same batch; advisories 1 and 3 got dated `wontfix` dispositions
+(D-63-07). Branch now carries `ff650c9` (RED corpus) + `f332306` (fix).
+
+**Decisions**
+
+1. The corpus lives in `test/issue-63-reasoning-only-circuit-breaker.test.ts`
+   instead of a new file, so O9's literal validator
+   (`git diff --name-only a776e1f -- test/` lists only that file) stays true.
+2. The breaker message is produced by driving the guard in the tests, never
+   copied as text — a wording change cannot silently desync the corpus.
+3. The classifier widening is `reasoning-only stream (?:guard|repeated)` in both
+   recognizers (`src/debug-report.ts:470`, `:488`); the alternation cannot match
+   any pre-existing sample — proven by an identical
+   `25 pass / 0 fail / 166 expect` on this tree and on a `git archive a776e1f`
+   scratch copy for `issue-35` + `issue-49`.
+4. Ledgers were extended BEFORE the code (O13–O16, PE-013–PE-015, C12–C14) and
+   every row closed with its validator run in the foreground: unit suite
+   `21 pass / 0 fail / 116 expect`, full `bun test` `746 pass / 0 fail /
+   4087 expect / 54 files`, `bun run typecheck` exit 0, `D-63-07` recorded.
+5. No version bump (S9 — this issue rides in the still-unreleased 1.8.3), no
+   README/AGENTS change needed: neither surface claims anything about the
+   report classifier, and both already describe the breaker conditionally.
+
+**Next**
+
+- Owner review of the correction batch (the external verifier re-checks only
+  the two blocker reproducers per the correction bounds).
+- Push + PR #76 update need the owner's go, as before.
+
+## 2026-12-08T18:30Z — repo-wide — test triage issue, rg rule, pre-push gate
+
+**Summary**
+
+Three owner-directed changes, none of them touching the test suite itself:
+
+1. **Issue [#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)** created
+   with the full test-suite triage already measured, so implementing the lightening
+   does not re-explore: `bun test` = 746 pass / 0 fail / 54 files in **67.80 s**
+   wall (50–115 s under load; user 12.6 s + sys 13.0 s), per-test durations sum
+   to 64.81 s so the time lives in test bodies, top-8 files ≈ 84 % of it
+   (`larger-models-2026-11-17` 22.59 s, `pi-ai-1-5-1-contract` 11.62 s, …), the
+   slowest single test is 1.71 s (wire-style tests), no sleeps in `test/`, one
+   provider constructed per test in `larger-models` (runTurn/runSimpleTurn), and
+   the guarded corpus list that must survive. The LOC idea (15/20 %) was
+   discarded by the owner — measured 15,806 test lines vs 8,191 `src` = 193 % —
+   and replaced by the proposed **≤ 5 s** suite budget rule (draft text inside
+   the issue).
+2. **AGENTS.md**: new `## Search tooling: ripgrep first, grep only as fallback`
+   section — `rg` for every content/symbol search, `grep` only when ripgrep
+   fails (stated reason required); `find`/`ls`/`git grep` keep their own roles.
+3. **Pre-push gate**: `.githooks/pre-push` runs the deterministic `publish.yml`
+   steps locally (`bun run generate-models` + stale-catalog check, `bun test`,
+   `bun run typecheck`) and blocks the push on failure; activated per clone with
+   `git config core.hooksPath .githooks`, documented in CONTRIBUTING.md and
+   noted in AGENTS.md §Verify before done. Failure path verified with a PATH
+   shim (exit 1); the passing path runs for real on the push of this entry.
+
+**Decisions**
+
+- The test lightening ships as issue #77, not inline: the owner scoped this
+  turn to the issue + the rg rule + the standing hook order.
+- The hook mirrors only the deterministic CI steps; the registry lookup and
+  publish stay CI-only (network). Escape hatch `git push --no-verify` is
+  documented as never-for-failing-tests.
+
+**Next**
+
+- Implement issue #77 (suite ≤ 5 s + AGENTS budget rule) when the owner picks it up.
+
+## 2026-12-08T18:35Z — fix/63-reasoning-only-circuit-breaker — log-session
+
+**Summary**
+
+Owner directed three changes, all shipped and pushed (`ac713ab..5a2549b`, 13 commits,
+11 files): (1) create issue #77 with the full test-suite triage so implementing
+the lightening does not re-explore; (2) add the ripgrep-first search rule to
+AGENTS.md; (3) stand up the local CI pre-push gate. The pre-push gate blocked
+the first push on its own flaw (the generator stamps a timestamp every run,
+which made the catalog look stale on every push) — corrected in `5a2549b` to
+ignore timestamp lines, restore the file when only the timestamp moved, and
+fail when the catalog data itself is stale. Push verified green on the second
+attempt. The suite cost (~68 s per push) is noted as issue #77.
+
+**Decisions**
+
+1. **Issue #77** (https://github.com/gtrabanco/pi-nan-provider/issues/77).
+   The LOC ratio idea (15/20 %) was discarded — measured 15,806 test lines vs
+   8,191 src = 193 % — and replaced by the proposed **≤ 5 s suite budget** rule.
+   The issue carries all the measurements: `bun test` 746 pass / 0 fail / 54
+   files in 67.80 s wall (64.81 s in test bodies), top-8 files = 84 % of the
+   total, the 8 guard corpus items that must survive, the bisect results, and
+   the draft budget rule text.
+2. **Ripgrep rule** (AGENTS.md §Search tooling). `rg` for all content/symbol
+   searches; `grep` only when ripgrep fails (reason required in one line);
+   `find`/`ls`/`git grep` keep their non-content and history roles.
+3. **Pre-push gate** (`.githooks/pre-push` + `git config core.hooksPath .githooks`.
+   Runs `generate-models` + tests + typecheck before every push and blocks
+   on failure. The first push **blocked correctly** (exit 1) — the generator
+   stamped a timestamp that made the catalog look stale on every run. Fixed
+   in `5a2549b`: `git diff` ignores the timestamp lines (`generated 20…` / `fetchedAt:`),
+   restores the file when only the timestamp moved, and fails when the
+   catalog data itself is stale. Push verified green on the second attempt.
+   The suite cost (~68 s per push) is noted as issue #77.
+
+**Next**
+
+- Implement issue #77 when the owner picks it up: bring `bun test` from ~68 s
+  to ≤ 5 s with the full suite budget rule in AGENTS.md. Until then, every
+  `git push` pays the ~68 s cost (plus the initial ~70 s to clone).
