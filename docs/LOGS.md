@@ -1545,3 +1545,45 @@ rides in the still-unreleased 1.8.3.
 - Open owner decision carried from #65: whether `docs/fix/**` should be force-added
   per unit.
 
+
+## 2026-12-08T17:38Z — fix/63-reasoning-only-circuit-breaker — correction batch
+
+**Summary**
+
+Applied the correction batch of the unit's external-verify receipt
+(`docs/fix/63-reasoning-only-circuit-breaker/external-verify.md`, NEEDS-DECISION
+with 2 blockers). Both blockers are fixed and their reproducers now run as RED
+corpus inside the unit's own suite: `/nan-debug` recognized the breaker message
+neither as a `transport` error nor as a `reasoningOnlyStream` anomaly (its two
+recognizers keyed on the phrase `reasoning-only stream guard`, which the new
+`Reasoning-only stream repeated …` wording lacks), and the
+`src/provider-factory.ts` wiring comment still asserted the old always-retryable
+truth. The guard header's unconditioned retryable sentence (advisory 2) was
+fixed in the same batch; advisories 1 and 3 got dated `wontfix` dispositions
+(D-63-07). Branch now carries `ff650c9` (RED corpus) + `f332306` (fix).
+
+**Decisions**
+
+1. The corpus lives in `test/issue-63-reasoning-only-circuit-breaker.test.ts`
+   instead of a new file, so O9's literal validator
+   (`git diff --name-only a776e1f -- test/` lists only that file) stays true.
+2. The breaker message is produced by driving the guard in the tests, never
+   copied as text — a wording change cannot silently desync the corpus.
+3. The classifier widening is `reasoning-only stream (?:guard|repeated)` in both
+   recognizers (`src/debug-report.ts:470`, `:488`); the alternation cannot match
+   any pre-existing sample — proven by an identical
+   `25 pass / 0 fail / 166 expect` on this tree and on a `git archive a776e1f`
+   scratch copy for `issue-35` + `issue-49`.
+4. Ledgers were extended BEFORE the code (O13–O16, PE-013–PE-015, C12–C14) and
+   every row closed with its validator run in the foreground: unit suite
+   `21 pass / 0 fail / 116 expect`, full `bun test` `746 pass / 0 fail /
+   4087 expect / 54 files`, `bun run typecheck` exit 0, `D-63-07` recorded.
+5. No version bump (S9 — this issue rides in the still-unreleased 1.8.3), no
+   README/AGENTS change needed: neither surface claims anything about the
+   report classifier, and both already describe the breaker conditionally.
+
+**Next**
+
+- Owner review of the correction batch (the external verifier re-checks only
+  the two blocker reproducers per the correction bounds).
+- Push + PR #76 update need the owner's go, as before.
