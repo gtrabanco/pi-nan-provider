@@ -1234,3 +1234,66 @@ same audit family are issues #65–#70; the single-pass sanitizer refactor and t
 - Triage issue #72 (README parity command) → `/unit-lane --fix 72` (docs-only, one-shot viable).
 - El branch `perf/64-per-turn-serialization` está pushado a `origin` (fast-forward), PR #71 ya abierto.
 
+## 2026-12-07 — issue #64: per-turn serialization tax removed
+
+**Done**
+
+- Applied issue #64 inline (intent resolved from state: no unit dir, no branch,
+  issue "proposal — not implemented" → proceed). Unit doc and ledgers at
+  `docs/fix/issue-64-per-turn-serialization/` (S1–S17, C1–C9, O1–O11,
+  PE-001–PE-015, D-64-01…D-64-09). Ledgers are live on the branch but not
+  committed (`.gitignore` line 37 ignores `docs/`).
+- RED corpus: `test/issue-64-per-turn-serialization.test.ts` (13 cases).
+  Against the base `src/`: 2 pass / 11 fail. The two passes are the invariants
+  that must hold before and after (terminal gateway error chunk still recorded;
+  late reasoning-only marker still rewritten).
+- **Four `src/` changes** (3 commits):
+  1. `src/cache-anomaly.ts` — payload reference kept per model; hash only on
+     duplicate `id`+`created` (injectable `fingerprint` option for tests);
+     per-chunk extraction stops once `id`+`created` are captured.
+  2. `src/http-attempts.ts` — `measurePayloadBytes` via `Buffer.byteLength`
+     (no per-call `TextEncoder`/`Uint8Array` copy); per-chunk extraction stops
+     once `id`/`created`/`finish_reason` are captured or a terminal `error`
+     chunk arrives (error chunks carry no `choices` and must be recorded).
+  3. `src/context-overflow-classifier.ts` — estimate is a thunk resolved only
+     inside a terminal rewrite branch, memoized per request context
+     (`memoizedRequestTokens`, `WeakMap` keyed on the context object with
+     message count as the invalidation signature); the #3 classifier and the
+     #58 guard share one serialization.
+  4. `src/mid-convo-system.ts` — reads the same memoized value instead of
+     building a synthetic `{ messages }` wrapper.
+  5. `tsconfig.json` — `"exclude": ["docs"]` so the unit harnesses don't
+     run through `tsc` (fix, not part of #64's behaviour).
+- Invariants: sidecar record shapes are **byte-identical** between base commit
+  and this change (verified with a scripted scenario in a `git archive` scratch
+  tree, `diff` empty). No composition-order change, no sanitizer change, no new
+  configuration surface.
+- Release: `package.json` 1.8.3 (PATCH), both README badges 1.8.3, heading
+  parity exit 0, `CHANGELOG [1.8.3]` entry. No README feature row (internal
+  change — D-64-06).
+- Gates: `bun test` → **674 pass / 0 fail / 3782–3783 expect / 50 files**
+  (661 before, +13; one suite has a data-dependent `expect` count);
+  `bun run typecheck` → exit 0; `git diff --name-only -- test/` → only the
+  new test file.
+- Benchmark (562k / ~200k tokens, medians of 8 warm turns): 562k **185.6 → 46.9
+  ms**/turn, 9.63 → 2.00 MB cold-turn RSS; ~200k **80.7 → 40.3 ms**, 3.13 →
+  0.75 MB. Allocation figure is RSS growth because Bun's `heapUsed` cannot see
+  the removed string/`Uint8Array` allocations (verified: 4 MB string moved
+  `heapUsed` by 16 KB). Recorded as D-64-09 (criterion correction on the
+  record).
+- AGENTS.md records the lazy-hashing constraint and the measured numbers.
+
+**Decisions**
+
+- D-64-06: no README feature row (internal change, user-visible).
+- D-64-09: C8's allocation figure corrected to cold-turn RSS growth; criterion
+  form corrected on the record before flipping O10 to verified.
+
+**Next**
+
+- PR #71 (`perf/64-per-turn-serialization`) **awaiting your review and merge**.
+- Issues #65–#70 from the same audit family are still pending.
+- The unit ledgers (`docs/fix/issue-64-per-turn-serialization/`) are live on
+  the branch but not committed (`.gitignore` ignores `docs/`); say the word
+  and I force-add them.
+
