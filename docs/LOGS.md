@@ -3,6 +3,93 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-08 — issue #66 correction batch: the external-verify findings
+
+**Done**
+
+- Intent resolved from state first → **`fix findings / repair`**: the unit dir
+  `docs/fix/issue-66-image-base64-decode/` carried this session's
+  `EXTERNAL VERIFY` receipt (NEEDS-DECISION, 1 blocker + 4 advisories) and no
+  correction had landed → one correction batch on those findings (§9 bounds).
+- Triage before touching anything: the blocker fixed; advisories 1–3 fixed;
+  advisory 4 split — the `CHANGELOG.md` clause fixed, the run-dependent
+  `~190 ms` figures kept with their PE-002 provenance (recorded `n/a`).
+- **Blocker root cause** (`test/nan-images.test.ts:891`): the ratio guard
+  timed one cold subject sample against a best-of-3 reference *and ran the
+  reference first*, so the reference's ~6 MiB of garbage landed inside the
+  subject's window. `bun test` failed **4 of 10** head runs (724 → 723 pass)
+  while `f3b2d48` stayed **3/3 green at 721 pass** under the same load.
+- **Fix**: subject timed first, best-of-5, against a best-of-5 reference with
+  a `loopMs / 2` bound, plus a structural group pinning the source pair (no
+  `Uint8Array.from(atob`, `Buffer.from(image.data, "base64")`) — one
+  threshold cannot separate the measured populations with margin on both
+  sides (base `elapsed/loop` 0.64–1.30, head 0.012–0.067). C2/O2's
+  "a tenth" / `loopMs / 10` text corrected in place and recorded in `## Log`.
+- Ledger: `O11..O15` cut at P5 and flipped `verified` on foreground runs;
+  `S13` gained its dated disposition (advisory 1); `PE-006` corrected with the
+  re-measured Node/Bun messages (advisory 2); `AGENTS.md` "16-byte head" →
+  "first 16 base64 characters (≈12 bytes)" (advisory 3); `CHANGELOG.md`
+  "more than a second" → "most of a second" (advisory 4's clause).
+- Gates: `bun test` **725 pass / 0 fail** across 7 consecutive foreground
+  runs (5 at load average 3.9–4.6, 2 under synthetic CPU load peaking at
+  8.06); `bun run typecheck` exit 0; the final file on a
+  `git archive f3b2d48` scratch → 42 pass / **2 fail** (both new checks RED).
+  `src/` untouched by the batch (`git diff --stat cffcd36 -- src/` empty), so
+  the 16-scenario base-vs-head differential stands. No `package.json` bump
+  (S2).
+
+**Next**
+
+- Hand the diff to the owner for the external recheck; no pending tracked
+  task.
+
+## 2026-12-08 — issue #66: native base64 decode for `/images/edits` references
+
+**Done**
+
+- Intent resolved from state first: issue #66 `OPEN` with `Status: proposal — not
+  implemented` and the `Uint8Array.from(atob(...))` loop still at
+  `src/images.ts:408` → `proceed`. Owner instruction: **no `package.json`
+  bump** — the change ships inside the in-flight `1.8.3` (`package.json` 1.8.3,
+  npm latest 1.8.2).
+- Intent resolved from state after: PR opened → **PR #75** on
+  `perf/66-image-base64-decode` against `main` (title: "perf(images): decode
+  reference images natively, keep base64 validation (#66)").
+  `mergeable: MERGEABLE`, not draft, 5 files, +214/−5. `state: OPEN` (verified
+  `gh pr view 75 --json state`), no CI workflow on the repo (publish is manual
+  `workflow_dispatch` only).
+- Ledgers cut before code in the XS shape (embedded in the unit doc):
+  `docs/fix/issue-66-image-base64-decode/SPEC.md` with `S1..S13`, `C1..C9`,
+  `PE-001..PE-009`, `O1..O10`.
+- **Decode is native**: `src/images.ts` uses `Buffer.from(data, "base64")`
+  (`node:buffer`, the primitive `src/zip.ts` already imports) instead of the
+  per-character `atob` + `charCodeAt` loop. Measured on Bun 1.4.6: a 2 MiB
+  payload 190–375 ms → ~1 ms including the validation pass.
+- **The quiet regression the differential caught**: `Buffer.from` is lenient
+  where `atob` threw, so the first cut turned invalid base64 in a hand-built
+  `ImageContent` into a real quota-spending request (base: local error, no
+  HTTP). Fixed by keeping `atob` as a validator — same `DOMException`, same
+  message, ~0.4 ms — and pinned by a test. The base-vs-change differential is
+  now byte-identical over 10 edit-path scenarios (valid, 2 MiB, missing MIME,
+  text-only, truncated, invalid-alphabet, bad padding, 403, local size
+  rejection).
+- Two measurement corrections against my own first draft, both recorded: the
+  issue's ~214×/145 ms-per-MiB figures were not reproduced verbatim (2 MiB here:
+  ~101–190× depending on JIT warmup), and `atob("abc")` does **not** throw on
+  either pinned runtime — only characters outside the alphabet or bad padding
+  do (PE-006 rewritten with the measured matrix).
+- `bun test` → 724 pass / 0 fail / 3963 expect / 53 files (721 before, +3);
+  `bun run typecheck` exit 0. No existing test expectation edited (additions
+  only).
+
+**Next**
+
+- No version bump by owner instruction: `1.8.3` already carries the change in
+  `CHANGELOG.md`. External verify pending; the remaining candidates from the
+  same audit are #67, #68, #69 and #70.
+- PR #75 is open, mergeable, awaiting a human review/merge.
+- Scratch dirs (`/tmp/nan66probe`, `/tmp/nan66base`) removed.
+
 ## 2026-12-08 — issue #65: one pass per served set (#65, follow-up to #62)
 
 **Done**
@@ -1308,3 +1395,23 @@ Final close attempt. The session has no work to report.
 - **Summary:** Verified issue #65 end-to-end (EXTERNAL VERIFY, base ccc0793: VERIFIED, 0 blockers, 3 advisories), then folded all three advisories in one correction batch — RED corpus first (test/issue-65-cross-provider-caps.test.ts: red on head, green on a ccc0793 scratch), the caps fix in baselineModels, the jammed factory line split, PE-005's order corrected — with full gates green (721 pass, typecheck 0) and a byte-identical 13-scenario base-vs-head differential. Pushed the branch through 56aacdb, ran triage-issue over the five remaining findings (#73 postponed with dated comment + postponed label + ## Surfaces; F1-F4 stopped for lack of any findings carrier), and confirmed zero fix-now rows exist (status sensor, findings-corpus, carrier probes, review-state all empty).
 - **Decisions:** 1) The advisory-2 fix went into baselineModels in src/fetch-models.ts, NOT provider-factory.ts, so the O5/C6 rg validator (no withLiveCaps/applyLiveCapabilities in provider-factory) stays green; the capped copy is re-marked because catalogBuilt is a WeakMap keyed by object identity. Baking caps inside toModel was rejected: overlay entries would leak stale endpoint limits after a caps reset. 2) Triage refused to invent carriers: F1-F4 stopped for missing intake (no issue number, no ## Findings, no review-findings.md; receipt ids must survive) rather than fabricating ledger rows; #73 got the full postpone verdict with forge-verified state (OPEN). 3) .pi-web/ was committed rather than gitignored only after evidence: no secret-like strings, watcher pid 84592 dead, and package.json.files keeps it out of the npm tarball; F2 (.gitignore) remains an owner option if the watcher restarts.
 - **Next:** Delta external verify (/aw-local-review) over obligations O11-O13 on head 56aacdb — docs/fix/issue-65-served-set-pipeline/external-verify.md still records the pre-fix state (base ccc0793, head 38748a5), so the next run is a delta verdict. Open owner decisions: (a) force-add this unit's SPEC/ledgers/receipt like issue-35's tracked ledgers or leave them disk-only under the docs/ gitignore rule; (b) F2 (.gitignore for .pi-web) and F4 (mergeLiveWithGenerated caps-sync edge) await an explicit go; (c) issue #73 re-confirmation due 2027-03-08 or when NaN answers. PR #74 is OPEN at 56aacdb awaiting merge.
+## 2026-12-08T16:14 — perf/66-image-base64-decode — external verify & correction
+
+**Summary**
+
+External verified issue #66 on the original commit `cffcd36` against base `f3b2d48`: the reference-image decode was native `Buffer.from(data, "base64")` with `atob` as validator, and the new test suite was byte-identical across valid/invalid payloads (16-scenario differential, mktemp scratch, injected fetch, no live NaN calls). But the gate was not deterministic — `test/nan-images.test.ts:891` (the `loopMs / 10` ratio guard) failed 4 of 10 full-suite runs at load average 4-8 (the reference was timed first, best-of-3, its ~6 MiB of garbage landed inside the subject window). Head at 724 pass, base at 721.
+
+**Decisions**
+
+1) The fix was one correction batch on all five external-verify findings: the ratio guard reworked (subject best-of-5 first, reference best-of-5, `loopMs / 2` bound, plus a structural source group pinning the wire byte-pair: no `Uint8Array.from(atob` / `Buffer.from(image.data, "base64")`), the ledger augmented with O11 through O15 and ## Log/Evidence rows, three prose corrections applied to AGENTS.md, CHANGELOG.md and src/images.ts (sniffer comment precision, cold-run qualifier on the ~190 ms figures, PE-002 re-measurement note). Gates on 7 consecutive foreground runs (incl. 2 under synthetic CPU load at 8.06): bun test 725 pass / 0 fail, bun run typecheck exit 0. Branch pushed to PR #75 (OPEN, mergeable).
+
+2) Triage of the five post-hoc advisories (F1-F5): all legitimate findings, none from an open issue - F1-F3 fixed as one-shot batch (owner consent, gate only, no unit doc), F4 (recibo NEEDS-DECISION) and F5 (.gitignore policy) deferred to owner.
+
+3) No unit-level unit-lane / execute-phase workflow applied (no `.agentic-workflow/journal/` carrier - docs/fix/ lives under the repo's docs/ gitignore). The correction batch and one-shot batch were committed directly.
+
+**Next**
+
+- F4 (/aw-local-review on `1415a0a`): external recheck of the guard fix (deterministic `bun test` on the corrected head). This is the only action required to close the cycle.
+- F5 (.gitignore policy decision): whether `docs/fix/**` should be force-added to the repo. Your call.
+- Remaining audit candidates #67-70 are open issues; no work deferred.
+- PR #75 is OPEN, mergeable, awaiting a human merge.

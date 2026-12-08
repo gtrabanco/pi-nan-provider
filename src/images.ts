@@ -24,6 +24,7 @@
  * "@earendil-works/pi-ai/utils/..." subpath, so error results are built here.
  */
 
+import { Buffer } from "node:buffer";
 import type {
 	AssistantImages,
 	ImageModel,
@@ -289,6 +290,20 @@ export interface CreateNanImagesApiOptions {
 }
 
 /**
+ * Assert that a reference-image payload is decodable base64.
+ *
+ * `atob` is the validator, not the decoder: it accepts exactly the payloads
+ * the old per-character decode accepted and throws the same DOMException for
+ * anything else, so an invalid `ImageContent` (only a hand-built one can be)
+ * still fails locally instead of spending one of the 100 monthly image
+ * requests on a guaranteed 400. `Buffer.from(data, "base64")` silently skips
+ * characters outside the alphabet and decodes garbage instead.
+ */
+function assertDecodableBase64(data: string): void {
+	atob(data);
+}
+
+/**
  * Build a ProviderImages implementation for NaN's OpenAI-compatible image
  * endpoints (POST /v1/images/generations and POST /v1/images/edits).
  *
@@ -403,11 +418,17 @@ export function createNanImagesApi(
 						form.set(key, String(value));
 					}
 					for (const image of referenceImages) {
-						// Decode base64 with atob (no Buffer: the extension
-						// must not assume a Node-only global).
-						const bytes = Uint8Array.from(atob(image.data), (char) =>
-							char.charCodeAt(0),
-						);
+						// Validation keeps the local failure state; the decode itself is
+						// the runtime's native path. The old per-character `atob` +
+						// `charCodeAt` loop built a throwaway binary string and walked it
+						// char by char: for a 2 MiB reference that measured ~190 ms
+						// (cold run) against ~1 ms for the validating `atob` pass plus
+						// `Buffer.from(data, "base64")` on Bun 1.4.6 (issue #66).
+						// `node:buffer` is already a hard dependency of this package
+						// (`src/zip.ts`), and a Buffer is a Uint8Array subclass, so the
+						// Blob (which copies the bytes) is unchanged.
+						assertDecodableBase64(image.data);
+						const bytes = Buffer.from(image.data, "base64");
 						form.append(
 							"image[]",
 							new Blob([bytes], {
@@ -512,7 +533,8 @@ export function createNanImagesApi(
  */
 function sniffImageMimeType(base64: string): string {
 	try {
-		// Only the first 16 bytes are needed to identify PNG/JPEG/WebP.
+		// Only the first 16 base64 characters (≈12 bytes) are needed to
+		// identify PNG/JPEG/WebP.
 		const decoded = atob(base64.slice(0, 16));
 		const bytes = new Uint8Array(decoded.length);
 		for (let i = 0; i < decoded.length; i++) {

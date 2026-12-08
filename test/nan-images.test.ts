@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import type {
 	ImageContent,
 	ImageModel,
@@ -789,5 +790,154 @@ describe("exported image size validators name the rule a non-string broke", () =
 		expect(resolveNanImageSize({ size: 2048 })).toBeUndefined();
 		expect(resolveNanImageSize({ aspectRatio: 1.5 })).toBeUndefined();
 		expect(resolveNanImageSize({ metadata: { size: 2048 } })).toBeUndefined();
+	});
+});
+
+// ---------------------------------------------------------------------------
+// 15.  issue #66 — reference images decode with the runtime's native decoder
+// ---------------------------------------------------------------------------
+
+describe("issue #66 — edit-path reference images decode natively", () => {
+	const MB = 1024 * 1024;
+
+	/**
+	 * Deterministic binary payload: non-ASCII bytes only (0x00, 0x80 and 0xFF
+	 * included, never spaces, so a decode that mangles byte→char→byte shows up).
+	 */
+	function patternedBytes(length: number, seed: number): Uint8Array {
+		const bytes = new Uint8Array(length);
+		for (let i = 0; i < length; i++) bytes[i] = (i * 37 + seed) & 0xff;
+		bytes[0] = 0x89;
+		bytes[1] = 0x50;
+		bytes[2] = 0x4e;
+		bytes[3] = 0x47;
+		return bytes;
+	}
+
+	test("multi-MB reference images reach the multipart parts byte-identically", async () => {
+		const pngBytes = patternedBytes(2 * MB, 11);
+		const jpegBytes = patternedBytes(2 * MB + 1, 200);
+		jpegBytes[0] = 0xff;
+		jpegBytes[1] = 0xd8;
+		jpegBytes[2] = 0xff;
+
+		// The pattern really is binary: a char-code round trip through text
+		// would fail on both extremes.
+		expect(pngBytes.includes(0x00)).toBe(true);
+		expect(pngBytes.includes(0xff)).toBe(true);
+
+		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
+		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const model = imageModelFixture({
+			id: "flux-2-klein",
+			name: "FLUX 2 Klein",
+			input: ["text", "image"],
+			output: ["image"],
+		});
+		const references: ImageContent[] = [
+			{ type: "image", data: Buffer.from(pngBytes).toString("base64"), mimeType: "image/png" },
+			{ type: "image", data: Buffer.from(jpegBytes).toString("base64"), mimeType: "image/jpeg" },
+		];
+
+		const result = await api.generateImages(model, buildContext(["merge them"], references), {
+			apiKey: "sk-test",
+		});
+		expect(result.stopReason).toBe("stop");
+
+		const parts = (gw.lastInit()!.body as FormData).getAll("image[]") as Blob[];
+		expect(parts.length).toBe(2);
+		expect(parts[0]!.type).toBe("image/png");
+		expect(parts[1]!.type).toBe("image/jpeg");
+
+		for (const [index, source] of [pngBytes, jpegBytes].entries()) {
+			const part = new Uint8Array(await parts[index]!.arrayBuffer());
+			expect(part.length).toBe(source.length);
+			expect(Buffer.compare(Buffer.from(part), Buffer.from(source))).toBe(0);
+		}
+	});
+
+	test("an edit call decodes a 2 MiB reference image in a fraction of the per-character atob loop", async () => {
+		const bytes = patternedBytes(2 * MB, 11);
+		const base64 = Buffer.from(bytes).toString("base64");
+
+		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
+		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const model = imageModelFixture({
+			id: "flux-2-klein",
+			name: "FLUX 2 Klein",
+			input: ["text", "image"],
+			output: ["image"],
+		});
+		const context = buildContext(["edit this"], [
+			{ type: "image", data: base64, mimeType: "image/png" },
+		]);
+
+		// The subject runs first, best-of-5: the reference loop below walks
+		// 2.8 M characters and drops ~6 MiB of garbage per rep, so timing it
+		// first hands the one timed sample a GC pause of its own — and one
+		// sample per side is what made the original single-shot `loopMs / 10`
+		// bound fail about 40 % of full-suite runs under load (external
+		// verify, 2026-12-08).
+		let elapsed = Infinity;
+		for (let rep = 0; rep < 5; rep++) {
+			const started = performance.now();
+			const result = await api.generateImages(model, context, { apiKey: "sk-test" });
+			elapsed = Math.min(elapsed, performance.now() - started);
+			expect(result.stopReason).toBe("stop");
+		}
+
+		// Reference: the loop this issue removes, best-of-5 in the same
+		// process, so the bound stays machine-relative instead of an
+		// absolute ms budget (PE-002).
+		let loopMs = Infinity;
+		for (let rep = 0; rep < 5; rep++) {
+			const started = performance.now();
+			const decoded = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+			loopMs = Math.min(loopMs, performance.now() - started);
+			expect(decoded.length).toBe(bytes.length);
+		}
+
+		// 2x separates the two populations instead of chasing a ratio: at
+		// base the call *contains* this loop, so it can never be a fraction
+		// of the reference (measured there: 99.6 ms against a 19.8 ms
+		// bound — fails by 5x). With the native decode the call lands at
+		// 15–85x the loop on this machine, so a loaded runner cannot push
+		// it under the bound either.
+		expect(elapsed).toBeLessThan(loopMs / 2);
+	});
+
+	test("the shipped reference decode is the native pass, not the per-character loop", () => {
+		// The deterministic half of the guard: timing alone cannot carry
+		// both claims at once (base `elapsed / loop` measured 0.64–1.30,
+		// head 0.012–0.067), so the regression this issue fixes is pinned
+		// on the source text — the same pair C2 checks with `rg`, which is
+		// red on f3b2d48 by construction.
+		const source = readFileSync(new URL("../src/images.ts", import.meta.url), "utf8");
+		expect(source).not.toContain("Uint8Array.from(atob");
+		expect(source).toContain('Buffer.from(image.data, "base64")');
+	});
+});
+
+describe("issue #66 — invalid reference base64 still fails locally", () => {
+	test("a payload outside the base64 alphabet errors before any request (no quota spent)", async () => {
+		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
+		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const model = imageModelFixture({
+			id: "flux-2-klein",
+			name: "FLUX 2 Klein",
+			input: ["text", "image"],
+			output: ["image"],
+		});
+
+		for (const data of ["AB-_", "a===", "!!!!"]) {
+			const result = await api.generateImages(
+				model,
+				buildContext(["edit"], [{ type: "image", data, mimeType: "image/png" }]),
+				{ apiKey: "sk-test" },
+			);
+			expect(result.stopReason).toBe("error");
+			expect(result.errorMessage).toContain("invalid characters");
+			expect(gw.lastUrl()).toBe("");
+		}
 	});
 });
