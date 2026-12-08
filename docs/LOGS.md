@@ -1395,3 +1395,23 @@ Final close attempt. The session has no work to report.
 - **Summary:** Verified issue #65 end-to-end (EXTERNAL VERIFY, base ccc0793: VERIFIED, 0 blockers, 3 advisories), then folded all three advisories in one correction batch — RED corpus first (test/issue-65-cross-provider-caps.test.ts: red on head, green on a ccc0793 scratch), the caps fix in baselineModels, the jammed factory line split, PE-005's order corrected — with full gates green (721 pass, typecheck 0) and a byte-identical 13-scenario base-vs-head differential. Pushed the branch through 56aacdb, ran triage-issue over the five remaining findings (#73 postponed with dated comment + postponed label + ## Surfaces; F1-F4 stopped for lack of any findings carrier), and confirmed zero fix-now rows exist (status sensor, findings-corpus, carrier probes, review-state all empty).
 - **Decisions:** 1) The advisory-2 fix went into baselineModels in src/fetch-models.ts, NOT provider-factory.ts, so the O5/C6 rg validator (no withLiveCaps/applyLiveCapabilities in provider-factory) stays green; the capped copy is re-marked because catalogBuilt is a WeakMap keyed by object identity. Baking caps inside toModel was rejected: overlay entries would leak stale endpoint limits after a caps reset. 2) Triage refused to invent carriers: F1-F4 stopped for missing intake (no issue number, no ## Findings, no review-findings.md; receipt ids must survive) rather than fabricating ledger rows; #73 got the full postpone verdict with forge-verified state (OPEN). 3) .pi-web/ was committed rather than gitignored only after evidence: no secret-like strings, watcher pid 84592 dead, and package.json.files keeps it out of the npm tarball; F2 (.gitignore) remains an owner option if the watcher restarts.
 - **Next:** Delta external verify (/aw-local-review) over obligations O11-O13 on head 56aacdb — docs/fix/issue-65-served-set-pipeline/external-verify.md still records the pre-fix state (base ccc0793, head 38748a5), so the next run is a delta verdict. Open owner decisions: (a) force-add this unit's SPEC/ledgers/receipt like issue-35's tracked ledgers or leave them disk-only under the docs/ gitignore rule; (b) F2 (.gitignore for .pi-web) and F4 (mergeLiveWithGenerated caps-sync edge) await an explicit go; (c) issue #73 re-confirmation due 2027-03-08 or when NaN answers. PR #74 is OPEN at 56aacdb awaiting merge.
+## 2026-12-08T16:14 — perf/66-image-base64-decode — external verify & correction
+
+**Summary**
+
+External verified issue #66 on the original commit `cffcd36` against base `f3b2d48`: the reference-image decode was native `Buffer.from(data, "base64")` with `atob` as validator, and the new test suite was byte-identical across valid/invalid payloads (16-scenario differential, mktemp scratch, injected fetch, no live NaN calls). But the gate was not deterministic — `test/nan-images.test.ts:891` (the `loopMs / 10` ratio guard) failed 4 of 10 full-suite runs at load average 4-8 (the reference was timed first, best-of-3, its ~6 MiB of garbage landed inside the subject window). Head at 724 pass, base at 721.
+
+**Decisions**
+
+1) The fix was one correction batch on all five external-verify findings: the ratio guard reworked (subject best-of-5 first, reference best-of-5, `loopMs / 2` bound, plus a structural source group pinning the wire byte-pair: no `Uint8Array.from(atob` / `Buffer.from(image.data, "base64")`), the ledger augmented with O11 through O15 and ## Log/Evidence rows, three prose corrections applied to AGENTS.md, CHANGELOG.md and src/images.ts (sniffer comment precision, cold-run qualifier on the ~190 ms figures, PE-002 re-measurement note). Gates on 7 consecutive foreground runs (incl. 2 under synthetic CPU load at 8.06): bun test 725 pass / 0 fail, bun run typecheck exit 0. Branch pushed to PR #75 (OPEN, mergeable).
+
+2) Triage of the five post-hoc advisories (F1-F5): all legitimate findings, none from an open issue - F1-F3 fixed as one-shot batch (owner consent, gate only, no unit doc), F4 (recibo NEEDS-DECISION) and F5 (.gitignore policy) deferred to owner.
+
+3) No unit-level unit-lane / execute-phase workflow applied (no `.agentic-workflow/journal/` carrier - docs/fix/ lives under the repo's docs/ gitignore). The correction batch and one-shot batch were committed directly.
+
+**Next**
+
+- F4 (/aw-local-review on `1415a0a`): external recheck of the guard fix (deterministic `bun test` on the corrected head). This is the only action required to close the cycle.
+- F5 (.gitignore policy decision): whether `docs/fix/**` should be force-added to the repo. Your call.
+- Remaining audit candidates #67-70 are open issues; no work deferred.
+- PR #75 is OPEN, mergeable, awaiting a human merge.
