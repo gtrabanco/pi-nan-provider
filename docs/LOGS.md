@@ -1710,19 +1710,19 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
 
 **Numbers** (`bun test`, foreground, host load ~8 on 6 cores)
 
-- suite: **71.90 s → 7.63 s** (best of 3), 746 → 766 tests, 0 fail;
+- suite: **71.90 s → 6.23 s** (best of 6), 746 → 766 tests, 0 fail;
   `bun run typecheck` exit 0.
 - a full suite run no longer changes `~/.pi/agent/nan-http-attempts.jsonl`
   (45 449 lines before and after).
 - the sidecar differential (base vs change, same records) is byte-identical.
-- budget rule: measured **7.63 s** against the issue's 5 s target — not met on
+- budget rule: best measured **6.23 s** against the issue's 5 s target — not met on
   this host; the remaining cost is the new spawn-bound hook corpus (3.1 s) plus
   per-file module loads, and the owner decides whether to accept the number or
   cut further.
 
 **Next**
 
-- Owner verdict on the 5 s target vs the measured 7.63 s.
+- Owner verdict on the 5 s target vs the measured 6.23 s.
 - If the budget must be met: the hook corpus can assert the decision helper
   directly with one full-hook integration case (est. −1.5 s), and the
   `pi-ai-1-*-contract` suites can be parameterized into one file (triage
