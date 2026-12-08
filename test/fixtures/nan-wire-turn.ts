@@ -11,11 +11,22 @@
  * No network: fetch is injected.
  */
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { createNanCompatibleProvider } from "../../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../../src/providers.ts";
+import { HTTP_ATTEMPTS_FILE } from "../../src/http-attempts.ts";
+import { RESPONSE_RAYS_FILE } from "../../src/response-rays.ts";
 import { toModel } from "../../src/fetch-models.ts";
 import { NAN_GENERATED_MODELS } from "../../scripts/models.generated.ts";
+
+/**
+ * The canary id announced by every streamed chunk. The isolation test scans the
+ * developer's real sidecars for it, so a row this turn wrote can be attributed
+ * to this turn while a row written by a live pi session never carries it.
+ */
+const CHILD_RESPONSE_ID = "child-response";
 
 const entry = NAN_GENERATED_MODELS.find((model) => model.id === "qwen3.8-flash");
 if (!entry) throw new Error("generated catalog is missing qwen3.8-flash");
@@ -28,12 +39,12 @@ const fetchImpl = (async () =>
 				const encoder = new TextEncoder();
 				controller.enqueue(
 					encoder.encode(
-						'data: {"id":"child-response","object":"chat.completion.chunk","created":1,"model":"qwen3.8-flash","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":null}]}\n\n',
+						`data: {"id":"${CHILD_RESPONSE_ID}","object":"chat.completion.chunk","created":1,"model":"qwen3.8-flash","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":null}]}\n\n`,
 					),
 				);
 				controller.enqueue(
 					encoder.encode(
-						'data: {"id":"child-response","object":"chat.completion.chunk","created":1,"model":"qwen3.8-flash","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n',
+						`data: {"id":"${CHILD_RESPONSE_ID}","object":"chat.completion.chunk","created":1,"model":"qwen3.8-flash","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n`,
 					),
 				);
 				controller.enqueue(encoder.encode("data: [DONE]\n\n"));
@@ -53,4 +64,28 @@ for await (const _event of stream) {
 }
 await stream.result();
 
-console.log(JSON.stringify({ agentDir: process.env.PI_CODING_AGENT_DIR }));
+// Report what this turn actually wrote, so the caller can attribute the rows:
+// the positive half (they landed inside the isolation) and the negative half
+// (the real sidecars carry none of them) both read this report.
+const agentDir = process.env.PI_CODING_AGENT_DIR ?? "";
+const readSidecar = (name: string): string => {
+	try {
+		return readFileSync(join(agentDir, name), "utf8");
+	} catch {
+		return "";
+	}
+};
+const attempts = readSidecar(HTTP_ATTEMPTS_FILE);
+const rays = readSidecar(RESPONSE_RAYS_FILE);
+const countRows = (text: string): number => text.split("\n").filter((line) => line.length > 0).length;
+
+console.log(
+	JSON.stringify({
+		agentDir,
+		marker: CHILD_RESPONSE_ID,
+		attemptRows: countRows(attempts),
+		rayRows: countRows(rays),
+		attemptMarker: attempts.includes(CHILD_RESPONSE_ID),
+		rayMarker: rays.includes(CHILD_RESPONSE_ID),
+	}),
+);

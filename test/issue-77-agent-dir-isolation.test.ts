@@ -13,10 +13,17 @@
  * every `getAgentDir()` call) and removes the dir on exit. Suites that clear the
  * variable as cleanup keep resolving inside the isolation instead of falling back
  * to the developer's real agent dir.
+ *
+ * The last test attributes its rows instead of diffing file stamps: a live pi
+ * session appends to the developer's real sidecars at any moment, so a
+ * size/mtime comparison races a writer this suite does not own (it failed about
+ * one full run in five here). The child announces a canary id, reports the rows
+ * it wrote and where it wrote them, and the test scans the real sidecars for that
+ * canary — foreign rows never carry it, so the check stays deterministic.
  */
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
@@ -31,17 +38,6 @@ const REAL_SIDECARS = [
 	"nan-cache-anomalies.jsonl",
 	"nan-mid-convo-system.jsonl",
 ];
-
-function stamp(name: string): string {
-	const path = join(REAL_AGENT_DIR, name);
-	if (!existsSync(path)) return `${name}: absent`;
-	const stats = statSync(path);
-	return `${name}: ${stats.size}:${stats.mtimeMs}`;
-}
-
-function realSidecarStamps(): Array<string> {
-	return REAL_SIDECARS.map(stamp);
-}
 
 describe("issue #77 — the suite owns its agent dir", () => {
 	test("the isolation is a stable temp dir, never the developer's real one", () => {
@@ -85,17 +81,39 @@ describe("issue #77 — the suite owns its agent dir", () => {
 	});
 
 	test("a provider turn in a child process writes into the isolation, never the real sidecars", () => {
-		const before = realSidecarStamps();
 		const child = spawnSync("bun", ["--preload", "./test/agent-dir-isolation.ts", "./test/fixtures/nan-wire-turn.ts"], {
 			cwd: REPO_ROOT,
 			encoding: "utf8",
 		});
 		expect({ status: child.status, stderr: child.stderr }).toEqual({ status: 0, stderr: "" });
 
-		const reported = JSON.parse(child.stdout.trim().split("\n").at(-1)!) as { agentDir: string };
+		const reported = JSON.parse(child.stdout.trim().split("\n").at(-1)!) as {
+			agentDir: string;
+			marker: string;
+			attemptRows: number;
+			rayRows: number;
+			attemptMarker: boolean;
+			rayMarker: boolean;
+		};
+
+		// The child resolved its agent dir inside the isolation, never the real one.
 		expect(dirname(reported.agentDir)).toBe(tmpdir());
 		expect(basename(reported.agentDir).startsWith(AGENT_DIR_ISOLATION_PREFIX)).toBe(true);
 		expect(reported.agentDir).not.toBe(REAL_AGENT_DIR);
-		expect(realSidecarStamps()).toEqual(before);
+
+		// Positive half: this turn's two evidence rows really landed there.
+		expect(reported.attemptRows).toBeGreaterThan(0);
+		expect(reported.rayRows).toBeGreaterThan(0);
+		expect(reported.attemptMarker).toBe(true);
+		expect(reported.rayMarker).toBe(true);
+
+		// Negative half: no row carrying this turn's canary exists in the
+		// developer's real sidecars. Rows a live session appends never carry it,
+		// so a concurrent writer cannot fail this check.
+		for (const name of REAL_SIDECARS) {
+			const path = join(REAL_AGENT_DIR, name);
+			if (!existsSync(path)) continue;
+			expect(readFileSync(path, "utf8")).not.toContain(reported.marker);
+		}
 	});
 });
