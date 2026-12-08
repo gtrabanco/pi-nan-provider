@@ -983,8 +983,8 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 
 ## 2026-12-04 · feat/live-model-capabilities
 
-**Branch**: `feat/live-model-capabilities` (from `main`)  
-**Commits**: 1 (`44f20cd`)  
+**Branch**: `feat/live-model-capabilities` (from `main`)
+**Commits**: 1 (`44f20cd`)
 **Files**: 24 changed (+1,173 −1,188)
 
 **Summary**
@@ -1003,6 +1003,37 @@ Replaced the models.dev dependency with NaN's live `GET /v1/models` as the runti
 
 - PR #62 open, awaiting review and merge. CI will publish because the version differs from npm.
 - Pending NaN request: `/api/agents/models` needs to accept `sk-` keys (today returns `401 session_required`), or publish `supports_vision`/`supports_reasoning` on `/v1/models`. No reachable endpoint publishes those two fields today.
+
+---
+
+## 2026-12-03 · feat/agent-session — pi 1.8.0 baseline and supportsMidConvoSystemMessages probe + handoff
+
+**Branch**: `main` (multiple commits by two sessions)
+
+**Summary**
+
+This session verified pi 1.8.0 / pi-ai 1.8.0 compatibility with the nan-provider, then ran three rounds of live gateway probes on `supportsMidConvoSystemMessages` to decide whether to adopt the flag for NaN chat models. A maintainer decision (option C) was given: default-ON for all chat models except `deepseek-v4-pro` (upstream false), `hy4`/`hy4-flash` (unprobed). Implementation of #56 §4 was started by a second session (PR #60 merged). The session also created issue #59 as a handoff to the NaN team for the remaining unprobed models (glm5.3, qwen3.8-flash/max, qwen4-max, kimi-k3.1-pro, hy4, hy4-flash), and updated AGENTS.md with a new-model checklist so every future model addition runs through the same upstream-check → probe/issue gate.
+
+**Decisions**
+
+- **pi 1.8.0 baseline**: verified against tarballs of `@earendil-works/pi-ai` 1.7.0/1.8.0, `@earendil-works/pi-coding-agent` 1.7.0/1.8.0, and `@earendil-works/pi-mcp` 1.7.0/1.8.0. The `compat.d.ts`, `api/openai-completions.d.ts` and `index.d.ts` surfaces are byte-identical; all 27 symbol imports from `src/` still exist. New retry patterns from `pi-ai@1.8.0` (`upstream.?sse.?stream.?failed`) benefit NaN's LiteLLM gateway. No `src/` change required for baseline bump.
+- **`supportsMidConvoSystemMessages` — live probe**: two batteries executed against the NaN gateway:
+  - Battery 1 (~400t, reduced 4-call): qwen3.6 (cache unreported at scale), deepseek-v4-flash (COLLAPSE 0% vs IN-PLACE 62.7%, big win), glm5.3-flash (200 OK, unreported), **mimo-v2.6-flash** (59.1% = 59.1%, safe+neutral), **gemma4** (200 OK, unreported). Total ≈ 54,505 prompt tokens; ≈ 6,010 billable.
+  - Battery 2 (qwen3.6 ~6.4k head, 7 calls): COLLAPSE 96.4% = IN-PLACE 96.4% — block-aligned prefix caching, neutral-not-worse. Production delta drops (82-100% → 0%) at 100k+ scale did NOT reproduce at 6.5k; 10% no-delta drop rate suggests eviction coexists.
+- **Maintainer decision (2026-12-03)**: Option C — default ON for 10 ids (deepseek-v4-flash, kimi-k3.1-pro, glm5.3, glm5.3-flash, qwen3.6, qwen3.8-flash, qwen3.8-max, qwen4-max, mimo-v2.6-flash, gemma4). OFF for deepseek-v4-pro (upstream false, #12658), hy4, hy4-flash (unprobed). Plus: global kill-switch `NAN_MIDCONVO_SYSTEM`, per-model off via `models.json`, auto-repair guard on generic NaN 400. `supportsMidConvoToolAdditions` not adopted (second measurement needed).
+- **Issue #59**: Created as handoff to NaN team for the remaining 7 models. Contains the full probe spec (4 calls per model, 200/cached ≥ COLLAPSE → ON, 400 → OFF), the two-size escalation (400t → 6.4k if zeros at 400t), the re-verification triggers (backend/chat-template change, cache-policy change, pi-ai mechanism change, ~3-month staleness). #59 is intentionally untouched by the agent — the NaN team reviews and executes it themselves.
+- **AGENTS.md update**: new-model checklist (4 cases: upstream true → adopt with provenance; upstream explicit false/removed → respect per #12658; no upstream entry → probe or file for NaN; never assume) + probe specification (pi-ai mechanism re-check before each probe, exact 4-call battery, metric `cached_tokens`) + pre-probe code verification (`transcript.js` → `resolveTranscript`/`collapseSystemMessages`; `openai-completions.js` → `resolveTranscriptTools` + `getCompat`).
+- **CLAUDE.md dropped**: Claude now supports `AGENTS.md` natively; the file only contained `@AGENTS.md` with nothing to migrate.
+- **Out of scope**: `pi.appendUsage()` (subagent usage already tracks via transcripts), `models.classify()` (no NaN decision model), MCP `2026-07-28` protocol (media server speaks initialize standard, NaN remote MCP has 0 tools), OpenRouter image API rename (different endpoint), `getShellConfig()`/`SessionManager.open()`/`/model` llama.cpp (unused APIs).
+- **Workarounds preserved**: #2 finish_reason, #3 overflow classifier, #8 pi-web loader, #18 cold-cache 524, #19 stale catalog overlay, #21 reasoning-only-stream guard, #52 empty tool-call ids — none eliminated by pi 1.8.0.
+
+**Next**
+
+- PR #60 (feat/compat: adopt supportsMidConvoSystemMessages with kill-switch and 400 repair) is **MERGED**. PR #62 (feat/catalog: read live model limits from /v1/models) is **OPEN**, awaiting review/merge. PR #71 (perf/stream: remove the per-turn serialization tax) is **OPEN**, awaiting review/merge.
+- NaN team to execute issue #59 probe on remaining 7 models. If hy4/hy4-flash come back clean, add them to the ON set.
+- Post-adopt: re-run the jsonl delta analysis one week after publish to confirm the 99→0% delta drops disappear in the adopted models.
+- Issue #56 §4 was superseded by #58 and is now a historical record for the adoption decision.
+- CI: `bun test` / `bun run typecheck` / `bun run generate-models` / README mirror diff pass on merged branches.
 
 ---
 
