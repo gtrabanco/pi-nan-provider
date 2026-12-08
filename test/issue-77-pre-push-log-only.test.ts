@@ -51,7 +51,11 @@ function commit(files: Record<string, string>, message: string): string {
 		writeFileSync(target, content);
 	}
 	git(repo.work, ["add", "-A"]);
-	git(repo.work, ["commit", "-q", "-m", message]);
+	// `--no-gpg-sign`: the global `commit.gpgsign` makes each fixture commit pay
+	// the signing cost (425 ms vs 14 ms measured here) for a signature no
+	// assertion reads, and on a host whose key is locked the very same config
+	// would fail the corpus. The ranges, the paths and the hook stay identical.
+	git(repo.work, ["commit", "-q", "--no-gpg-sign", "-m", message]);
 	return git(repo.work, ["rev-parse", "HEAD"]);
 }
 
