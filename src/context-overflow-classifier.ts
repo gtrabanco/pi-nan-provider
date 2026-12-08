@@ -125,6 +125,32 @@ function safeJsonLength(value: unknown): number {
 }
 
 /**
+ * Estimates already computed for a request, keyed on the context object the
+ * wrappers receive unchanged. The message count is the invalidation signature:
+ * an appended transcript re-computes instead of reading a stale number, while
+ * the classifier and the mid-conversation guard inside one request share a
+ * single serialization (issue #64, S6).
+ */
+const requestTokenEstimates = new WeakMap<object, { messageCount: number; tokens: number }>();
+
+/**
+ * `estimateRequestTokens` memoized per request context. Same result as the pure
+ * function; the point is that two layers asking about the same request do not
+ * serialize it twice.
+ */
+export function memoizedRequestTokens(
+	context: Pick<Context, "systemPrompt" | "messages" | "tools"> | undefined,
+): number {
+	if (!context || typeof context !== "object") return estimateRequestTokens(context);
+	const messageCount = Array.isArray(context.messages) ? context.messages.length : -1;
+	const cached = requestTokenEstimates.get(context);
+	if (cached !== undefined && cached.messageCount === messageCount) return cached.tokens;
+	const tokens = estimateRequestTokens(context);
+	requestTokenEstimates.set(context, { messageCount, tokens });
+	return tokens;
+}
+
+/**
  * True when a terminal error message carries NaN's generic-400 marker (with or
  * without the `400: {...}` wrapper pi-ai adds).
  */
@@ -150,6 +176,30 @@ function isCloudflare524(message: Pick<AssistantMessage, "errorMessage"> | undef
 }
 
 /**
+ * An estimate, or a thunk that produces it. The thunk form exists so a
+ * successful turn never serializes the context: the value is only resolved on
+ * a terminal branch that actually classifies (issue #64, S6).
+ */
+type EstimatedInputTokens = number | (() => number);
+
+function resolveEstimate(source: EstimatedInputTokens): number {
+	return typeof source === "function" ? source() : source;
+}
+
+/** Build a resolver that runs the source at most once per stream. */
+function onceResolved(source: EstimatedInputTokens): () => number {
+	let resolved = false;
+	let value = 0;
+	return () => {
+		if (!resolved) {
+			resolved = true;
+			value = resolveEstimate(source);
+		}
+		return value;
+	};
+}
+
+/**
  * Reclassify a terminal assistant error as a context overflow when — and only
  * when — NaN returned its generic 400 for a request estimated to exceed the
  * model's context window, OR when a Cloudflare 524 fires for an over-ceiling
@@ -160,48 +210,55 @@ function isCloudflare524(message: Pick<AssistantMessage, "errorMessage"> | undef
  * - 400: estimated > contextWindow  (conservative; a 400 may be schema-related)
  * - 524: estimated > CEILING        (a 524 is either overflow or transient;
  *                                    the ceiling is the discriminator)
+ *
+ * `estimatedInputTokens` may be a thunk (issue #64): it is resolved inside the
+ * branch that needs it, so an unrelated error or a successful turn pays
+ * nothing.
  */
 export function classifyContextOverflowError<T extends AssistantMessage>(
 	message: T,
 	model: Pick<Model<"openai-completions">, "contextWindow"> | { contextWindow?: number } | undefined,
-	estimatedInputTokens: number,
+	estimatedInputTokens: EstimatedInputTokens,
 ): T {
 	if (message.stopReason !== "error") return message;
 
 	const contextWindow = model?.contextWindow;
 	const hasValidWindow = Number.isFinite(contextWindow) && contextWindow! > 0;
+	const estimated = onceResolved(estimatedInputTokens);
 
 	// --- 400 branch: keys on the model's context window ---
-	if (isGenericNanBadRequest(message) && hasValidWindow
-		&& Number.isFinite(estimatedInputTokens)
-		&& estimatedInputTokens > contextWindow!) {
-		message.errorMessage =
-			`Requested token count exceeds the model's maximum context length of ${contextWindow!} tokens ` +
-			`(estimated ${Math.ceil(estimatedInputTokens)} input tokens). ` +
-			`NaN's gateway answered HTTP 400 "${NAN_GENERIC_BAD_REQUEST}" instead of naming the overflow, ` +
-			`so the context must be compacted before retrying.`;
-		return message;
+	if (isGenericNanBadRequest(message) && hasValidWindow) {
+		const inputTokens = estimated();
+		if (Number.isFinite(inputTokens) && inputTokens > contextWindow!) {
+			message.errorMessage =
+				`Requested token count exceeds the model's maximum context length of ${contextWindow!} tokens ` +
+				`(estimated ${Math.ceil(inputTokens)} input tokens). ` +
+				`NaN's gateway answered HTTP 400 "${NAN_GENERIC_BAD_REQUEST}" instead of naming the overflow, ` +
+				`so the context must be compacted before retrying.`;
+			return message;
+		}
 	}
 
 	// --- 524 branch: keys on the cold-cache ceiling only ---
 	// A 524 origin_response_timeout on an over-ceiling request means the edge
 	// timed out while prefilling a large cold prompt — it is an overflow, not a
 	// transient error. Small-requests that hit 524 are genuine timeouts.
-	if (isCloudflare524(message)
-		&& Number.isFinite(estimatedInputTokens)
-		&& estimatedInputTokens > NAN_COLD_CACHE_CEILING_TOKENS) {
-		const windowClause = hasValidWindow
-			? ` (declared model window: ${contextWindow!} tokens)`
-			: "";
-		message.errorMessage =
-			`Requested token count exceeds the maximum context length of ${NAN_COLD_CACHE_CEILING_TOKENS} tokens ` +
-			`servable with a cold prompt cache through NaN's endpoint` +
-			windowClause +
-			`, so the context must be compacted before retrying. ` +
-			`(estimated ${Math.ceil(estimatedInputTokens)} input tokens; ` +
-			`Cloudflare answers HTTP 524 origin_response_timeout past the 120s proxy read timeout). ` +
-			`Original error: ${message.errorMessage}.`;
-		return message;
+	if (isCloudflare524(message)) {
+		const inputTokens = estimated();
+		if (Number.isFinite(inputTokens) && inputTokens > NAN_COLD_CACHE_CEILING_TOKENS) {
+			const windowClause = hasValidWindow
+				? ` (declared model window: ${contextWindow!} tokens)`
+				: "";
+			message.errorMessage =
+				`Requested token count exceeds the maximum context length of ${NAN_COLD_CACHE_CEILING_TOKENS} tokens ` +
+				`servable with a cold prompt cache through NaN's endpoint` +
+				windowClause +
+				`, so the context must be compacted before retrying. ` +
+				`(estimated ${Math.ceil(inputTokens)} input tokens; ` +
+				`Cloudflare answers HTTP 524 origin_response_timeout past the 120s proxy read timeout). ` +
+				`Original error: ${message.errorMessage}.`;
+			return message;
+		}
 	}
 
 	return message;
@@ -216,10 +273,11 @@ export function classifyContextOverflowError<T extends AssistantMessage>(
 export function classifyStreamContextOverflow(
 	stream: AssistantMessageEventStream,
 	model: { contextWindow?: number } | undefined,
-	estimatedInputTokens: number,
+	estimatedInputTokens: EstimatedInputTokens,
 ): AssistantMessageEventStream {
+	const estimate = onceResolved(estimatedInputTokens);
 	const rewrite = (message: AssistantMessage | undefined): AssistantMessage | undefined => {
-		if (message) classifyContextOverflowError(message, model, estimatedInputTokens);
+		if (message) classifyContextOverflowError(message, model, estimate);
 		return message;
 	};
 	const resultPromise = stream.result().then(rewrite);
@@ -258,13 +316,22 @@ export function classifyStreamContextOverflow(
 /**
  * Wrap every `stream`/`streamSimple` call so a NaN over-window request whose
  * gateway answer is the opaque generic 400 is surfaced as a context overflow.
+ *
+ * The estimate is lazy and memoized on the request context (issue #64): a
+ * successful turn never serializes the transcript, and the mid-conversation
+ * guard inside this wrapper reads the same memoized number instead of
+ * serializing it a second time.
  */
 export function withContextOverflowClassification(api: ProviderStreams): ProviderStreams {
 	return {
 		...api,
 		stream: (model, context, options) =>
-			classifyStreamContextOverflow(api.stream(model, context, options), model, estimateRequestTokens(context)),
+			classifyStreamContextOverflow(api.stream(model, context, options), model, () =>
+				memoizedRequestTokens(context as never),
+			),
 		streamSimple: (model, context, options) =>
-			classifyStreamContextOverflow(api.streamSimple(model, context, options), model, estimateRequestTokens(context)),
+			classifyStreamContextOverflow(api.streamSimple(model, context, options), model, () =>
+				memoizedRequestTokens(context as never),
+			),
 	};
 }

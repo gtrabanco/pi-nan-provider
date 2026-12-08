@@ -946,6 +946,37 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   `test/issue-49-debug-report.test.ts`, `test/issue-49-nan-debug-command.test.ts`.
   Regression tests: `test/issue-35-cache-anomaly-capture.test.ts`,
   `test/issue-35-debug-report.test.ts`, `test/issue-35-nan-debug-command.test.ts`.
+- **The per-turn serialization tax is gone (issue #64, package 1.8.3, measured
+  2026-12-07).** The four costs that ran before every `/chat/completions` left
+  are now lazy or native, and none of the sidecar records changed shape (a
+  base-vs-change differential of the anomaly and attempt rows is byte-identical):
+  cache-anomaly keeps the **payload reference** per model in `lastByModel` and
+  hashes both sides only when the duplicate `id`+`created` signature is
+  detected (an injectable `fingerprint` option exists for tests; the default is
+  still `fingerprintPayload`), so a clean turn pays no `JSON.stringify` and no
+  SHA-256 — the capture is a relapse tripwire since NaN disabled the gateway
+  response cache on 2026-11-17; `payload_bytes` is measured with
+  `Buffer.byteLength` (`measurePayloadBytes`, `node:buffer`, already imported by
+  `src/zip.ts`) instead of a per-call `TextEncoder` copy; the token estimate is a
+  thunk resolved only inside a terminal rewrite branch and memoized per request
+  context (`memoizedRequestTokens`, a `WeakMap` keyed on the context object with
+  the message count as invalidation signature) so the #3 classifier and the #58
+  guard share one serialization; the #49 attempt tap and the #35 anomaly capture
+  stop their per-chunk extraction once `id`/`created`/`finish_reason` (or an
+  `error` chunk, which is terminal and carries no `choices`) are captured while
+  the caller hook keeps receiving every chunk, and the #21 guard still scans
+  every chunk on purpose. Benchmark on this repo's wrapper chain (harness kept at
+  `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`,
+  medians of 8 warm turns, 1,200-message payload): 562k tokens 185.6 → 46.9 ms
+  per turn and 9.63 → 2.00 MB cold-turn RSS; ~200k tokens 80.7 → 40.3 ms and
+  3.13 → 0.75 MB. Bun's `heapUsed` cannot see the removed string/`Uint8Array`
+  allocations, so the allocation figure is RSS growth. Regression tests:
+  `test/issue-64-per-turn-serialization.test.ts` (11 of its 13 cases were RED on
+  the base commit; the two invariants — gateway error capture and the late
+  reasoning-only marker — passed before and after by design). `tsconfig.json`
+  excludes `docs/`, so that gitignored harness (and any other unit doc) never
+  enters the typecheck gate; coverage was canary-checked — a type error under
+  `src/` or `scripts/` still fails `tsc`.
 
 ## README (EN/ES) — mantener sincronizado
 

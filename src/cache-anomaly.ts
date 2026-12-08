@@ -26,6 +26,18 @@
  * (used to say whether the duplicate arrived for the same payload). It is
  * local-only — nothing is uploaded.
  *
+ * The fingerprint is **lazy** (issue #64): `onPayload` keeps a reference to the
+ * payload object, and both sides are hashed only when the duplicate signature
+ * is actually detected. A clean turn pays no serialization and no SHA-256 —
+ * the capture is a relapse tripwire since NaN disabled the gateway response
+ * cache (2026-11-17), and it must not cost ~60 ms of every turn. The record is
+ * unchanged: same fields, same `payload_match` semantics, same
+ * `payload_sha256` values.
+ *
+ * The per-chunk extraction also stops early (issue #64): once `id` and
+ * `created` are captured for the stream there is nothing left to read from
+ * later chunks, so the hook only chains to the caller until the stream ends.
+ *
  * A missing `onResponse` (older pi-ai or a host that does not call it) simply
  * leaves `cf_ray` null; detection still works on `id`+`created`. pi-ai 1.7
  * calls the hook once per HTTP attempt, error responses included, so the
@@ -110,12 +122,29 @@ export interface CacheAnomalyCaptureOptions {
 	raySink?: ResponseRaySink;
 	/** Injectable clock for deterministic tests. */
 	now?: () => Date;
+	/**
+	 * Injectable payload fingerprint (defaults to `fingerprintPayload`). It is
+	 * called only when a duplicate signature is detected, so a test can count
+	 * exactly how often the capture hashes.
+	 */
+	fingerprint?: (payload: unknown) => string | null;
+}
+
+/**
+ * A payload kept by reference. `sha` stays `undefined` until the duplicate
+ * path asks for it — that is the whole point of issue #64: a clean turn never
+ * serializes the request.
+ */
+interface ObservedPayload {
+	value: unknown;
+	sha: string | null | undefined;
 }
 
 interface Observation {
 	cfRay: string | null;
 	observedAt: string;
-	payloadSha: string | null;
+	/** Null until `onPayload` runs; a host without the hook keeps nulls. */
+	payload: ObservedPayload | null;
 	id?: string;
 	created?: number;
 }
@@ -125,7 +154,7 @@ interface LastResponse {
 	created: number;
 	cfRay: string | null;
 	observedAt: string;
-	payloadSha: string | null;
+	payload: ObservedPayload | null;
 	/** Set once the duplicate pair was reported; suppresses burst cascades. */
 	recorded: boolean;
 }
@@ -175,14 +204,22 @@ export function gatewayPairFromChunk(chunk: unknown): { id?: string; created?: n
  */
 export function withCacheAnomalyCapture(api: ProviderStreams, options: CacheAnomalyCaptureOptions): ProviderStreams {
 	const now = options.now ?? (() => new Date());
+	const fingerprint = options.fingerprint ?? fingerprintPayload;
 	const lastByModel = new Map<string, LastResponse>();
+
+	/** Hash a captured payload once, on demand. */
+	const fingerprintOf = (payload: ObservedPayload | null): string | null => {
+		if (!payload) return null;
+		if (payload.sha === undefined) payload.sha = fingerprint(payload.value);
+		return payload.sha;
+	};
 
 	const observe = <T extends object | undefined>(
 		run: (streamOptions: T) => ReturnType<ProviderStreams["stream"]>,
 		modelId: string,
 		streamOptions: T,
 	): ReturnType<ProviderStreams["stream"]> => {
-		const state: Observation = { cfRay: null, observedAt: now().toISOString(), payloadSha: null };
+		const state: Observation = { cfRay: null, observedAt: now().toISOString(), payload: null };
 		const opts = { ...((streamOptions ?? {}) as Record<string, unknown>) };
 
 		const userOnResponse = opts.onResponse;
@@ -199,7 +236,9 @@ export function withCacheAnomalyCapture(api: ProviderStreams, options: CacheAnom
 
 		const userOnPayload = opts.onPayload;
 		opts.onPayload = async (payload: unknown, model: unknown) => {
-			state.payloadSha = fingerprintPayload(payload);
+			// Keep the reference only: hashing here would cost a full stringify +
+			// SHA-256 on every turn for evidence that is written only on a duplicate.
+			state.payload = { value: payload, sha: undefined };
 			if (typeof userOnPayload === "function") {
 				return (userOnPayload as (p: unknown, m: unknown) => unknown)(payload, model);
 			}
@@ -208,9 +247,14 @@ export function withCacheAnomalyCapture(api: ProviderStreams, options: CacheAnom
 
 		const userOnStreamEvent = opts.onProviderStreamEvent;
 		opts.onProviderStreamEvent = async (chunk: unknown, model: unknown) => {
-			const pair = gatewayPairFromChunk(chunk);
-			if (pair.id) state.id = pair.id;
-			if (pair.created !== undefined) state.created = pair.created;
+			// Both fields are captured from the first chunk that carries them (every
+			// openai-completions chunk repeats the pair), so later chunks only need
+			// the caller's hook.
+			if (state.id === undefined || state.created === undefined) {
+				const pair = gatewayPairFromChunk(chunk);
+				if (pair.id) state.id = pair.id;
+				if (pair.created !== undefined) state.created = pair.created;
+			}
 			if (typeof userOnStreamEvent === "function") {
 				return (userOnStreamEvent as (c: unknown, m: unknown) => unknown)(chunk, model);
 			}
@@ -245,12 +289,15 @@ export function withCacheAnomalyCapture(api: ProviderStreams, options: CacheAnom
 				created: state.created,
 				cfRay: state.cfRay,
 				observedAt: state.observedAt,
-				payloadSha: state.payloadSha,
+				payload: state.payload,
 				recorded: false,
 			};
 			const previous = lastByModel.get(modelId);
 			if (previous && previous.id === current.id && previous.created === current.created) {
 				if (!previous.recorded) {
+					// The signature recurs: this is the only path that pays the hash.
+					const previousSha = fingerprintOf(previous.payload);
+					const currentSha = fingerprintOf(current.payload);
 					const record: CacheAnomalyRecord = {
 						detected_at: now().toISOString(),
 						kind: CACHE_ANOMALY_KIND,
@@ -258,19 +305,17 @@ export function withCacheAnomalyCapture(api: ProviderStreams, options: CacheAnom
 						id: current.id,
 						created: current.created,
 						payload_match:
-							previous.payloadSha !== null &&
-							current.payloadSha !== null &&
-							previous.payloadSha === current.payloadSha,
+							previousSha !== null && currentSha !== null && previousSha === currentSha,
 						requests: [
 							{
 								cf_ray: previous.cfRay,
 								observed_at: previous.observedAt,
-								payload_sha256: previous.payloadSha,
+								payload_sha256: previousSha,
 							},
 							{
 								cf_ray: current.cfRay,
 								observed_at: current.observedAt,
-								payload_sha256: current.payloadSha,
+								payload_sha256: currentSha,
 							},
 						],
 					};
