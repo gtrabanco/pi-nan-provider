@@ -1003,3 +1003,25 @@ Replaced the models.dev dependency with NaN's live `GET /v1/models` as the runti
 
 - PR #62 open, awaiting review and merge. CI will publish because the version differs from npm.
 - Pending NaN request: `/api/agents/models` needs to accept `sk-` keys (today returns `401 session_required`), or publish `supports_vision`/`supports_reasoning` on `/v1/models`. No reachable endpoint publishes those two fields today.
+
+---
+
+## 2026-12-08 · issue #59: update pending probe issue
+
+**Branch**: `feat/live-model-capabilities` (no new commits — GitHub issue edit)
+
+**Summary**
+
+Updated issue #59 body with two changes:
+
+1. **`deepseek-v4-pro` added to the pending probe table as "sonda opcional"**. The upstream rejection (#12658) is specific to this variant (its sibling `deepseek-flash` has the flag `true`), so it's not a universal limitation of the deepseek-v4-pro backend — worth a probe to confirm NaN doesn't contradict upstream.
+2. **New §7 "Noticias — ¿Qué se implementó en #58?"** — a complete reference table of every model's state when #58 merged: 10 ON models (with provenance and cache measurements), 3 OFF models (with reasons), and the list of models still pending in #59.
+
+**Changes**
+
+- GitHub issue #59 body rewritten via `gh issue edit`. No code changes, no commits.
+- The issue now serves dual purpose: handoff to NaN + living documentation of what #58 shipped.
+
+**Next**
+
+- When NaN runs the probes on #59, the issue body has all the measurement tables ready. `deepseek-v4-pro` probe is optional (upstream says no, but its sibling flash says yes — worth confirming).
