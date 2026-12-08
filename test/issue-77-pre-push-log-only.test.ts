@@ -145,4 +145,12 @@ describe("issue #77 — undecidable range runs the gate", () => {
 		const { status } = hook(`(delete) ${ZERO_SHA} refs/heads/main ${head()}\n`);
 		expect(status).not.toBe(0);
 	});
+
+	test("an empty ref list (a manual run with no pairs on stdin) runs the gate", () => {
+		// What a terminal invocation produces: the hook must not block in `cat`,
+		// and an empty list proves nothing, so the full gate runs.
+		const { status, output } = hook("");
+		expect(status).not.toBe(0);
+		expect(output).toContain("generate-models");
+	});
 });

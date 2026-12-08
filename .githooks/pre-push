@@ -8,11 +8,17 @@
 set -e
 cd "$(git rev-parse --show-toplevel)"
 
-# git hands the pushed ref pairs on stdin; stash them once, then let the helper
-# decide whether any of them can affect the code.
+# git pipes the pushed ref pairs on stdin; stash them once, then let the helper
+# decide whether any of them can affect the code. A manual run from a terminal
+# has no pairs to read — treat that as undecidable (empty list → full gate)
+# instead of blocking the shell inside `cat`.
 refs=$(mktemp)
 trap 'rm -f "$refs"' EXIT
-cat > "$refs"
+if [ -t 0 ]; then
+	: > "$refs"
+else
+	cat > "$refs"
+fi
 
 hook_dir=$(dirname "$0")
 if sh "$hook_dir/log-only-push.sh" "$refs"; then
