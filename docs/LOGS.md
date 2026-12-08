@@ -1415,3 +1415,59 @@ External verified issue #66 on the original commit `cffcd36` against base `f3b2d
 - F5 (.gitignore policy decision): whether `docs/fix/**` should be force-added to the repo. Your call.
 - Remaining audit candidates #67-70 are open issues; no work deferred.
 - PR #75 is OPEN, mergeable, awaiting a human merge.
+## 2026-12-08T16:53Z — fix/63-reasoning-only-circuit-breaker — implementation
+
+**Summary**
+
+Applied issue #63: `src/reasoning-only-stream-guard.ts` now carries a circuit
+breaker for reasoning-only streams. The #21 guard rewrote every
+`nan_truncation.reason: "reasoning_only_stream"` cut to a retryable error, so a
+deterministic spiral was retried until `retry.maxRetries` gave up — issue #63's
+session burned 13 consecutive ~600 s attempts (~2 h) on the same context before
+the operator aborted. The breaker keeps a consecutive-marker count per
+`model.id`: attempts up to `REASONING_ONLY_BREAKER_THRESHOLD` (2) keep the
+retryable rewrite, every later one is a non-retryable failure naming the model
+and the fix (reduce the context, lower the thinking level, or switch models).
+The count resets on the first stream without the marker and on a model change,
+and both entry points (`stream`, `streamSimple`) share it through one
+`guardedCall` wrapper. Corpus `test/issue-63-reasoning-only-circuit-breaker.test.ts`
+(17 cases) was written RED-first; gates 742 pass / 0 fail / 4079 expect / 54
+files, `bun run typecheck` exit 0.
+
+**Decisions**
+
+1) The printed count is bounded at threshold+1. A probe against the pinned pi-ai
+showed a raw count equal to `429|500|502|503|504|520|524|525` matches
+`RETRYABLE_PROVIDER_ERROR_PATTERN`'s status-code branch, which would silently
+re-arm the very loop the breaker exists to stop; C3 drives the breaker to all
+eight colliding counts and asserts non-retryability through pi-ai's own
+`isRetryableAssistantError`, not through a substring of our choosing.
+2) The outcome is recorded once per stream (memoized, because `result()` and the
+iterator events all reach the same message) and *before* the `stopReason`
+precondition, so a marker-less stream really clears the counter (S6c).
+3) The retryable branch keeps "timed out" on purpose and only drops the static
+"420 s / 45,000-reasoning-character" summary: the marker reports the reason
+only, and the incident had actually hit the 600 s cap.
+4) No sidecar row for breaker events: the issue asks for behaviour, and the
+repo's `.jsonl` carriers exist where an issue asked for them (#35/#49/#58).
+5) No version bump. The first pass cut 1.8.4; the owner corrected it ("este
+issue forma parte de la versión 1.8.3"), which the registry corroborates (npm
+serves 1.8.2, so 1.8.3 is still unpublished). The 1.8.4 markers were reverted,
+both CHANGELOG bullets moved into the existing `[1.8.3]` section (Added →
+Changed → Fixed → Not done) and C10/O10 rewritten to assert the no-bump
+contract.
+6) Differential against a `git archive a776e1f` scratch copy over 11 scenarios:
+0 structural differences (stopReason, usage, responseId, content, received
+chunks); classification differs only where a breaker trips.
+
+**Next**
+
+- External verify (`/aw-local-review`) on branch `fix/63-reasoning-only-circuit-breaker`
+  (commits `36faf8a`, `453c6e7`, `ac713ab`): the unit's ledgers are disk-only
+  under `docs/*` (`docs/fix/63-reasoning-only-circuit-breaker/`), so the review
+  reads them from the worktree, not from git.
+- Push + PR are NOT done: the branch is local and unpushed, awaiting the owner's
+  go (the earlier units pushed and opened PRs on an explicit instruction).
+- Open owner decision carried from #65: whether `docs/fix/**` should be
+  force-added per unit (the ledgers of this unit are complete and verified on
+  disk either way).
