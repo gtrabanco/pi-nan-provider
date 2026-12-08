@@ -1068,3 +1068,108 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Next**
 
 - Publish on merge (CI publishes because the version differs from npm).
+
+---
+
+## 2026-12-04 · feat/live-model-capabilities
+
+**Branch**: `feat/live-model-capabilities` (from `main`)
+**Commits**: 1 (`44f20cd`)
+**Files**: 24 changed (+1,173 −1,188)
+
+**Summary**
+
+Replaced the models.dev dependency with NaN's live `GET /v1/models` as the runtime source of truth for context window and max output tokens. The endpoint already reported `mode`, `max_input_tokens` and `max_output_tokens`; the old parser kept only `id`, so a model launched before its catalog entry landed fell back to the 128K/4K placeholder (`qwen4-35b-a3b` showed 128K instead of 262,144 on launch day). Also dropped models.dev from the build chain entirely — `scripts/manual-overrides.ts` is now the single offline source and the generator fails on a missing field rather than guessing.
+
+**Decisions**
+
+- **The endpoint always wins over the snapshot.** The issue #20 pin of 32,768 on `deepseek-v4-flash` was withdrawn after re-measuring: `max_tokens: 393216` answers HTTP 200 (11 total tokens); the October 403 was lifted. `maxTokensPinned` removed; the snapshot records the endpoint's numbers (`hy4`/`hy4-flash` 1,000,000/64,000, `qwen3.8-flash` 1,000,000, `qwen4-max` 131,000, `deepseek-v4-flash` 393,216). Verified: zero divergence between snapshot and endpoint in everything the endpoint publishes.
+- **Module-level live capability map.** The #19 read-time overlay rebuilds every catalogued model from the snapshot on each `getModels()` call; without a module-level map the discovered limits would be undone on the next read.
+- **Full reasoning ladder on all 14 models.** `xhigh`/`max` are opt-in through `thinkingLevelMap`; GLM keeps `off: "minimal"` (measured: `none` gives 13,382 reasoning tokens vs 38 with `minimal`); `kimi-k3.1-pro`/`deepseek-v4-pro` keep no `off` mapping.
+- **Version 1.8.3 (PATCH).** MAJOR/MINOR track the pi release line verified against (pi is still 1.8.x); feature work between pi releases ships as PATCH (same as 1.5.6 and 1.8.2).
+- **models.dev out of the chain.** It is hand-updated, lags days behind a NaN launch, and was unavailable exactly when a new model had to ship.
+
+**Next**
+
+- PR #62 open, awaiting review and merge. CI will publish because the version differs from npm.
+- Pending NaN request: `/api/agents/models` needs to accept `sk-` keys (today returns `401 session_required`), or publish `supports_vision`/`supports_reasoning` on `/v1/models`. No reachable endpoint publishes those two fields today.
+
+---
+
+## 2026-12-03 · feat/agent-session — pi 1.8.0 baseline and supportsMidConvoSystemMessages probe + handoff
+
+**Branch**: `main` (multiple commits by two sessions)
+
+**Summary**
+
+This session verified pi 1.8.0 / pi-ai 1.8.0 compatibility with the nan-provider, then ran three rounds of live gateway probes on `supportsMidConvoSystemMessages` to decide whether to adopt the flag for NaN chat models. A maintainer decision (option C) was given: default-ON for all chat models except `deepseek-v4-pro` (upstream false), `hy4`/`hy4-flash` (unprobed). Implementation of #56 §4 was started by a second session (PR #60 merged). The session also created issue #59 as a handoff to the NaN team for the remaining unprobed models (glm5.3, qwen3.8-flash/max, qwen4-max, kimi-k3.1-pro, hy4, hy4-flash), and updated AGENTS.md with a new-model checklist so every future model addition runs through the same upstream-check → probe/issue gate.
+
+**Decisions**
+
+- **pi 1.8.0 baseline**: verified against tarballs of `@earendil-works/pi-ai` 1.7.0/1.8.0, `@earendil-works/pi-coding-agent` 1.7.0/1.8.0, and `@earendil-works/pi-mcp` 1.7.0/1.8.0. The `compat.d.ts`, `api/openai-completions.d.ts` and `index.d.ts` surfaces are byte-identical; all 27 symbol imports from `src/` still exist. New retry patterns from `pi-ai@1.8.0` (`upstream.?sse.?stream.?failed`) benefit NaN's LiteLLM gateway. No `src/` change required for baseline bump.
+- **`supportsMidConvoSystemMessages` — live probe**: two batteries executed against the NaN gateway:
+  - Battery 1 (~400t, reduced 4-call): qwen3.6 (cache unreported at scale), deepseek-v4-flash (COLLAPSE 0% vs IN-PLACE 62.7%, big win), glm5.3-flash (200 OK, unreported), **mimo-v2.6-flash** (59.1% = 59.1%, safe+neutral), **gemma4** (200 OK, unreported). Total ≈ 54,505 prompt tokens; ≈ 6,010 billable.
+  - Battery 2 (qwen3.6 ~6.4k head, 7 calls): COLLAPSE 96.4% = IN-PLACE 96.4% — block-aligned prefix caching, neutral-not-worse. Production delta drops (82-100% → 0%) at 100k+ scale did NOT reproduce at 6.5k; 10% no-delta drop rate suggests eviction coexists.
+- **Maintainer decision (2026-12-03)**: Option C — default ON for 10 ids (deepseek-v4-flash, kimi-k3.1-pro, glm5.3, glm5.3-flash, qwen3.6, qwen3.8-flash, qwen3.8-max, qwen4-max, mimo-v2.6-flash, gemma4). OFF for deepseek-v4-pro (upstream false, #12658), hy4, hy4-flash (unprobed). Plus: global kill-switch `NAN_MIDCONVO_SYSTEM`, per-model off via `models.json`, auto-repair guard on generic NaN 400. `supportsMidConvoToolAdditions` not adopted (second measurement needed).
+- **Issue #59**: Created as handoff to NaN team for the remaining 7 models. Contains the full probe spec (4 calls per model, 200/cached ≥ COLLAPSE → ON, 400 → OFF), the two-size escalation (400t → 6.4k if zeros at 400t), the re-verification triggers (backend/chat-template change, cache-policy change, pi-ai mechanism change, ~3-month staleness). #59 is intentionally untouched by the agent — the NaN team reviews and executes it themselves.
+- **AGENTS.md update**: new-model checklist (4 cases: upstream true → adopt with provenance; upstream explicit false/removed → respect per #12658; no upstream entry → probe or file for NaN; never assume) + probe specification (pi-ai mechanism re-check before each probe, exact 4-call battery, metric `cached_tokens`) + pre-probe code verification (`transcript.js` → `resolveTranscript`/`collapseSystemMessages`; `openai-completions.js` → `resolveTranscriptTools` + `getCompat`).
+- **CLAUDE.md dropped**: Claude now supports `AGENTS.md` natively; the file only contained `@AGENTS.md` with nothing to migrate.
+- **Out of scope**: `pi.appendUsage()` (subagent usage already tracks via transcripts), `models.classify()` (no NaN decision model), MCP `2026-07-28` protocol (media server speaks initialize standard, NaN remote MCP has 0 tools), OpenRouter image API rename (different endpoint), `getShellConfig()`/`SessionManager.open()`/`/model` llama.cpp (unused APIs).
+- **Workarounds preserved**: #2 finish_reason, #3 overflow classifier, #8 pi-web loader, #18 cold-cache 524, #19 stale catalog overlay, #21 reasoning-only-stream guard, #52 empty tool-call ids — none eliminated by pi 1.8.0.
+
+**Next**
+
+- PR #60 (feat/compat: adopt supportsMidConvoSystemMessages with kill-switch and 400 repair) is **MERGED**. PR #62 (feat/catalog: read live model limits from /v1/models) is **OPEN**, awaiting review/merge. PR #71 (perf/stream: remove the per-turn serialization tax) is **OPEN**, awaiting review/merge.
+- NaN team to execute issue #59 probe on remaining 7 models. If hy4/hy4-flash come back clean, add them to the ON set.
+- Post-adopt: re-run the jsonl delta analysis one week after publish to confirm the 99→0% delta drops disappear in the adopted models.
+- Issue #56 §4 was superseded by #58 and is now a historical record for the adoption decision.
+- CI: `bun test` / `bun run typecheck` / `bun run generate-models` / README mirror diff pass on merged branches.
+
+---
+
+## 2026-12-08 · issue #59: update pending probe issue
+
+**Branch**: `feat/live-model-capabilities` (no new commits — GitHub issue edit)
+
+**Summary**
+
+Updated issue #59 body with two changes:
+
+1. **`deepseek-v4-pro` added to the pending probe table as "sonda opcional"**. The upstream rejection (#12658) is specific to this variant (its sibling `deepseek-flash` has the flag `true`), so it's not a universal limitation of the deepseek-v4-pro backend — worth a probe to confirm NaN doesn't contradict upstream.
+2. **New §7 "Noticias — ¿Qué se implementó en #58?"** — a complete reference table of every model's state when #58 merged: 10 ON models (with provenance and cache measurements), 3 OFF models (with reasons), and the list of models still pending in #59.
+
+**Changes**
+
+- GitHub issue #59 body rewritten via `gh issue edit`. No code changes, no commits.
+- The issue now serves dual purpose: handoff to NaN + living documentation of what #58 shipped.
+
+**Next**
+
+- When NaN runs the probes on #59, the issue body has all the measurement tables ready. `deepseek-v4-pro` probe is optional (upstream says no, but its sibling flash says yes — worth confirming).
+
+## 2026-12-08 · feat/live-model-capabilities — issue #58 landed
+
+**Branch**: `feat/live-model-capabilities` → merged to `main` via PR #60
+
+**Summary**
+
+Applied the full issue #58 workflow inline (no prior unit or branch existed for this task). The unit delivered `compat.supportsMidConvoSystemMessages: true` for 10 catalog models, a read-time kill-switch (`NAN_MIDCONVO_SYSTEM`), and a self-repairing 400 guard — all test-first, RED before implementation, wire-differential verified against the base commit. PR #60 merged to main; publish.yml is workflow_dispatch, so 1.8.1 is not yet on npm.
+
+**Decisions**
+
+- **RED first on the base commit**: 0/3 pass against a scratch copy with only the base `src/` — no entry declared the flag, the ON model carried one collapsed system message, the generic 400 was not retried. This proved the three criteria before any code was written.
+- **Kill-switch deletes the key when off**: not `false`, because `detectCompat()` already defaults to `false`. Same wire, no unnecessary catalog noise.
+- **Guard inside the #3 classifier**: reads raw gateway text before the classifier rewrites it. Skips requests that already exceed the window (that 400 is the classifier's — a retry cannot shrink).
+- **Live probe budget = zero credits**: the maintainer-approved probe from issue #58 §2 is the record; this PR uses it verbatim. `hy4`/`hy4-flash` stay `false` as "not probed" — off means unmeasured, not rejected.
+- **C8 parity corrected (D-58-10)**: the heading-level diff (`rg -o "^#{2,4} "`) instead of full-line text, since a bilingual mirror cannot have identical heading text.
+- **Live-tree collision**: commit `0df02f3` (not mine) swept in my `AGENTS.md` edits and the `package.json` 1.8.1 bump while my tree was dirty; it also deletes `CLAUDE.md` and its `files` entry. Nothing reverted — the owner decided both land together.
+
+**Verification**
+
+`bun test` 656 pass / 0 fail / 49 files. `bun run typecheck` exit 0. Wire differential: 8 captured request bodies, one expected difference (the requested one). README heading parity exit 0.
+
+**Next**
+
+- Merge PR #60 and dispatch `publish.yml` to release 1.8.1 to npm.
+- Issue #59 §4.6: run the jsonl observation a week after publish to confirm the guard and kill-switch in production.
+- Run the two remaining probes in issue #59: `hy4` and `hy4-flash` (both need the mid-convo system probe; no credits for this run yet).

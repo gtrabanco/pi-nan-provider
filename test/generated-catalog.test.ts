@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MANUAL_ONLY_MODELS, MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
+import { DETAILED_MODELS, MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
@@ -52,13 +52,15 @@ describe("manual overrides in the generated catalog", () => {
 	// answer", input modalities and the reasoning contract. The four larger models
 	// that entered the catalog on 2026-11-10 were carrying the flat 32,768 default
 	// and no reasoning mapping; the two new ids were missing entirely.
+	const FULL_LADDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+	const STEERING_LADDER = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
 	const LARGER_MODELS = [
-		{ id: "kimi-k3.1-pro", contextWindow: 1_048_576, maxTokens: 1_048_576, input: ["text", "image"], efforts: [], off: undefined },
-		{ id: "qwen3.8-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], efforts: ["none"], off: "none" },
-		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], efforts: ["none", "minimal", "low", "medium", "high", "xhigh", "max"], off: "none" },
-		{ id: "deepseek-v4-pro", contextWindow: 1_048_576, maxTokens: 393_216, input: ["text"], efforts: [], off: undefined },
-		{ id: "hy4", contextWindow: 1_048_576, maxTokens: 65_536, input: ["text", "image"], efforts: ["none"], off: "none" },
-		{ id: "hy4-flash", contextWindow: 1_048_576, maxTokens: 65_536, input: ["text", "image"], efforts: ["none"], off: "none" },
+		{ id: "kimi-k3.1-pro", contextWindow: 1_048_576, maxTokens: 1_048_576, input: ["text", "image"], efforts: STEERING_LADDER, off: undefined },
+		{ id: "qwen3.8-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
+		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_000, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
+		{ id: "deepseek-v4-pro", contextWindow: 1_048_576, maxTokens: 393_216, input: ["text"], efforts: STEERING_LADDER, off: undefined },
+		{ id: "hy4", contextWindow: 1_000_000, maxTokens: 64_000, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
+		{ id: "hy4-flash", contextWindow: 1_000_000, maxTokens: 64_000, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
 	] as const;
 	for (const expected of LARGER_MODELS) {
 		test(`${expected.id} ships its documented capabilities with provenance (2026-11-17)`, () => {
@@ -93,8 +95,8 @@ describe("manual overrides in the generated catalog", () => {
 		expect(entry!.maxTokens).toBe(65_536);
 		expect(entry!.input).toEqual(["text", "image"]);
 		expect(entry!.reasoning).toBe(true);
-		expect(entry!.reasoningEffortValues).toEqual(["none"]);
-		expect(entry!.thinkingLevelMap).toEqual({ off: "none" });
+		expect(entry!.reasoningEffortValues).toEqual([...FULL_LADDER]);
+		expect(entry!.thinkingLevelMap).toEqual({ off: "none", xhigh: "xhigh", max: "max" });
 		expect(entry!.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 		expect(entry!.compat?.maxTokensField).toBe("max_tokens");
 		expect(entry!.compat?.supportsMidConvoSystemMessages).toBe(true);
@@ -135,7 +137,7 @@ describe("manual overrides in the generated catalog", () => {
 	});
 
 	test("every manual-only model reaches the catalog, or its absence is recorded", () => {
-		for (const [modelId, manual] of Object.entries(MANUAL_ONLY_MODELS)) {
+		for (const [modelId, manual] of Object.entries(DETAILED_MODELS)) {
 			const entry = byId.get(modelId);
 			if (entry) {
 				// ManualModelOverride fields are optional by design, but all our
@@ -148,7 +150,7 @@ describe("manual overrides in the generated catalog", () => {
 				// manual note either inside that line (as its detail) or as its own
 				// entry (the override note), so the provenance is never dropped.
 				expect(
-					entry.notes?.some((value) => value.includes(`manual-only: "${modelId}"`)),
+					entry.notes?.some((value) => value.includes(`detail: "${modelId}"`)),
 					`${modelId} manual-only line`,
 				).toBe(true);
 				expect(
@@ -169,7 +171,7 @@ describe("manual overrides in the generated catalog", () => {
 	});
 
 	test("manual-only entries never fabricate values or provenance", () => {
-		for (const [modelId, manual] of Object.entries(MANUAL_ONLY_MODELS)) {
+		for (const [modelId, manual] of Object.entries(DETAILED_MODELS)) {
 			expect(manual.note.trim().length, `${modelId} note`).toBeGreaterThan(40);
 			expect(manual.input!.includes("text"), `${modelId} input must include text`).toBe(true);
 			expect(manual.contextWindow!, `${modelId} contextWindow`).toBeGreaterThan(0);
@@ -177,10 +179,10 @@ describe("manual overrides in the generated catalog", () => {
 		}
 	});
 
-	test("qwen3.8-flash context window follows the docs at 1M (1,048,576 tokens)", () => {
+	test("qwen3.8-flash context window follows the endpoint's published 1,000,000", () => {
 		const entry = byId.get("qwen3.8-flash");
 		expect(entry).toBeDefined();
-		expect(entry!.contextWindow).toBe(1_048_576);
+		expect(entry!.contextWindow).toBe(1_000_000);
 		// The docs are the source of truth (maintainer instruction: docs win over
 		// models.dev, which a user updates later). The docs state "1M token
 		// context (1,048,576 tokens)" for this model, checked 2026-10-14;

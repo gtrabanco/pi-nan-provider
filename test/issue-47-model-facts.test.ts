@@ -375,8 +375,8 @@ describe("provenance per cell (S5)", () => {
 		// glm5.3 pins its context window and modalities in MANUAL_OVERRIDES.
 		expect(factsById["glm5.3"]!.provenance.contextWindow).toBe("override");
 		expect(factsById["glm5.3"]!.provenance.input).toBe("override");
-		// gemma4 takes its window straight from models.dev.
-		expect(factsById["gemma4"]!.provenance.contextWindow).toBe("models.dev");
+		// gemma4 declares its window in MANUAL_OVERRIDES like every other model.
+		expect(factsById["gemma4"]!.provenance.contextWindow).toBe("override");
 		// compat is the shared NAN_COMPAT constant unless the model overrides the field.
 		expect(factsById["gemma4"]!.provenance.compat).toBe("compat");
 		expect(factsById["qwen3.8-max"]!.provenance.compat).toBe("override");
@@ -386,7 +386,7 @@ describe("provenance per cell (S5)", () => {
 
 	test("the meta exposes the citation table a consumer needs to resolve a cell", () => {
 		expect(NAN_MODEL_FACTS_META.sources).toBe(NAN_FACT_SOURCES);
-		expect(NAN_MODEL_FACTS_META.modelsDevProvider).toBe("nan");
+		expect(NAN_MODEL_FACTS_META.source).toBe("scripts/manual-overrides.ts");
 		expect(NAN_MODEL_FACTS_META.modelCount).toBe(CATALOG_IDS.length);
 		expect(NAN_MODEL_FACTS_META.fetchedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 	});
@@ -474,7 +474,6 @@ describe("build-time guards: no cell without provenance (S5)", () => {
 	} as const;
 	const meta = {
 		source: NAN_MODEL_FACTS_META.source,
-		modelsDevProvider: "nan",
 		fetchedAt: NAN_MODEL_FACTS_META.fetchedAt,
 		modelCount: 1,
 	};

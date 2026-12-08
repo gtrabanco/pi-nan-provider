@@ -1,26 +1,34 @@
 /**
  * Runtime model catalog for NaN-compatible providers.
  *
- * Two layers, never either alone:
+ * Two layers, composed at every read:
  *
- *  1. Build-time generated fallback — `scripts/models.generated.ts`, committed
- *     to the repo and regenerated pre-publish by `scripts/generate-models.ts`
- *     from models.dev. Every capability number in it traces to its source.
+ *  1. Committed snapshot — `scripts/models.generated.ts`, generated offline
+ *     from `scripts/manual-overrides.ts` (the single source of every capability
+ *     models.dev used to provide). It decides modalities, reasoning, the effort
+ *     ladder, the max-tokens field and the compat flags.
  *
- *  2. Runtime fetch of the provider's own `/models` endpoint. NaN runs
- *     LiteLLM behind an OpenAI-compatible facade, so the response carries
- *     only model `id`s — no capability fields. It is used as the authoritative
- *     list of what the endpoint returns for the API key.
+ *  2. Runtime fetch of the provider's own `GET /models`. The endpoint reports
+ *     more than ids: `mode` (`chat`, `embedding`, `rerank`, `audio_speech`,
+ *     `audio_transcription`, …), `max_input_tokens` and `max_output_tokens`
+ *     (verified 2026-12-04). Those are the gateway's own numbers, so they
+ *     describe a model the day NaN launches it — before any package update and
+ *     with no docs parse — and they **win over the committed snapshot**,
+ *     because NaN changes them without telling anyone (glm5.3 went 512K → 1M;
+ *     deepseek-v4-flash's `max_tokens` ceiling of 32,768 was lifted between
+ *     2026-10-02 and 2026-12-04).
  *
- * Merge: live IDs × generated capability data — non-chat IDs (see
- * `NON_CHAT_MODEL_IDS`) are excluded from the registered model set and
- * reported in `MergedCatalog.nonChat`; all other live IDs surface: a live ID
- * with generated data keeps its generated capabilities, and an uncatalogued
- * live ID (e.g. a new or undocumented model) gets conservative placeholder
- * limits (the same defaults used in custom-provider.md's dynamic-discovery
- * example) with no reasoning support — capabilities stay "unknown", nothing is
- * fabricated. On fetch failure, timeout, or an unusable response, callers fall
- * back to the generated catalog so startup is never blocked.
+ * Merge: live rows × snapshot capability data. `mode` excludes non-chat ids
+ * the `NON_CHAT_MODEL_IDS` constant does not know yet; a live id with snapshot
+ * data keeps the snapshot's non-limit capabilities and takes the endpoint's
+ * limits; an uncatalogued live id takes the endpoint's limits and stays
+ * conservative about everything else (text input, no reasoning claim, zero
+ * cost) — nothing is fabricated. On fetch failure, timeout, or an unusable
+ * response, callers fall back to the snapshot so startup is never blocked.
+ *
+ * The discovered limits are kept in a module-level map because the read-time
+ * overlay (issue #19) rebuilds every catalogued model from the snapshot; without
+ * it that rebuild would undo the endpoint's numbers on the next read.
  */
 
 import type { ImageModel, Model } from "@earendil-works/pi-ai";
@@ -161,13 +169,62 @@ export interface LiveModelListOptions {
 }
 
 /**
- * Fetch live model IDs from `{baseUrl}/models`.
+ * One row of NaN's `GET /models` as far as this provider reads it.
+ *
+ * Verified 2026-12-04 against the live endpoint: rows carry `mode` and, on
+ * most chat models, `max_input_tokens` / `max_output_tokens`. These are the
+ * gateway's own numbers, so they describe a model the day it is launched — no
+ * package release, no docs parse, no models.dev mirror in the middle. Rows
+ * without the fields stay capability-less; nothing is inferred.
+ */
+export interface LiveModelCapabilities {
+	id: string;
+	/** `chat`, `embedding`, `rerank`, `audio_speech`, `audio_transcription`, … */
+	mode?: string;
+	contextWindow?: number;
+	maxTokens?: number;
+}
+
+/**
+ * `mode` values that can never be a chat model. A row with a different
+ * non-empty `mode` is excluded the same way; rows without `mode` (image and
+ * video models today) fall back to `NON_CHAT_MODEL_IDS`.
+ */
+const NON_CHAT_MODES = new Set(["embedding", "rerank", "audio_speech", "audio_transcription"]);
+
+function positiveTokenCount(value: unknown): number | undefined {
+	return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function parseLiveRow(row: unknown): LiveModelCapabilities | undefined {
+	if (typeof row !== "object" || row === null) return undefined;
+	const record = row as Record<string, unknown>;
+	if (typeof record.id !== "string") return undefined;
+	const id = record.id.trim();
+	if (id.length === 0) return undefined;
+	const mode = typeof record.mode === "string" && record.mode.length > 0 ? record.mode : undefined;
+	const contextWindow = positiveTokenCount(record.max_input_tokens);
+	const maxTokens = positiveTokenCount(record.max_output_tokens);
+	return {
+		id,
+		...(mode ? { mode } : {}),
+		...(contextWindow ? { contextWindow } : {}),
+		...(maxTokens ? { maxTokens } : {}),
+	};
+}
+
+/**
+ * Fetch `{baseUrl}/models` and keep every capability field the endpoint
+ * reports. Rows are de-duplicated by id (first occurrence wins) and keep the
+ * server's order.
  *
  * Returns `undefined` on any failure — non-OK status, timeout, malformed or
  * empty body — so callers fall back to the generated catalog instead of
- * failing startup. IDs are trimmed, de-duplicated, and order-preserving.
+ * failing startup.
  */
-export async function listLiveModelIds(options: LiveModelListOptions): Promise<string[] | undefined> {
+export async function listLiveModels(
+	options: LiveModelListOptions,
+): Promise<LiveModelCapabilities[] | undefined> {
 	const { baseUrl, apiKey, timeoutMs = DEFAULT_MODELS_TIMEOUT_MS, fetchImpl = fetch } = options;
 
 	const url = `${baseUrl.replace(/\/+$/, "")}/models`;
@@ -180,21 +237,84 @@ export async function listLiveModelIds(options: LiveModelListOptions): Promise<s
 		const response = await fetchImpl(url, { headers, signal: controller.signal });
 		if (!response.ok) return undefined;
 
-		const payload = (await response.json()) as { data?: Array<{ id?: unknown }> };
-		const rows = payload?.data;
-		if (!Array.isArray(rows)) return undefined;
+		const payload = (await response.json()) as { data?: unknown };
+		if (!Array.isArray(payload?.data)) return undefined;
 
-		const ids = rows
-			.map((row) => (typeof row?.id === "string" ? row.id.trim() : ""))
-			.filter((id) => id.length > 0);
+		const seen = new Set<string>();
+		const models: LiveModelCapabilities[] = [];
+		for (const row of payload.data) {
+			const parsed = parseLiveRow(row);
+			if (!parsed || seen.has(parsed.id)) continue;
+			seen.add(parsed.id);
+			models.push(parsed);
+		}
 		// An empty live list is indistinguishable from "endpoint unusable":
 		// prefer the generated catalog over an empty registration.
-		return ids.length > 0 ? [...new Set(ids)] : undefined;
+		return models.length > 0 ? models : undefined;
 	} catch {
 		return undefined;
 	} finally {
 		clearTimeout(timeoutId);
 	}
+}
+
+/**
+ * Fetch live model IDs from `{baseUrl}/models`.
+ *
+ * Returns `undefined` on any failure — non-OK status, timeout, malformed or
+ * empty body — so callers fall back to the generated catalog instead of
+ * failing startup. IDs are trimmed, de-duplicated, and order-preserving.
+ */
+export async function listLiveModelIds(options: LiveModelListOptions): Promise<string[] | undefined> {
+	return (await listLiveModels(options))?.map((model) => model.id);
+}
+
+// ── Live capability overlay ────────────────────────────────────────────────
+
+/**
+ * Capabilities discovered from the last successful `/models` fetch, keyed by
+ * model id. Populated by `resolveCatalog`, read by `applyLiveCapabilities` on
+ * every provider read path.
+ *
+ * The read-time overlay (issue #19) rebuilds every catalogued model from the
+ * committed snapshot, which would otherwise undo the endpoint's numbers on
+ * the very next read. This map lets the two layers compose: limits come from
+ * the endpoint, everything else from the catalog.
+ */
+let liveCapabilities: Map<string, LiveModelCapabilities> = new Map();
+
+/** Replace the discovered capability map (one wholesale swap per refresh). */
+export function setLiveCapabilities(models: readonly LiveModelCapabilities[]): void {
+	liveCapabilities = new Map(models.map((model) => [model.id, model]));
+}
+
+/** Drop the discovered capabilities (refresh failed, or a test boundary). */
+export function resetLiveCapabilities(): void {
+	liveCapabilities = new Map();
+}
+
+/**
+ * Apply the endpoint-reported limits to a chat model. Everything else on the
+ * model is left untouched: `reasoning`, `input`, `thinkingLevelMap` and
+ * `compat` are capabilities `/models` does not report, so they keep coming
+ * from the catalog. A pinned max-tokens ceiling is never raised (issue #20).
+ */
+export function applyLiveCapabilities<T extends { id: string; api?: string }>(model: T): T {
+	if (model.api !== undefined && model.api !== NAN_COMPAT_API) return model;
+	const live = liveCapabilities.get(model.id);
+	if (!live) return model;
+	const chat = model as T & {
+		contextWindow?: number;
+		maxTokens?: number;
+	};
+	if (typeof chat.contextWindow !== "number" || typeof chat.maxTokens !== "number") {
+		// Only chat models carry a context window; image/classifier models pass by.
+		return model;
+	}
+	const next = { ...chat };
+	if (live.contextWindow) next.contextWindow = live.contextWindow;
+	if (live.maxTokens) next.maxTokens = live.maxTokens;
+	return next as T;
 }
 
 export interface MergedCatalog {
@@ -222,8 +342,10 @@ export function mergeLiveWithGenerated(
 	liveIds: readonly string[],
 	source: CatalogSource,
 	generated: readonly GeneratedModelEntry[] = NAN_GENERATED_MODELS,
+	liveCaps: readonly LiveModelCapabilities[] = [],
 ): MergedCatalog {
 	const byId = new Map(generated.map((entry) => [entry.id, entry]));
+	const capsById = new Map(liveCaps.map((caps) => [caps.id, caps]));
 	const models: Model<"openai-completions">[] = [];
 	const matched: string[] = [];
 	const unknown: string[] = [];
@@ -231,14 +353,17 @@ export function mergeLiveWithGenerated(
 
 	for (const id of liveIds) {
 		// Issue #15: non-chat endpoint ids must never surface as chat models.
-		const nonChatReason = NON_CHAT_MODEL_IDS[id];
+		// The endpoint's own `mode` classifies ids the constant does not know yet.
+		const liveMode = capsById.get(id)?.mode;
+		const nonChatReason =
+			NON_CHAT_MODEL_IDS[id] ?? (liveMode !== undefined && liveMode !== "chat" ? `mode: ${liveMode}` : undefined);
 		if (nonChatReason) {
 			nonChat.push(id);
 			continue;
 		}
 		const entry = byId.get(id);
 		if (entry) {
-			models.push(toModel(entry, source));
+			models.push(withLiveCaps(toModel(entry, source), entry, capsById.get(id)));
 			matched.push(id);
 		} else {
 			// Placeholder for uncatalogued live ids (e.g. new or undocumented):
@@ -253,6 +378,10 @@ export function mergeLiveWithGenerated(
 			// silent (issue #7, measured 2026-09-16): the sanitizer forwards the
 			// field and pi reports real token counts. A model can still opt out
 			// with a models.json override of false.
+			// Limits come from the endpoint when it reports them, so a model NaN
+			// launches before a catalog update is usable at its real window instead
+			// of pi compacting around 128K of a 1M context.
+			const caps = capsById.get(id);
 			const placeholder: Model<"openai-completions"> = {
 				id,
 				name: id,
@@ -262,8 +391,8 @@ export function mergeLiveWithGenerated(
 				reasoning: false,
 				input: ["text"],
 				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-				contextWindow: UNKNOWN_MODEL_LIMITS.contextWindow,
-				maxTokens: UNKNOWN_MODEL_LIMITS.maxTokens,
+				contextWindow: caps?.contextWindow ?? UNKNOWN_MODEL_LIMITS.contextWindow,
+				maxTokens: caps?.maxTokens ?? UNKNOWN_MODEL_LIMITS.maxTokens,
 				compat: { supportsFinishReason: true, supportsUsageInStreaming: true },
 			};
 			models.push(withProviderAttribution(placeholder));
@@ -314,14 +443,20 @@ export async function resolveCatalog(
 ): Promise<ResolvedCatalog> {
 	const baseline = baselineModels(source);
 	try {
-		const liveIds = await listLiveModelIds({
+		const live = await listLiveModels({
 			baseUrl: source.baseUrl,
 			apiKey: options.apiKey,
 			timeoutMs: options.timeoutMs,
 			fetchImpl: options.fetchImpl,
 		});
-		if (!liveIds) return { models: baseline, liveIds: undefined, unknownIds: [], nonChatIds: [] };
-		const merged = mergeLiveWithGenerated(liveIds, source);
+		if (!live) {
+			// A failed refresh must not leave stale limits behind.
+			resetLiveCapabilities();
+			return { models: baseline, liveIds: undefined, unknownIds: [], nonChatIds: [] };
+		}
+		setLiveCapabilities(live);
+		const liveIds = live.map((model) => model.id);
+		const merged = mergeLiveWithGenerated(liveIds, source, NAN_GENERATED_MODELS, live);
 		return {
 			models: merged.models,
 			liveIds: new Set(liveIds),
@@ -329,6 +464,7 @@ export async function resolveCatalog(
 			nonChatIds: merged.nonChat,
 		};
 	} catch {
+		resetLiveCapabilities();
 		return { models: baseline, liveIds: undefined, unknownIds: [], nonChatIds: [] };
 	}
 }
@@ -410,9 +546,28 @@ export function overlayGeneratedCapabilities(
 	// chat api (openai-completions). Image models use a different api and
 	// a separate static list — they are not in this catalog.
 	if (entry && model.api === NAN_COMPAT_API) {
-		return toModel(entry, { providerId: model.provider, baseUrl: model.baseUrl });
+		return withLiveCaps(toModel(entry, { providerId: model.provider, baseUrl: model.baseUrl }), entry);
 	}
 	return model;
+}
+
+/**
+ * Overlay the endpoint's limits on a catalog-built model without touching any
+ * other capability. The endpoint always wins: it is the gateway answering for
+ * the model it is serving right now, while the snapshot only records what was
+ * true the day it was generated.
+ */
+function withLiveCaps(
+	model: Model<"openai-completions">,
+	entry: GeneratedModelEntry,
+	caps?: LiveModelCapabilities,
+): Model<"openai-completions"> {
+	const live = caps ?? liveCapabilities.get(model.id);
+	if (!live) return model;
+	const next = { ...model };
+	if (live.contextWindow) next.contextWindow = live.contextWindow;
+	if (live.maxTokens) next.maxTokens = live.maxTokens;
+	return next;
 }
 
 // ── Combined overlay for chat + image models (GAP 1: getAllModels wrapping) ─
@@ -487,9 +642,11 @@ export function applyOverlay<T extends _ModelLike>(
 	if ((model as _ModelLike).type === "image") {
 		return (entry.image ?? model) as T;
 	}
-	// Chat models: use the standard overlay function (still O(1)).
+	// Chat models: use the standard overlay function (still O(1)), then let the
+	// endpoint's own limits win over the committed snapshot — they describe the
+	// live gateway, the snapshot only describes the day it was generated.
 	if (entry.chat && model.api === NAN_COMPAT_API) {
-		return (entry.chat as unknown as T) ?? model;
+		return applyLiveCapabilities((entry.chat as unknown as T) ?? model);
 	}
 	return model;
 }

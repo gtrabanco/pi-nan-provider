@@ -114,7 +114,7 @@ describe("mergeLiveWithGenerated", () => {
 		const model = merged.models[0]!;
 		// From the NaN docs (authoritative): context 1M = 1,048,576 tokens.
 		expect(model.contextWindow).toBe(1_048_576);
-		expect(model.maxTokens).toBe(32_768);
+		expect(model.maxTokens).toBe(393_216);
 		expect(model.reasoning).toBe(true);
 		expect(model.api).toBe("openai-completions");
 		expect(model.provider).toBe("nan");
@@ -165,15 +165,15 @@ describe("mergeLiveWithGenerated", () => {
 
 	test("the larger models resolve to catalog capabilities, not the 128K placeholder", () => {
 		// Without catalog entries the merge hands them UNKNOWN_MODEL_LIMITS and pi
-		// would compact around 100K of a 1M window. Limits are the documented ones
-		// (docs/models, 2026-11-17).
+		// would compact around 100K of a 1M window. Limits are the endpoint's
+		// published numbers (checked 2026-12-04), which win over the snapshot.
 		const expected = new Map([
 			["kimi-k3.1-pro", 1_048_576],
 			["qwen3.8-max", 131_072],
-			["qwen4-max", 131_072],
+			["qwen4-max", 131_000],
 			["deepseek-v4-pro", 393_216],
-			["hy4", 65_536],
-			["hy4-flash", 65_536],
+			["hy4", 64_000],
+			["hy4-flash", 64_000],
 		]);
 		const ids = [...expected.keys()];
 		const merged = mergeLiveWithGenerated(ids, SOURCE);
@@ -233,7 +233,7 @@ describe("baselineModels", () => {
 		// on 2026-09-29 with exactly the limits the docs state.
 		expect(byId.get("qwen3.6")).toMatchObject({ contextWindow: 262_144, maxTokens: 65_536, reasoning: true, input: ["text", "image"] });
 		expect(byId.get("gemma4")).toMatchObject({ contextWindow: 262_144, maxTokens: 32_768, reasoning: true, input: ["text", "image"] });
-		expect(byId.get("deepseek-v4-flash")).toMatchObject({ contextWindow: 1_048_576, maxTokens: 32_768, reasoning: true, input: ["text", "image"] });
+		expect(byId.get("deepseek-v4-flash")).toMatchObject({ contextWindow: 1_048_576, maxTokens: 393_216, reasoning: true, input: ["text", "image"] });
 		expect(byId.get("mimo-v2.6-flash")).toMatchObject({ contextWindow: 1_048_576, maxTokens: 131_072, reasoning: true, input: ["text", "image"] });
 		// mimo-v2.5 was removed by NaN (absent from the docs and openapi model
 		// list, checked 2026-09-29) — the baseline must not advertise it anymore.
