@@ -1627,3 +1627,44 @@ Three owner-directed changes, none of them touching the test suite itself:
 **Next**
 
 - Implement issue #77 (suite ≤ 5 s + AGENTS budget rule) when the owner picks it up.
+
+## 2026-12-08T18:35Z — fix/63-reasoning-only-circuit-breaker — log-session
+
+**Summary**
+
+Owner directed three changes, all shipped and pushed (`ac713ab..5a2549b`, 13 commits,
+11 files): (1) create issue #77 with the full test-suite triage so implementing
+the lightening does not re-explore; (2) add the ripgrep-first search rule to
+AGENTS.md; (3) stand up the local CI pre-push gate. The pre-push gate blocked
+the first push on its own flaw (the generator stamps a timestamp every run,
+which made the catalog look stale on every push) — corrected in `5a2549b` to
+ignore timestamp lines, restore the file when only the timestamp moved, and
+fail when the catalog data itself is stale. Push verified green on the second
+attempt. The suite cost (~68 s per push) is noted as issue #77.
+
+**Decisions**
+
+1. **Issue #77** (https://github.com/gtrabanco/pi-nan-provider/issues/77).
+   The LOC ratio idea (15/20 %) was discarded — measured 15,806 test lines vs
+   8,191 src = 193 % — and replaced by the proposed **≤ 5 s suite budget** rule.
+   The issue carries all the measurements: `bun test` 746 pass / 0 fail / 54
+   files in 67.80 s wall (64.81 s in test bodies), top-8 files = 84 % of the
+   total, the 8 guard corpus items that must survive, the bisect results, and
+   the draft budget rule text.
+2. **Ripgrep rule** (AGENTS.md §Search tooling). `rg` for all content/symbol
+   searches; `grep` only when ripgrep fails (reason required in one line);
+   `find`/`ls`/`git grep` keep their non-content and history roles.
+3. **Pre-push gate** (`.githooks/pre-push` + `git config core.hooksPath .githooks`.
+   Runs `generate-models` + tests + typecheck before every push and blocks
+   on failure. The first push **blocked correctly** (exit 1) — the generator
+   stamped a timestamp that made the catalog look stale on every run. Fixed
+   in `5a2549b`: `git diff` ignores the timestamp lines (`generated 20…` / `fetchedAt:`),
+   restores the file when only the timestamp moved, and fails when the
+   catalog data itself is stale. Push verified green on the second attempt.
+   The suite cost (~68 s per push) is noted as issue #77.
+
+**Next**
+
+- Implement issue #77 when the owner picks it up: bring `bun test` from ~68 s
+  to ≤ 5 s with the full suite budget rule in AGENTS.md. Until then, every
+  `git push` pays the ~68 s cost (plus the initial ~70 s to clone).
