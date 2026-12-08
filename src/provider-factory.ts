@@ -212,18 +212,77 @@ export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStre
  * `getModels()`/`getAllModels()` call and applied AFTER the #19 overlay, so the
  * served entries change without a republish and a `models.json` override still
  * composes on top of them (pi's `mergeCompat` runs later).
+ *
+ * Issue #65 turned the per-model chain into ONE pass per served set: see
+ * `createServedSetComposer` for the composer this wrapper installs.
  */
 function withStaleCatalogOverlay(
 	provider: Provider<"openai-completions">,
 	overlayMap: Map<string, OverlayEntry>,
 ): Provider<"openai-completions"> {
-	// Attribution is evaluated at READ time, not only factory time: entries
-	// built while the privacy gate was enabled carry the baked header, and a
-	// mid-session opt-out (`NAN_NO_ATTRIBUTION`, or pi <= 1.6's
-	// `enableInstallTelemetry: false`) must strip it on the next read without
-	// rebuilding the catalog.
-	const policy = <T extends { headers?: Record<string, string> }>(m: T): T =>
-		providerAttributionEnabled() ? m : stripProviderAttribution(m);
+	const compose = createServedSetComposer(overlayMap);
+	return {
+		...provider,
+		getModels: () => compose(provider.getModels()),
+		getAllModels: () => {
+			const all = provider.getAllModels?.();
+			if (!all) return [];
+			return compose(all);
+		},
+	};
+}
+
+/**
+ * Read-time controls the served-set composer resolves once per read. Real
+ * implementations are the defaults; they are injectable so a test can count
+ * resolutions instead of reading `process.env` (issue #65, C3).
+ */
+export interface ServedSetDeps {
+	/** Attribution privacy gate, evaluated fresh on every read. */
+	attributionEnabled(): boolean;
+	/** `NAN_MIDCONVO_SYSTEM` kill-switch, evaluated fresh on every read. */
+	resolveMidConvoSetting(): boolean | undefined;
+}
+
+const DEFAULT_SERVED_SET_DEPS: ServedSetDeps = {
+	attributionEnabled: providerAttributionEnabled,
+	resolveMidConvoSetting: resolveMidConvoSystemSetting,
+};
+
+/** Served entry shape: every model kind (chat, image) carries at least these. */
+type ServedModel = { id: string; api: string; type?: string } & {
+	headers?: Record<string, string>;
+	compat?: unknown;
+};
+
+/**
+ * Build the read-time composer for one served set (issue #65).
+ *
+ * The pre-change wrapper ran three independent steps per model: the #19 overlay
+ * (which rebuilds every catalogued entry and re-applies the endpoint's limits),
+ * the mid-conversation kill-switch, and the attribution strip. The first two
+ * also resolved their control per model — `resolveMidConvoSystemSetting()` was a
+ * default argument and the gate was called from inside `policy()` — so a
+ * 16-model set paid 16 env parses and 16 settings reads, even though the comment
+ * above it promised "once per served set".
+ *
+ * This composer does what that comment claims:
+ *
+ * 1. both controls are resolved ONCE per read;
+ * 2. a set that needs no work is returned as the provider's own array — no
+ *    allocation, no rebuild (the healthy-session case);
+ * 3. otherwise one pass per model applies the documented precedence — overlay
+ *    (which already owns the live capabilities) → kill-switch → attribution
+ *    strip, the strip last because it must remove the header a baked or
+ *    rebuilt entry carries.
+ *
+ * A stage that would change nothing returns its input, so a model is copied
+ * only when a stage actually acts on it.
+ */
+export function createServedSetComposer(
+	overlayMap: Map<string, OverlayEntry>,
+	deps: ServedSetDeps = DEFAULT_SERVED_SET_DEPS,
+): <T extends ServedModel>(base: readonly T[]) => T[] {
 	// Issue #32: a pre-#15 models-store.json persists non-chat endpoint ids
 	// (kokoro, whisper, rerank, …) as CHAT entries. The #19 overlay corrects
 	// capabilities but cannot drop ids, so those entries surfaced as chat models
@@ -233,29 +292,45 @@ function withStaleCatalogOverlay(
 	// IMAGE models (type: "image") and must survive. Healthy paths are already
 	// clean (baselineModels and mergeLiveWithGenerated exclude non-chat ids),
 	// so this filter is a no-op outside the stale-restore scenario.
-	const isStoredNonChatChatEntry = <T extends { id: string; type?: string }>(m: T): boolean =>
-		m.type !== "image" && NON_CHAT_MODEL_IDS[m.id] !== undefined;
-	// Issue #58: the kill-switch is read once per served set (not once per
-	// module load), so flipping the env applies to the next read.
-	const midConvo = <T extends { compat?: unknown; type?: string }>(m: T): T =>
-		applyMidConvoSystemSetting(m, resolveMidConvoSystemSetting());
-	return {
-		...provider,
-		getModels: () => {
-			const models = provider.getModels();
-			return models
-				.filter((m) => !isStoredNonChatChatEntry(m))
-				.map((m) => midConvo(policy(applyOverlay(m, overlayMap)))) as typeof models;
-		},
-		getAllModels: () => {
-			const all = provider.getAllModels?.();
-			if (!all) return [];
-			return all
-				.filter((m) => !isStoredNonChatChatEntry(m))
-				.map((m) => midConvo(policy(applyOverlay(m, overlayMap))));
-		},
+	const isStoredNonChatChatEntry = (model: ServedModel): boolean =>
+		model.type !== "image" && NON_CHAT_MODEL_IDS[model.id] !== undefined;
+
+	return <T extends ServedModel>(base: readonly T[]): T[] => {
+		const attributionEnabled = deps.attributionEnabled();
+		const midConvoSetting = deps.resolveMidConvoSetting();
+
+		let out: T[] | undefined;
+		for (let index = 0; index < base.length; index += 1) {
+			const model = base[index] as T;
+			if (isStoredNonChatChatEntry(model)) {
+				out ??= base.slice(0, index);
+				continue;
+			}
+
+			let served: T = model;
+			const overlaid = applyOverlay(model as never, overlayMap) as T;
+			if (overlaid !== served) served = overlaid;
+
+			const switched = applyMidConvoSystemSetting(served, midConvoSetting) as T;
+			if (switched !== served) served = switched;
+
+			if (!attributionEnabled) {
+				const stripped = stripProviderAttribution(served) as T;
+				if (stripped !== served) served = stripped;
+			}
+
+			if (out) out.push(served);
+			else if (served !== model) {
+				out = base.slice(0, index);
+				out.push(served);
+			}
+		}
+
+		// Nothing changed: hand back the provider's own array (issue #65, C2).
+		return out ?? (base as T[]);
 	};
 }
+
 
 /**
  * Build a complete pi-ai Provider for an OpenAI-compatible endpoint:
@@ -295,8 +370,7 @@ export async function createNanCompatibleProvider(
 	let liveIds: Set<string> | undefined;
 
 	const imageModels = baselineImageModels(source);
-	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
-	const midConvoSink = options.midConvoSink ?? createMidConvoCollapseFileSink();
+	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);	const midConvoSink = options.midConvoSink ?? createMidConvoCollapseFileSink();
 
 	return withStaleCatalogOverlay(
 		piAi.createProvider({
@@ -304,7 +378,7 @@ export async function createNanCompatibleProvider(
 			name: config.name,
 			baseUrl: config.baseUrl,
 			auth: { apiKey: piAi.envApiKeyAuth(`${config.name} API key`, config.envVars) },
-			models: [...baselineModels(source), ...baselineImageModels(source)],
+			models: [...baselineModels(source), ...imageModels],
 			images: { [NAN_IMAGE_API]: createNanImagesApi({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }) },
 			fetchModels: async (context: RefreshModelsContext) => {
 				const credential = context.credential;
