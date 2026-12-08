@@ -3,6 +3,45 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-08 — issue #66: native base64 decode for `/images/edits` references
+
+**Done**
+
+- Intent resolved from state first: issue #66 `OPEN` with `Status: proposal — not
+  implemented` and the `Uint8Array.from(atob(...))` loop still at
+  `src/images.ts:408` → `proceed`. Owner instruction: **no `package.json`
+  bump** — the change ships inside the in-flight `1.8.3` (`package.json` 1.8.3,
+  npm latest 1.8.2).
+- Ledgers cut before code in the XS shape (embedded in the unit doc):
+  `docs/fix/issue-66-image-base64-decode/SPEC.md` with `S1..S13`, `C1..C9`,
+  `PE-001..PE-009`, `O1..O10`.
+- **Decode is native**: `src/images.ts` uses `Buffer.from(data, "base64")`
+  (`node:buffer`, the primitive `src/zip.ts` already imports) instead of the
+  per-character `atob` + `charCodeAt` loop. Measured on Bun 1.4.6: a 2 MiB
+  payload 190–375 ms → ~1 ms including the validation pass.
+- **The quiet regression the differential caught**: `Buffer.from` is lenient
+  where `atob` threw, so the first cut turned invalid base64 in a hand-built
+  `ImageContent` into a real quota-spending request (base: local error, no
+  HTTP). Fixed by keeping `atob` as a validator — same `DOMException`, same
+  message, ~0.4 ms — and pinned by a test. The base-vs-change differential is
+  now byte-identical over 10 edit-path scenarios (valid, 2 MiB, missing MIME,
+  text-only, truncated, invalid-alphabet, bad padding, 403, local size
+  rejection).
+- Two measurement corrections against my own first draft, both recorded: the
+  issue's ~214×/145 ms-per-MiB figures were not reproduced verbatim (2 MiB here:
+  ~101–190× depending on JIT warmup), and `atob("abc")` does **not** throw on
+  either pinned runtime — only characters outside the alphabet or bad padding
+  do (PE-006 rewritten with the measured matrix).
+- `bun test` → 724 pass / 0 fail / 3963 expect / 53 files (721 before, +3);
+  `bun run typecheck` exit 0. No existing test expectation edited (additions
+  only).
+
+**Next**
+
+- No version bump by owner instruction: `1.8.3` already carries the change in
+  `CHANGELOG.md`. External verify pending; the remaining candidates from the
+  same audit are #67, #68, #69 and #70.
+
 ## 2026-12-08 — issue #65: one pass per served set (#65, follow-up to #62)
 
 **Done**

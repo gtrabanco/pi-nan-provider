@@ -61,6 +61,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MODEL_DETAIL_NOTES` / `DETAILED_MODELS`: with no automatic source left, the
   map is a per-model provenance paragraph, and the generator prefixes it with
   `detail: "<id>"` instead of `manual-only: "<id>"`.
+- **`/images/edits` decodes reference images natively (issue #66).** The
+  base64 → bytes step ran `Uint8Array.from(atob(data), charCodeAt)`: a throwaway
+  binary string plus a per-character JS loop building the byte array. A 2 MiB
+  reference measured ~190 ms that way on Bun 1.4.6 against ~1 ms for the native
+  path (`Buffer.from(data, "base64")`, the `node:buffer` primitive `src/zip.ts`
+  already imports), so a four-reference edit stops moving more than a second of
+  user-visible latency into the runtime. The local failure state is kept: an
+  `atob` validation pass still rejects base64 outside the standard alphabet
+  before any request is spent, which `Buffer.from` alone would have skipped
+  silently. `sniffImageMimeType` keeps its own `atob` head read — 16 characters,
+  µs either way. See
+  [#66](https://github.com/gtrabanco/pi-nan-provider/issues/66).
 
 ### Not done
 
