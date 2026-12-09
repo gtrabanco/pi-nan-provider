@@ -2513,6 +2513,11 @@ then open the PR.
 - **No version bump, no changelog row:** the issue says "Bump: none until code
   ships (docs/skills-only merges never publish)"; `package.json` stays `1.8.3`
   against npm's `1.8.2`.
+- **Document checkers, not eyeballs:** `unit-doc validate` refused the first cut
+  (13 missing sections) and `phase-lint` refused the bold phase bullets
+  (`BLOCKED: no-phases`). The unit doc now carries the `legacy` section list and
+  the `- [x] P<n> — label` grammar: `unit-doc validate` → `{"ok": true,
+  "violations": []}`, `phase-lint` → `verdict PASS` with `6/6` on P1–P4.
 
 **Next**
 
