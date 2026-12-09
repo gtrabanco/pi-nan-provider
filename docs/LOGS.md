@@ -56,12 +56,17 @@ the thread without re-reading git history.
 
 **Next**
 
-- Hand the diff to the owner as the external verifier; no pending tracked task.
-  One disclosed deviation to rule on: S9's "version bump" half was applied as
-  no-bump (D-68-03), reversible in one edit.
-- Sibling branch `perf/67-debug-report-indexing` rebases over this change on one
-  context line (the per-model average call it touches); #69's sanitizer work will
-  meet the `isPlainObject` rename.
+- PR **#80** open on `refactor/68-shared-helpers` against `main`; the diff is the
+  owner's to verify. One disclosed deviation to rule on: S9's "version bump"
+  half was applied as no-bump (D-68-03), reversible in one edit.
+- `main` moved while the PR was open (#67 merged as `708ff4e`), so the branch was
+  rebased: the conflict was exactly the one line PE-006 predicted, resolved
+  keeping #67's grouped pass and this unit's `formatThousands(Math.round(...))`.
+  Post-rebase: `bun test` **784 pass / 0 fail / 4477 expect / 59 files**,
+  `bun run typecheck` exit 0, differential against a `708ff4e` archive → `diff`
+  exit 0 (16,013 bytes identical). `C11`/`O11` were corrected in place because
+  `main` falsified their "#67 unmerged" claim — recorded, not rewritten silently.
+- #69's sanitizer work will meet the `isPlainObject` rename.
 
 ## 2026-12-08 — issue #66 correction batch: the external-verify findings
 

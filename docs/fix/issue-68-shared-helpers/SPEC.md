@@ -91,7 +91,7 @@ changes, no new configuration surface, no wire change, no live NaN call.
 | C8 | S9, D-68-03 | No version bump; the release record lands inside the in-flight `[1.8.3]` section. | `bun -e 'console.log(require("./package.json").version)'` prints `1.8.3`; `git status --porcelain -- package.json README.md README.es.md` prints nothing; `awk '/^## \[1\.8\.3\]/,/^## \[1\.8\.2\]/' CHANGELOG.md \| rg -c 'issues/68'` prints `1` |
 | C9 | S1 (§7) | The repo states the fact where it documents internals, and the session is journaled. | `rg -n "issue #68" AGENTS.md docs/LOGS.md` matches both |
 | C10 | S1 (scope), S3 | Nothing else rides along: the diff touches the declared file set only. | `git diff --name-only` (plus untracked) equals the list in `## Scope notes` |
-| C11 | S10 | No ordering conflict: #64 is merged and the sibling hot-path work (#67) is on its own branch, so this lands first as the issue asks. | `git branch --contains 4706d60` prints only `perf/67-debug-report-indexing` (not `main`); C5's differential still holds for the shared sink code |
+| C11 | S10 | No ordering conflict remains after `main` advanced mid-unit: #64 is merged, the sink extraction (#77) landed before the hot-path work, and #67 merged as `708ff4e` before this branch. The rebase kept #67's grouped pass and this unit's shared formatter. | `git merge-base --is-ancestor origin/main HEAD` exits 0; `rg -c "totalsByModel" src/debug-report.ts` prints `> 1` (the #67 grouped pass survives) and `rg -c "formatThousands\(Math\.round" src/debug-report.ts` prints `1`; the differential against a `708ff4e` archive → `diff` exit 0 (validator corrected 2026-12-09 after `main` moved, see `## Log`) |
 
 ## Scope notes
 
@@ -144,6 +144,7 @@ changes, no new configuration surface, no wire change, no live NaN call.
 | PE-006 | pinned-code | The sibling branch `perf/67-debug-report-indexing` touches `src/debug-report.ts` and keeps `formatInt(turns > 0 ? tokens / turns : 0)` as a context line inside its `renderDebugReport` hunk — a one-line rebase, no behavioural coupling | `git diff main...perf/67-debug-report-indexing -- src/debug-report.ts`; `git branch --contains 4706d60` | 2026-12-09 (this tree) | O10, C11 |
 | PE-007 | pinned-code | `createCacheAnomalyFileSink` (`src/cache-anomaly.ts:100-117`) is an append-only JSONL writer with no cap and no compact, so it cannot be routed through the bounded sink without adding a cap | `src/cache-anomaly.ts:100-117` on this tree | 2026-12-09 (this tree) | D-68-04, O10 (scope bound) |
 | PE-008 | pinned-code | `src/` contains no static or dynamic `@earendil-works/pi-ai/api/...` subpath import (the v0.4.x load-failure rule); the new module imports `node:*`/nothing, so S8's constraint is unaffected by it | `rg -n 'from "@earendil-works/pi-ai/' src/` → no match | 2026-12-09 (this tree) | O6, C6 |
+| PE-009 | measurement | The rebase PE-006 predicted happened for real: `main` advanced `a689407 → 708ff4e` (PR #79, issue #67) while this branch was open, and the only conflict was the per-model average call in `src/debug-report.ts` — one line. Resolved keeping #67's grouped `totalsByModel` pass and this unit's `formatThousands(Math.round(...))`. After the rebase the differential against a `708ff4e` archive is byte-identical, so #67's own byte-identical claim and this unit's behaviour hold independently | `git rebase origin/main` (conflict run), `git archive 708ff4e` → `diff-probe.ts` on both sides | 2026-12-09 | O11, C11 |
 
 ### Obligations
 
@@ -162,7 +163,7 @@ Phase `P1` = RED corpus, `P2` = shared module + the six consumers, `P3` = differ
 | O8 | S9, D-68-03 | Use case: a reader of the in-flight `1.8.3` release record finds this change, and the version marker does not move | P4 | Add the `CHANGELOG.md` bullet inside `## [1.8.3]`; leave `package.json` and both README badges alone | `CHANGELOG.md` | `awk '/^## \[1\.8\.3\]/,/^## \[1\.8\.2\]/' CHANGELOG.md \| rg -c 'issues/68'` prints `1`; `git status --porcelain -- package.json README.md README.es.md` prints nothing | `## Evidence` row (O8) | verified |
 | O9 | S1 (§7) | Use case: the repo states the shared-internals fact where it documents internals, and the session is journaled | P4 | Add the `AGENTS.md` bullet, the `docs/LOGS.md` entry and this unit's `## Evidence`/`## Log` | `AGENTS.md`, `docs/LOGS.md`, this unit dir | `rg -n "issue #68" AGENTS.md docs/LOGS.md` both match | `## Evidence` row (O9) | verified |
 | O10 | S1 (scope), S3, PE-006, PE-007 | Scope invariant: the change touches the declared file set only — no other duplication sweep, no fourth-sink rewrite, no dependency bump | P3 | Keep every edit inside the list in `## Scope notes` | none (constraint) | `git status --porcelain` lists exactly the declared set (plus this unit dir) | `## Evidence` row (O10) | verified |
-| O11 | S10, PE-006 | Ordering invariant: #64 is merged and the sibling hot-path work is still on its own branch, so this change lands first as the issue asks | P3 | Record the branch state; leave a rebase note for #67 | `docs/fix/issue-68-shared-helpers/SPEC.md` | `git branch --contains 4706d60` prints only `perf/67-debug-report-indexing`; C5's differential still holds | `## Evidence` row (O11) | verified |
+| O11 | S10, PE-006, PE-009 | Ordering invariant: the ordering the issue asks for is settled and no conflict survives — #64 and the sink extraction (#77) landed before the hot-path work, and #67 merged before this branch; the rebase keeps both sides | P3 | Record the branch state; resolve the predicted one-line conflict on `src/debug-report.ts` | `docs/fix/issue-68-shared-helpers/SPEC.md` | `git merge-base --is-ancestor origin/main HEAD` exits 0; `rg -c "totalsByModel" src/debug-report.ts` prints `> 1`; the differential against a `708ff4e` archive → `diff` exit 0 (validator corrected 2026-12-09, see `## Log`) | `## Evidence` row (O11) | verified |
 
 ## Evidence
 
@@ -181,7 +182,9 @@ Phase `P1` = RED corpus, `P2` = shared module + the six consumers, `P3` = differ
 | 2026-12-09 | O8 | `awk '/^## \[1\.8\.3\]/,/^## \[1\.8\.2\]/' CHANGELOG.md \| rg -c 'issues/68'` → `1`; `git status --porcelain -- package.json README.md README.es.md` → no output | ok |
 | 2026-12-09 | O9 | `rg -n "issue #68" AGENTS.md docs/LOGS.md` matches both (this row and the session entry); the unit doc carries `## Evidence`/`## Log` | ok |
 | 2026-12-09 | O10 | `git status --porcelain` after staging lists exactly: the seven `src/` files (one new), the new test, `AGENTS.md`, `CHANGELOG.md`, `docs/LOGS.md` and the forced-added unit dir — no dependency, catalog or README file | ok |
-| 2026-12-09 | O11 | `git branch --contains 4706d60` → `perf/67-debug-report-indexing` (and its remote); `main` is not listed, so #67 is unmerged and this change lands first. #64's `96da5f7` is in `main`, so the hot-path rewrite the issue orders itself against already shipped and the O5 differential covers the shared sink code both touch | ok |
+| 2026-12-09 | O11 | `git branch --contains 4706d60` → `perf/67-debug-report-indexing` only at first; `main` was not listed, so this change landed first. #64's `96da5f7` is in `main`, so the hot-path rewrite the issue orders itself against already shipped and the O5 differential covers the shared sink code both touch | ok (superseded by the rebase row below) |
+| 2026-12-09 | rebase after `main` advanced (PE-009) | `git fetch` → `main` moved `a689407 → 708ff4e` (PR #79, #67 merged) while this branch was open, so PR #80 reported `CONFLICTING`. `git rebase origin/main` conflicted exactly once, in `src/debug-report.ts` (`formatInt(...)` vs the shared formatter) — the single line PE-006 predicted. Resolved keeping #67's grouped `totalsByModel` pass and `formatThousands(Math.round(...))`; `bun run typecheck` exit 0 and the 5 debug-report suites → 60 pass / 0 fail / 332 expect on the resolved commit | ok |
+| 2026-12-09 | rebased gates + differential (O5, O11) | `bun test` → **784 pass / 0 fail / 4477 expect / 59 files** (767 original baseline + #67's 5 + this unit's 12; 8.65 s at host load 9.88); `bun run typecheck` → exit 0; differential `708ff4e` archive vs rebased head → `diff` exit 0, 16,013 bytes identical (base and head both measured from the committed probe) | ok |
 
 ## Log
 
@@ -206,3 +209,16 @@ Phase `P1` = RED corpus, `P2` = shared module + the six consumers, `P3` = differ
 - 2026-12-09 — P4: `CHANGELOG.md` bullet under `## [1.8.3]`, `AGENTS.md`
   internals bullet, `docs/LOGS.md` session entry, this unit's Evidence rows and
   obligation statuses; no `package.json` bump (D-68-03).
+- 2026-12-09 — Handoff: branch `refactor/68-shared-helpers` pushed (pre-push gate
+  green) and PR **#80** opened against `main` (title: "refactor(shared): one
+  internal module for the value helpers (#68)").
+- 2026-12-09 — Rebase (owner instruction: "Create the PR", then `main` moved):
+  #67 merged as `708ff4e` (PR #79) while this branch was open, so PR #80 came up
+  `CONFLICTING`. `git rebase origin/main` conflicted exactly once — the
+  per-model average line in `src/debug-report.ts` (PE-006) — and the resolution
+  keeps #67's grouped pass plus this unit's formatter. Two ledger rows were
+  **corrected in place, not silently rewritten**: `C11`/`O11` asserted "#67 is
+  unmerged", which `main` falsified, and their validators now name the post-
+  rebase proof (`merge-base` ancestor, `totalsByModel` present, `708ff4e`-based
+  differential). PE-009 records the measured rebase. Both open rows re-verified
+  on the rebased head; nothing else moved.
