@@ -541,6 +541,26 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   unchanged on purpose. Regression tests: `test/issue-52-empty-tool-call-ids.test.ts`
   (the repair, the deterministic ids, the trailing invariants and the pinned
   measurement); `test/openai-compat-sanitizer.test.ts` stays byte-identical.
+- **The sanitizer's two walks are not a hotspot, and fusing them was measured
+  and rejected (issue #69, 2026-12-09).** `sanitizeOpenAICompatPayload` walks the
+  message list twice — `messages.map(sanitizeMessage)` (schema conformance, ids)
+  and `reconcileToolCalls` (binding, issue #52) — and issue #69 proposed one pass
+  to win "~9.2 ms per turn". Measured on `4e1ddf2` with
+  `docs/fix/issue-69-sanitizer-single-pass/bench.ts` (1200 messages, 488k tokens,
+  40 warm runs per side): the shipped sanitizer costs **0.30–0.52 ms** median per
+  turn on the wire shape pi-ai emits (0.22–0.35 ms least-interrupted), and
+  1.45–1.91 ms on an array-heavy shape pi-ai never produces — an order of
+  magnitude below the issue's baseline, so the ~3 ms it aims at does not exist.
+  The fused candidate is byte-identical (proven over 4152 cases by
+  `diff-probe.ts`: 38 curated × 4 option sets + 4000 seeded-fuzz payloads) but
+  its delta stayed inside the host's noise floor (−22 % … +17 % across six runs)
+  and regressed consistently on the array-heavy shape (1.45–1.91 ms shipped →
+  1.85–2.06 ms fused), so the two passes stay: the split documents two concerns
+  and is not worth ≤0.05 ms. The `#52` regression above is unchanged and still pinned
+  by `test/issue-52-empty-tool-call-ids.test.ts`. Re-check a future attempt with
+  `bench.ts` (it self-checks that it times real work) and `diff-probe.ts`; the
+  rejected implementation is kept, non-imported, at
+  `docs/fix/issue-69-sanitizer-single-pass/single-pass-candidate.ts`.
 - Relative imports inside this package use `.ts` extensions (pi's official
   extension examples do the same; pi transpiles extension sources).
 - pi 0.87 breaking changes NOT used by this package: `ContextEditEntry` added to
