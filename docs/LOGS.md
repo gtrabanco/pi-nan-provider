@@ -2131,3 +2131,50 @@ Body states 1.8.3, not 1.8.4.
 ---
 
 *Automated written using an AI.*
+
+## 2026-12-09T01:05Z — issue #67: external-verify correction batch (advisories)
+
+**Summary**
+
+- Intent resolved from state: the unit dir carried the day's `EXTERNAL VERIFY`
+  receipt (0 blockers, 3 advisories, head `13be889`) and no correction had
+  landed → **`fix findings / repair`**, advisory-scoped under §9 (one batch,
+  then a recheck limited to its findings).
+- **Advisory 1 fixed** (`docs/fix/issue-67-debug-report-indexing/SPEC.md`
+  evidence row): it claimed the work-unit commits were "on `main`" —
+  `git branch --contains 4706d60` lists only `perf/67-debug-report-indexing`
+  and `origin/main` stays at `a689407`. Ledger frozen first (O8 cut `planned`,
+  P4), row corrected, validator re-run green (positive prints `1`, old wording
+  absent, exit 1). The first validator draft self-matched its own ledger cell —
+  a plain pattern echoes into the cell that documents it — so the shipped
+  pattern writes the backtick as `\x60`.
+- **Advisory 2 dispositioned not fixed**: the issue #77 child-process test's
+  5 s per-test timeout flake reproduces at base `a689407` (3/3 failing runs at
+  load 13–20, identical at head), is already recorded in #77's own `PE-004`,
+  and that unit path-protects the file — raising the timeout would be changing
+  a test to pass it (repo rule) plus a motivated exception only the owner can
+  grant (AGENTS.md test-suite budget). Named to the owner in the handoff; no
+  edit made.
+- **Advisory 3 dispositioned n/a**: the `689 ms → 211 ms` figure stays as this
+  unit measured it (qualified "Measured on …", A-04 evidence-not-gate);
+  `PE-009` records the independent same-scale re-run (base 1302.6/1514.9 ms vs
+  head 500.6/599.8 ms, median of 7, load ≈13–18) — direction and ~2.6× ratio
+  confirmed, absolutes load-dependent, so the published numbers are not
+  rewritten from a differently-loaded sample.
+- Docs-only batch: `SPEC.md` (correction + ledgers + dispositions), the
+  `external-verify.md` receipt (force-add: `docs/fix/**` is gitignored), and
+  this entry. No `src/`, `test/` or `scripts/` file touched.
+
+**Checks**
+
+- `bun test` → **772 pass / 0 fail** (exit 0, load 16.2); `bun run typecheck`
+  → exit 0.
+- O1–O3 structural greps → absent (exit 1); O6 version 1.8.3, badges × 1,
+  `[#67]` × 1, no `[1.8.4]`; O8 positive `1` / old wording absent.
+- Sibling sweep (`rg -uu "work-unit commits on"`) → one occurrence, the
+  corrected row.
+
+**Next**
+
+- Hand the diff to the owner for the external recheck (delta verdict on this
+  batch).

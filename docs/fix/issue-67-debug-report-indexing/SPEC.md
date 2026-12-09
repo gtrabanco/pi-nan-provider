@@ -109,6 +109,7 @@ change, no network call (the report is local-only by contract).
 | PE-006 | pinned-code | `counts.models` is `[...models].sort()` and every row's model came from a processed turn, so mapping that sorted list over a per-model grouping reproduces the filter loop's order exactly | `src/debug-report.ts:1090,1186,1359-1367` | 2026-12-09 (this tree) | O3 |
 | PE-007 | measurement | The pinned report suites (`issue-49`, `issue-35`, `issue-44`) are green at baseline and pin rendered artifacts, so they are the byte-identity net for S9 | baseline `bun test` above | 2026-12-09 (this unit) | O4 |
 | PE-008 | unknown | No measurement of the absolute latency of `buildDebugReport` on a long window exists before this unit; the issue's "multi-second" is its own prose. Owner: this unit's differential measures a synthetic window with the fixtures it owns and records the numbers as evidence, not as a promise | — | 2026-12-09 | O1, O2, O3, C6 |
+| PE-009 | measurement | Same-scale re-run of the S13 timing (4,800 turns × 19,200 attempt entries, ~2,000 anomalies, median of 7 builds, two alternating rounds) under host load ≈13–18: base `a689407` median 1302.6 ms / 1514.9 ms vs head 500.6 ms / 599.8 ms — the indexing speedup reproduces directionally (~2.6×), the absolute ms depend on the host load | scratch bench harness in `mktemp -d` (removed after the run) | 2026-12-09 | external-verify advisory 3 disposition |
 
 ## Obligations
 
@@ -121,6 +122,7 @@ change, no network call (the report is local-only by contract).
 | O5 | S12 | Invariant: deterministic gates stay clean | P2 | Run both gates in the foreground | none (gate) | `bun test` exits 0; `bun run typecheck` exits 0 | `## Evidence` (O5) | verified |
 | O6 | S12, S14, A-01 | Use case: the in-flight 1.8.3 release record names this issue, the package version does not move, and neither README badge drifts | P3 | Add the `## [1.8.3]` changelog bullet under `### Changed`; leave `package.json` and both badges at 1.8.3; remove the 1.8.4 markers | `package.json`, `CHANGELOG.md`, `README.md`, `README.es.md` | `bun -e 'console.log(require("./package.json").version)'` prints `1.8.3`; `rg -c "version-1\.8\.3-blue" README.md README.es.md` prints `1` twice; `rg -c '\[#67\]' CHANGELOG.md` prints `1` inside `[1.8.3]`; `rg -c '\[1\.8\.4\]' CHANGELOG.md` prints no output (exit 1) | `## Evidence` (O6) | verified |
 | O7 | S1, S5, S13 | Use case: the repo's own records describe the change (read-path note, session log, unit evidence/timing) | P3 | Add the `AGENTS.md` bullet, append the `docs/LOGS.md` entry, fill `## Evidence`/`## Log` and the timing note | `AGENTS.md`, `docs/LOGS.md`, this unit doc | `rg -n "issue #67" AGENTS.md docs/LOGS.md docs/fix/issue-67-debug-report-indexing/SPEC.md` matches each; `## Evidence` carries the before/after timing | `## Evidence` (O7) | verified |
+| O8 | S1 (triage of external-verify advisory 1, 2026-12-09) | Evidence-ledger truthfulness: the issue #67 commits row names the branch the work-unit commits actually live on (`perf/67-debug-report-indexing`), not `main` — `git branch --contains 4706d60` lists only that branch and `origin/main` stays at `a689407` | P4 | Correct the branch name in the `## Evidence` commits row | `docs/fix/issue-67-debug-report-indexing/SPEC.md` | `rg -c "commits on \x60perf/67-debug-report-indexing" docs/fix/issue-67-debug-report-indexing/SPEC.md` prints `1` (the corrected row only — `\x60` keeps the pattern from matching its own cell); `rg -c "commits on \x60main" docs/fix/issue-67-debug-report-indexing/SPEC.md` prints no output (exit 1) | `## Evidence` (O8) | verified |
 
 ## Scope notes
 
@@ -152,7 +154,10 @@ change, no network call (the report is local-only by contract).
 | 2026-12-09 | S13 timing note (A-04) | large synthetic window (120 sessions × 40 turns = 4,800 turns, 19,200 attempt rows in 3-attempt requests, 2,000 anomalies), median of 7 builds, 5 alternating runs: **base 689.32 ms → change 211.53 ms** build (base runs 600.85/689.32/730.49/687.59/775.72; change 260.04/196.15/211.53/231.62/207.18). Render stays serialization-dominated and is not claimed as faster (base 112.1–220.8 ms, change 110.9–170.0 ms across the same runs) | ok |
 | 2026-12-09 | O6 (S14 correction) | after the owner superseded the bump: `bun -e 'console.log(require("./package.json").version)'` → `1.8.3`; `rg -c "version-1\.8\.3-blue" README.md README.es.md` → `1` each; `awk '/^## \[1\.8\.3\]/,/^## \[1\.8\.2\]/' CHANGELOG.md \| rg -c '\[#67\]'` → `1`; `rg -c '\[1\.8\.4\]' CHANGELOG.md` → no output (exit 1); `rg -c '\[#67\]' CHANGELOG.md` → `1` | ok |
 | 2026-12-09 | O7 | `AGENTS.md` bullet added, `docs/LOGS.md` session entry appended, this unit's Evidence/Log filled; `rg -n "issue #67" AGENTS.md docs/LOGS.md docs/fix/issue-67-debug-report-indexing/SPEC.md` matches each | ok |
-| 2026-12-09 | commits | `perf(debug)` + `docs` work-unit commits on `main`; `git diff --name-only origin/main...HEAD -- test/` lists only `test/issue-67-debug-report-indexing.test.ts` | ok |
+| 2026-12-09 | commits | `perf(debug)` + `docs` work-unit commits on `perf/67-debug-report-indexing` (not on `main`: `origin/main` stays at `a689407`); `git diff --name-only origin/main...HEAD -- test/` lists only `test/issue-67-debug-report-indexing.test.ts` | ok |
+| 2026-12-09 | external-verify correction — advisory 1 (O8) | receipt head `13be889`: the commits row claimed the work-unit commits were "on `main`" — `git branch --contains 4706d60` lists only `perf/67-debug-report-indexing` while `origin/main` stays at `a689407`. Row corrected to name the branch; both O8 validators re-run in the foreground (positive prints `1`, old wording absent, exit 1) | ok |
+| 2026-12-09 | external-verify advisory 2 — disposition: not fixed (owner decision named in the handoff) | the issue #77 child-process test's 5 s per-test timeout flake reproduces at base `a689407` (3/3 failing runs under load 13–20, identical at head) and is already recorded in #77's own `PE-004` ("one 5 s-timeout flake under load 18"); the file is path-protected by that unit, and raising its timeout would be changing a test to pass it (repo rule) plus a motivated exception only the owner can grant (AGENTS.md test-suite budget). Out of this unit's scope — no edit made | n/a |
+| 2026-12-09 | external-verify advisory 3 — disposition: n/a (measurement kept) | the `689 ms → 211 ms` figure stays as this unit measured it (qualified "Measured on …", S13/A-04 evidence-not-gate); `PE-009` records the independent same-scale re-run (base 1302.6/1514.9 ms vs head 500.6/599.8 ms under load ≈13–18) — direction and ~2.6× ratio confirmed, absolutes load-dependent, so the published numbers are not rewritten from a differently-loaded sample | n/a |
 
 ## Log
 
@@ -177,3 +182,12 @@ change, no network call (the report is local-only by contract).
   released yet"). Version, badges and the changelog section were reverted to the
   unreleased 1.8.3 in the same unit; C5/O6/A-01 and D-67-05 record the
   supersession, and no 1.8.4 marker remains.
+- 2026-12-09 — Correction batch on the `EXTERNAL VERIFY` receipt (0 blockers, 3
+  advisories; §9 bounds): advisory 1 fixed as O8 (P4 — ledger frozen before the
+  edit; the first validator draft self-matched its own ledger cell, so the
+  pattern now uses `\x60` for the backtick and re-ran green: positive prints
+  `1`, old wording absent); advisory 2 dispositioned **not fixed**
+  (base-reproducing #77 timeout flake, another unit's path-protected test, the
+  repo's never-change-a-test rule and the owner's motivated-exception gate);
+  advisory 3 dispositioned **n/a** with PE-009's independent re-measurement.
+  Docs-only batch: no `src/`, `test/` or `scripts/` file touched.
