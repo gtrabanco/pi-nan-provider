@@ -347,12 +347,13 @@ Phase `P1` = RED corpus + fixtures, `P2` = the two skills, `P3` = repo wiring an
 
 ## Next
 
-- Owner verdict on the three commits (`8a779ce`, `3d72472`, `0828b76`). No PR was
-  opened: the workflow hands the diff to the owner as the external verifier.
-- After the verdict: push and, if the owner wants a forge trail, open the PR from
-  a `docs/70-skills-perf-ts` branch. Nothing in this unit needs a second unit.
-- Issue #70 closes when the owner accepts the port; the upstream items are already
-  closed and are cited, never mutated.
+- Owner verdict on **PR #83** (`docs/70-skills-perf-ts` → `main`, commits
+  `8a779ce`, `3d72472`, `0828b76`, `f413dbe`, 11 files, +1559/−0, `MERGEABLE`).
+  The pre-push gate ran the full set locally and passed (catalog regen, 796 pass,
+  typecheck).
+- On approval: merge. The body carries `Closes #70`, so the issue closes on merge;
+  nothing in this unit needs a second unit.
+- The upstream items are already closed and are cited, never mutated.
 
 ## References
 

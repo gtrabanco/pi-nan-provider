@@ -2519,9 +2519,14 @@ then open the PR.
   the `- [x] P<n> — label` grammar: `unit-doc validate` → `{"ok": true,
   "violations": []}`, `phase-lint` → `verdict PASS` with `6/6` on P1–P4.
 
+- **PR [#83](https://github.com/gtrabanco/pi-nan-provider/pull/83)** opened on
+  the owner's instruction (`docs/70-skills-perf-ts` → `main`, 11 files,
+  +1559/−0, `MERGEABLE`, body carries `Closes #70`). The push ran the pre-push
+  gate in full and passed: catalog regen, 796 pass / 0 fail, typecheck green
+  (5.34 s at the load then).
+
 **Next**
 
-- Owner verdict on the diff (no PR opened; the workflow hands the change to the
-  owner as the external verifier). The unit dir is
+- Owner verdict on PR #83, then merge. The unit dir is
   `docs/fix/issue-70-skills-perf-ts/` and is force-added because `docs/*` is
   gitignored.
