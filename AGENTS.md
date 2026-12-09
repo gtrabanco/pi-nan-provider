@@ -719,8 +719,48 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   pi-ai's status-code branch and silently re-arm the retry loop
   (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
   non-retryability through pi-ai's own `isRetryableAssistantError`).
-- **pi 1.8.0 / pi-ai 1.8.0 compat** (verified 2026-12-03, the current verified
-  baseline; devDependencies 1.7.0 → 1.8.0, package 1.7.2 → 1.8.0, peer range
+- **pi 1.9.0 / pi-ai 1.9.0 compat** (verified 2026-12-09, the current verified
+  baseline; devDependencies 1.8.0 → 1.9.0, package 1.8.3 → 1.9.0, peer range
+  unchanged at `^1.4.0` because nothing here needs 1.9.0). **No `src/` change,
+  no `scripts/` change:** the tarball diff (`npm pack`, 1.8.0 vs 1.9.0,
+  `cmp`/`diff -u` per file) shows pi-ai `dist/index.js`, `dist/models.js`,
+  `dist/api/openai-completions.js`, `dist/api/simple-options.js`,
+  `dist/utils/transcript.js`, `dist/utils/overflow.js`,
+  `dist/image-models.js`, `dist/env-api-keys.js` and
+  `dist/providers/data/deepseek.json` byte-identical, and pi-coding-agent
+  `dist/core/provider-composer.js`, `dist/core/extensions/loader.js` and
+  `dist/index.d.ts` byte-identical too. What DID move, and why it does or does
+  not touch this package:
+  - `dist/utils/retry.js` adds three Google AI Ultra allowance patterns
+    (`reached (?:your monthly|today's) .*?(?:allowance|limit)`,
+    `Monthly Google AI Ultra allowance reached`, `is not available on the
+    Google AI Ultra plan`) to `NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN` —
+    a Google monthly allowance is an account limit, not a transient throttle.
+    `RETRYABLE_PROVIDER_ERROR_PATTERN` is unchanged, so every NaN invariant
+    holds: the deterministic NaN 400 stays non-retryable, `Stream ended
+    without finish_reason` (#2) and `upstream_error: upstream SSE stream
+    failed` (#12605) stay retryable, and the three Google patterns capture no
+    NaN message. Pinned in `test/pi-ai-1-9-0-contract.test.ts`.
+  - `dist/types.d.ts` adds the `google-interactions` API and
+    `google-ai-ultra` provider (unrelated to NaN), and optional `rank?`/`label?`
+    on `BaseModel` (cosmetic ordering/note fields for model lists). **Not
+    adopted** — no real motive today; the issue's §3 records the one future
+    candidate (labeling uncatalogued live placeholders) and why it waits.
+  - pi-coding-agent `dist/core/model-runtime.js` only appends the
+    google-ai-ultra builtin provider; `dist/core/model-resolver.js` becomes
+    rank-aware in fuzzy lookups (lowest rank wins). NaN registers no `rank`,
+    so its models are unaffected. `provider-composer.d.ts` gains JSDoc and the
+    two optional fields; `provider-composer.js` is byte-identical.
+  - **The #58 mid-convo re-verification trigger does NOT fire:**
+    `utils/transcript.js` and `api/openai-completions.js` are byte-identical
+    1.8.0→1.9.0, so the adopted `supportsMidConvoSystemMessages` probes stay
+    valid. No live probe was run; no quota spent.
+  - The 1.8.0 contract suite keeps its NaN-facing pins (retry, overflow,
+    mid-conversation transcript); only its version pins became floor checks
+    (`>= 1.9.0`), and `test/pi-ai-1-9-0-contract.test.ts` carries the new
+    version pins. Regression test: that file. Issue #84.
+- **pi 1.8.0 / pi-ai 1.8.0 compat** (verified 2026-12-03, the baseline before
+  1.9.0; devDependencies 1.7.0 → 1.8.0, package 1.7.2 → 1.8.0, peer range
   unchanged at `^1.4.0` because nothing here needs 1.8.0). **No `src/` change,
   no `scripts/` change:** every symbol `src/` imports still exists, and a
   tarball diff (`npm pack`, 1.7.0 vs 1.8.0) shows `dist/compat.js`,

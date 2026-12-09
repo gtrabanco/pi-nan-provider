@@ -5,6 +5,55 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0] - 2026-12-09
+
+> **Baseline realign with pi 1.9.0 / pi-ai 1.9.0.** The tarball diff of the two
+> releases (`npm pack` of both, `cmp`/`diff -u` per file) found **nothing this
+> package consumes**: every runtime file it touches is byte-identical.
+> `devDependencies` pin 1.9.0; the package version follows pi's minor line per
+> the version policy. Peer range stays `^1.4.0` — nothing here needs 1.9.0.
+
+### Changed
+
+- **The verified baseline moves to pi 1.9.0 / pi-ai 1.9.0** (issue #84).
+  Measured on the real tarballs: `dist/index.js`, `dist/models.js`,
+  `dist/api/openai-completions.js`, `dist/api/simple-options.js`,
+  `dist/utils/transcript.js`, `dist/utils/overflow.js`,
+  `dist/image-models.js`, `dist/env-api-keys.js` and
+  `dist/providers/data/deepseek.json` are byte-identical 1.8.0→1.9.0, and
+  pi-coding-agent's `dist/core/provider-composer.js`,
+  `dist/core/extensions/loader.js` and `dist/index.d.ts` are too. What DID
+  move, and why it does not touch this package:
+  - `pi-ai` `dist/utils/retry.js` adds three Google AI Ultra allowance
+    patterns (`reached (?:your monthly|today's) .*?(?:allowance|limit)`,
+    `Monthly Google AI Ultra allowance reached`, `is not available on the
+    Google AI Ultra plan`) — to the **non-retryable** provider-limit pattern,
+    not the retryable one. NaN's invariants are pinned unchanged: the
+    deterministic NaN 400 stays non-retryable, `Stream ended without
+    finish_reason` (#2) and `upstream_error: upstream SSE stream failed`
+    (#12605) stay retryable, and the Google patterns capture no NaN message.
+  - `pi-ai` `dist/types.d.ts` adds the `google-interactions` API /
+    `google-ai-ultra` provider (unrelated to NaN) and optional `rank`/`label`
+    on `BaseModel` — cosmetic, **not adopted** (no real motive today).
+  - `pi-coding-agent` `dist/core/model-runtime.js` only appends the
+    google-ai-ultra builtin provider; `dist/core/model-resolver.js` becomes
+    rank-aware in fuzzy lookups (NaN registers no rank, so its models are
+    unaffected).
+- **New contract suite** `test/pi-ai-1-9-0-contract.test.ts` pins the 1.9.0
+  runtime and NaN's retry/overflow invariants. The 1.8.0 suite keeps its
+  NaN-facing pins (retry, overflow, mid-conversation transcript) and its
+  version pins become floor checks — the 1.8.0→1.9.0 diff left every runtime
+  file byte-identical, so those pins still hold on 1.9.0.
+- **The #58 mid-convo probes stay valid:** `utils/transcript.js` and
+  `api/openai-completions.js` are unchanged, so the re-verification trigger
+  in AGENTS.md does not fire. No live probe was run; no quota was spent.
+
+### Fixed
+
+- Nothing to fix: `src/` and `scripts/` are byte-identical to the pre-bump
+  head (`git diff --name-only` empty), and the whole suite (811 tests) passes
+  on the new baseline with no case edited.
+
 ## [1.8.3] - 2026-12-04
 
 > **Performance release.** Every chat turn is ~3× faster with ~2–4× less memory overhead, image edits are ~20× faster to prepare, evidence sidecars no longer stall after reaching their cap, and `/nan-debug` builds reports ~30× quicker. Details below.
