@@ -1,0 +1,55 @@
+# Issue #84 — Adopción pi 1.9.0 / pi-ai 1.9.0
+
+https://github.com/gtrabanco/pi-nan-provider/issues/84
+
+Baseline de partida: `main` @ `4b0bdfa`, paquete 1.8.3, `devDependencies`
+pinned a pi 1.8.0 / pi-ai 1.8.0. Verificación realizada con `npm pack` de los
+tarballs reales (`@earendil-works/pi-ai` 1.8.0 vs 1.9.0,
+`@earendil-works/pi-coding-agent` 1.8.0 vs 1.9.0) contra las importaciones
+efectivas de `src/` (2026-12-09).
+
+## Verbatim request (frozen)
+
+- **S1** (issue, checklist): "`devDependencies` pi-ai/pi-coding-agent 1.8.0 → 1.9.0".
+- **S2** (issue, checklist): "`package.json` version → `1.9.0` (alineación MINOR con la línea pi 1.9.0, según política de versiones)".
+- **S3** (issue, checklist): "`test/pi-ai-1-9-0-contract.test.ts`: pin de `PI_AI_VERSION`/`VERSION` = 1.9.0 + invariantes NaN de retry (el 400 determinista sigue no-retryable, \"Stream ended without finish_reason\" sigue retryable, los patrones nuevos de Google no capturan mensajes NaN) y overflow".
+- **S4** (issue, checklist): "READMEs EN+ES: badge y línea \"verified against pi 1.9.0 / pi-ai 1.9.0\"; peer range se queda en `^1.4.0` (nada requiere 1.9.0)".
+- **S5** (issue, checklist): "CHANGELOG.md: entrada 1.9.0 con los hallazgos verificados".
+- **S6** (issue, checklist): "AGENTS.md: entrada de compat \"pi 1.9.0 / pi-ai 1.9.0 compat\" + reetiquetar el bullet 1.8.0 como \"the baseline before 1.9.0\"".
+- **S7** (issue, checklist): "Gate: `bun test`, `bun run typecheck`; paridad de encabezados README EN↔ES (`rg -o \"^#{2,4} \"`)".
+- **S0** (instrucción viva): "Apply to this repository: issue #84".
+
+## Acceptance criteria
+
+| id | S# | Criterion | Check |
+| :--- | :--- | :--- | :--- |
+| C1 | S1, S2, S4 | `devDependencies` pin exactly `1.9.0` for both packages, `package.json` version is `1.9.0`, peer range stays `^1.4.0` on both entries. | `bun -e` printing the five values → `1.9.0 1.9.0 1.9.0 ^1.4.0 ^1.4.0`, exit 0 |
+| C2 | S1, S3 | The runtime baseline is 1.9.0: `PI_AI_VERSION` is `1.9.0` and pi-coding-agent `VERSION` starts `1.9.0`. | `bun test test/pi-ai-1-9-0-contract.test.ts` exits 0 |
+| C3 | S3 | NaN's retry invariants hold on 1.9.0: the deterministic NaN 400 stays non-retryable, `Stream ended without finish_reason` stays retryable, `upstream_error: upstream SSE stream failed` stays retryable, and the three new Google AI Ultra allowance patterns do not capture any NaN message. | `bun test test/pi-ai-1-9-0-contract.test.ts` exits 0 |
+| C4 | S3 | The overflow classifier keeps NaN's behavior on 1.9.0: the opaque NaN 400 is not an overflow. | `bun test test/pi-ai-1-9-0-contract.test.ts` and `bun test test/context-overflow-classifier.test.ts` exit 0 |
+| C5 | S1, S2 | Nothing this package sends moves: `src/` and `scripts/` stay byte-identical to `4b0bdfa` and the pre-existing suite stays green with no case edited. | `git diff --name-only 4b0bdfa -- src/ scripts/` prints nothing; `bun test` exits 0 with ≥800 pass / 0 fail |
+| C6 | S4 | Both READMEs carry badge `version-1.9.0-blue` and the "verified against **pi 1.9.0 / pi-ai 1.9.0**" line, with heading parity preserved and the peer range still `^1.4.0`. | `rg -o "version-[0-9.]+-blue" README*.md` → two `1.9.0`; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0 |
+| C7 | S5, S6 | The baseline is recorded where the repo keeps verified facts: CHANGELOG `## [1.9.0]`, AGENTS.md "pi 1.9.0 / pi-ai 1.9.0 compat" entry, and the 1.8.0 bullet relabeled "the baseline before 1.9.0". | `rg -q "^## \[1\.9\.0\]" CHANGELOG.md`; `rg -c "pi 1\.9\.0 / pi-ai 1\.9\.0 compat" AGENTS.md` prints `1`; `rg -q "baseline before 1.9.0" AGENTS.md` — all exit 0 |
+| C8 | S7 | The declared gates pass: `bun test` (whole suite) and `bun run typecheck` exit 0. | each command exits 0 |
+
+## Scope notes
+
+- **No `src/` change is expected.** The issue's global verdict — "no hay ningún
+  cambio que afecte a lo que este paquete consume" — was re-verified against the
+  real tarballs (PE-001…PE-004) before the ledgers were cut. If a `src/` edit
+  turns out to be needed, it is a finding, not a silent edit (C5 is the gate).
+- **`rank`/`label` are NOT adopted** (issue §3): cosmetic, optional, no real
+  motive today. Recorded as a discarded feature with its reason, not as a gap.
+- **No live probe** is run or needed: `utils/transcript.js` and
+  `api/openai-completions.js` are byte-identical 1.8.0→1.9.0, so the #58
+  mid-convo re-verification trigger does NOT fire.
+- The three new Google AI Ultra retry patterns land in pi-ai's
+  **non-retryable** provider-limit pattern (Google's monthly allowance is not a
+  transient throttle). They are pinned as not capturing NaN messages.
+
+## Log
+
+- 2026-12-09 — Unidad abierta en `main` @ `4b0bdfa` (árbol limpio, 1.8.3).
+  Intent resuelto del estado: issue #84 OPEN, checklist íntegra sin ticks, sin
+  unidad ni rama para #84 → `proceed` con la unidad nueva. Ledgers cortados
+  antes de la primera línea de código.
