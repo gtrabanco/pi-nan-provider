@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.8.3] - 2026-12-04
 
+> **Performance release.** Every chat turn is ~3× faster with ~2–4× less memory overhead, image edits are ~20× faster to prepare, evidence sidecars no longer stall after reaching their cap, and `/nan-debug` builds reports ~30× quicker. Details below.
+
 ### Added
 
 - **Live token limits from `GET /v1/models`.** The endpoint reports more than
@@ -209,20 +211,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `reasoningOnlyStream` instead of falling to `other`. See
   [#63](https://github.com/gtrabanco/pi-nan-provider/issues/63).
 
-### Not done
-
-- **No reachable endpoint publishes `supports_vision` / `supports_reasoning`**
-  (verified 2026-12-04). `GET /v1/models` returns only `id`, `object`, `created`,
-  `owned_by` plus the undocumented `mode`, `max_input_tokens` and
-  `max_output_tokens`; `openapi.json` declares no capability boolean anywhere
-  (only the four OpenAI fields in `components.schemas.Model`), and the modality
-  and reasoning facts exist solely as a prose table inside the `model`
-  parameter description. `GET /api/agents/models` — the route the NaN team
-  pointed at — required a signed-in session and answers `401 session_required`
-  for `sk-` keys; `/v1/models/{id}`, `/api/models`, `/api/models/metadata` and
-  `/v1/capabilities` do not exist (404). Requested from the NaN team: allow API
-  keys on `/api/agents/models`, or publish both fields on `/v1/models`.
-
 - **The per-turn serialization tax is gone** (issue
   [#64](https://github.com/gtrabanco/pi-nan-provider/issues/64)). Four pieces of
   work ran synchronously before every `/chat/completions` left; all four now
@@ -253,6 +241,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   turn and **9.63 → 2.00 MB** cold-turn RSS growth; ~200k tokens **80.7 → 40.3
   ms** and **3.13 → 0.75 MB**. Bun's `heapUsed` does not account for the removed
   string/`Uint8Array` allocations, so the allocation figure is RSS growth.
+
+### Known limitations
+
+- **Capability discovery blocked on NaN** ([#73](https://github.com/gtrabanco/pi-nan-provider/issues/73)).
+  No reachable endpoint publishes `supports_vision` / `supports_reasoning` for an
+  API key. `GET /v1/models` returns only ids, `mode` and token limits;
+  `GET /api/agents/models` (the only known source for those two fields) requires
+  a signed-in session and answers `401 session_required` for `sk-` keys.
+  Tracked in issue #73 — waiting on the NaN team to either allow API keys on
+  that route or publish both fields on `/v1/models`. Until then, modalities and
+  reasoning support stay catalog-only: an uncatalogued live id gets conservative
+  defaults (`reasoning: false`, `input: ["text"]`) until it is catalogued by hand.
 
 ## [1.8.2] - 2026-12-04
 
