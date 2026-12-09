@@ -1946,3 +1946,34 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
 - Nothing pending for #65. Carried unchanged: #73 (the parts of #62 still
   blocked on NaN, re-confirmation due 2027-03-08) and the `docs/fix/**`
   tracking decision (#65's ledgers stay disk-only).
+
+## 2026-12-09T00:10Z — session log
+
+**Summary**
+
+Re-applied issue #65 under the live constraint (no `package.json` bump, release
+goes in the in-flight `1.8.3`). The code was already merged (PR #74), but the
+changelog entry was missing — it was added, ledgers updated, then the commit
+was discovered already on `origin/main` (pushed 00:00:47Z by something outside
+this session). A PR was impossible; the issue was closed with a delivered
+comment. Two owner decisions remain open: `docs/fix/**` tracking, and #73
+re-confirmation (due 2027-03-08).
+
+**Decisions**
+
+1. **Ledgers before code** — the planning evidence and obligations were cut and
+   the `CHANGELOG.md` bullet written before the commit was discovered already
+   on `main`. §5 discipline held even though the code existed.
+2. **No diff fabricated** — when the mismatch was found, `main` was not
+   rewritten and no phantom diff was created. The owner was asked once.
+3. **Issue closed with the delivered comment** — PR #74's Spanish "Cierra #65"
+   does not trigger GitHub's auto-close keywords, so the issue was explicitly
+   closed with the same evidence the PR body carried.
+
+**Next**
+
+- Push the log-only commit `c4d9447` to `main` (the log-only gate allows it);
+  say the word and it goes up.
+- Issue #73 re-confirmation due 2027-03-08 or when NaN answers.
+- The `docs/fix/**` force-add decision for unit ledgers stays open by owner
+  choice.
