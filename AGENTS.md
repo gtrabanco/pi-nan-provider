@@ -203,6 +203,34 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
 - Never reuse a published version; never publish with failing tests (CI gates publish on tests + typecheck).
 - The npm registry is the source of truth for "published"; `.github/workflows/publish.yml` compares `package.json` against `npm view` and publishes only on difference.
 
+## Repo skills (issue #70)
+
+Two repo-local skills live in `.pi/skills/` — the only project location pi 1.8.0
+loads from (`loadSkills()` resolves `<cwd>/.pi/skills`; a root `skills/`
+directory is package layout and is not loaded for a workspace). They are
+**not** shipped: `.pi/` is outside `package.json` `files` and there is no
+`pi.skills` manifest entry, because both skills name one language and one
+runtime — the same reason upstream keeps them `metadata.internal: true`.
+
+- `.pi/skills/performance-patterns` — the measured catalogue for this
+  package's hot paths (lazy evidence, identity memoization, native byte
+  measurement, native base64 decode, early-exit capture, index over scan, one
+  composition pass per served set, sidecar watermark, circuit breaker) plus the
+  two measurements that *rejected* work (issue #69's fused pass, issue #52's
+  estimator). Every row cites its issue and its recorded figure.
+- `.pi/skills/typescript-patterns` — type-level guidance for
+  `src/model-facts-core.ts` and `scripts/manual-overrides.ts`: closed value
+  sets, tuple-derived unions, exhaustive provenance maps, the required-note
+  override table, bounded recursion, and why the runtime validator stays the
+  gate for data the compile did not see.
+
+Rules for both: a new row carries its measurement (a figure from this repo, not
+from memory) and lands in the catalogue in the same commit; the ported
+web-centric material stays out (no pooling, no `WeakRef`/`FinalizationRegistry`,
+no Core Web Vitals); a skill never instructs a command this repo does not have.
+Validate with `bun docs/fix/issue-70-skills-perf-ts/probe.ts` — it prints the
+skills pi loads, the loader diagnostics and the eight-check skill screen.
+
 ## Verified API facts (do not re-derive from stale docs)
 
 - **Extension-side pi-ai imports + streaming-API instance binding (v0.6.10; verified on pi-ai 0.83.0–0.87.1 and pi 0.87.1):**

@@ -1,0 +1,172 @@
+/**
+ * Issue #70 — the ported performance/TypeScript skills are checked in at the
+ * location pi reads, and their examples are this repository's measurements.
+ *
+ * The issue's acceptance criteria are structural, so these cases pin structure
+ * and provenance instead of prose: (a) upstream #870/#871 merged — a git fact,
+ * recorded in the unit doc, not a test; (b) adapted copies checked into this
+ * repo at the location `pi` discovers; (c) examples cite this repository's
+ * measured issues, never the upstream skill's generic numbers. A fourth case
+ * guards the decision that the skills stay repo-local: they document this
+ * package's own hot paths, so shipping them would add two skill descriptions to
+ * every user's prompt for nothing.
+ *
+ * The location is measured, not assumed: pi 1.8.0 (pinned in `devDependencies`)
+ * discovers project skills under `<cwd>/.pi/skills` (`CONFIG_DIR_NAME`), while a
+ * root `skills/` directory is package-convention only and is not loaded for a
+ * workspace. The unit doc carries that probe; this suite pins the consequence.
+ */
+import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+const ROOT = join(import.meta.dir, "..");
+const SKILLS_DIR = join(ROOT, ".pi", "skills");
+
+/** The two ports this issue lands, and nothing else, in the project skills dir. */
+const EXPECTED_SKILLS = ["performance-patterns", "typescript-patterns"] as const;
+
+/** The measured issues the performance port must cite by number. */
+const CITED_ISSUES = [63, 64, 65, 66, 67, 68, 69, 77] as const;
+
+function read(relative: string): string {
+	return readFileSync(join(ROOT, relative), "utf8");
+}
+
+function skillDirs(): string[] {
+	if (!existsSync(SKILLS_DIR)) return [];
+	return readdirSync(SKILLS_DIR)
+		.filter((name) => statSync(join(SKILLS_DIR, name)).isDirectory())
+		.sort();
+}
+
+function skillFiles(dir: string): string[] {
+	const out: string[] = [];
+	const walk = (current: string): void => {
+		for (const entry of readdirSync(current, { withFileTypes: true })) {
+			const full = join(current, entry.name);
+			if (entry.isDirectory()) walk(full);
+			else if (entry.name.endsWith(".md")) out.push(full);
+		}
+	};
+	walk(join(SKILLS_DIR, dir));
+	return out.sort();
+}
+
+/** Frontmatter between the first pair of `---` fences, folded blocks included. */
+function frontmatter(text: string): Map<string, string> {
+	const fields = new Map<string, string>();
+	const match = /^---\n([\s\S]*?)\n---/.exec(text);
+	if (match === null) return fields;
+	let current: string | null = null;
+	for (const line of match[1]?.split("\n") ?? []) {
+		const declared = /^([A-Za-z_][A-Za-z0-9_-]*):[ \t]*(.*)$/.exec(line);
+		if (declared !== null) {
+			current = declared[1] ?? null;
+			if (current !== null) fields.set(current, (declared[2] ?? "").trim());
+			continue;
+		}
+		if (current !== null && line.trim() !== "") fields.set(current, `${fields.get(current) ?? ""} ${line.trim()}`);
+	}
+	for (const [key, value] of fields) {
+		fields.set(key, value.replace(/^[>|][-+]?\s*/, "").replace(/\s+/g, " ").trim());
+	}
+	return fields;
+}
+
+describe("issue #70 — repo-local skills", () => {
+	test("the project skills directory carries exactly the two ports", () => {
+		expect(skillDirs()).toEqual([...EXPECTED_SKILLS]);
+	});
+
+	test("each skill carries a valid SKILL.md for the project location", () => {
+		for (const dir of EXPECTED_SKILLS) {
+			const file = join(SKILLS_DIR, dir, "SKILL.md");
+			expect(existsSync(file)).toBe(true);
+			const fields = frontmatter(readFileSync(file, "utf8"));
+			const name = fields.get("name") ?? "";
+			const description = fields.get("description") ?? "";
+			// A skill without a description is not loaded by pi at all.
+			expect(name).toBe(dir);
+			expect(name).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+			expect(description.length).toBeGreaterThan(0);
+			expect(description.length).toBeLessThanOrEqual(1024);
+			// SL-02: a tag in the description is a host-parser hazard, not formatting.
+			expect(description).not.toMatch(/<[A-Za-z/]/);
+		}
+	});
+
+	test("every relative link inside a skill resolves", () => {
+		const broken: string[] = [];
+		for (const dir of EXPECTED_SKILLS) {
+			for (const file of skillFiles(dir)) {
+				const text = readFileSync(file, "utf8");
+				for (const match of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+					const target = match[1] ?? "";
+					if (target === "" || /^https?:/u.test(target) || target.startsWith("#")) continue;
+					if (!existsSync(resolve(dirname(file), target))) broken.push(`${file} -> ${target}`);
+				}
+			}
+		}
+		expect(broken).toEqual([]);
+	});
+
+	test("the skills stay repo-local: not shipped, not a package skill projection", () => {
+		const pkg = JSON.parse(read("package.json")) as {
+			files?: string[];
+			pi?: { skills?: unknown };
+		};
+		expect(pkg.files ?? []).not.toContain(".pi/");
+		expect((pkg.files ?? []).some((entry) => entry.startsWith(".pi"))).toBe(false);
+		expect(pkg.pi?.skills).toBeUndefined();
+		// A root `skills/` directory is what `docs-generate` inventories as package
+		// skills; its absence is what keeps the published package skill-free.
+		expect(existsSync(join(ROOT, "skills"))).toBe(false);
+	});
+
+	test("the performance port cites this repository's measured issues and figures", () => {
+		const text = EXPECTED_SKILLS.map((dir) =>
+			skillFiles(dir)
+				.map((file) => readFileSync(file, "utf8"))
+				.join("\n"),
+		).join("\n");
+
+		for (const issue of CITED_ISSUES) expect(text).toContain(`#${issue}`);
+		// The figures are the provenance: an invented number would replace them.
+		expect(text).toContain("185.6 → 46.9 ms");
+		expect(text).toContain("689 → 211 ms");
+		expect(text).toContain("253–1003 ms");
+		expect(text).toContain("0.30–0.52");
+		expect(text).toContain("~190 ms → ~1 ms");
+	});
+
+	test("the TypeScript port is grounded in this repository's two contract files", () => {
+		const text = skillFiles("typescript-patterns")
+			.map((file) => readFileSync(file, "utf8"))
+			.join("\n");
+		expect(text).toContain("src/model-facts-core.ts");
+		expect(text).toContain("scripts/manual-overrides.ts");
+		// The issue's own rule: type-level tricks stay out of the runtime checks.
+		expect(text).toContain("validateDeclaration");
+	});
+
+	test("the web-centric half of the upstream skills was not ported", () => {
+		const text = EXPECTED_SKILLS.map((dir) =>
+			skillFiles(dir)
+				.map((file) => readFileSync(file, "utf8"))
+				.join("\n"),
+		).join("\n");
+		// Non-vacuity: an empty skills tree would make every absence check pass.
+		expect(text.length).toBeGreaterThan(4000);
+		for (const dropped of ["Core Web Vitals", "FinalizationRegistry", "WeakRef", "object pooling", "Object pooling"]) {
+			expect(text).not.toContain(dropped);
+		}
+	});
+
+	test("AGENTS.md points a contributor at the skills", () => {
+		const agents = read("AGENTS.md");
+		expect(agents).toContain(".pi/skills/performance-patterns");
+		expect(agents).toContain(".pi/skills/typescript-patterns");
+		expect(agents).toContain("issue #70");
+	});
+});

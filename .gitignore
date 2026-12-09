@@ -41,3 +41,8 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # clone that audits them — `git add -f docs/fix/<unit>/` (issue-35, issue-77).
 docs/*
 !docs/LOGS.md
+
+# pi project resources: the repo-local skills are committed, the writer-side
+# session artifacts under `.pi/` are not (issue #70).
+.pi/*
+!.pi/skills/
