@@ -47,6 +47,7 @@ import {
 } from "./http-attempts.ts";
 import { RESPONSE_RAYS_FILE, readResponseRays } from "./response-rays.ts";
 import { fetchUsageReport, rollingWindow, type UsageWindow } from "./usage.ts";
+import { formatThousands, isObject } from "./value-utils.ts";
 import { createZip } from "./zip.ts";
 
 export const DEFAULT_DEBUG_WINDOW_DAYS = 7;
@@ -642,10 +643,6 @@ function md5Short(value: string): string {
 	return createHash("md5").update(value).digest("hex").slice(0, 16);
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
 function numberOrZero(value: unknown): number {
 	return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
@@ -657,10 +654,6 @@ function isoDateOf(value: unknown): string | null {
 	}
 	if (typeof value === "number" && Number.isFinite(value)) return new Date(value).toISOString().slice(0, 10);
 	return null;
-}
-
-function formatInt(value: number): string {
-	return String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
 function round1(value: number): number {
@@ -1390,7 +1383,7 @@ export function renderDebugReport(
 			const totals = totalsByModel.get(model);
 			const turns = totals?.turns ?? 0;
 			const tokens = totals?.tokens ?? 0;
-			return `${model} ${formatInt(turns > 0 ? tokens / turns : 0)}`;
+			return `${model} ${formatThousands(Math.round(turns > 0 ? tokens / turns : 0))}`;
 		})
 		.join(" · ");
 

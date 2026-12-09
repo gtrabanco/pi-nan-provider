@@ -1032,6 +1032,21 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   `findTerminalAttempt` keeps its span-based scan for failed turns (it runs only
   on errored turns). Regression test:
   `test/issue-67-debug-report-indexing.test.ts`.
+- **Shared value helpers live in `src/value-utils.ts` (issue #68).** The
+  `isObject` predicate was declared in four modules
+  (`cache-anomaly`, `http-attempts`, `debug-report`, `provider-factory`) and the
+  thousands-separator pattern `\B(?=(\d{3})+(?!\d))` in two (`usage.ts`
+  `formatCount` and the debug report's per-turn average column); both now come from the one leaf
+  module, which imports nothing so it cannot create a cycle. Behaviour is the
+  caller's: `formatCount` keeps `Math.trunc` (a partial request is not a
+  request) and the report's per-turn average keeps `Math.round`, because the
+  shared primitive only formats an integer. **`src/openai-compat-sanitizer.ts`
+  keeps its own `isPlainObject` on purpose** — that predicate also rejects
+  arrays, so merging it into `isObject` would flip every sanitizer call site to
+  accepting arrays. The bounded sink keeps its single definition in
+  `src/jsonl-sink.ts`; `createCacheAnomalyFileSink` stays the one unbounded
+  append sidecar (no cap, and it exists to keep #17 relapse evidence).
+  Regression tests: `test/issue-68-shared-helpers.test.ts`.
 
 - **Cache-anomaly evidence + `/nan-debug` (issue #35, verified 2026-11-11 on
   pi-ai 1.5.1; the upstream cache was disabled 2026-11-17):** NaN support

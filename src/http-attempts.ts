@@ -44,6 +44,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createBoundedJsonlSink } from "./jsonl-sink.ts";
+import { isObject } from "./value-utils.ts";
 import type { AssistantMessage, ProviderStreams } from "@earendil-works/pi-ai";
 
 /** Default file name inside pi's agent dir. */
@@ -250,10 +251,6 @@ export function pickResponseHeaders(headers: unknown): Record<string, string> {
 	}
 
 	return Object.fromEntries(Object.entries(kept).sort(([a], [b]) => a.localeCompare(b)));
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
 }
 
 /** Cap on the error body read; gateway error bodies are small, this bounds memory. */

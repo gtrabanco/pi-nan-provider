@@ -141,6 +141,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   µs either way. See
   [#66](https://github.com/gtrabanco/pi-nan-provider/issues/66).
 
+- **One internal module for the shared value helpers (issue #68).** `isObject`
+  was declared in four modules and the thousands-separator pattern in two;
+  `src/value-utils.ts` now owns both and every former copy imports it. Nothing
+  about behaviour moves: `formatCount` still truncates and the debug report's
+  per-turn average still rounds (the shared primitive formats an integer, the
+  caller owns the rounding), and the sanitizer keeps its own `isPlainObject` —
+  that predicate also rejects arrays, so folding it into `isObject` would have
+  changed a verdict on every sanitizer call site. The bounded sidecar writer
+  (issue
+  [#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)) already had one
+  definition; `src/jsonl-sink.ts` remains the only place that appends or compacts
+  it, and `createCacheAnomalyFileSink` stays unbounded on purpose (it has no cap
+  and exists to keep #17 relapse evidence). Pinned by
+  `test/issue-68-shared-helpers.test.ts` (structural and behavioural) plus a
+  base-vs-change differential over the six touched modules.
+
 - **The retryable reasoning-only message stops quoting numbers the marker does
   not carry.** It claimed the "420 s / 45,000-reasoning-character" limit while
   NaN's marker only reports `reason: "reasoning_only_stream"` — the incident that

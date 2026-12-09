@@ -52,6 +52,7 @@ import { dirname, join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { AssistantMessage, ProviderStreams } from "@earendil-works/pi-ai";
 import type { ResponseRaySink } from "./response-rays.ts";
+import { isObject } from "./value-utils.ts";
 
 /** Default file name inside pi's agent dir. */
 export const CACHE_ANOMALY_FILE = "nan-cache-anomalies.jsonl";
@@ -157,10 +158,6 @@ interface LastResponse {
 	payload: ObservedPayload | null;
 	/** Set once the duplicate pair was reported; suppresses burst cascades. */
 	recorded: boolean;
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
 }
 
 /** Case-insensitive header lookup (undici lowercases `Headers`, proxies may not). */
