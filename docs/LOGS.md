@@ -2530,3 +2530,18 @@ then open the PR.
 - Owner verdict on PR #83, then merge. The unit dir is
   `docs/fix/issue-70-skills-perf-ts/` and is force-added because `docs/*` is
   gitignored.
+
+## 2026-12-09T05:03Z — README EN/ES restructure: install → commands → features → detail
+
+**Summary**
+Moved the README into a first-run flow: the user sees Install first, then Commands summary, then a trimmed Features table, then Auth → Models → Reasoning → MCP → `/nan-usage` → `/nan-debug` → How it Works → Model facts → Development. The Spanish README was restructured identically (heading-level parity enforced).
+
+**Decisions**
+- Promoted Quick Start from `###` to a top-level `## ⚡ Install` so it is the first thing a reader sees (was `###` buried under the Features table).
+- Extracted the Commands table from inside Features and promoted to its own `## 🎛️ Comandos`/`Commands` section with a note pointing to the detailed sections below.
+- Trimmed the Features table from 17 rows to 13 by: merging the three catalog rows into one, merging truncated-stream + streaming-usage into **Reliable streaming**, collapsing the evidence sidecars row (internal test detail, not user-visible), and shortening all row descriptions.
+- Reordered features by user impact: catalog → overflow rescue → sanitizer → streaming → reasoning → mid-convo → images → MCP → credits → evidence → model facts → attribution → pi integration.
+- Moved `/nan-usage`, `/nan-debug` and the full **How it works** section after the surface features, so a reader who wants to know "what this package does" gets it in the first viewport, and the internals come later.
+
+**Next**
+- Owner review of the restructured README on the `docs/70-skills-perf-ts` branch.
