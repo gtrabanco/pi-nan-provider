@@ -2457,3 +2457,120 @@ then open the PR.
 **Next**
 
 - Owner verdict on PR #82, then merge (the body closes #72 on merge).
+
+## 2026-12-09 — issue #70: the JS/TS pattern skills are ported, repo-local
+
+**Done**
+
+- Intent resolved from state first: issue #70 is `OPEN`, labelled `documentation`,
+  with status "tracking — **blocked**" on `agentic-workflow#870` and `#871`. Both
+  upstream issues are `CLOSED` (2026-12-08T04:14Z and 03:51Z) **and** both skills
+  exist in that repository's `skills/` tree, so the blocker is gone → the verb is
+  **proceed** (not "continue": there was no prior unit to continue).
+- **Location measured, not assumed.** pi's docs list `.agents/skills/` among the
+  Agent Skills locations, but the pinned runtime decides: `loadSkills()` resolves
+  the project directory as `<cwd>/<CONFIG_DIR_NAME>/skills` with
+  `CONFIG_DIR_NAME = ".pi"`, and a root `skills/` directory is package layout
+  that a workspace does not load. A scratch fixture with `.pi/skills/demo`,
+  `skills/other` and `.agents/skills/` returned `["demo"]` and nothing else. The
+  port therefore lives in `.pi/skills/`; `.agents/skills/` would have been dead
+  weight and `skills/` would have shipped it.
+- **What shipped:** `.pi/skills/performance-patterns` (SKILL.md + a twelve-row
+  measured catalogue: lazy evidence, identity memoization, native byte
+  measurement, native base64 decode with `atob` as the validator, early-exit
+  capture, index-over-scan, one composition pass per served set, sidecar
+  watermark, a breaker that cannot re-arm, one helper per concern, plus the two
+  measured *non*-wins — #69's fused pass and #52's innocent estimator) and
+  `.pi/skills/typescript-patterns` (SKILL.md + T1–T8: closed value sets,
+  tuple-derived unions, exhaustive provenance maps, the required-note override
+  table, `satisfies` over an annotation, narrowed `unknown`, bounded recursion,
+  and the runtime validator's authority), plus
+  `test/issue-70-repo-skills.test.ts` (8 cases), the `AGENTS.md` section, and
+  `.gitignore` rules that keep `.pi/`'s writer-side session artifacts out now
+  that the directory is tracked.
+- **What did NOT ship:** `src/`, `scripts/`, the catalog, `package.json`, both
+  READMEs and `CHANGELOG.md`. The skills document this package's own hot paths,
+  so they are contributor tooling: not in `files`, no `pi.skills` manifest entry,
+  no root `skills/` directory — which also keeps `docs/generated/code.md` honest
+  about the published package having no skills.
+- **Trimmed on purpose:** the upstream detector table and its
+  `scripts/perf-benchmarks.mjs` gate (that script does not exist here, and a
+  `.forEach(`/`.includes(` sweep over this tree reports hundreds of cold sites),
+  the browser/Core Web Vitals half, pooling, `WeakRef`, `FinalizationRegistry`,
+  and the upstream repository's own unit links.
+- **Fixtures first:** both skills were written and validated in `mktemp -d`
+  (pi's loader → both names, zero diagnostics; the workflow's eight-check skill
+  screen → `PASS`, zero findings; every relative link resolving) and only copied
+  in after both agreed. Scratch removed after the copy.
+- **RED before green:** the suite is 7 fail / 1 pass on a pristine `80dd12d` copy
+  (the pass is the repo-local guard, which is true on the base tree too).
+- **Gates:** `bun test` 796 pass / 0 fail / 4526 expect / 61 files (4.61 s at
+  host load 6.71 — the base copy measured 7.68 s at load 6.08 in the same window,
+  so the budget is met and the suite's own timing swings with load);
+  `bun run typecheck` exit 0; `docs-generate --check` → `3 checked · 0 stale`.
+  An earlier run at load 34.92 reported two `issue-77` child-process timeouts;
+  the same file passes on a pristine copy at load 8.68, so that was host load.
+- **No version bump, no changelog row:** the issue says "Bump: none until code
+  ships (docs/skills-only merges never publish)"; `package.json` stays `1.8.3`
+  against npm's `1.8.2`.
+- **Document checkers, not eyeballs:** `unit-doc validate` refused the first cut
+  (13 missing sections) and `phase-lint` refused the bold phase bullets
+  (`BLOCKED: no-phases`). The unit doc now carries the `legacy` section list and
+  the `- [x] P<n> — label` grammar: `unit-doc validate` → `{"ok": true,
+  "violations": []}`, `phase-lint` → `verdict PASS` with `6/6` on P1–P4.
+
+- **PR [#83](https://github.com/gtrabanco/pi-nan-provider/pull/83)** opened on
+  the owner's instruction (`docs/70-skills-perf-ts` → `main`, 11 files,
+  +1559/−0, `MERGEABLE`, body carries `Closes #70`). The push ran the pre-push
+  gate in full and passed: catalog regen, 796 pass / 0 fail, typecheck green
+  (5.34 s at the load then).
+
+**Next**
+
+- Owner verdict on PR #83, then merge. The unit dir is
+  `docs/fix/issue-70-skills-perf-ts/` and is force-added because `docs/*` is
+  gitignored.
+
+## 2026-12-09T05:03Z — README EN/ES restructure: install → commands → features → detail
+
+**Summary**
+Moved the README into a first-run flow: the user sees Install first, then Commands summary, then a trimmed Features table, then Auth → Models → Reasoning → MCP → `/nan-usage` → `/nan-debug` → How it Works → Model facts → Development. The Spanish README was restructured identically (heading-level parity enforced).
+
+**Decisions**
+- Promoted Quick Start from `###` to a top-level `## ⚡ Install` so it is the first thing a reader sees (was `###` buried under the Features table).
+- Extracted the Commands table from inside Features and promoted to its own `## 🎛️ Comandos`/`Commands` section with a note pointing to the detailed sections below.
+- Trimmed the Features table from 17 rows to 13 by: merging the three catalog rows into one, merging truncated-stream + streaming-usage into **Reliable streaming**, collapsing the evidence sidecars row (internal test detail, not user-visible), and shortening all row descriptions.
+- Reordered features by user impact: catalog → overflow rescue → sanitizer → streaming → reasoning → mid-convo → images → MCP → credits → evidence → model facts → attribution → pi integration.
+- Moved `/nan-usage`, `/nan-debug` and the full **How it works** section after the surface features, so a reader who wants to know "what this package does" gets it in the first viewport, and the internals come later.
+
+**Next**
+- Owner review of the restructured README on the `docs/70-skills-perf-ts` branch.
+
+## 2026-12-09T05:04Z — issue #70 — session close
+
+**What was done**
+
+Issue #70 (chore(skills): port the JS/TS performance-pattern skills from agentic-workflow #870/#871). Both upstream proposals landed on 2026-12-08; the port was applied as two repo-local skills under `.pi/skills/` — one performance-catalogue (twelve rows drawn from this repo's audit issues #64–#69, #77, plus two *rejected* measurements) and one TypeScript guidance page (eight type-level patterns grounded in `src/model-facts-core.ts` and `scripts/manual-overrides.ts`). A structural test suite (8 cases) pins the location, frontmatter, links, provenance citations and the absence of the upstream web-centric half.
+
+**How the location was decided**
+
+`loadSkills()` on pi 1.8.0 resolves project skills as `<cwd>/.pi/skills` (`CONFIG_DIR_NAME = ".pi"`). A scratch fixture with `.pi/skills/demo`, `skills/other` and `.agents/skills/` returned `["demo"]` — never the root `skills/` dir, and never `.agents/skills/`. So `.pi/skills/`, repo-local: not in `files`, no `pi.skills` manifest, no README row. A probe (`docs/fix/issue-70-skills-perf-ts/probe.ts`) records both facts (loader + the workflow's eight-check skill screen).
+
+**Decisions**
+
+- **Rejected the upstream detector table** — `scripts/perf-benchmarks.mjs` does not exist here, and a `.forEach(`/`.includes(` sweep would report hundreds of cold sites. The skill says so in place.
+- **Kept the rejected measurements** — #69's fused pass and #52's innocent estimator are in the catalogue because they are the reason the discipline exists (no unmeasured multiple, noise-floor rule).
+- **The document grammar correction was the right correction** — `unit-doc validate` and `phase-lint` found shape violations the first cut missed. Both were fixed and the corrections recorded, not smoothed over.
+
+**Gates**
+
+`bun test` 796 pass / 0 fail / 4526 expect / 61 files (5.34–11.0 s at host load 5–13). `bun run typecheck` exit 0. `docs-generate --check` → 3 checked · 0 stale. RED receipt: the finished suite on a pristine copy → 1 pass / 7 fail (the seven property cases fail on the base tree; the repo-local guard is the one that passes on both).
+
+**PR**
+
+[#83](https://github.com/gtrabanco/pi-nan-provider/pull/83) `docs/70-skills-perf-ts` → `main`, 11 files, +1565/−0, 5 commits, `MERGEABLE`, body carries `Closes #70`. Pre-push gate passed in full (catalog regen + tests + typecheck). 5 commits: port (8a779ce), ledgers (3d72472), `+=` spelling fix (0828b76), document-grammar correction (f413dbe), PR-notation fix (c81b4bc).
+
+**Next**
+
+- Owner review of PR #83, then merge. The body carries `Closes #70`.
+- If #83 merges before the next session: no further unit required — this port is a standalone leaf.
