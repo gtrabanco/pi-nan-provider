@@ -2178,3 +2178,49 @@ Body states 1.8.3, not 1.8.4.
 
 - Hand the diff to the owner for the external recheck (delta verdict on this
   batch).
+
+## 2026-12-09T01:11Z — perf/67-debug-report-indexing — external-verify correction batch
+
+**Summary**
+
+Issue #67: ran one correction batch over the `EXTERNAL VERIFY` receipt (0
+blockers, 3 advisories). Advisory 1 fixed — the evidence row claimed the
+work-unit commits were on main but they live on
+`perf/67-debug-report-indexing`. Advisory 2 dispositioned **not fixed**
+(base-reproducing #77 timeout flake, that unit's path-protected test, owner
+exception gate). Advisory 3 dispositioned **n/a** with an independent
+same-scale re-measurement (PE-009). Docs-only: no `src/`, `test/` or
+`scripts/` file touched.
+
+**Decisions**
+
+- Ledger discipline: O8 cut `planned` (P4) before the edit, flipped only on
+  its foreground validator. The first validator draft self-matched its own
+  ledger cell — pattern fixed by writing the backtick as `\x60`.
+- Advisory 2 kept out of scope: that test's timeout flake reproduces at base,
+  belongs to another unit (issue #77), and raising it would be changing a
+  test to pass it (repo rule). Named as an open owner decision.
+- Advisory 3 kept: the claim is qualified ("Measured on …", evidence-not-gate);
+  my independent re-measurement confirms the direction (~2.6× speedup).
+- `git add` on `docs/fix/**` exits 1 on the ignore pathspec; content verified
+  present in the index via `git diff --cached` — `git add -f` (the escape
+  hatch the `.gitignore` comment documents) is the only way.
+
+**Checks**
+
+- `bun test` → 772 pass / 0 fail; `bun run typecheck` → exit 0.
+- `git push` → `pre-push: OK — gates green`, `13be889..ccd5954`.
+- Sibling sweep (`rg -uu "work-unit commits on"`) → one occurrence, the
+  corrected row.
+- O1–O3 structural greps → absent (exit 1); O6 version 1.8.3, badges × 1,
+  `[#67]` × 1, no `[1.8.4]`; O8 positive `1` / old wording absent.
+
+**Next**
+
+- Delta recheck of `ccd5954` by the owner (limited to advisory 1 fix + the two
+  dispositions). If the owner wants to fold advisory 2, open the motivated
+  exception.
+
+---
+
+*Automated written using an AI.*
