@@ -31,6 +31,7 @@ import {
 	providerAttributionHeaderValue,
 } from "./attribution.ts";
 import { NAN_API_KEY_ENV, resolveNanApiKey, tryResolveNanApiKeyViaRegistry } from "./mcp/api-key.ts";
+import { formatThousands } from "./value-utils.ts";
 
 // ── Known quota limits per model (from NaN docs) ──────────────────────────
 
@@ -246,7 +247,7 @@ export function formatTokens(n: number): string {
 
 /** Locale-independent thousands separator (request counts). */
 export function formatCount(n: number): string {
-	return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+	return formatThousands(Math.trunc(n));
 }
 
 

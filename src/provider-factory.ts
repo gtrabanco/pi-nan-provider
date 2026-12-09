@@ -40,6 +40,7 @@ import type {
 import { providerAttributionEnabled, stripProviderAttribution } from "./attribution.ts";
 import { withContextOverflowClassification } from "./context-overflow-classifier.ts";
 import { withReasoningOnlyStreamGuard } from "./reasoning-only-stream-guard.ts";
+import { isObject } from "./value-utils.ts";
 import { createCacheAnomalyFileSink, withCacheAnomalyCapture, type CacheAnomalySink } from "./cache-anomaly.ts";
 import { createResponseRayFileSink, type ResponseRaySink } from "./response-rays.ts";
 import { createHttpAttemptFileSink, withHttpAttemptCapture, type HttpAttemptSink } from "./http-attempts.ts";
@@ -119,10 +120,6 @@ export interface NanCompatibleProviderOptions {
  * migration (branded `TranscriptContext = { messages: Message[] }` replacing
  * `Context`) does not affect this function's behavior.
  */
-function isObject(value: unknown): value is Record<string, unknown> {
-	return typeof value === "object" && value !== null;
-}
-
 /**
  * Whether the model's effective compat asks pi-ai for streaming usage. pi-ai
  * emits `stream_options: { include_usage: true }` when this is not false, and

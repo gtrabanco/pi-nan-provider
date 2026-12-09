@@ -81,7 +81,15 @@ interface ToolCallBlock {
 	[m: string]: unknown;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
+/**
+ * Plain object: a non-null object that is not an array.
+ *
+ * Deliberately NOT the shared `isObject` (`src/value-utils.ts`): every call site
+ * in this file treats a JSON object as a record of fields, and an array is a
+ * value here, not a record. Issue #68 left the two predicates apart for exactly
+ * that reason — merging them would silently accept arrays.
+ */
+function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -133,7 +141,7 @@ function mergeToolCalls(existing: unknown[], incoming: Array<Record<string, unkn
 	const merged: Array<Record<string, unknown>> = [];
 	const seenIds = new Set<string>();
 	const add = (tc: unknown): void => {
-		if (!isObject(tc)) return;
+		if (!isPlainObject(tc)) return;
 		const id = typeof tc.id === "string" ? tc.id : "";
 		// An empty id is not an identity: two anonymous calls are two calls, and
 		// dropping either would lose a tool call the model actually made.
@@ -168,7 +176,7 @@ function normalizeAssistantContent(parts: Array<Record<string, unknown>>): strin
 
 /** Permit only NaN's approved content-part types; fold `thinking` into text. */
 function sanitizeAssistantContentPart(part: unknown): Record<string, unknown> | undefined {
-	if (!isObject(part)) return undefined;
+	if (!isPlainObject(part)) return undefined;
 	const type = part.type;
 	if (type === "text") {
 		return { type: "text", text: typeof part.text === "string" ? part.text : String(part.text ?? "") };
@@ -187,7 +195,7 @@ function sanitizeAssistantContentPart(part: unknown): Record<string, unknown> | 
 
 /** Sanitize a single message against NaN's strict schema. */
 function sanitizeMessage(message: unknown): unknown {
-	if (!isObject(message)) return message;
+	if (!isPlainObject(message)) return message;
 	if (message.role !== "assistant") return message;
 
 	const out: Record<string, unknown> = { ...message };
@@ -205,7 +213,7 @@ function sanitizeMessage(message: unknown): unknown {
 	const textParts: Array<Record<string, unknown>> = [];
 	const toolCallBlocks: ToolCallBlock[] = [];
 	for (const part of content) {
-		if (isObject(part) && part.type === "toolCall") {
+		if (isPlainObject(part) && part.type === "toolCall") {
 			toolCallBlocks.push(part as unknown as ToolCallBlock);
 			continue;
 		}
@@ -233,9 +241,9 @@ function sanitizeMessage(message: unknown): unknown {
  * fallback otherwise.
  */
 function repairToolCall(raw: unknown, messageIndex: number, callIndex: number, resultIds: unknown[]): unknown {
-	if (!isObject(raw)) return raw;
+	if (!isPlainObject(raw)) return raw;
 	if (typeof raw.type === "string" && raw.type !== "function") return raw; // grammar tools keep their shape
-	const fn = isObject(raw.function) ? { ...raw.function } : {};
+	const fn = isPlainObject(raw.function) ? { ...raw.function } : {};
 	const rawName = typeof fn.name === "string" ? fn.name : "";
 	const name = rawName.length > 0 ? rawName : FALLBACK_TOOL_NAME;
 	if (fn.arguments !== undefined && typeof fn.arguments !== "string") {
@@ -277,7 +285,7 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
 	let cursor = 0;
 
 	messages.forEach((message, index) => {
-		if (!isObject(message)) {
+		if (!isPlainObject(message)) {
 			announced = [];
 			cursor = 0;
 			reconciled.push(message);
@@ -297,11 +305,11 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
 			const resultIds: unknown[] = [];
 			for (let j = index + 1; j < messages.length; j++) {
 				const next = messages[j];
-				if (!isObject(next) || next.role !== "tool") break;
+				if (!isPlainObject(next) || next.role !== "tool") break;
 				resultIds.push(next.tool_call_id);
 			}
 			const normalized = calls.map((raw, callIndex) => repairToolCall(raw, index, callIndex, resultIds));
-			announced = normalized.map((tc) => (isObject(tc) && typeof tc.id === "string" ? tc.id : ""));
+			announced = normalized.map((tc) => (isPlainObject(tc) && typeof tc.id === "string" ? tc.id : ""));
 			cursor = 0;
 			reconciled.push({ ...message, tool_calls: normalized });
 			return;
@@ -359,7 +367,7 @@ export interface SanitizerOptions {
  * payload has no `messages` array it is returned unchanged.
  */
 export function sanitizeOpenAICompatPayload(payload: unknown, options: SanitizerOptions = {}): unknown {
-	if (!isObject(payload) || !Array.isArray(payload.messages)) return payload;
+	if (!isPlainObject(payload) || !Array.isArray(payload.messages)) return payload;
 
 	const messages = payload.messages.map(sanitizeMessage);
 	const out: Record<string, unknown> = { ...payload, messages };
