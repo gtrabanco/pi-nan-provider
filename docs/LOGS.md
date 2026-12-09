@@ -2289,3 +2289,53 @@ same-scale re-measurement (PE-009). Docs-only: no `src/`, `test/` or
 ---
 
 *Automated written using an AI.*
+
+## 2026-12-09 — issues #67 and #68
+
+**Done**
+
+Two units applied and merged in this session.
+
+### Issue #67 (pre-existing) — debug report index, merged
+
+#67 was already in progress when this session started. Its unit ledgers existed
+in `docs/fix/issue-67-debug-report-indexing/`, the branch was `perf/67-debug-report-indexing`,
+and the final push merged as PR #79 (`708ff4e`). This session cut the ledgers
+for that push, applied the external-verify batch (advisory 1 formatting +
+disposition rows, advisory 2 n/a, advisory 3 qualified), and closed the unit.
+
+### Issue #68 — one internal module for value helpers
+
+- Intent resolved: issue #68 `OPEN`, no unit dir, sink extraction already
+  shipped under #77 (`src/jsonl-sink.ts`) → S4/S5 `empty` (guard only), S6
+  `proceed`.
+- Premise corrected from measurement: issue says `isObject` is "8 modules,
+  identical". Measured: **four** identical copies + **one stricter** predicate
+  (the sanitizer also rejects arrays). Merging it would flip every sanitizer call
+  site to accepting arrays — forbidden by §Constraints — so it stays local as
+  `isPlainObject` with the reason documented (D-68-01).
+- Shipped: `src/value-utils.ts` (`isObject`, `formatThousands`), 6 consumers
+  import it, no existing test touched.
+- RED corpus first (12 cases): 5 structural fails / 7 behavioural passes on
+  the base archive. Base-vs-change differential (committed at
+  `docs/fix/issue-68-shared-helpers/diff-probe.ts`) → `diff` exit 0, 16,013
+  bytes identical.
+- Gates: `bun test` → **784 pass / 0 fail / 4477 expect / 59 files** (767 at
+  baseline + 5 from #67 + 12 from this unit), `bun run typecheck` exit 0.
+- `main` advanced mid-unit (#67 merged), so PR #80 came up `CONFLICTING`.
+  Rebasing conflicted exactly once — the one line PE-006 predicted — resolved
+  keeping #67's grouped pass and this unit's formatter. `C11`/`O11` corrected
+  in place and recorded (PE-009 records the measured rebase).
+- PR **#80** open on `refactor/68-shared-helpers` against `main`,
+  `mergeable: MERGEABLE`, 3 commits, 14 files, +845/−33. Not auto-closing #68:
+  that's your call on the verdict.
+- No `package.json` bump (D-68-03: 1.8.3 is in flight, npm 1.8.2). Flagged in
+  `docs/fix/issue-68-shared-helpers/decisions.md` — one edit to flip if you
+  prefer a `[1.8.4]`.
+
+**Next**
+
+- Review PR #80 for issue #68 (`https://github.com/gtrabanco/pi-nan-provider/pull/80`),
+  approve/merge on your word. Disclosure: D-68-03 no-bump, reversible in one
+  edit.
+- #69's sanitizer work will meet the `isPlainObject` rename.
