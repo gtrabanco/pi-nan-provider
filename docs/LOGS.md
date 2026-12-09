@@ -2685,3 +2685,42 @@ PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed
 - No action needed on this repo. PRs are merged, all gates green, tree clean.
   If you want to pick up another issue or fix, this repo is at a stable point.
 
+
+## 2026-12-09 — session: benchmark v1.8.2 → v1.8.3 (Bun + Node.js) + CHANGELOG polish
+
+**Done**
+
+- **Full benchmark run across 5 performance areas**, measuring both Bun 1.4.6 and
+  Node.js v26.13.0:
+  - Issue #64 (wrapper chain): ~3× faster in Bun (562k: 18ms→5ms, 200k: 10ms→3ms); same
+    algorithmic improvements expected in Node.js
+  - Issue #66 (base64 decode): 46-82× faster in Bun, **50-127× faster in Node.js**
+    (even bigger speedup — the old loop was slower in Node.js)
+  - Issue #67 (debug report indexing): 30× faster in Bun, 23× in Node.js (Map vs
+    Array.find())
+  - Issue #77 (sidecar compaction): 46× faster in Bun, 41× in Node.js (watermark-based)
+  - Issue #65 (served-set pipeline): structural, µs-level, documented only
+- **Benchmark documentation written** at `docs/benchmarks/v1.8.2-to-v1.8.3-performance.md`
+  (224 lines): per-issue breakdowns, Bun vs Node.js comparison tables, "what users will
+  notice" summaries, methodology, and references.
+- **CHANGELOG.md updated**: added a performance release summary block at the top of the
+  1.8.3 section, replaced the "Not done" section (which mixed an already-implemented item
+  with a stale description) with "Known limitations" citing issue #73 (capability discovery
+  blocked on the NaN team).
+- **Benchmark file copied to base tree** (`/tmp/nan-bench/base/bench-issue64.ts`) and run
+  in both environments to verify baseline readings.
+
+**Decisions**
+- The "Not done" section in the CHANGELOG was a poor UX: it duplicated issue #64's
+  description (already in "Changed") and buried the actual blocker (#73 — capabilities
+  blocked on NaN team) in a section that read like a todo list. Renamed to "Known
+  limitations" and scoped it to the one genuinely incomplete item.
+- Benchmark docs include a user-facing "What you'll notice" section (not just raw numbers)
+  so both Bun and Node.js users see concrete benefits.
+- The bench/ directory is gitignored (under `docs/*`), so the benchmark docs live at the
+  same level under `docs/benchmarks/`.
+
+**Next**
+- 1.8.3 is ready for publishing. The CHANGELOG highlights the performance improvements.
+  If the owner wants, a draft release notes post could cite the benchmark figures.
+
