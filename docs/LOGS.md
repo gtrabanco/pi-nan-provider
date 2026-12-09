@@ -3,6 +3,44 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-09 — issue #84: baseline pi 1.9.0 / pi-ai 1.9.0
+
+**Done**
+
+- Applied issue #84 inline (intent resolved from state first: issue OPEN, its
+  checklist fully unticked, no unit dir → `proceed`). Unit doc + ledgers cut
+  before the first line of code: `docs/fix/issue-84-pi-sdk-1-9-0/`
+  (S0–S7, C1–C8, O1–O8, PE-001–PE-009).
+- **`devDependencies` 1.8.0 → 1.9.0, package 1.8.3 → 1.9.0 (MINOR aligned with
+  pi's minor line), peer range still `^1.4.0`. No `src/` change and no
+  `scripts/` change** — the tarball diff (`npm pack` 1.8.0 vs 1.9.0, `cmp`/`diff -u`
+  per file) confirmed the issue's verdict: every runtime file this package
+  consumes is byte-identical (pi-ai `index.js`, `models.js`,
+  `api/openai-completions.js`, `api/simple-options.js`, `utils/transcript.js`,
+  `utils/overflow.js`, `image-models.js`, `env-api-keys.js`,
+  `providers/data/deepseek.json`; pi-coding-agent `provider-composer.js`,
+  `extensions/loader.js`, `index.d.ts`). What moved: `utils/retry.js` gains
+  three Google AI Ultra allowance patterns — in the **non-retryable** limit
+  pattern, not the retryable one — and the type surface adds
+  `google-interactions` plus optional `rank`/`label` (not adopted, no motive).
+- **RED corpus first** (`test/pi-ai-1-9-0-contract.test.ts`): 9 pass / 2 fail
+  against pi-ai 1.8.0 (the two version pins) → 11 pass / 0 fail against 1.9.0.
+  The 1.8.0 suite keeps its NaN-facing pins (retry, overflow, mid-conversation
+  transcript) and its version pins became floor checks (`>= 1.9.0`).
+- **#58 mid-convo re-verification trigger does NOT fire:** `transcript.js` and
+  `openai-completions.js` are unchanged, so the adopted probes stay valid. No
+  live probe was run; no quota spent.
+- Docs: READMEs EN+ES (badge `version-1.9.0-blue`, "verified against pi 1.9.0 /
+  pi-ai 1.9.0"); `CHANGELOG [1.9.0]`; `AGENTS.md` "pi 1.9.0 / pi-ai 1.9.0
+  compat" entry + the 1.8.0 bullet relabeled "the baseline before 1.9.0".
+- Gates: `bun test` → **811 pass / 0 fail / 4547 expect / 63 files** (800 before,
+  +11); `bun run typecheck` exit 0; README heading parity exit 0; `runner
+  docs-generate` → PASS, 0 files written (no drift).
+
+**Next step**: owner verdict (external verify) on the three commits
+(`da5f33f` ledgers, `f34ee47` bump + contract tests, `ad403e8` docs, `65e95d8`
+evidence); then push and release per the version policy.
+
 ## 2026-12-09 — issue #68: one internal module for the shared value helpers
 
 **Done**
