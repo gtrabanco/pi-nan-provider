@@ -1977,3 +1977,29 @@ re-confirmation (due 2027-03-08).
 - Issue #73 re-confirmation due 2027-03-08 or when NaN answers.
 - The `docs/fix/**` force-add decision for unit ledgers stays open by owner
   choice.
+
+## 2026-12-09T00:08Z — session log
+
+**Summary**
+
+Resolved issue #66 (native base64 decode for `/images/edits` reference images)
+from state. The code was already merged as PR #75 on `origin/main`; no PR
+could be created — the work was already in. Issue #66 was closed as
+**completed** with a signed delivery comment.
+
+**Decisions**
+
+1. **`mismatch` before guessing.** No unpushed diff existed (HEAD ==
+   `origin/main` at `55b06b3`, tree clean). A PR would have been a no-op.
+   The intent was satisfied by closing the issue with evidence, not by
+   fabricating a diff.
+2. **Owner consent for close.** One focused question confirmed the desired
+   artifact (close #66 over inventing a PR). The signed delivery comment
+   cites PR #75 (squash `a776e1f`), measured numbers, gates, and docs.
+3. **Memory updated.** The Engram topic was brought to the current state
+   (closed, npm 1.8.2 latest — 1.8.3 release still pending).
+
+**Next**
+
+- Publish 1.8.3 when ready — the only remaining item (#66 fix ships with it).
+- Say the word and I'll prepare the release gate.
