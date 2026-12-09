@@ -3,6 +3,28 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-09 — triage/fix sweep over open receipts + #84 advisory fold
+
+**Done**
+
+- Intent resolved from state: no unit restart needed — triaged every open
+  EXTERNAL VERIFY receipt and open issue. Result: #35/#49/#63/#64/#66/#77 all
+  either VERIFIED or carrying dated dispositions; #49's NEEDS-DECISION blocker
+  was already fixed upstream (qualifier at src/debug-report.ts:1261); #73/#59
+  blocked on NaN; #85 is a feature proposal, not a finding.
+- Folded #84 external-verify advisory 1: O6/C7's validator made wrap-tolerant
+  (`rg -U -q "baseline before\\s+1\\.9\\.0"`), O6 re-run green, full gates
+  re-run (811 pass / 0 fail, typecheck exit 0) — SPEC.md + planning-obligations
+  updated with the re-run receipt and a Log line.
+- #49 blockers-only recheck recorded at the bottom of its external-verify.md
+  (§9): blocker closed by the existing fix, related suites green (41 + 22 pass).
+
+**Next**
+
+- Push `main` (6 commits ahead incl. these docs edits, uncommitted) and release
+  1.9.0 per the version policy; then the #84 handoff bullet's "push and release"
+  step is fully closed.
+
 ## 2026-12-09 — issue #84: baseline pi 1.9.0 / pi-ai 1.9.0
 
 **Done**
