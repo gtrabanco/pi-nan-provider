@@ -2339,3 +2339,86 @@ disposition rows, advisory 2 n/a, advisory 3 qualified), and closed the unit.
   approve/merge on your word. Disclosure: D-68-03 no-bump, reversible in one
   edit.
 - #69's sanitizer work will meet the `isPlainObject` rename.
+
+## 2026-12-09T02:03Z — issue #69: measured, refuted, `wontfix`
+
+**Done**
+
+Intent resolved from state first: #69 `OPEN`, no unit dir, and the two walks the
+issue describes were there (`src/openai-compat-sanitizer.ts:372` and `:381`).
+
+- **The issue's premise does not reproduce, so nothing ships.** #69 proposed
+  fusing `messages.map(sanitizeMessage)` + `reconcileToolCalls` to win "~9.2 ms
+  per turn". Measured on `4e1ddf2` (1200 messages, 488k tokens, 40 warm runs per
+  side, host load 7.7–11.1 on 6 cores): the shipped sanitizer costs **0.32–0.49
+  ms** median per turn on the wire shape pi-ai actually emits (0.24–0.33 ms in
+  the least-interrupted run) and 1.35–1.91 ms on an array-heavy shape pi-ai never
+  produces. The ~3 ms the issue aims at is an order of magnitude larger than the
+  whole step.
+- **The fused candidate was built and proven equivalent before the verdict** —
+  `diff-probe.ts` → `identical across 4152 cases` (38 curated × 4 option sets +
+  4000 seeded-fuzz payloads; 362 fallback ids, 1268 dropped results and 561
+  grammar calls covered). It is safe; it is just not worth it: its delta flipped
+  sign across repeated runs (+1.6 %, +17.2 %, −21.5 % on the same code) and it
+  regressed consistently on the array-heavy shape.
+- **Verdict: `wontfix`**, by the issue's own rules — S10 ("failure to achieve it
+  is a valid wontfix close") and S7 ("do not degrade clarity for ~3 ms … keep the
+  two passes"). `src/`, `test/`, the READMEs, `CHANGELOG.md` and `package.json`
+  are untouched; no bump is due because nothing is released.
+- **What ships instead is the evidence**, so the decision is checkable and
+  reversible in one file swap: `docs/fix/issue-69-sanitizer-single-pass/` carries
+  `SPEC.md` (S1..S11, frozen criteria, `## Outcome` per criterion, the measured
+  table, obligations/evidence), `decisions.md` (D-69-01..08),
+  `single-pass-candidate.ts` (the rejected module, not imported by anything),
+  `diff-probe.ts` (equivalence) and `bench.ts` (measurement, with a self-check
+  that it times real work). Plus the `AGENTS.md` bullet stating the measured cost
+  so a future session does not re-derive the premise.
+- Gates: `bun test` → **784 pass / 0 fail / 4477 expect / 59 files**,
+  `bun run typecheck` exit 0 — unchanged, because nothing under `src/` or `test/`
+  moved.
+- No test spends tokens: the corpus is a pure local function, `bunfig.toml`
+  preloads `test/network-guard.ts` (any un-injected `fetch` throws), and the
+  bench/probe are local CPU only. No live NaN call was made in this session.
+
+**Next**
+
+- Your call on the verdict: close #69 as `wontfix` (the numbers are in the unit's
+  `## Outcome`), or override and ship the candidate — it is one `cp` after
+  `diff-probe.ts` prints `identical`, and the ledger records how to re-check it.
+- Nothing is committed: the unit dir is staged with `git add -f` (docs/* is
+  gitignored) next to `AGENTS.md` + this entry, waiting for your review of the
+  diff.
+
+## 2026-12-09T02:08Z — issue #69: applied, measured, `wontfix`
+
+**Done**
+
+Issue #69 ("fuse the two sanitizer walks into one pass") was resolved against
+the live tree and measured. The outcome is **`wontfix`**: the two-walk sanitizer
+costs 0,30–0,52 ms per turn on the real wire shape (1200 msgs / 488k tokens),
+not the issue's ~9,2 ms, so the ~3 ms the issue aims at does not exist. The
+fused candidate is byte-identical (proven over 4152 cases) but its delta flips
+sign between runs and regresses on an array-heavy shape, so the two passes stay.
+
+- **What shipped:** a unit dir under `docs/fix/issue-69-sanitizer-single-pass/`
+  with the fused candidate (`single-pass-candidate.ts`), the equivalence proof
+  (`diff-probe.ts`), a measurement harness (`bench.ts`, three payload shapes,
+  self-check that it times real work), the full ledgers (SPEC.md, decisions.md),
+  the `AGENTS.md` internals bullet with the measured cost, and a session entry
+  in `docs/LOGS.md`.
+- **What did NOT ship:** `src/`, `test/`, the READMEs, `CHANGELOG.md` or
+  `package.json` — a rejected proposal that buys nothing is not a release.
+  Gates on the untouched tree: 784 pass / 0 fail / 4477 expect, typecheck exit 0.
+- **Ghosts:** no live call was made. The corpus is a pure local function;
+  `test/network-guard.ts` blocks any un-injected `fetch`. The bench and probe are
+  local CPU only.
+- **Reversibility:** the decision can be reversed by running
+  `diff-probe.ts` (must print `identical`), `bench.ts` on a quiet host, and
+  copying the candidate over `src/openai-compat-sanitizer.ts` — the unit
+  documents how.
+
+**Next**
+
+- Close #69 as `wontfix` or override: `diff --cached` is staged, waiting your
+  review. The unit dir is force-added (docs/* gitignored); `AGENTS.md` and
+  `docs/LOGS.md` are the committed additions.
