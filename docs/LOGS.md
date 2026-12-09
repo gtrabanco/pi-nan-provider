@@ -2641,3 +2641,47 @@ write their `/tmp/nan63-*` receipts.
 - Owner review of the diff. No issue number: the owner instruction (2026-12-09,
   "Nada de código debe vivir en `docs` pues es documentación") is the authority;
   the record is `docs/fix/layout-docs-code-separation/`.
+
+## 2026-12-09T05:30Z — layout fix — code out of `docs/`, harnesses into `bench/`, CHANGELOG cleaned
+
+**What was done**
+
+Continuation of the session that moved every harness out of `docs/`. This run
+applied the fix, verified the gates, and pushed to `main`.
+
+**Root cause and decision**
+
+The review of PR #83 (merge `22258ba`) found the performance skill citing
+`bun docs/fix/issue-64-per-turn-serialization/bench-issue64.ts` — a file no
+clone had. Root cause: nine runnable files lived under `docs/` (four force-added,
+five invisible to any clone). The fix was structural, not textual: move all
+harnesses to `bench/<unit>/`, type-check them, pin the rule with a test, update
+every citation. No version bump (rides in the still-unpublished `1.8.3`).
+
+Two commits pushed to `main`:
+- `4607c4e refactor(bench): move every harness out of docs/ into a typechecked bench/`
+  — 24 files changed, +905/−79
+- `fe4ea33 docs(changelog): summarise the 1.8.3 release and rename Not done to Known limitations`
+  — summary bullet for the 1.8.3 release, moves `Not done` → `Known limitations`
+  citing issue #73
+
+PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed**.
+
+**Decisions**
+- `bench/<unit>/` as the home of every harness: tracked, typechecked, unshipped.
+  The 10 type errors surfaced by moving them into the compile gate are fixed by
+  typing the fixtures, not by re-excluding from `tsconfig`.
+- Both READMEs gain a Development line citing `bench/` — same reason, but the
+  CHANGELOG rides in the existing `1.8.3` section (owner's standing instruction
+  for this window). No bump.
+- One honest re-run of the #64 harness (now runnable for the first time): 5.2
+  ms/turn vs the skill's quoted 46.9, base tree at 20.6 ms. The skill keeps #64's
+  snapshot and carries the fresh figure with date/engine/load beside it.
+- `CHANGELOG.md` also received a non-own fix: the file was already modified on
+  disk with a new top-level summary for 1.8.3 and a `Not done` → `Known
+  limitations` rename. Committed and pushed alongside.
+
+**Next**
+- No action needed on this repo. PRs are merged, all gates green, tree clean.
+  If you want to pick up another issue or fix, this repo is at a stable point.
+
