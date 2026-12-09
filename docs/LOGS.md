@@ -2422,3 +2422,38 @@ sign between runs and regresses on an array-heavy shape, so the two passes stay.
 - Close #69 as `wontfix` or override: `diff --cached` is staged, waiting your
   review. The unit dir is force-added (docs/* gitignored); `AGENTS.md` and
   `docs/LOGS.md` are the committed additions.
+
+## 2026-12-09T04:10Z — issue #72: heading-parity guard + PR #82
+
+**Done**
+
+Issue #72 was already fixed on `origin/main` (`1e5c5fd`, the #77 sync commit
+that replaced `rg -o "^#{2,4} .*"` with `rg -o "^#{2,4} "` in `AGENTS.md` rule 3
+and in the pre-push checklist), so the first resolution was **`empty`** — zero
+rows to change, receipt recorded — and the issue still reads OPEN. The owner
+then chose the branch of the proposal that ships work: add the regression pin,
+then open the PR.
+
+- **What shipped:** `test/issue-72-readme-heading-parity.test.ts` (4 cases: the
+  two READMEs must carry the same `^#{2,4} ` level sequence; `AGENTS.md` must
+  document the level-only form in rule 3 and in the checklist and carry the
+  retired `.*` form nowhere) and the `[1.8.3]` `CHANGELOG.md` entry the fix never
+  got. **PR [#82](https://github.com/gtrabanco/pi-nan-provider/pull/82)**,
+  `test/72-readme-heading-parity` → `main`, body ends with `Closes #72`, commit
+  `74b8c2d`.
+- **What did NOT ship:** `src/`, `scripts/`, the READMEs, `AGENTS.md`,
+  `package.json` — test-only, riding the unreleased 1.8.3 (npm serves 1.8.2).
+- **The guard is not vacuous:** proven RED against three scratch fixtures before
+  the repo file existed — rule-3 `.*` revert → 2 fail, checklist `.*` revert → 2
+  fail, one ES heading `###`→`####` → 1 fail; untouched copies → 4 pass.
+- **Gates:** `bun test` 788 pass / 0 fail / 4483 expect / 60 files (2.90 s),
+  `bun run typecheck` exit 0; base `e57eb59` archive 784 / 0 / 4477 / 59, i.e.
+  exactly +4 tests / +6 expects / +1 file. The active `.githooks/pre-push` ran
+  catalog regen + suite + typecheck green on the push.
+- **Ledger note:** `docs/fix/issue-72-readme-heading-parity/SPEC.md` was cut
+  after the scratch RED proof and before the commit — recorded in its `## Log`
+  rather than presented as a pre-code freeze.
+
+**Next**
+
+- Owner verdict on PR #82, then merge (the body closes #72 on merge).
