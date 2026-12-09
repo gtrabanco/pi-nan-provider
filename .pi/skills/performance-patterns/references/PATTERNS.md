@@ -238,7 +238,7 @@ before moving it.
 - **A cache signature was not the wedge** (P12).
 - **A "2x faster" folklore did not transfer**: the upstream perf catalogue this
   skill is ported from measured `readFileSync(path, "utf8")` *faster* than the
-  Buffer form, and `+ =` in a loop faster than `push` + `join`, on both engines.
+  Buffer form, and `+=` in a loop faster than `push` + `join`, on both engines.
   Neither is asserted here as a rule, because this package does not read files in
   a hot path and its string building is not the budget.
 

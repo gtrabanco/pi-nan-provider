@@ -83,7 +83,7 @@ The twelve rows, their measured evidence and their before/after code live in
 ## What a hit means
 
 The patterns above are structural, so they are judged, not grepped. A scan for
-`.forEach(`, `.includes(` or `+ =` in this tree would report hundreds of cold
+`.forEach(`, `.includes(` or `+=` in this tree would report hundreds of cold
 sites and tell a reader nothing; that is why this port drops the upstream
 detector table instead of copying it. When a reviewer wants a starting point,
 the honest one is: which code runs per turn (see P1–P7), and which file grows
