@@ -246,12 +246,12 @@ before moving it.
 
 | figure | where it is recorded |
 |---|---|
-| per-turn wrapper, RSS, lazy fingerprint, `WeakMap` memo, early exit | `AGENTS.md`, issue #64 bullet; harness `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts` |
+| per-turn wrapper, RSS, lazy fingerprint, `WeakMap` memo, early exit | `AGENTS.md`, issue #64 bullet; harness `bench/issue-64-per-turn-serialization/bench.ts` |
 | base64 decode and validator | `AGENTS.md`, issue #66 bullet; `src/images.ts` comment at the decode site |
 | debug-report indexing | `AGENTS.md`, issue #67 bullet; `test/issue-67-debug-report-indexing.test.ts` |
 | served-set composition | `AGENTS.md`, issue #65 bullet; `test/issue-65-served-set-pipeline.test.ts` |
 | sidecar watermark | `AGENTS.md`, issue #77 bullet; `test/issue-77-sidecar-compaction.test.ts` |
-| circuit breaker | `AGENTS.md`, issue #63 bullet; `test/issue-63-reasoning-only-circuit-breaker.test.ts` |
+| circuit breaker | `AGENTS.md`, issue #63 bullet; `test/issue-63-reasoning-only-circuit-breaker.test.ts`; harnesses `bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs` (writes both trees' messages) and `bench/issue-63-reasoning-only-circuit-breaker/diff-guard-compare.mjs` (diffs shape and class) |
 | shared helpers and rounding | `AGENTS.md`, issue #68 bullet; `test/issue-68-shared-helpers.test.ts` |
 | fused-pass refutation | `AGENTS.md`, issue #69 bullet; `docs/fix/issue-69-sanitizer-single-pass/SPEC.md` |
 | estimator vs payload defect | `AGENTS.md`, issue #52 bullet; `test/issue-52-empty-tool-call-ids.test.ts` |
@@ -259,11 +259,23 @@ before moving it.
 ## Re-measuring
 
 ```bash
-bun docs/fix/issue-69-sanitizer-single-pass/bench.ts
-bun docs/fix/issue-64-per-turn-serialization/bench-issue64.ts
-bun docs/fix/issue-69-sanitizer-single-pass/diff-probe.ts
+bun bench/issue-69-sanitizer-single-pass/bench.ts        # before/after, three payload shapes
+bun bench/issue-64-per-turn-serialization/bench.ts       # the per-turn wrapper chain
+bun bench/issue-69-sanitizer-single-pass/diff-probe.ts   # equivalence over 4 152 cases
+bun bench/issue-68-shared-helpers/diff-probe.ts          # equivalence of the shared helpers
+BASE=<base tree> bun bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs  # writes /tmp/nan63-{base,change}.json
+bun bench/issue-63-reasoning-only-circuit-breaker/diff-guard-compare.mjs          # diffs them: shape and class
 ```
 
 Run them on a quiet host and disclose the load average with the figure: the
 issue #69 record shows the same code moving ±20 % between runs at load 6–8, which
 is why a range is published and a digit is not.
+
+**Re-run on this head** (2026-12-09, Bun 1.4.6, host load 3.05 on 6 cores), same
+harness, base `96da5f7^` vs this tree: the 562k-token turn went **20.6 → 5.2 ms**
+(median of 8 warm turns, RSS growth **8.93 → 2.56 MB**) and the 200k turn
+**8.9 → 3.0 ms** (**2.88 → 0.75 MB**). The RSS figures replicate the recorded
+9.63 → 2.00 MB and the ratio replicates; the absolute timings do not, because
+the recorded run's host was about nine times slower per turn on the same code.
+That is the reason P1 keeps the issue's snapshot and this line carries the fresh
+one — re-run before quoting either.

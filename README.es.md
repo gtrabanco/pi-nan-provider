@@ -693,7 +693,13 @@ bun test                  # Ejecutar todos los tests
 bun run typecheck         # Ejecutar typechecking
 bun run check-nan-mcp-server            # ¿Hay una versión nueva de nan-mcp-server?
 bun run check-pi-sdk-versions           # ¿Hay una versión nueva de pi / pi-ai?
+bun bench/issue-69-sanitizer-single-pass/bench.ts   # Benchmarks y diferenciales (ver `bench/`)
 ```
+
+Cada harness de medición vive en `bench/<unit>/` — un directorio por unidad, el
+mismo esquema que usan los ledgers de issue. Son TypeScript normal, así que `bun
+run typecheck` los cubre, y ninguno se publica: `docs/` es documentación y no
+aloja ningún fichero ejecutable.
 
 El gate pre-push local (`.githooks/pre-push`, activado por clon con
 `git config core.hooksPath .githooks`) ejecuta la regeneración del catálogo,

@@ -2574,3 +2574,70 @@ Issue #70 (chore(skills): port the JS/TS performance-pattern skills from agentic
 
 - Owner review of PR #83, then merge. The body carries `Closes #70`.
 - If #83 merges before the next session: no further unit required — this port is a standalone leaf.
+
+## 2026-12-09T05:40Z — layout — code out of `docs/`, harnesses into `bench/`
+
+**What was done**
+
+The review of merge `22258ba` found one real defect: the performance skill told a
+reader to run `bun docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`, a
+file that was never committed (it imports `./src/...`, so it only ever ran from a
+workstation root). Root cause is the layout, not the sentence: nine runnable
+files lived under `docs/`, which `.gitignore` excludes — four of them forced in
+with `git add -f`, five invisible to any clone. Every harness now lives in
+`bench/<unit>/`, a tracked code directory the compiler and the gates reach and
+`package.json` `files` never ships.
+
+**What moved**
+
+`bench/issue-64-per-turn-serialization/bench.ts`,
+`bench/issue-68-shared-helpers/diff-probe.ts`,
+`bench/issue-69-sanitizer-single-pass/{bench,diff-probe,single-pass-candidate}.ts`,
+`bench/issue-70-skills-perf-ts/probe.ts`, and the three issue #63 receipts
+(`diff-guard.mjs`, `diff-guard-compare.mjs`, `wording-probe.mjs`) that used to sit
+untracked under `docs/fix/63-…`. Nothing remains runnable under `docs/`.
+
+**Decisions**
+
+- **`bench/` and not `docs/fix/<unit>/`** — same per-unit grouping, tracked
+  without an escape hatch, typechecked, unshipped (`D-LAYOUT-01`).
+- **The harnesses became real code, so they had to compile** — the `docs/`
+  exclusion had hidden ten type errors; they are fixed by typing the fixtures,
+  not by re-excluding the directory (`D-LAYOUT-02`).
+- **No required arguments** — the sanitizer pair defaults to this tree's module
+  and its sibling candidate, and the #68/#63 differentials default their tree to
+  this repository, so no committed harness depends on one workstation's absolute
+  path (`D-LAYOUT-03`).
+- **No version bump, one CHANGELOG bullet** — the harnesses ship nothing, the
+  Development line in both READMEs is a documented change, and `1.8.3` is still
+  unpublished, so the work rides in it (owner's standing instruction for this
+  window, issues #63/#65/#77) (`D-LAYOUT-04`).
+- **One honest re-run** — the #64 bench is runnable for the first time since it
+  was written; on this head it reports 5.2 ms/turn where the skill quoted 46.9
+  (`96da5f7^` answers 20.6 ms, RSS 8.93 → 2.56 MB against the recorded 9.63 →
+  2.00 MB). The skill keeps #64's snapshot and carries the fresh figures with
+  date, engine and load beside them (`D-LAYOUT-05`).
+
+**Gates**
+
+`bun test` and `bun run typecheck` exit 0 on the final tree. The new
+`test/repo-layout.test.ts` (4 cases) pins the rules: no runnable file under
+`docs/`, every `bun <path>` command in `AGENTS.md`/`README*`/`.pi/skills`
+resolves, `bench/` is not shipped, and no harness is an orphan. RED receipt on a
+pristine `git archive HEAD` copy: 3 fail / 1 pass — including the case that
+catches the original defect, since `bench-issue64.ts` is absent from the archive.
+
+**Harness re-runs (proof the move did not break them)**
+
+`probe.ts` → both skills, `diagnostics: []`, screen `PASS`;
+`issue-69 diff-probe.ts` → `identical across 4152 cases`; `issue-69 bench.ts
+--rounds 2` → three shapes with both medians; `issue-68 diff-probe.ts` → the same
+16,013-byte blob the issue #68 entry records; `issue-64 bench.ts` → 5.23 ms /
+3.02 ms medians; `issue-63 wording-probe.mjs` and `diff-guard.mjs` → run and
+write their `/tmp/nan63-*` receipts.
+
+**Next**
+
+- Owner review of the diff. No issue number: the owner instruction (2026-12-09,
+  "Nada de código debe vivir en `docs` pues es documentación") is the authority;
+  the record is `docs/fix/layout-docs-code-separation/`.

@@ -37,6 +37,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The measurement harnesses moved out of `docs/` into `bench/`.**
+  `docs/*` is gitignored, so a harness kept there was either force-added or
+  invisible to every clone — which is how the performance skill came to name a
+  `bun docs/fix/…/bench-issue64.ts` command that no clone could run. Every
+  benchmark, differential probe and loader receipt now lives in
+  `bench/<unit>/` with the same per-unit grouping: tracked without an escape
+  hatch, covered by `bun run typecheck`, and still outside `package.json`
+  `files`, so an install is unchanged. `test/repo-layout.test.ts` keeps both
+  halves true — no runnable file under `docs/`, and every `bun <path>` command
+  the guidance names resolves.
 - **`/nan-debug` stops scanning its own history ([#67](https://github.com/gtrabanco/pi-nan-provider/issues/67)).**
   The cold path paid three history-proportional scans: every successful turn
   linear-scanned the attempt sidecar to resolve its terminal attempt

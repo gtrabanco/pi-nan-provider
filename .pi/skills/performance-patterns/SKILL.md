@@ -91,22 +91,29 @@ without a bound (P8).
 
 ## Measuring here
 
-Committed harnesses, run from the repository root:
+Committed harnesses live under `bench/<unit>/`, run from the repository root:
 
 ```bash
-bun docs/fix/issue-69-sanitizer-single-pass/bench.ts          # payload walk, three shapes, self-checks the work
-bun docs/fix/issue-64-per-turn-serialization/bench-issue64.ts # the per-turn wrapper chain
-bun docs/fix/issue-69-sanitizer-single-pass/diff-probe.ts     # equivalence, not timing
-bun docs/fix/issue-68-shared-helpers/diff-probe.ts            # equivalence of the shared helpers
+bun bench/issue-69-sanitizer-single-pass/bench.ts        # payload walk, three shapes, self-checks the work
+bun bench/issue-64-per-turn-serialization/bench.ts       # the per-turn wrapper chain
+bun bench/issue-69-sanitizer-single-pass/diff-probe.ts   # equivalence, not timing
+bun bench/issue-68-shared-helpers/diff-probe.ts          # equivalence of the shared helpers
+bun bench/issue-70-skills-perf-ts/probe.ts               # which skills pi loads, plus the skill screen
+bun bench/issue-63-reasoning-only-circuit-breaker/wording-probe.mjs  # breaker text still non-retryable
 ```
 
 `bench.ts` refuses to report a number when the code under test did no work, and
 `diff-probe.ts` prints `identical` over a seeded corpus — both exist because a
 benchmark of nothing and an unproven equivalence are the two ways this kind of
-claim goes quietly wrong.
+claim goes quietly wrong. The sanitizer pair defaults to this tree's shipped
+module and its sibling candidate, so the bare command measures the pair the unit
+compared; pass two module paths to compare something else.
 
-Directories under `docs/` are excluded from `tsconfig.json`, so a harness never
-enters the typecheck gate and never ships in the npm package.
+`bench/` is a code directory, not documentation: the harnesses typecheck with
+the rest of the tree (`bun run typecheck`), and none of them ships, because
+`package.json` `files` lists neither `bench/` nor `test/`. `docs/` is
+documentation only — a harness kept there would sit under `docs/*` (gitignored)
+and a clone would lose the command this page names.
 
 ## Guardrails
 

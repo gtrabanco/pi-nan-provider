@@ -1,20 +1,25 @@
 /**
- * Issue #68 differential probe (scratch, §6): drives every module this change
- * touches on the base archive and on the change, and prints one deterministic
- * JSON blob so `diff` can compare them byte for byte.
+ * Issue #68 differential probe (§6): drives every module this change touches on
+ * the base archive and on the change, and prints one deterministic JSON blob so
+ * `diff` can compare them byte for byte.
  *
- * Never touches the real agent dir: explicit temp paths for the sinks, a
- * seeded scratch agent dir for the debug report, injected fetch where a wire
- * payload is needed.
+ * Never touches the real agent dir: explicit temp paths for the sinks, a seeded
+ * scratch agent dir for the debug report, injected fetch where a wire payload is
+ * needed.
+ *
+ * Usage, from the repository root — `TREE` defaults to this tree:
+ *   TREE=/tmp/nan68-base bun bench/issue-68-shared-helpers/diff-probe.ts > base.json
+ *   bun bench/issue-68-shared-helpers/diff-probe.ts > change.json
+ *   diff base.json change.json
  */
 
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 process.env.PI_CODING_AGENT_DIR = join(tmpdir(), "nan68diff-agent-fixed");
 
-const TREE = process.env.TREE!;
+const TREE = process.env.TREE ?? resolve(import.meta.dir, "..", "..");
 const { pathToFileURL } = await import("node:url");
 const imp = (rel: string) => import(pathToFileURL(join(TREE, rel)).href);
 
@@ -147,12 +152,12 @@ out.sanitizer = PAYLOADS.map((payload) => ({
 // ── E. the three bounded sinks: file bytes ──────────────────────────────
 const sinkDir = mkdtempSync(join(tmpdir(), "nan68diff-sinks-"));
 const RECORDS = Array.from({ length: 5 }, (_, i) => ({ n: i + 1, label: `record ${i + 1}` }));
-const sinkFiles: Record<string, { path: string; records: unknown[] }> = {
+const sinkFiles = {
 	responseRays: { path: join(sinkDir, "rays.jsonl"), records: RECORDS },
 	httpAttempts: { path: join(sinkDir, "attempts.jsonl"), records: RECORDS },
 	midConvo: { path: join(sinkDir, "mid-convo.jsonl"), records: RECORDS },
 	cacheAnomaly: { path: join(sinkDir, "anomalies.jsonl"), records: RECORDS },
-};
+} satisfies Record<string, { path: string; records: unknown[] }>;
 for (const record of RECORDS) {
 	createResponseRayFileSink(sinkFiles.responseRays.path, { maxLines: 50 }).record(record as never);
 	createHttpAttemptFileSink(sinkFiles.httpAttempts.path, { maxLines: 50 }).record(record as never);
@@ -178,8 +183,8 @@ const fakeApi = {
 		options.onPayload?.({ messages: [] }, _model),
 } as never;
 const wrapped = wrapApiForStrictSanitization(fakeApi) as unknown as {
-	stream(model: unknown, context: unknown, options: Record<string, unknown>): Promise<unknown>;
-	streamSimple(model: unknown, context: unknown, options: Record<string, unknown>): Promise<unknown>;
+	stream(model: unknown, context: unknown, options?: Record<string, unknown>): Promise<unknown>;
+	streamSimple(model: unknown, context: unknown, options?: Record<string, unknown>): Promise<unknown>;
 };
 const MODELS: unknown[] = [
 	undefined,

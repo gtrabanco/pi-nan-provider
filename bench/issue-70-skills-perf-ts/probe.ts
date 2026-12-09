@@ -15,18 +15,19 @@
  *
  * Run from the repository root:
  *
- *   bun docs/fix/issue-70-skills-perf-ts/probe.ts
+ *   bun bench/issue-70-skills-perf-ts/probe.ts
  *
  * The pi loader comes from the pinned `devDependencies` (1.8.0). The screen
  * engine lives in the installed agentic-workflow package; point
- * `AGENTIC_WORKFLOW_DIR` at its `src/` directory when the default guess is
+ * `AGENTIC_WORKFLOW_DIR` at its `src/` directory when the default guesses are
  * wrong. A missing screen engine is reported as `screen: skipped`, never as a
  * pass.
  */
 import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 
-const ROOT = resolve(import.meta.dir, "..", "..", "..");
+const ROOT = resolve(import.meta.dir, "..", "..");
 
 const PI_SKILLS = join(
 	ROOT,
@@ -40,7 +41,7 @@ const PI_SKILLS = join(
 
 const SCREEN_CANDIDATES = [
 	process.env.AGENTIC_WORKFLOW_DIR,
-	"/home/agent/.pi/agent/npm/node_modules/@gtrabanco/agentic-workflow/src",
+	join(homedir(), ".pi", "agent", "npm", "node_modules", "@gtrabanco", "agentic-workflow", "src"),
 	join(ROOT, "node_modules", "@gtrabanco", "agentic-workflow", "src"),
 ].filter((value): value is string => typeof value === "string" && value.length > 0);
 

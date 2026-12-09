@@ -32,12 +32,21 @@
  * candidate's output must be byte-identical to it. A benchmark that silently
  * timed an early return would be worse than no benchmark.
  *
- * Usage (from the repository root):
- *   bun docs/fix/issue-69-sanitizer-single-pass/bench.ts \
- *       src/openai-compat-sanitizer.ts docs/fix/issue-69-sanitizer-single-pass/single-pass-candidate.ts [--rounds 40]
+ * Usage (from the repository root, arguments optional):
+ *   bun bench/issue-69-sanitizer-single-pass/bench.ts [shipped-module.ts] [candidate-module.ts] [--rounds 40]
+ *
+ * The defaults are this tree's shipped module and the sibling
+ * `single-pass-candidate.ts`, so the no-argument run measures the pair the unit
+ * compared.
  */
 import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
+const HERE = import.meta.dir;
+const ROOT = resolve(HERE, "..", "..");
+const DEFAULT_SHIPPED = join(ROOT, "src", "openai-compat-sanitizer.ts");
+const DEFAULT_CANDIDATE = join(HERE, "single-pass-candidate.ts");
 
 type Json = Record<string, unknown>;
 type Sanitizer = (payload: unknown, options?: Json) => unknown;
@@ -177,20 +186,36 @@ function assertRealWork(shape: string, payload: Json, shipped: Sanitizer, candid
 		throw new Error(`${shape}: a tool id is empty after sanitizing — the repair path did not run`);
 	}
 	if (JSON.stringify(shippedOut) !== JSON.stringify(candidate(payload))) {
-		throw new Error(`${shape}: the candidate's output differs from the shipped module — time them only after \`diff-probe.ts\` prints identical`);
+		throw new Error(`${shape}: the candidate's output differs from the shipped module — time them only after bench/issue-69-sanitizer-single-pass/diff-probe.ts prints identical`);
 	}
 }
 
 async function main(): Promise<void> {
-	const [shippedFile, candidateFile, ...rest] = process.argv.slice(2);
-	if (!shippedFile || !candidateFile) {
-		process.stderr.write("usage: bun bench.ts <shipped-module.ts> <candidate-module.ts> [--rounds 40]\n");
+	const args = process.argv.slice(2);
+	const positional: string[] = [];
+	let rounds = 40;
+	for (let index = 0; index < args.length; index += 1) {
+		const arg = args[index]!;
+		if (arg === "--rounds") {
+			rounds = Number(args[index + 1]);
+			index += 1;
+		} else if (arg.startsWith("--")) {
+			process.stderr.write(`unknown option: ${arg}\n`);
+			process.exit(2);
+		} else {
+			positional.push(arg);
+		}
+	}
+	const shippedFile = positional[0] ?? DEFAULT_SHIPPED;
+	const candidateFile = positional[1] ?? DEFAULT_CANDIDATE;
+	if (positional.length > 2) {
+		process.stderr.write(
+			"usage: bun bench/issue-69-sanitizer-single-pass/bench.ts [shipped-module.ts] [candidate-module.ts] [--rounds 40]\n",
+		);
 		process.exit(2);
 	}
-	const roundsArg = rest.indexOf("--rounds");
-	const rounds = roundsArg === -1 ? 40 : Number(rest[roundsArg + 1]);
-	if (!Number.isFinite(rounds) || rounds < 2) {
-		process.stderr.write("--rounds must be >= 2\n");
+	if (!Number.isInteger(rounds) || rounds < 2) {
+		process.stderr.write("--rounds must be an integer >= 2\n");
 		process.exit(2);
 	}
 

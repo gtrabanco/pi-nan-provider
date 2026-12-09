@@ -20,6 +20,31 @@ You must understand and be able to explain any code you write. If you cannot exp
 why a line exists, delete it or learn why before shipping. (Mirrors pi's own
 CONTRIBUTING "One Rule" — we apply it to ourselves too.)
 
+## Repository layout: `docs/` is documentation, code lives in code directories
+
+`docs/` describes work; it never runs. A `.ts`, `.mjs`, `.js` or `.sh` file under
+`docs/` is a layout violation, because `docs/*` is gitignored — a committed copy
+needs a force-add, and an uncommitted one is a command nobody can run after the
+clone. Code goes where the tool that runs it lives:
+
+| directory | what belongs there | shipped? | gated by |
+| :--- | :--- | :--- | :--- |
+| `src/` | the extension itself | yes (`files`) | `bun test`, `bun run typecheck` |
+| `scripts/` | build, catalog and check scripts | yes (`files`) | same |
+| `test/` | the suites | no | `bun test`, typecheck |
+| `bench/<unit>/` | measurement and differential harnesses, one directory per unit | no | typecheck; **not** `bun test` |
+
+`bench/` is the home of every harness: `bench/issue-69-sanitizer-single-pass/bench.ts`
+is the sanitizer before/after bench, `bench/issue-64-per-turn-serialization/bench.ts`
+the per-turn wrapper bench, and the `diff-probe.ts` / `probe.ts` files are the
+equivalence and loader receipts. They are ordinary TypeScript, so they typecheck
+with the rest of the tree and cannot drift into a compile error nobody sees; they
+are not in `package.json` `files`, so nothing reaches a user's install. A unit
+doc may cite a harness path; the path must exist in the clone.
+
+`test/repo-layout.test.ts` pins both halves: no runnable file under `docs/`, and
+every `bun <path>.ts` command a skill or `AGENTS.md` names resolves.
+
 ## Search tooling: ripgrep first, grep only as fallback
 
 Search this repository with **`rg` (ripgrep), never `grep`**: content and symbol
@@ -228,7 +253,7 @@ Rules for both: a new row carries its measurement (a figure from this repo, not
 from memory) and lands in the catalogue in the same commit; the ported
 web-centric material stays out (no pooling, no `WeakRef`/`FinalizationRegistry`,
 no Core Web Vitals); a skill never instructs a command this repo does not have.
-Validate with `bun docs/fix/issue-70-skills-perf-ts/probe.ts` — it prints the
+Validate with `bun bench/issue-70-skills-perf-ts/probe.ts` — it prints the
 skills pi loads, the loader diagnostics and the eight-check skill screen.
 
 ## Verified API facts (do not re-derive from stale docs)
@@ -574,7 +599,7 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   message list twice — `messages.map(sanitizeMessage)` (schema conformance, ids)
   and `reconcileToolCalls` (binding, issue #52) — and issue #69 proposed one pass
   to win "~9.2 ms per turn". Measured on `4e1ddf2` with
-  `docs/fix/issue-69-sanitizer-single-pass/bench.ts` (1200 messages, 488k tokens,
+  `bench/issue-69-sanitizer-single-pass/bench.ts` (1200 messages, 488k tokens,
   40 warm runs per side): the shipped sanitizer costs **0.30–0.52 ms** median per
   turn on the wire shape pi-ai emits (0.22–0.35 ms least-interrupted), and
   1.45–1.91 ms on an array-heavy shape pi-ai never produces — an order of
@@ -588,7 +613,7 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   by `test/issue-52-empty-tool-call-ids.test.ts`. Re-check a future attempt with
   `bench.ts` (it self-checks that it times real work) and `diff-probe.ts`; the
   rejected implementation is kept, non-imported, at
-  `docs/fix/issue-69-sanitizer-single-pass/single-pass-candidate.ts`.
+  `bench/issue-69-sanitizer-single-pass/single-pass-candidate.ts`.
 - Relative imports inside this package use `.ts` extensions (pi's official
   extension examples do the same; pi transpiles extension sources).
 - pi 0.87 breaking changes NOT used by this package: `ContextEditEntry` added to
@@ -1193,18 +1218,17 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   stop their per-chunk extraction once `id`/`created`/`finish_reason` (or an
   `error` chunk, which is terminal and carries no `choices`) are captured while
   the caller hook keeps receiving every chunk, and the #21 guard still scans
-  every chunk on purpose. Benchmark on this repo's wrapper chain (harness kept at
-  `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts`,
+  every chunk on purpose. Benchmark on this repo's wrapper chain (harness at
+  `bench/issue-64-per-turn-serialization/bench.ts`,
   medians of 8 warm turns, 1,200-message payload): 562k tokens 185.6 → 46.9 ms
   per turn and 9.63 → 2.00 MB cold-turn RSS; ~200k tokens 80.7 → 40.3 ms and
   3.13 → 0.75 MB. Bun's `heapUsed` cannot see the removed string/`Uint8Array`
   allocations, so the allocation figure is RSS growth. Regression tests:
   `test/issue-64-per-turn-serialization.test.ts` (11 of its 13 cases were RED on
   the base commit; the two invariants — gateway error capture and the late
-  reasoning-only marker — passed before and after by design). `tsconfig.json`
-  excludes `docs/`, so that gitignored harness (and any other unit doc) never
-  enters the typecheck gate; coverage was canary-checked — a type error under
-  `src/` or `scripts/` still fails `tsc`.
+  reasoning-only marker — passed before and after by design). The harness lives
+  in `bench/`, which is typechecked like the rest of the tree and is not shipped:
+  `bun bench/issue-64-per-turn-serialization/bench.ts` runs it on this head.
 
 ## README (EN/ES) — mantener sincronizado
 

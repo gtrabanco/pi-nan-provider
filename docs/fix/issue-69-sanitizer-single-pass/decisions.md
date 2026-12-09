@@ -111,7 +111,7 @@ Two of the issue's own rules decide it:
   floor, is precisely the trade S7 forbids.
 
 So `src/` is untouched. The candidate ships as
-`docs/fix/issue-69-sanitizer-single-pass/single-pass-candidate.ts`, with a banner
+`bench/issue-69-sanitizer-single-pass/single-pass-candidate.ts`, with a banner
 saying it is rejected and not imported by `src/`, `test/` or `scripts/`. With it
 ship the two harnesses that make the decision checkable instead of remembered:
 `diff-probe.ts` (proves equivalence over 4152 cases) and `bench.ts` (measures both

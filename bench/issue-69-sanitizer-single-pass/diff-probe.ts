@@ -7,16 +7,24 @@
  * only allowed to be faster; every byte of every payload has to be identical,
  * including the messages it drops and the object key order it emits.
  *
- * Usage (from the repository root):
- *   bun docs/fix/issue-69-sanitizer-single-pass/diff-probe.ts \
- *       src/openai-compat-sanitizer.ts docs/fix/issue-69-sanitizer-single-pass/single-pass-candidate.ts
+ * Usage (from the repository root, arguments optional):
+ *   bun bench/issue-69-sanitizer-single-pass/diff-probe.ts [shipped-module.ts] [candidate-module.ts]
+ *
+ * The defaults are this tree's shipped module and the sibling
+ * `single-pass-candidate.ts`.
  *
  * Exit 0 prints `identical`; a mismatch prints the case name, both outputs and
  * exits 1. Apply the candidate only after this prints `identical` AND
- * `bench.ts` shows a win worth the clarity — that second half is what rejected
- * it in the first place (SPEC.md `## Outcome`).
+ * `bench/issue-69-sanitizer-single-pass/bench.ts` shows a win worth the clarity —
+ * that second half is what rejected it in the first place (SPEC.md `## Outcome`).
  */
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+
+const HERE = import.meta.dir;
+const ROOT = resolve(HERE, "..", "..");
+const DEFAULT_SHIPPED = join(ROOT, "src", "openai-compat-sanitizer.ts");
+const DEFAULT_CANDIDATE = join(HERE, "single-pass-candidate.ts");
 
 type Json = Record<string, unknown>;
 type Sanitizer = (payload: unknown, options?: Json) => unknown;
@@ -289,12 +297,15 @@ const ROLES = ["assistant", "tool", "user", "system", "developer", undefined, 42
 const PART_TYPES = ["text", "thinking", "toolCall", "image_url", "weird", undefined];
 
 /** Random payload generator: mixed roles, empty/real/typed ids, grammar calls, non-object entries, option-bait top-level fields. */
-export function fuzzCases(seed: number, count: number): Array<{ name: string; payload: unknown }> {
+/** A payload case: the curated ones carry no options, the fuzz ones do. */
+type ProbeCase = { name: string; payload: unknown; options?: Json };
+
+export function fuzzCases(seed: number, count: number): ProbeCase[] {
 	const random = makeRandom(seed);
 	const pick = <T>(list: T[]): T => list[Math.floor(random() * list.length)] as T;
 	const maybe = (probability: number): boolean => random() < probability;
 
-	const cases: Array<{ name: string; payload: unknown }> = [];
+	const cases: ProbeCase[] = [];
 	for (let n = 0; n < count; n++) {
 		const length = Math.floor(random() * 8);
 		const messages: unknown[] = [];
@@ -379,14 +390,16 @@ function caseMatrix(): Array<{ name: string; payload: unknown; options: Json }> 
 	for (const item of curatedCases()) {
 		for (const options of OPTION_SETS) out.push({ name: `${item.name} ${JSON.stringify(options)}`, payload: item.payload, options });
 	}
-	for (const item of fuzzCases(0x69_2026, 4000)) out.push({ name: item.name, payload: item.payload, options: (item as { options?: Json }).options ?? {} });
+	for (const item of fuzzCases(0x69_2026, 4000)) out.push({ name: item.name, payload: item.payload, options: item.options ?? {} });
 	return out;
 }
 
 async function main(): Promise<void> {
-	const [baseFile, candidateFile] = process.argv.slice(2);
-	if (!baseFile || !candidateFile) {
-		process.stderr.write("usage: bun diff-probe.ts <shipped-module.ts> <candidate-module.ts>\n");
+	const [baseFile = DEFAULT_SHIPPED, candidateFile = DEFAULT_CANDIDATE, ...rest] = process.argv.slice(2);
+	if (rest.length > 0) {
+		process.stderr.write(
+			"usage: bun bench/issue-69-sanitizer-single-pass/diff-probe.ts [shipped-module.ts] [candidate-module.ts]\n",
+		);
 		process.exit(2);
 	}
 

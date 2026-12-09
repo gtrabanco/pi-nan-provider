@@ -76,7 +76,11 @@ Long form, with the code taken from the two files above:
 - **`enum`** — emits runtime code, and the repo's style is `as const` objects
   with a derived union (T1). No `enum` exists under `src/` or `scripts/` today.
 - **Parameter properties and value namespaces** — same reason; none in the tree.
-- **`as any`** — none in the tree. `unknown` plus a validator is the replacement.
+- **`as any`** — none in `src/` or `scripts/`. `unknown` plus a validator is the
+  replacement. The one place a cast survives is a `bench/` differential probe,
+  which imports the same module from *another* tree at runtime (`await imp(path)
+  as any`): the compile cannot type a file it does not see, and that boundary is
+  the honest reason, not convenience.
 - **A giant union** where a keyed record belongs: `NAN_FACT_SOURCES` is a frozen
   record, not a hundred string literals.
 - **A type-level check standing in for a runtime one** — see T8.
