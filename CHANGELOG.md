@@ -166,6 +166,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The README EN↔ES parity check compares heading levels, not heading text
+  ([#72](https://github.com/gtrabanco/pi-nan-provider/issues/72)).** Rule 3 of
+  the README maintenance contract and the pre-push checklist documented
+  `rg -o "^#{2,4} .*"` — a full-line comparison between two mirrors written in
+  different languages, so it reported every heading as differing by
+  construction and the checklist could never pass on a healthy change. An agent
+  that ran it either dropped the whole checklist (losing the badge, peer and
+  feature-row controls that do pass) or "fixed" the READMEs by un-translating
+  their headings. Both spots now use `rg -o "^#{2,4} "` (levels only), the form
+  the unit validators already used.
+  `test/issue-72-readme-heading-parity.test.ts` pins it: the two READMEs must
+  carry the same heading-level sequence, and `AGENTS.md` must keep documenting
+  the level-only form in both places, so the text form cannot come back.
+
 - **Reasoning-only streams no longer burn the whole retry budget.** The #21
   guard rewrote every `reasoning_only_stream` cut to a retryable error, so a
   deterministic spiral — the same context producing the same reasoning-only turn
