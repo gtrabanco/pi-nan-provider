@@ -2457,3 +2457,66 @@ then open the PR.
 **Next**
 
 - Owner verdict on PR #82, then merge (the body closes #72 on merge).
+
+## 2026-12-09 — issue #70: the JS/TS pattern skills are ported, repo-local
+
+**Done**
+
+- Intent resolved from state first: issue #70 is `OPEN`, labelled `documentation`,
+  with status "tracking — **blocked**" on `agentic-workflow#870` and `#871`. Both
+  upstream issues are `CLOSED` (2026-12-08T04:14Z and 03:51Z) **and** both skills
+  exist in that repository's `skills/` tree, so the blocker is gone → the verb is
+  **proceed** (not "continue": there was no prior unit to continue).
+- **Location measured, not assumed.** pi's docs list `.agents/skills/` among the
+  Agent Skills locations, but the pinned runtime decides: `loadSkills()` resolves
+  the project directory as `<cwd>/<CONFIG_DIR_NAME>/skills` with
+  `CONFIG_DIR_NAME = ".pi"`, and a root `skills/` directory is package layout
+  that a workspace does not load. A scratch fixture with `.pi/skills/demo`,
+  `skills/other` and `.agents/skills/` returned `["demo"]` and nothing else. The
+  port therefore lives in `.pi/skills/`; `.agents/skills/` would have been dead
+  weight and `skills/` would have shipped it.
+- **What shipped:** `.pi/skills/performance-patterns` (SKILL.md + a twelve-row
+  measured catalogue: lazy evidence, identity memoization, native byte
+  measurement, native base64 decode with `atob` as the validator, early-exit
+  capture, index-over-scan, one composition pass per served set, sidecar
+  watermark, a breaker that cannot re-arm, one helper per concern, plus the two
+  measured *non*-wins — #69's fused pass and #52's innocent estimator) and
+  `.pi/skills/typescript-patterns` (SKILL.md + T1–T8: closed value sets,
+  tuple-derived unions, exhaustive provenance maps, the required-note override
+  table, `satisfies` over an annotation, narrowed `unknown`, bounded recursion,
+  and the runtime validator's authority), plus
+  `test/issue-70-repo-skills.test.ts` (8 cases), the `AGENTS.md` section, and
+  `.gitignore` rules that keep `.pi/`'s writer-side session artifacts out now
+  that the directory is tracked.
+- **What did NOT ship:** `src/`, `scripts/`, the catalog, `package.json`, both
+  READMEs and `CHANGELOG.md`. The skills document this package's own hot paths,
+  so they are contributor tooling: not in `files`, no `pi.skills` manifest entry,
+  no root `skills/` directory — which also keeps `docs/generated/code.md` honest
+  about the published package having no skills.
+- **Trimmed on purpose:** the upstream detector table and its
+  `scripts/perf-benchmarks.mjs` gate (that script does not exist here, and a
+  `.forEach(`/`.includes(` sweep over this tree reports hundreds of cold sites),
+  the browser/Core Web Vitals half, pooling, `WeakRef`, `FinalizationRegistry`,
+  and the upstream repository's own unit links.
+- **Fixtures first:** both skills were written and validated in `mktemp -d`
+  (pi's loader → both names, zero diagnostics; the workflow's eight-check skill
+  screen → `PASS`, zero findings; every relative link resolving) and only copied
+  in after both agreed. Scratch removed after the copy.
+- **RED before green:** the suite is 7 fail / 1 pass on a pristine `80dd12d` copy
+  (the pass is the repo-local guard, which is true on the base tree too).
+- **Gates:** `bun test` 796 pass / 0 fail / 4526 expect / 61 files (4.61 s at
+  host load 6.71 — the base copy measured 7.68 s at load 6.08 in the same window,
+  so the budget is met and the suite's own timing swings with load);
+  `bun run typecheck` exit 0; `docs-generate --check` → `3 checked · 0 stale`.
+  An earlier run at load 34.92 reported two `issue-77` child-process timeouts;
+  the same file passes on a pristine copy at load 8.68, so that was host load.
+- **No version bump, no changelog row:** the issue says "Bump: none until code
+  ships (docs/skills-only merges never publish)"; `package.json` stays `1.8.3`
+  against npm's `1.8.2`.
+
+**Next**
+
+- Owner verdict on the diff (no PR opened; the workflow hands the change to the
+  owner as the external verifier). The unit dir is
+  `docs/fix/issue-70-skills-perf-ts/` and is force-added because `docs/*` is
+  gitignored.
