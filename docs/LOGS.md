@@ -2003,3 +2003,224 @@ could be created — the work was already in. Issue #66 was closed as
 
 - Publish 1.8.3 when ready — the only remaining item (#66 fix ships with it).
 - Say the word and I'll prepare the release gate.
+
+## 2026-12-09T12:40Z — issue #67: `/nan-debug` cold path indexed
+
+**Summary**
+
+Applied issue #67 against `main` @ `a689407` (tree clean, HEAD ==
+`origin/main`). `buildDebugReport` now resolves a successful turn's terminal
+attempt from one `(request_id, attempt_n)` map instead of scanning the attempt
+sidecar per turn, groups anomalies once by `model` + `date` instead of filtering
+them per aggregate row, and `renderDebugReport` aggregates the per-model
+averages in one pass over `rows` instead of filtering the rows per model.
+No version bump: the change rides in the still-unreleased **1.8.3** (npm serves
+1.8.2), whose `### Changed` section records it. PR
+[#79](https://github.com/gtrabanco/pi-nan-provider/pull/79) on
+`perf/67-debug-report-indexing`.
+
+**Decisions**
+
+1. **First duplicate wins.** The removed `Array#find` returned the first
+   `(request_id, attempt_n)` match, so the index is built in sidecar order and
+   never overwrites. A later duplicate in a corrupted sidecar cannot change the
+   report (pinned by a test).
+2. **`findTerminalAttempt` stays a scan.** S6 keeps it: failed-request
+   correlation is model + turn span + pi-ai's 60 s retry delay, and it runs only
+   on errored turns — indexing it would trade a span correlation for an
+   identity one.
+3. **No version bump (S14).** The first pass cut 1.8.4 per the issue's S12 and
+   the AGENTS.md rule; the owner corrected it the same day ("This changes must
+   be part of version 1.8.3 which haven't been released yet"). `package.json`
+   and both README badges stayed at 1.8.3 and the 1.8.4 section was folded into
+   `## [1.8.3]` — npm still serves 1.8.2, so that line is unpublished. Same
+   disposition as #63/#65/#66/#77.
+4. **Timing is evidence, not a gate.** A wall-clock assertion would be flaky on
+   this host; the numbers come from a scratch synthetic window, base vs change.
+
+**Checks**
+
+- `test/issue-67-debug-report-indexing.test.ts`: RED on the unmodified tree
+  (2 pass / 3 fail — the structural groups), GREEN after (5 pass / 0 fail).
+- Base-vs-change differential (scratch harness, 3 sessions/3 models/2 dates,
+  duplicate keys, error turn, opt-in `sessions/`): report JSON, rendered files,
+  preview and zip SHA-256 identical (`diff` exit 0).
+- Timing, 4,800 turns × 19,200 attempt rows, median of 7 builds × 5 alternating
+  runs: build **689.32 ms → 211.53 ms**; render serialization-dominated and not
+  claimed as faster.
+- `bun test` → 772 pass / 0 fail / 4424 expect / 58 files (5.04–5.71 s on this
+  host; the 6.08 s baseline already exceeded the 5 s budget here);
+  `bun run typecheck` → exit 0.
+
+**Next**
+
+- PR #79 is open against `main` (`MERGEABLE`, `CLEAN`); the owner is the
+  external verifier. The repo ships no `pull_request` workflow, so the local
+  pre-push gate (772 pass / typecheck exit 0) is the gate evidence.
+
+## 2026-12-09T00:33Z — issue #67 applied and pushed
+
+**Summary**
+
+Applied issue #67 against `main` @ `a689407` (tree clean). `buildDebugReport`
+now resolves a successful turn's terminal attempt from one
+`(request_id, attempt_n)` map instead of scanning the attempt sidecar per turn,
+groups anomalies once by `model` + `date` instead of filtering them per
+aggregate row, and `renderDebugReport` aggregates the per-model averages in one
+pass over `rows` instead of filtering the rows per model. Outputs are
+byte-identical — the pinned #35/#44/#49 suites and a base-vs-change differential
+(3 sessions/3 models/2 dates, duplicate keys, error turn, opt-in `sessions/`)
+agree on the rendered files and the zip hash. Measured on 4,800 turns × 19,200
+attempt rows: build median **689 ms → 211 ms**. `findTerminalAttempt` keeps its
+span-based walk for failed turns (runs only on errored turns).
+
+**Decisions**
+
+1. **First duplicate wins.** The removed `Array#find` returned the first
+   `(request_id, attempt_n)` match, so the index is built in sidecar order and
+   never overwrites. A later duplicate in a corrupted sidecar cannot change the
+   report (pinned by a test).
+2. **`findTerminalAttempt` stays a scan.** S6 keeps it: failed-request
+   correlation is model + turn span + pi-ai's 60 s retry delay, and it runs only
+   on errored turns — indexing it would trade a span correlation for an
+   identity one.
+3. **No version bump.** The first pass cut 1.8.4 per the issue's S12 and the
+   AGENTS.md rule; the owner corrected it (S14, 2026-12-09: "This changes must
+   be part of version 1.8.3 which haven't been released yet"). `package.json`,
+   both README badges and the `## [1.8.3]` section stayed at 1.8.3; the issue's
+   bullet opens that section's `### Changed`. No `[1.8.4]` marker remains.
+   Same disposition as issues #63/#65/#66/#77.
+4. **`runner unit-doc validate` rejects this repo.** The validator demands
+   sections (`Objective`, `Tasks`, …) from a `_TEMPLATE/SPEC.md` that does not
+   exist. The already-merged #65 unit fails it identically (exit 1, same 14
+   violations). Not this repo's gate.
+
+**Checks**
+
+- `test/issue-67-debug-report-indexing.test.ts`: RED on the unmodified tree
+  (2 pass / 3 fail — the structural groups: `attemptsOnly.find(`,
+  `anomalies.filter(`, `report.rows.filter(`), GREEN after (5 pass / 0 fail).
+- Base-vs-change differential (scratch harness, same fixture, base archive
+  `a689407` copy): report JSON, rendered files, preview and zip SHA-256
+  identical (`diff` exit 0).
+- Timing, 4,800 turns × 19,200 attempt rows, 2,000 anomalies, median of 7 builds
+  × 5 alternating runs: build **689.32 ms → 211.53 ms**; render
+  serialization-dominated, not claimed faster.
+- `bun test` → 772 pass / 0 fail / 4424 expect / 58 files (baseline 6.08 s on
+  this host, already exceeded the ≤5 s budget here);
+  `bun run typecheck` → exit 0.
+- `package.json` 1.8.3; badges 1.8.3; `[1.8.3]` changelog section has one
+  `#67` mention, zero `1.8.4` markers.
+
+**Commits** (local → pushed, 4 on branch `perf/67-debug-report-indexing`):
+
+| sha | message |
+| :--- | :--- |
+| 4706d60 | perf(debug): index the attempt join and group the report aggregations (#67) |
+| ebf5d53 | docs: record issue #67 planning ledgers, evidence and session entry |
+| fc400b2 | docs(unit): keep issue #67 evidence free of scratch paths |
+| 854426d | docs(release): keep issue #67 in the unreleased 1.8.3 line |
+
+**PR #79** — https://github.com/gtrabanco/pi-nan-provider/pull/79 (state:
+OPEN, mergeable: MERGEABLE, mergeStateStatus: CLEAN). Body updated via the
+REST API (`gh pr edit` fails on this repo's Projects-classic deprecation).
+Body states 1.8.3, not 1.8.4.
+
+**Next** — Hand the diff to the owner for the merge. Publish 1.8.3 when ready.
+
+---
+
+*Automated written using an AI.*
+
+## 2026-12-09T01:05Z — issue #67: external-verify correction batch (advisories)
+
+**Summary**
+
+- Intent resolved from state: the unit dir carried the day's `EXTERNAL VERIFY`
+  receipt (0 blockers, 3 advisories, head `13be889`) and no correction had
+  landed → **`fix findings / repair`**, advisory-scoped under §9 (one batch,
+  then a recheck limited to its findings).
+- **Advisory 1 fixed** (`docs/fix/issue-67-debug-report-indexing/SPEC.md`
+  evidence row): it claimed the work-unit commits were "on `main`" —
+  `git branch --contains 4706d60` lists only `perf/67-debug-report-indexing`
+  and `origin/main` stays at `a689407`. Ledger frozen first (O8 cut `planned`,
+  P4), row corrected, validator re-run green (positive prints `1`, old wording
+  absent, exit 1). The first validator draft self-matched its own ledger cell —
+  a plain pattern echoes into the cell that documents it — so the shipped
+  pattern writes the backtick as `\x60`.
+- **Advisory 2 dispositioned not fixed**: the issue #77 child-process test's
+  5 s per-test timeout flake reproduces at base `a689407` (3/3 failing runs at
+  load 13–20, identical at head), is already recorded in #77's own `PE-004`,
+  and that unit path-protects the file — raising the timeout would be changing
+  a test to pass it (repo rule) plus a motivated exception only the owner can
+  grant (AGENTS.md test-suite budget). Named to the owner in the handoff; no
+  edit made.
+- **Advisory 3 dispositioned n/a**: the `689 ms → 211 ms` figure stays as this
+  unit measured it (qualified "Measured on …", A-04 evidence-not-gate);
+  `PE-009` records the independent same-scale re-run (base 1302.6/1514.9 ms vs
+  head 500.6/599.8 ms, median of 7, load ≈13–18) — direction and ~2.6× ratio
+  confirmed, absolutes load-dependent, so the published numbers are not
+  rewritten from a differently-loaded sample.
+- Docs-only batch: `SPEC.md` (correction + ledgers + dispositions), the
+  `external-verify.md` receipt (force-add: `docs/fix/**` is gitignored), and
+  this entry. No `src/`, `test/` or `scripts/` file touched.
+
+**Checks**
+
+- `bun test` → **772 pass / 0 fail** (exit 0, load 16.2); `bun run typecheck`
+  → exit 0.
+- O1–O3 structural greps → absent (exit 1); O6 version 1.8.3, badges × 1,
+  `[#67]` × 1, no `[1.8.4]`; O8 positive `1` / old wording absent.
+- Sibling sweep (`rg -uu "work-unit commits on"`) → one occurrence, the
+  corrected row.
+
+**Next**
+
+- Hand the diff to the owner for the external recheck (delta verdict on this
+  batch).
+
+## 2026-12-09T01:11Z — perf/67-debug-report-indexing — external-verify correction batch
+
+**Summary**
+
+Issue #67: ran one correction batch over the `EXTERNAL VERIFY` receipt (0
+blockers, 3 advisories). Advisory 1 fixed — the evidence row claimed the
+work-unit commits were on main but they live on
+`perf/67-debug-report-indexing`. Advisory 2 dispositioned **not fixed**
+(base-reproducing #77 timeout flake, that unit's path-protected test, owner
+exception gate). Advisory 3 dispositioned **n/a** with an independent
+same-scale re-measurement (PE-009). Docs-only: no `src/`, `test/` or
+`scripts/` file touched.
+
+**Decisions**
+
+- Ledger discipline: O8 cut `planned` (P4) before the edit, flipped only on
+  its foreground validator. The first validator draft self-matched its own
+  ledger cell — pattern fixed by writing the backtick as `\x60`.
+- Advisory 2 kept out of scope: that test's timeout flake reproduces at base,
+  belongs to another unit (issue #77), and raising it would be changing a
+  test to pass it (repo rule). Named as an open owner decision.
+- Advisory 3 kept: the claim is qualified ("Measured on …", evidence-not-gate);
+  my independent re-measurement confirms the direction (~2.6× speedup).
+- `git add` on `docs/fix/**` exits 1 on the ignore pathspec; content verified
+  present in the index via `git diff --cached` — `git add -f` (the escape
+  hatch the `.gitignore` comment documents) is the only way.
+
+**Checks**
+
+- `bun test` → 772 pass / 0 fail; `bun run typecheck` → exit 0.
+- `git push` → `pre-push: OK — gates green`, `13be889..ccd5954`.
+- Sibling sweep (`rg -uu "work-unit commits on"`) → one occurrence, the
+  corrected row.
+- O1–O3 structural greps → absent (exit 1); O6 version 1.8.3, badges × 1,
+  `[#67]` × 1, no `[1.8.4]`; O8 positive `1` / old wording absent.
+
+**Next**
+
+- Delta recheck of `ccd5954` by the owner (limited to advisory 1 fix + the two
+  dispositions). If the owner wants to fold advisory 2, open the motivated
+  exception.
+
+---
+
+*Automated written using an AI.*

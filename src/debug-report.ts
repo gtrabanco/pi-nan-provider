@@ -965,12 +965,29 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 	const rayByResponseId = readResponseRays(options.raysFile ?? join(agentDir, RESPONSE_RAYS_FILE));
 
 	const anomalies = readAnomalies(anomalyFile).filter((record) => inWindow(record.detected_at.slice(0, 10), window));
+	// Grouped once so filling a row does not rescan the whole file per row
+	// (issue #67). File order is preserved inside each bucket.
+	const anomaliesByModelDate = new Map<string, CacheAnomalyRecord[]>();
+	for (const record of anomalies) {
+		const key = `${record.model}\u0000${record.detected_at.slice(0, 10)}`;
+		const bucket = anomaliesByModelDate.get(key);
+		if (bucket) bucket.push(record);
+		else anomaliesByModelDate.set(key, [record]);
+	}
 
 	// HTTP attempt tap (issue #49): one row per attempt plus one per response.
 	const attemptEntries = readAttempts(
 		options.attemptsFile ?? (options.agentDir ? join(agentDir, HTTP_ATTEMPTS_FILE) : defaultHttpAttemptPath()),
 	).filter((entry) => inWindow((entry.kind === "attempt" ? entry.started_at : entry.ended_at).slice(0, 10), window));
 	const attemptsOnly = attemptEntries.filter((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
+	// The terminal attempt of a completed logical request is (request_id, attempt_n).
+	// Index it once instead of scanning every attempt per successful turn (issue #67);
+	// first occurrence wins, which is what the removed `Array#find` returned.
+	const terminalAttemptByRequest = new Map<string, HttpAttemptRecord>();
+	for (const attempt of attemptsOnly) {
+		const key = `${attempt.request_id}\u0000${attempt.attempt_n}`;
+		if (!terminalAttemptByRequest.has(key)) terminalAttemptByRequest.set(key, attempt);
+	}
 	const responseByResponseId = new Map<string, HttpResponseRecord>();
 	for (const entry of attemptEntries) {
 		if (entry.kind === "response" && entry.response_id) responseByResponseId.set(entry.response_id, entry);
@@ -1025,10 +1042,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 			const responseRow = responseId !== null ? (responseByResponseId.get(responseId) ?? null) : null;
 			const terminalForResponse =
 				responseRow !== null
-					? (attemptsOnly.find(
-							(attempt) =>
-								attempt.request_id === responseRow.request_id && attempt.attempt_n === responseRow.attempts,
-						) ?? null)
+					? (terminalAttemptByRequest.get(`${responseRow.request_id}\u0000${responseRow.attempts}`) ?? null)
 					: null;
 
 			models.add(model);
@@ -1132,9 +1146,10 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 		row.avg_tokens_per_turn = row.turns > 0 ? round1(row.total_tokens / row.turns) : 0;
 		const denominator = row.input_tokens + row.cache_read_tokens;
 		row.cache_hit_rate_pct = denominator > 0 ? round1((row.cache_read_tokens / denominator) * 100) : 0;
-		row.anomalies = anomalies
-			.filter((record) => record.model === row.model && record.detected_at.slice(0, 10) === row.date)
-			.map((record) => ({ kind: record.kind, detected_at: record.detected_at }));
+		row.anomalies = (anomaliesByModelDate.get(`${row.model}\u0000${row.date}`) ?? []).map((record) => ({
+			kind: record.kind,
+			detected_at: record.detected_at,
+		}));
 	}
 
 	const generatedAt = now.toISOString();
@@ -1358,11 +1373,23 @@ export function renderDebugReport(
 		}
 	}
 
+	// One grouped pass replaces the per-model filter over every row (issue #67).
+	const totalsByModel = new Map<string, { turns: number; tokens: number }>();
+	for (const row of report.rows) {
+		const totals = totalsByModel.get(row.model);
+		if (totals) {
+			totals.turns += row.turns;
+			totals.tokens += row.total_tokens;
+		} else {
+			totalsByModel.set(row.model, { turns: row.turns, tokens: row.total_tokens });
+		}
+	}
+
 	const perModel = report.counts.models
 		.map((model) => {
-			const rows = report.rows.filter((row) => row.model === model);
-			const turns = rows.reduce((sum, row) => sum + row.turns, 0);
-			const tokens = rows.reduce((sum, row) => sum + row.total_tokens, 0);
+			const totals = totalsByModel.get(model);
+			const turns = totals?.turns ?? 0;
+			const tokens = totals?.tokens ?? 0;
 			return `${model} ${formatInt(turns > 0 ? tokens / turns : 0)}`;
 		})
 		.join(" · ");
