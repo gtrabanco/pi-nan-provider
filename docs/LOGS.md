@@ -1914,3 +1914,35 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
   for #65. Open owner decisions carried unchanged: whether `docs/fix/**` is
   force-added per unit (#65's ledgers stay disk-only), and #73's re-confirmation
   due 2027-03-08.
+
+## 2026-12-09T00:06Z — issue #65: closed with the release record
+
+**Done**
+
+- Intent: "Create the PR" → resolved from state as a **mismatch** before acting:
+  the docs commit `64861d0` was already the tip of `origin/main`
+  (`.git/logs/refs/remotes/origin/main` → `b419125 → 64861d0 … update by push`
+  at 00:00:47Z, not by this session), so a branch had zero commits over `main`
+  and GitHub refuses such a PR. No diff was fabricated and `main` was not
+  rewritten.
+- Owner decision: **"Close with comment and commit."** Issue #65 was still OPEN
+  — PR #74's body said "Cierra #65" in Spanish and GitHub only auto-closes on
+  the English keywords — so it was closed with a delivered-comment: code in PR
+  #74 (`f3b2d48`), release note in the in-flight `[1.8.3]` section
+  (`64861d0`), `package.json` unchanged at `1.8.3`, unit suites 25 pass, full
+  gate 767 pass / 0 fail, typecheck exit 0, obligations O1–O14 `verified`,
+  external verify VERIFIED with 0 blockers (3 advisories applied).
+- The local `docs/65-changelog-1-8-3` branch (tip == `main` tip) was removed;
+  no PR was opened, no remote branch was created.
+
+**Checks**
+
+- `gh issue view 65` → `state: CLOSED`, `closedAt: 2026-12-09T00:05:54Z`.
+- `gh pr list --state open` → empty; `git rev-parse main origin/main` → the
+  same `64861d0` before this log commit.
+
+**Next**
+
+- Nothing pending for #65. Carried unchanged: #73 (the parts of #62 still
+  blocked on NaN, re-confirmation due 2027-03-08) and the `docs/fix/**`
+  tracking decision (#65's ledgers stay disk-only).
