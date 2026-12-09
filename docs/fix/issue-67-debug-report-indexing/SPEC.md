@@ -64,16 +64,16 @@ change, no network call (the report is local-only by contract).
   on a large synthetic window (before/after), reproducible from the test
   fixtures."
 
+- **S14** (live owner instruction, 2026-12-09, supersedes S12's bump): "This
+  changes must be part of version 1.8.3 which haven't been released yet"
+
 ## Assumptions (stated, not requested)
 
-- **A-01** — S12's PATCH bump is applied literally: `package.json` 1.8.3 →
-  **1.8.4**, both README badges moved with it (repo rule: badge ==
-  `package.json/version`), and a new `## [1.8.4]` changelog section. The
-  `[1.8.3]` section stays untouched as the record of the planned line; the
-  handoff states that publishing 1.8.4 skips the unpublished 1.8.3 heading.
-  This follows AGENTS.md ("Every PR that changes code MUST bump `package.json`
-  version in the same PR") and S12, not the no-bump disposition issues
-  #63/#65/#66/#77 took under owner instruction.
+- **A-01** — S12's PATCH bump is superseded by S14: the change rides in the
+  still-unreleased **1.8.3** (npm serves 1.8.2). `package.json` stays `1.8.3`,
+  both README badges stay `1.8.3`, and the existing `## [1.8.3]` section records
+  this issue under `### Changed`. No `## [1.8.4]` section exists. This is the
+  same disposition issues #63/#65/#66/#77 took.
 - **A-02** — "no per-turn `.find`, no per-row `.filter` loops" (S10) is read as
   the two scans named in S3/S4 only. `findTerminalAttempt`'s own linear walk
   stays (S6 says so explicitly), and the `anomaliesByModelDate` bucket is read
@@ -94,7 +94,7 @@ change, no network call (the report is local-only by contract).
 | C2 | S1, S7, S10 | `row.anomalies` is filled from an anomaly index grouped once by `model` + `date`, preserving file order per row. | `bun test test/issue-67-debug-report-indexing.test.ts` exits 0: the equivalence group compares every row's `anomalies` against the in-test legacy `anomalies.filter(...)` and finds no `anomalies.filter(` in the source |
 | C3 | S1, S8, S10 | The per-model average line is computed from one grouped pass over `rows`, with the same string the filter loop produced. | `bun test test/issue-67-debug-report-indexing.test.ts` exits 0: the equivalence group recomputes the preview line with the legacy `rows.filter(...)` and compares it to `renderDebugReport(...).preview`; the structural group finds no `rows.filter((row) => row.model === model)` |
 | C4 | S9, S11 | Report outputs stay byte-identical and the three pinned suites pass untouched. | `bun test` exits 0 with all report suites green; `git diff --name-only origin/main...HEAD -- test/` lists only `test/issue-67-debug-report-indexing.test.ts`; the base-vs-change differential on the synthetic fixture produces identical rendered files (recorded in `## Evidence`) |
-| C5 | S12 | Gates are clean and the version moves by one PATCH with the release record and README badges aligned. | `bun test` exits 0; `bun run typecheck` exits 0; `bun -e 'console.log(require("./package.json").version)'` prints `1.8.4`; `rg -c "version-1\.8\.4-blue" README.md README.es.md` prints `1` twice; `rg -c '\[#67\]' CHANGELOG.md` prints `1` |
+| C5 | S12, S14 | Gates are clean and the version stays in the unreleased 1.8.3 line, with the release record and both badges aligned to it. | `bun test` exits 0; `bun run typecheck` exits 0; `bun -e 'console.log(require("./package.json").version)'` prints `1.8.3`; `rg -c "version-1\.8\.3-blue" README.md README.es.md` prints `1` twice; `rg -c '\[#67\]' CHANGELOG.md` prints `1` inside `## [1.8.3]`, and `rg -c '\[1\.8\.4\]' CHANGELOG.md` prints no output |
 | C6 | S1, S5, S13 | The change is documented where the repo keeps release/evidence facts, and the timing note is measured on a synthetic window rather than asserted. | `rg -n "issue #67" AGENTS.md docs/LOGS.md docs/fix/issue-67-debug-report-indexing/SPEC.md` matches; `## Evidence` carries the base-vs-change timing rows |
 
 ## Planning evidence
@@ -119,7 +119,7 @@ change, no network call (the report is local-only by contract).
 | O3 | S4, S8, PE-006 | Invariant: the "per-model avg tokens/turn" preview line is byte-identical to the filter-loop result for the same report | P1 | Aggregate `{turns, tokens}` per model in one pass over `rows` and render the sorted `counts.models` order | `src/debug-report.ts` | `bun test test/issue-67-debug-report-indexing.test.ts` exits 0 with the preview equality (legacy filter recomputed in the test); `rg -c "report\.rows\.filter\(\(row\) => row\.model === model\)" src/debug-report.ts` prints no output | `## Evidence` (O3) | verified |
 | O4 | S9, S11, PE-007 | Compatibility invariant: the default artifact is byte-identical; the three pinned report suites keep their frozen expectations and no existing test file is edited | P2 | Run `bun test` and the base-vs-change differential; touch no existing test | `test/issue-67-debug-report-indexing.test.ts` | `bun test` exits 0; the differential `diff` exits 0 over the rendered files; `git diff --name-only origin/main...HEAD -- test/` lists only the new file | `## Evidence` (O4) | verified |
 | O5 | S12 | Invariant: deterministic gates stay clean | P2 | Run both gates in the foreground | none (gate) | `bun test` exits 0; `bun run typecheck` exits 0 | `## Evidence` (O5) | verified |
-| O6 | S12, A-01 | Use case: a PATCH release record exists, the package version moves once, and neither README badge drifts from it | P3 | Bump `package.json` to 1.8.4, add the `## [1.8.4]` changelog entry, move both badges | `package.json`, `CHANGELOG.md`, `README.md`, `README.es.md` | `bun -e 'console.log(require("./package.json").version)'` prints `1.8.4`; `rg -c "version-1\.8\.4-blue" README.md README.es.md` prints `1` twice; `rg -c '\[#67\]' CHANGELOG.md` prints `1` | `## Evidence` (O6) | verified |
+| O6 | S12, S14, A-01 | Use case: the in-flight 1.8.3 release record names this issue, the package version does not move, and neither README badge drifts | P3 | Add the `## [1.8.3]` changelog bullet under `### Changed`; leave `package.json` and both badges at 1.8.3; remove the 1.8.4 markers | `package.json`, `CHANGELOG.md`, `README.md`, `README.es.md` | `bun -e 'console.log(require("./package.json").version)'` prints `1.8.3`; `rg -c "version-1\.8\.3-blue" README.md README.es.md` prints `1` twice; `rg -c '\[#67\]' CHANGELOG.md` prints `1` inside `[1.8.3]`; `rg -c '\[1\.8\.4\]' CHANGELOG.md` prints no output (exit 1) | `## Evidence` (O6) | verified |
 | O7 | S1, S5, S13 | Use case: the repo's own records describe the change (read-path note, session log, unit evidence/timing) | P3 | Add the `AGENTS.md` bullet, append the `docs/LOGS.md` entry, fill `## Evidence`/`## Log` and the timing note | `AGENTS.md`, `docs/LOGS.md`, this unit doc | `rg -n "issue #67" AGENTS.md docs/LOGS.md docs/fix/issue-67-debug-report-indexing/SPEC.md` matches each; `## Evidence` carries the before/after timing | `## Evidence` (O7) | verified |
 
 ## Scope notes
@@ -150,7 +150,7 @@ change, no network call (the report is local-only by contract).
 | 2026-12-09 | O4 pinned suites | `bun test` → **772 pass / 0 fail / 4424 expect / 58 files** (5.04 / 5.60 / 5.71 s over three runs on this host; baseline above was 6.08 s — this host already exceeded the 5 s budget before the change); `git status --porcelain -- test/` → `?? test/issue-67-debug-report-indexing.test.ts` only, `git diff --name-only -- test/` → no output (no existing test edited); the #35/#44/#49 report suites pass untouched | ok |
 | 2026-12-09 | O5 | `bun run typecheck` → exit 0 | ok |
 | 2026-12-09 | S13 timing note (A-04) | large synthetic window (120 sessions × 40 turns = 4,800 turns, 19,200 attempt rows in 3-attempt requests, 2,000 anomalies), median of 7 builds, 5 alternating runs: **base 689.32 ms → change 211.53 ms** build (base runs 600.85/689.32/730.49/687.59/775.72; change 260.04/196.15/211.53/231.62/207.18). Render stays serialization-dominated and is not claimed as faster (base 112.1–220.8 ms, change 110.9–170.0 ms across the same runs) | ok |
-| 2026-12-09 | O6 | `bun -e 'console.log(require("./package.json").version)'` → `1.8.4`; `rg -c "version-1\.8\.4-blue" README.md README.es.md` → `1` each; `rg -c '\[#67\]' CHANGELOG.md` → `1`, inside `## [1.8.4]` | ok |
+| 2026-12-09 | O6 (S14 correction) | after the owner superseded the bump: `bun -e 'console.log(require("./package.json").version)'` → `1.8.3`; `rg -c "version-1\.8\.3-blue" README.md README.es.md` → `1` each; `awk '/^## \[1\.8\.3\]/,/^## \[1\.8\.2\]/' CHANGELOG.md \| rg -c '\[#67\]'` → `1`; `rg -c '\[1\.8\.4\]' CHANGELOG.md` → no output (exit 1); `rg -c '\[#67\]' CHANGELOG.md` → `1` | ok |
 | 2026-12-09 | O7 | `AGENTS.md` bullet added, `docs/LOGS.md` session entry appended, this unit's Evidence/Log filled; `rg -n "issue #67" AGENTS.md docs/LOGS.md docs/fix/issue-67-debug-report-indexing/SPEC.md` matches each | ok |
 | 2026-12-09 | commits | `perf(debug)` + `docs` work-unit commits on `main`; `git diff --name-only origin/main...HEAD -- test/` lists only `test/issue-67-debug-report-indexing.test.ts` | ok |
 
@@ -169,5 +169,11 @@ change, no network call (the report is local-only by contract).
   `renderDebugReport` aggregates `totalsByModel` in one pass. Unit suite green.
 - 2026-12-09 — P2: base-vs-change differential byte-identical (report, rendered
   files, zip hash) and the timing note measured (build 689 → 211 ms).
-- 2026-12-09 — P3: `package.json` 1.8.4, `## [1.8.4]` changelog section, both
-  README badges, `AGENTS.md` bullet; both gates green.
+- 2026-12-09 — P3: `package.json` stays 1.8.3, the `## [1.8.3]` changelog
+  section gains this issue's bullet, both README badges stay 1.8.3,
+  `AGENTS.md` bullet added; both gates green.
+- 2026-12-09 — S14 (owner): the first pass cut 1.8.4 per S12; the owner
+  corrected it ("This changes must be part of version 1.8.3 which haven't been
+  released yet"). Version, badges and the changelog section were reverted to the
+  unreleased 1.8.3 in the same unit; C5/O6/A-01 and D-67-05 record the
+  supersession, and no 1.8.4 marker remains.

@@ -52,12 +52,12 @@ would be flaky on a shared host (the suite budget is already measured by hand
 in AGENTS.md), so the before/after is measured on a synthetic window built from
 this unit's fixture, base archive vs change, and recorded in `## Evidence`.
 
-## D-67-05 — PATCH bump to 1.8.4 per S12 and the repo rule
+## D-67-05 — No version bump: the change rides in the unreleased 1.8.3
 
-S12 and AGENTS.md ("Every PR that changes code MUST bump `package.json` version
-in the same PR") require the bump, so `package.json` moves 1.8.3 → 1.8.4, both
-README badges follow (repo rule: badge == `package.json/version`), and a new
-`## [1.8.4]` section records this issue. The `[1.8.3]` section is left untouched
-as the record of the planned line; the handoff flags that npm 1.8.3 is
-unpublished, so publishing 1.8.4 would skip that heading (owner decision, not
-rewritten here).
+S12 and AGENTS.md ask for a PATCH bump, and the first pass of this unit cut
+1.8.4. The owner superseded that (S14, 2026-12-09): "This changes must be part
+of version 1.8.3 which haven't been released yet". `package.json` therefore
+stays `1.8.3`, both README badges stay `1.8.3` (repo rule: badge ==
+`package.json/version`), and the existing `## [1.8.3]` section — still
+unpublished, npm serves 1.8.2 — gains this issue's bullet under `### Changed`.
+No `## [1.8.4]` section exists. Same disposition as issues #63/#65/#66/#77.

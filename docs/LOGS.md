@@ -2014,7 +2014,10 @@ attempt from one `(request_id, attempt_n)` map instead of scanning the attempt
 sidecar per turn, groups anomalies once by `model` + `date` instead of filtering
 them per aggregate row, and `renderDebugReport` aggregates the per-model
 averages in one pass over `rows` instead of filtering the rows per model.
-PATCH bump to **1.8.4** with its changelog section and both README badges.
+No version bump: the change rides in the still-unreleased **1.8.3** (npm serves
+1.8.2), whose `### Changed` section records it. PR
+[#79](https://github.com/gtrabanco/pi-nan-provider/pull/79) on
+`perf/67-debug-report-indexing`.
 
 **Decisions**
 
@@ -2026,10 +2029,12 @@ PATCH bump to **1.8.4** with its changelog section and both README badges.
    correlation is model + turn span + pi-ai's 60 s retry delay, and it runs only
    on errored turns — indexing it would trade a span correlation for an
    identity one.
-3. **PATCH bump per S12 + AGENTS.md**, not the no-bump disposition #63/#65/#66/
-   #77 took under owner instruction. The in-flight `[1.8.3]` section is left
-   untouched; publishing 1.8.4 therefore skips the unpublished 1.8.3 heading,
-   which the handoff flags for the owner.
+3. **No version bump (S14).** The first pass cut 1.8.4 per the issue's S12 and
+   the AGENTS.md rule; the owner corrected it the same day ("This changes must
+   be part of version 1.8.3 which haven't been released yet"). `package.json`
+   and both README badges stayed at 1.8.3 and the 1.8.4 section was folded into
+   `## [1.8.3]` — npm still serves 1.8.2, so that line is unpublished. Same
+   disposition as #63/#65/#66/#77.
 4. **Timing is evidence, not a gate.** A wall-clock assertion would be flaky on
    this host; the numbers come from a scratch synthetic window, base vs change.
 
@@ -2049,7 +2054,6 @@ PATCH bump to **1.8.4** with its changelog section and both README badges.
 
 **Next**
 
-- Hand the diff to the owner as the external verifier; nothing pushed, no PR
-  opened from this session.
-- Owner decision: whether the unpublished `1.8.3` section should be renamed or
-  merged into `[1.8.4]` before the next publish.
+- PR #79 is open against `main` (`MERGEABLE`, `CLEAN`); the owner is the
+  external verifier. The repo ships no `pull_request` workflow, so the local
+  pre-push gate (772 pass / typecheck exit 0) is the gate evidence.
