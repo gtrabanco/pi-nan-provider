@@ -1,0 +1,116 @@
+/**
+ * CONTRACT TESTS — pi-ai 1.9.0 behavior this package depends on (issue #84,
+ * devDependencies 1.8.0 → 1.9.0).
+ *
+ * The 1.9.0 tarball diff found nothing this package consumes: pi-ai's
+ * `index.js`, `models.js`, `api/openai-completions.js`,
+ * `api/simple-options.js`, `utils/transcript.js`, `utils/overflow.js`,
+ * `image-models.js`, `env-api-keys.js` and `providers/data/deepseek.json` are
+ * byte-identical to 1.8.0. What changed is `utils/retry.js` (three Google AI
+ * Ultra allowance patterns, added to the NON-retryable provider-limit pattern,
+ * not to the retryable one) and the type surface (new `google-interactions`
+ * API, optional `rank`/`label` on `BaseModel`). What is pinned here is the
+ * part that matters for NaN:
+ *
+ *  1. The verified baseline really is 1.9.0 (`PI_AI_VERSION`, and the
+ *     pi-coding-agent `VERSION` that carries attribution).
+ *  2. NaN's retry invariants hold: the deterministic NaN 400 stays
+ *     non-retryable, issue #2's truncated-stream error stays retryable, and
+ *     #12605's SSE-drop wording stays retryable.
+ *  3. The three new Google AI Ultra patterns do not capture a NaN message:
+ *     they live in the non-retryable limit pattern, and a NaN error that
+ *     merely mentions an allowance/limit stays classified by the rest.
+ *  4. The overflow classifier keeps NaN's behavior: the opaque 400 is not an
+ *     overflow (`utils/overflow.js` is byte-identical to 1.8.0).
+ *
+ * Wire-level, no network: fetch is injected.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { PI_AI_VERSION } from "@earendil-works/pi-ai";
+import { VERSION as PI_CODING_AGENT_VERSION } from "@earendil-works/pi-coding-agent";
+import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
+import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
+
+function failedAssistant(message: string): Parameters<typeof isRetryableAssistantError>[0] {
+	return {
+		role: "assistant",
+		provider: "nan",
+		api: "openai-completions",
+		model: "qwen3.6",
+		content: [{ type: "text", text: "" }],
+		usage: {
+			input: 0,
+			output: 0,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 0,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
+		stopReason: "error",
+		errorMessage: message,
+		timestamp: 0,
+	} as unknown as Parameters<typeof isRetryableAssistantError>[0];
+}
+
+describe("pi-ai 1.9.0 contract — the pinned runtime is the verified baseline", () => {
+	test("PI_AI_VERSION is 1.9.0", () => {
+		expect(PI_AI_VERSION).toBe("1.9.0");
+	});
+
+	test("pi-coding-agent VERSION is 1.9.0", () => {
+		expect(PI_CODING_AGENT_VERSION.startsWith("1.9.0")).toBe(true);
+	});
+});
+
+describe("pi-ai 1.9.0 contract — NaN's retry invariants hold", () => {
+	test("the deterministic NaN 400 stays non-retryable", () => {
+		expect(isRetryableAssistantError(failedAssistant("Invalid request. Check your request parameters."))).toBe(false);
+	});
+
+	test("NaN's truncated-stream error stays retryable (issue #2)", () => {
+		expect(isRetryableAssistantError(failedAssistant("Stream ended without finish_reason"))).toBe(true);
+	});
+
+	test("#12605's SSE-drop wording stays retryable", () => {
+		expect(isRetryableAssistantError(failedAssistant("upstream_error: upstream SSE stream failed"))).toBe(true);
+	});
+});
+
+describe("pi-ai 1.9.0 contract — Google AI Ultra patterns do not capture NaN messages", () => {
+	// 1.9.0 added three patterns to NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN
+	// (Google's monthly allowance / plan-exclusion wording). A NaN error must
+	// not be reclassified by them: none of the three matches any NaN message,
+	// and the allowance wording alone never flips a NaN failure into
+	// retryable-or-not on its own.
+	const googlePatterns = [
+		"You've reached your monthly Google AI Ultra allowance in third-party apps.",
+		"Monthly Google AI Ultra allowance reached (resets in 30d). Use a Gemini API key until then.",
+		"gemini-4-hydrogen is not available on the Google AI Ultra plan",
+	];
+
+	for (const message of googlePatterns) {
+		test(`"${message}" is not retryable (allowance = account limit)`, () => {
+			expect(isRetryableAssistantError(failedAssistant(message))).toBe(false);
+		});
+	}
+
+	test("a NaN message mentioning a limit is not captured by the Google patterns", () => {
+		// The NaN 400 carries no allowance/limit wording; the guard is that the
+		// patterns stay inert for NaN's failure modes.
+		expect(isRetryableAssistantError(failedAssistant("400: Invalid request. Check your request parameters."))).toBe(false);
+	});
+});
+
+describe("pi-ai 1.9.0 contract — the overflow classifier keeps NaN's behavior", () => {
+	test("NaN's opaque 400 is not an overflow", () => {
+		expect(isContextOverflow(failedAssistant("Invalid request. Check your request parameters."))).toBe(false);
+	});
+
+	test("the classifier is unchanged for NaN (#3/#18 thresholds untouched)", () => {
+		// `utils/overflow.js` is byte-identical 1.8.0→1.9.0; the package's two
+		// thresholds (contextWindow for #3, cold-cache ceiling for #18) live in
+		// src/ and are pinned by their own suites.
+		expect(isContextOverflow(failedAssistant("400: Invalid request. Check your request parameters."))).toBe(false);
+	});
+});

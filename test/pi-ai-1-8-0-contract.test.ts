@@ -1,6 +1,11 @@
 /**
  * CONTRACT TESTS — pi-ai 1.8.0 behavior this package depends on (issue #56,
- * devDependencies 1.7.0 → 1.8.0).
+ * devDependencies 1.7.0 → 1.8.0). The version pins below were superseded by
+ * issue #84 (devDependencies 1.8.0 → 1.9.0): the 1.8.0→1.9.0 tarball diff left
+ * every runtime file this package consumes byte-identical, so the NaN-facing
+ * behavior pins (retry invariants, overflow, mid-conversation transcript) still
+ * hold on 1.9.0 and stay here; only the version pins moved to
+ * `test/pi-ai-1-9-0-contract.test.ts`.
  *
  * The 1.8.0 type surface moved nothing this package imports: pi-ai's
  * `compat.d.ts`, `api/openai-completions.d.ts` and `index.d.ts` are
@@ -10,8 +15,8 @@
  * deltas are parsed (OpenRouter/Bifrost). What is pinned here is the part that
  * changes what this package observes:
  *
- *  1. The verified baseline really is 1.8.0 (`PI_AI_VERSION`, and the
- *     pi-coding-agent `VERSION` that carries attribution).
+ *  1. ~~The verified baseline really is 1.8.0~~ — superseded by #84: the
+ *     version pins now live in `test/pi-ai-1-9-0-contract.test.ts`.
  *  2. NaN's gateway drops become retryable: `upstream_error: upstream SSE
  *     stream failed` (#12605) on LiteLLM, and `provider stopped with:
  *     malformed_response` (#12622). The deterministic NaN 400 stays
@@ -49,6 +54,14 @@ import { toModel } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
+
+/** Lexicographic semver compare on the leading `x.y.z` triple. */
+function compare(a: string, b: string): number {
+	const pa = a.split(".").map(Number);
+	const pb = b.split(".").map(Number);
+	for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return (pa[i] ?? 0) - (pb[i] ?? 0);
+	return 0;
+}
 
 type Json = Record<string, unknown>;
 
@@ -132,13 +145,17 @@ function failedAssistant(message: string): Parameters<typeof isRetryableAssistan
 	} as unknown as Parameters<typeof isRetryableAssistantError>[0];
 }
 
-describe("pi-ai 1.8.0 contract — the pinned runtime is the verified baseline", () => {
-	test("PI_AI_VERSION is 1.8.0", () => {
-		expect(PI_AI_VERSION).toBe("1.8.0");
+describe("pi-ai 1.8.0 contract — the pinned runtime was the verified baseline (#84)", () => {
+	// Superseded by #84: the version pins moved to
+	// `test/pi-ai-1-9-0-contract.test.ts`. The 1.8.0→1.9.0 diff left every
+	// runtime file byte-identical, so this suite keeps its NaN-facing pins and
+	// the version assertion is the new suite's job.
+	test("PI_AI_VERSION is at least 1.9.0 (the 1.8.0 baseline was superseded by #84)", () => {
+		expect(compare(PI_AI_VERSION, "1.9.0") >= 0).toBe(true);
 	});
 
-	test("pi-coding-agent VERSION is 1.8.0", () => {
-		expect(PI_CODING_AGENT_VERSION.startsWith("1.8.0")).toBe(true);
+	test("pi-coding-agent VERSION is at least 1.9.0", () => {
+		expect(compare(PI_CODING_AGENT_VERSION, "1.9.0") >= 0).toBe(true);
 	});
 });
 
