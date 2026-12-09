@@ -2003,3 +2003,53 @@ could be created — the work was already in. Issue #66 was closed as
 
 - Publish 1.8.3 when ready — the only remaining item (#66 fix ships with it).
 - Say the word and I'll prepare the release gate.
+
+## 2026-12-09T12:40Z — issue #67: `/nan-debug` cold path indexed
+
+**Summary**
+
+Applied issue #67 against `main` @ `a689407` (tree clean, HEAD ==
+`origin/main`). `buildDebugReport` now resolves a successful turn's terminal
+attempt from one `(request_id, attempt_n)` map instead of scanning the attempt
+sidecar per turn, groups anomalies once by `model` + `date` instead of filtering
+them per aggregate row, and `renderDebugReport` aggregates the per-model
+averages in one pass over `rows` instead of filtering the rows per model.
+PATCH bump to **1.8.4** with its changelog section and both README badges.
+
+**Decisions**
+
+1. **First duplicate wins.** The removed `Array#find` returned the first
+   `(request_id, attempt_n)` match, so the index is built in sidecar order and
+   never overwrites. A later duplicate in a corrupted sidecar cannot change the
+   report (pinned by a test).
+2. **`findTerminalAttempt` stays a scan.** S6 keeps it: failed-request
+   correlation is model + turn span + pi-ai's 60 s retry delay, and it runs only
+   on errored turns — indexing it would trade a span correlation for an
+   identity one.
+3. **PATCH bump per S12 + AGENTS.md**, not the no-bump disposition #63/#65/#66/
+   #77 took under owner instruction. The in-flight `[1.8.3]` section is left
+   untouched; publishing 1.8.4 therefore skips the unpublished 1.8.3 heading,
+   which the handoff flags for the owner.
+4. **Timing is evidence, not a gate.** A wall-clock assertion would be flaky on
+   this host; the numbers come from a scratch synthetic window, base vs change.
+
+**Checks**
+
+- `test/issue-67-debug-report-indexing.test.ts`: RED on the unmodified tree
+  (2 pass / 3 fail — the structural groups), GREEN after (5 pass / 0 fail).
+- Base-vs-change differential (scratch harness, 3 sessions/3 models/2 dates,
+  duplicate keys, error turn, opt-in `sessions/`): report JSON, rendered files,
+  preview and zip SHA-256 identical (`diff` exit 0).
+- Timing, 4,800 turns × 19,200 attempt rows, median of 7 builds × 5 alternating
+  runs: build **689.32 ms → 211.53 ms**; render serialization-dominated and not
+  claimed as faster.
+- `bun test` → 772 pass / 0 fail / 4424 expect / 58 files (5.04–5.71 s on this
+  host; the 6.08 s baseline already exceeded the 5 s budget here);
+  `bun run typecheck` → exit 0.
+
+**Next**
+
+- Hand the diff to the owner as the external verifier; nothing pushed, no PR
+  opened from this session.
+- Owner decision: whether the unpublished `1.8.3` section should be renamed or
+  merged into `[1.8.4]` before the next publish.
