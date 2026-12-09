@@ -3,6 +3,66 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-09 — issue #68: one internal module for the shared value helpers
+
+**Done**
+
+- Intent resolved from state first: issue #68 `OPEN` / `Status: proposal`, no
+  unit dir, and its sink half already shipped under #77 (`src/jsonl-sink.ts`,
+  `b419125`) → S4/S5 **`empty`** (recorded as a guard, not re-implemented), S6
+  **`proceed`**.
+- The issue's own premise corrected from measurement, not from memory: it says
+  `isObject` is "declared in **8 modules**" and that the copies are identical.
+  There are **four** identical copies plus **one stricter** predicate
+  (`openai-compat-sanitizer.ts`, which also rejects arrays), and three of the
+  named modules carry no such helper at all (PE-003). Merging the strict one
+  would flip every sanitizer call site to accepting arrays — a behaviour change
+  the issue's own §Constraints forbids — so it stays local, renamed
+  `isPlainObject` with the reason in the comment (D-68-01).
+- Shipped: `src/value-utils.ts` (`isObject`, `formatThousands`); the four former
+  owners import it; `usage.ts#formatCount` delegates with `Math.trunc` and the
+  debug report's per-turn average with `Math.round`, so the two call sites keep
+  the rounding they disagreed about on purpose.
+- Not touched on purpose: `createCacheAnomalyFileSink` is the fourth JSONL
+  writer and has **no cap** — routing it through the bounded sink would add a
+  cap nobody asked for and could drop the #17 relapse evidence (D-68-04).
+- RED corpus first (`test/issue-68-shared-helpers.test.ts`, 12 cases): missing
+  module on the base tree, then **5 structural fails / 7 behavioural passes**
+  against a `git archive a689407` scratch with a `value-utils` shim — the corpus
+  measures the property, not the export name.
+- Differential: `docs/fix/issue-68-shared-helpers/diff-probe.ts` (committed, so
+  the receipt is reproducible) over the six touched modules — formatter matrix,
+  full debug-report file set, chunk parsing, sanitizer payload matrix, the four
+  sink byte streams, the provider-factory request path — pristine base vs head →
+  `diff` exit 0, byte-identical (16 KB of emissions).
+- Gates: `bun test` **779 pass / 0 fail / 4454 expect / 58 files** (767 before,
+  +12); `bun run typecheck` exit 0. Both measured under host load (6.58 at
+  baseline, 19.97 at the final run), which is why the wall time reads 12–15 s
+  here against #77's 2.99–3.14 s at load ~1.7 — disclosed, not a regression and
+  not caused by this change.
+- Ledger: `S1..S11`, `C1..C11`, `PE-001..PE-008`, `O1..O11` cut before the first
+  line of code; every row flipped `verified` on a foreground run. No
+  `package.json` bump (D-68-03: 1.8.3 is in flight and unpublished, so the
+  publish gate already fires); the change lands under `## [1.8.3]`.
+
+**Files**
+
+- `src/value-utils.ts` (new), `src/cache-anomaly.ts`, `src/http-attempts.ts`,
+  `src/debug-report.ts`, `src/provider-factory.ts`,
+  `src/openai-compat-sanitizer.ts`, `src/usage.ts`
+- `test/issue-68-shared-helpers.test.ts` (new),
+  `docs/fix/issue-68-shared-helpers/` (SPEC + decisions + the differential
+  probe), `CHANGELOG.md`, `AGENTS.md`, this log
+
+**Next**
+
+- Hand the diff to the owner as the external verifier; no pending tracked task.
+  One disclosed deviation to rule on: S9's "version bump" half was applied as
+  no-bump (D-68-03), reversible in one edit.
+- Sibling branch `perf/67-debug-report-indexing` rebases over this change on one
+  context line (the per-model average call it touches); #69's sanitizer work will
+  meet the `isPlainObject` rename.
+
 ## 2026-12-08 — issue #66 correction batch: the external-verify findings
 
 **Done**
