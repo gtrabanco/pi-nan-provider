@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.4] - 2026-12-09
+
+### Changed
+
+- **`/nan-debug` stops scanning its own history ([#67](https://github.com/gtrabanco/pi-nan-provider/issues/67)).**
+  The cold path paid three history-proportional scans: every successful turn
+  linear-scanned the attempt sidecar to resolve its terminal attempt
+  (`attemptsOnly.find(...)`), every aggregate row re-filtered the whole anomaly
+  file, and the preview's per-model average line filtered all rows once per
+  model. `src/debug-report.ts` now builds the `(request_id, attempt_n)`
+  terminal-attempt index once (first occurrence wins, exactly what
+  `Array#find` returned), groups anomalies once by `model` + `date`, and
+  aggregates `{turns, tokens}` per model in one pass over `rows`. Outputs are
+  byte-identical — the pinned report suites (`issue-49`, `issue-35`, `issue-44`)
+  and a base-vs-change differential over a synthetic window agree on the
+  rendered files and the zip hash. Measured on 4,800 turns × 19,200 attempt
+  rows: build median **689 ms → 211 ms**; rendering stays
+  serialization-dominated and unchanged. `findTerminalAttempt` keeps its
+  span-based walk for failed requests (it runs only on errored turns).
+  Regression test: `test/issue-67-debug-report-indexing.test.ts`.
+
 ## [1.8.3] - 2026-12-04
 
 ### Added

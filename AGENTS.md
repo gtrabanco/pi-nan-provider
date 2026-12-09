@@ -1017,6 +1017,22 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
   `test/issue-77-agent-dir-isolation.test.ts`,
   `test/issue-77-pre-push-log-only.test.ts`.
 
+- **`/nan-debug`'s cold path is indexed, not scanned (issue #67, measured
+  2026-12-09).** `buildDebugReport` used to resolve each successful turn's
+  terminal attempt with `attemptsOnly.find(...)` (O(turns × attempts)), re-filter
+  the whole anomaly file per aggregate row, and `renderDebugReport` filtered all
+  rows once per model for the preview line. The report now builds the
+  `(request_id, attempt_n)` terminal-attempt map once (first occurrence wins —
+  what `Array#find` returned), groups anomalies once by `model` + `date`, and
+  aggregates `{turns, tokens}` per model in one pass over `rows`. Outputs are
+  byte-identical: the pinned #35/#44/#49 suites are untouched and a base-vs-change
+  differential (rendered files + zip hash) is identical. Measured on a synthetic
+  window of 4,800 turns × 19,200 attempt rows: build median 689 ms → 211 ms;
+  rendering is serialization-dominated and not claimed as faster.
+  `findTerminalAttempt` keeps its span-based scan for failed turns (it runs only
+  on errored turns). Regression test:
+  `test/issue-67-debug-report-indexing.test.ts`.
+
 - **Cache-anomaly evidence + `/nan-debug` (issue #35, verified 2026-11-11 on
   pi-ai 1.5.1; the upstream cache was disabled 2026-11-17):** NaN support
   confirmed the proxy response cache is off — two identical requests now return
