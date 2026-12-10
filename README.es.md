@@ -11,6 +11,78 @@ Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-co
 > [!NOTE]
 > **Requisitos:** pi **≥ 1.4.0** (rango peer `^1.4.0`). El paquete está verificado contra **pi 1.9.0 / pi-ai 1.9.0**; el floor del rango peer solo sube con los re-aligns de menor de pi.
 
+
+## 🚀 Inicio Rápido
+
+1. **Consigue tu API Key**: [Reclama tu API key de NaN aquí](https://cloud.nan.builders/r/7GK06FX8) (enlace de referidos).
+2. **Instala**:
+   ```bash
+   pi install npm:@gtrabanco/pi-nan-provider
+   ```
+3. **Autentica**:
+   ```bash
+   export NAN_API_KEY="sk-tu-clave-aqui"
+   ```
+4. **Verifica**:
+   ```bash
+   pi --list-models nan
+   ```
+
+---
+
+**Documentación en español** (este archivo) · [Docs in English](README.md)
+
+## 🔑 Autenticación
+
+`resolve()` comprueba primero la credencial almacenada y después recurre a la variable de entorno correspondiente.
+
+| Método | Comando / Acción | Notas |
+| :--- | :--- | :--- |
+| **Var de Entorno** | `export NAN_API_KEY="..."` | Lo más rápido para desarrollo local. |
+| **`/login`** | `pi > /login nan` | Persistente; se guarda en `~/.pi/agent/auth.json`. |
+| **Config Manual** | Editar `~/.pi/agent/auth.json` | Manipulación directa de JSON. |
+
+Consigue una clave en la [plataforma NaN](https://cloud.nan.builders/r/7GK06FX8) (ajustes de usuario → API Keys; enlace de referidos).
+
+## ⚙️ Configuración
+
+### Variables de entorno
+
+| Variable | Por defecto | Descripción |
+| :--- | :--- | :--- |
+| `NAN_API_KEY` | — | Tu clave `sk-` de NaN. Se comprueba tras la credencial almacenada (ver [Autenticación](#-autenticación)). |
+| `NAN_NO_ATTRIBUTION` | — | `1` / `true` / `yes` / `on` elimina la cabecera de atribución `X-Pi-Provider`. Se evalúa en vivo: aplica en la siguiente petición sin reiniciar. |
+| `NAN_MIDCONVO_SYSTEM` | activo | `0` / `false` / `no` quita el flag de system messages intermedios; `1` / `true` / `on` lo fuerza. Se relee en cada lectura de modelos (ver [Mensajes de sistema a mitad de conversación](#-mensajes-de-sistema-a-mitad-de-conversación)). |
+| `NAN_MEDIA_MCP` | — | Override por sesión (`0` o `false` desactiva el puente MCP de media). |
+| `NAN_MEDIA_MCP_VERSION` | `1.5.0` | Versión de `nan-mcp-server` fijada (recomendado). |
+| `NAN_MEDIA_MCP_COMMAND` | — | Override del comando personalizado del servidor de media. |
+| `NAN_MEDIA_MCP_TIMEOUT_MS` | `120000` | Timeout por llamada. |
+
+### Overrides por modelo (`models.json`)
+
+Sobrescribe el `compat` de cualquier modelo en `~/.pi/agent/models.json` (docs de pi → Per-model Overrides); los overrides se componen por encima del proveedor registrado, y pi mezcla compat campo a campo, así que el valor por modelo gana al final sin cargarse las demás claves de compat del catálogo:
+
+```json
+{
+  "providers": {
+    "nan": {
+      "modelOverrides": {
+        "glm5.3-flash": { "compat": { "supportsFinishReason": true } },
+        "some-model": { "compat": { "supportsUsageInStreaming": false } },
+        "hy4": { "compat": { "supportsMidConvoSystemMessages": true } }
+      }
+    }
+  }
+}
+```
+
+Los flags que gestiona el catálogo (detalles en las secciones de abajo):
+
+- `supportsFinishReason` — [streams truncados](#️-streams-truncados-intermitentes-auto-retry-sin-stall-silencioso). `false` restaura el antiguo stall silencioso — no recomendado.
+- `supportsUsageInStreaming` — `false` hace que el sanitizer elimine `stream_options` (para un modelo que no reporta usage en streaming). Es `true` por defecto ([#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)).
+- `supportsMidConvoSystemMessages` — [mensajes de sistema a mitad de conversación](#-mensajes-de-sistema-a-mitad-de-conversación).
+- **Escape hatches de pi-ai 1.5.1+** (sin cambios en 1.6.0): `compat.requiresToolsWithToolHistory: true` restaura el envío de `tools: []` en conversaciones con historial de tools; `compat.requiresNonNullAssistantContent: true` envía `""` en vez de `null` en mensajes de asistente que solo llevan tool calls; `compat.promptCacheKeyMode: "disabled"` garantiza que nunca se envíe `prompt_cache_key` (el default `auto` nunca lo activa para NaN).
+
 ## ✨ Funciones
 
 | Área | Qué obtienes |
@@ -42,26 +114,6 @@ Comandos:
 | `/nan-debug [tema] [--window N] [--interval FLEX] [--out ruta] [--emit] [--include-prompts] [--include-tools] [--all]` | Paquete de evidencia reproducible y redactado para NaN; el contenido es opcional |
 
 ---
-
-### ⚡ Inicio Rápido
-
-1. **Consigue tu API Key**: [Reclama tu API key de NaN aquí](https://cloud.nan.builders/r/7GK06FX8) (enlace de referidos).
-2. **Instala**:
-   ```bash
-   pi install npm:@gtrabanco/pi-nan-provider
-   ```
-3. **Autentica**:
-   ```bash
-   export NAN_API_KEY="sk-tu-clave-aqui"
-   ```
-4. **Verifica**:
-   ```bash
-   pi --list-models nan
-   ```
-
----
-
-**Documentación en español** (este archivo) · [Docs in English](README.md)
 
 ## ⚙️ Cómo funciona
 
@@ -108,37 +160,9 @@ Una petición puede seguir desbordando por méritos propios — tool outputs eno
 
 El gateway LiteLLM de NaN cierra ocasionalmente un stream SSE **antes** de emitir el chunk final `finish_reason` (observado en `glm5.3-flash`; [issue #2](https://github.com/gtrabanco/pi-nan-provider/issues/2)). El catálogo declara `supportsFinishReason: true`, así que pi-ai lo convierte en el error `Stream ended without finish_reason` — que coincide con el patrón de errores reintentables de pi y se **reintenta automáticamente**, en vez de aceptar en silencio una respuesta a medias. Si una versión del gateway nunca manda `finish_reason`, el turno ahora falla de forma visible al agotar los reintentos.
 
-Puedes sobrescribir el `compat` de cualquier modelo en `~/.pi/agent/models.json` (docs de pi → Per-model Overrides); los overrides se componen por encima del proveedor registrado. Ejemplo (forzando el comportamiento de retry explícitamente):
+El override que lo controla (`compat.supportsFinishReason`) está en [Overrides por modelo](#overrides-por-modelo-modelsjson).
 
-```json
-{
-  "providers": {
-    "nan": {
-      "modelOverrides": {
-        "glm5.3-flash": { "compat": { "supportsFinishReason": true } }
-      }
-    }
-  }
-}
-```
-
-> Poner `supportsFinishReason: false` restaura el antiguo stall silencioso — no recomendado.
-
-**Escape hatches de compatibilidad de pi-ai 1.5.1+** (`~/.pi/agent/models.json`, por modelo, sin cambios en 1.6.0): `compat.requiresToolsWithToolHistory: true` restaura el envío de `tools: []` en conversaciones con historial de tools (pi-ai 1.5.1 lo omite por defecto, arreglando los rechazos `tools must not be an empty array` de vLLM 0.20+ detrás de LiteLLM); `compat.requiresNonNullAssistantContent: true` envía `""` en vez de `null` en mensajes de asistente que solo llevan tool calls; `compat.promptCacheKeyMode: "disabled"` garantiza que nunca se envíe `prompt_cache_key` al gateway (el valor por defecto `auto` ya nunca lo activa para NaN).
-
-**Uso de tokens en streaming:** `supportsUsageInStreaming` es `true` por defecto. El esquema publicado de NaN no documenta `stream_options`, pero el gateway real lo acepta y lo aplica — medido el 2026-09-16 ([#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)): dos llamadas de streaming idénticas por modelo, 0 chunks de usage sin el flag y exactamente 1 con él, en `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `gemma4` y `mimo-v2.5` (ya eliminado). Por eso pi muestra tokens reales de entrada/salida/reasoning/caché en lugar de ceros. Si un modelo resulta no devolver el usage en streaming, desactívalo por modelo — el sanitizer entonces elimina `stream_options` y el payload vuelve a ser estricto:
-
-```json
-{
-  "providers": {
-    "nan": {
-      "modelOverrides": {
-        "some-model": { "compat": { "supportsUsageInStreaming": false } }
-      }
-    }
-  }
-}
-```
+**Uso de tokens en streaming:** `supportsUsageInStreaming` es `true` por defecto. El esquema publicado de NaN no documenta `stream_options`, pero el gateway real lo acepta y lo aplica — medido el 2026-09-16 ([#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)): dos llamadas de streaming idénticas por modelo, 0 chunks de usage sin el flag y exactamente 1 con él, en `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `gemma4` y `mimo-v2.5` (ya eliminado). Por eso pi muestra tokens reales de entrada/salida/reasoning/caché en lugar de ceros. Si un modelo resulta no devolver el usage en streaming, sobrescríbelo por modelo con `supportsUsageInStreaming: false` (ver [Overrides por modelo](#overrides-por-modelo-modelsjson)) — el sanitizer entonces elimina `stream_options` y el payload vuelve a ser estricto.
 
 ### 💬 Mensajes de sistema a mitad de conversación
 
@@ -167,18 +191,6 @@ Tres formas de cambiarlo, en el orden en que se aplican:
 3. **`models.json`** (tu máquina): `compat: { "supportsMidConvoSystemMessages": false }`. pi mezcla compat campo a campo (`mergeCompat`), así que esto gana al final sin cargarse el resto de claves de compat.
 
 **Si la pasarela llegara a rechazar la forma en su sitio**, el proveedor lo repara en lugar de tirar el turno: un `400 Invalid request. Check your request parameters.` de NaN sobre una petición que sí lleva system messages intermedios se dobla y se reintenta **una vez**, y el evento queda registrado en `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`). Un 400 que sea plausiblemente un desbordamiento de contexto se queda con el clasificador de overflow (issue #3) —un reintento no encoge la petición— y ningún otro error se reintenta.
-
-## 🔑 Autenticación
-
-`resolve()` comprueba primero la credencial almacenada y después recurre a la variable de entorno correspondiente.
-
-| Método | Comando / Acción | Notas |
-| :--- | :--- | :--- |
-| **Var de Entorno** | `export NAN_API_KEY="..."` | Lo más rápido para desarrollo local. |
-| **`/login`** | `pi > /login nan` | Persistente; se guarda en `~/.pi/agent/auth.json`. |
-| **Config Manual** | Editar `~/.pi/agent/auth.json` | Manipulación directa de JSON. |
-
-Consigue una clave en la [plataforma NaN](https://cloud.nan.builders/r/7GK06FX8) (ajustes de usuario → API Keys; enlace de referidos).
 
 ## 🔌 MCP nativo
 
@@ -312,14 +324,7 @@ conector con `pi config` → Built-in extensions → `mcp`.
 > nombres de herramientas a solo `[A-Za-z0-9_]`, así que los guiones se convirtieron en guiones
 > bajos. La forma con guiones bajos aplica en todas las versiones soportadas (pi >= 1.4.0).
 
-#### 🔧 Configuración del Puente de Media
-
-| Variable | Por defecto | Descripción |
-| :--- | :--- | :--- |
-| `NAN_MEDIA_MCP` | — | Override por sesión (`0` o `false` para desactivar). |
-| `NAN_MEDIA_MCP_VERSION` | `1.5.0` | Versión del servidor fijada (recomendado). |
-| `NAN_MEDIA_MCP_COMMAND` | — | Override del comando personalizado. |
-| `NAN_MEDIA_MCP_TIMEOUT_MS` | `120000` | Timeout por llamada. |
+Las variables de entorno del puente (`NAN_MEDIA_MCP*`) están en [Variables de entorno](#variables-de-entorno).
 
 #### 🤖 Detección Automática de Actualizaciones
 

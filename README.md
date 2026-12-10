@@ -11,6 +11,78 @@ Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-comp
 > [!NOTE]
 > **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.9.0 / pi-ai 1.9.0**; the peer floor only rises on pi minor realigns.
 
+
+## 🚀 Quick Start
+
+1. **Get an API Key**: [Claim your NaN API key here](https://cloud.nan.builders/r/7GK06FX8) (referral link).
+2. **Install**:
+   ```bash
+   pi install npm:@gtrabanco/pi-nan-provider
+   ```
+3. **Authenticate**:
+   ```bash
+   export NAN_API_KEY="sk-your-key-here"
+   ```
+4. **Verify**:
+   ```bash
+   pi --list-models nan
+   ```
+
+---
+
+**Docs in English** (this file) · [Documentación en español](README.es.md)
+
+## 🔑 Authentication
+
+`resolve()` checks the stored credential first, then falls back to the matching environment variable.
+
+| Method | Command / Action | Notes |
+| :--- | :--- | :--- |
+| **Env Var** | `export NAN_API_KEY="..."` | Fastest for local development. |
+| **`/login`** | `pi > /login nan` | Persistent; stores in `~/.pi/agent/auth.json`. |
+| **Manual Config** | Edit `~/.pi/agent/auth.json` | Direct JSON manipulation. |
+
+Get a key from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user settings → API Keys; referral link).
+
+## ⚙️ Configuration
+
+### Environment variables
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `NAN_API_KEY` | — | Your NaN `sk-` key. Checked after the stored credential (see [Authentication](#-authentication)). |
+| `NAN_NO_ATTRIBUTION` | — | `1` / `true` / `yes` / `on` removes the `X-Pi-Provider` attribution header. Live-evaluated: applies on the next request without a restart. |
+| `NAN_MIDCONVO_SYSTEM` | on | `0` / `false` / `no` removes the mid-conversation system-message flag; `1` / `true` / `on` forces it. Re-read on every model read (see [Mid-conversation system messages](#-mid-conversation-system-messages)). |
+| `NAN_MEDIA_MCP` | — | Per-session override (`0` or `false` disables the media MCP bridge). |
+| `NAN_MEDIA_MCP_VERSION` | `1.5.0` | Pinned `nan-mcp-server` version (recommended). |
+| `NAN_MEDIA_MCP_COMMAND` | — | Custom command override for the media server. |
+| `NAN_MEDIA_MCP_TIMEOUT_MS` | `120000` | Per-call timeout. |
+
+### Per-model overrides (`models.json`)
+
+Override any model's `compat` per-model in `~/.pi/agent/models.json` (pi's docs → Per-model Overrides); overrides compose above the registered provider, and pi merges compat per field, so a per-model value wins last without dropping the catalog's other compat keys:
+
+```json
+{
+  "providers": {
+    "nan": {
+      "modelOverrides": {
+        "glm5.3-flash": { "compat": { "supportsFinishReason": true } },
+        "some-model": { "compat": { "supportsUsageInStreaming": false } },
+        "hy4": { "compat": { "supportsMidConvoSystemMessages": true } }
+      }
+    }
+  }
+}
+```
+
+The flags the catalog manages (details in the sections below):
+
+- `supportsFinishReason` — [truncated streams](#️-intermittent-truncated-streams-auto-retry-no-silent-stall). `false` restores the old silent-stall behavior — not recommended.
+- `supportsUsageInStreaming` — `false` makes the sanitizer strip `stream_options` (for a model that does not report streaming usage). It is `true` by default ([#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)).
+- `supportsMidConvoSystemMessages` — [mid-conversation system messages](#-mid-conversation-system-messages).
+- **pi-ai 1.5.1+ escape hatches** (unchanged in 1.6.0): `compat.requiresToolsWithToolHistory: true` restores sending `tools: []` in conversations with tool history; `compat.requiresNonNullAssistantContent: true` sends `""` instead of `null` in assistant messages that only carry tool calls; `compat.promptCacheKeyMode: "disabled"` guarantees `prompt_cache_key` is never sent (the default `auto` never enables it for NaN).
+
 ## ✨ Features
 
 | Area | What you get |
@@ -42,26 +114,6 @@ Commands:
 | `/nan-debug [topic] [--window N] [--interval FLEX] [--out path] [--emit] [--include-prompts] [--include-tools] [--all]` | Redacted, reproducible evidence package for NaN; content is opt-in |
 
 ---
-
-### ⚡ Quick Start
-
-1. **Get an API Key**: [Claim your NaN API key here](https://cloud.nan.builders/r/7GK06FX8) (referral link).
-2. **Install**:
-   ```bash
-   pi install npm:@gtrabanco/pi-nan-provider
-   ```
-3. **Authenticate**:
-   ```bash
-   export NAN_API_KEY="sk-your-key-here"
-   ```
-4. **Verify**:
-   ```bash
-   pi --list-models nan
-   ```
-
----
-
-**Docs in English** (this file) · [Documentación en español](README.es.md)
 
 ## ⚙️ How it works
 
@@ -108,37 +160,9 @@ A request can still overflow on its own merits — oversized tool outputs, image
 
 NaN's LiteLLM gateway occasionally closes an SSE stream **before** emitting the final `finish_reason` chunk (observed on `glm5.3-flash`; [issue #2](https://github.com/gtrabanco/pi-nan-provider/issues/2)). The catalog declares `supportsFinishReason: true`, so pi-ai turns that into the error `Stream ended without finish_reason` — which matches pi's retryable-provider pattern and is **retried automatically**, instead of silently accepting a half-finished answer. If a gateway version never sends `finish_reason`, the turn now fails visibly once the retry budget is exhausted.
 
-You can override any model's `compat` per-model in `~/.pi/agent/models.json` (pi's `docs/models.md` → Per-model Overrides); overrides compose above the registered provider. Example (forcing the retry behavior explicitly):
+The override that controls this (`compat.supportsFinishReason`) lives in [Per-model overrides](#per-model-overrides-modelsjson).
 
-```json
-{
-  "providers": {
-    "nan": {
-      "modelOverrides": {
-        "glm5.3-flash": { "compat": { "supportsFinishReason": true } }
-      }
-    }
-  }
-}
-```
-
-> Setting `supportsFinishReason: false` restores the old silent-stall behavior — not recommended.
-
-**pi-ai 1.5.1+ compat escape hatches** (`~/.pi/agent/models.json`, per model, unchanged in 1.6.0): `compat.requiresToolsWithToolHistory: true` restores sending `tools: []` in conversations with tool history (pi-ai 1.5.1 omits it by default, fixing vLLM 0.20+ `tools must not be an empty array` rejections behind LiteLLM); `compat.requiresNonNullAssistantContent: true` sends `""` instead of `null` in assistant messages that only carry tool calls; `compat.promptCacheKeyMode: "disabled"` guarantees `prompt_cache_key` is never sent to the gateway (the default `auto` already never enables it for NaN).
-
-**Streaming token usage:** `supportsUsageInStreaming` is `true` by default. NaN's published schema does not document `stream_options`, but the live gateway honors it — measured 2026-09-16 ([#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)): two identical streaming calls per model, 0 usage chunks without the flag and exactly 1 with it, on `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `gemma4` and `mimo-v2.5` (since removed). pi therefore reports real input/output/reasoning/cache token counts instead of zeros. If a model turns out not to report streaming usage, opt out per model — the request sanitizer then strips `stream_options` and the payload stays strict:
-
-```json
-{
-  "providers": {
-    "nan": {
-      "modelOverrides": {
-        "some-model": { "compat": { "supportsUsageInStreaming": false } }
-      }
-    }
-  }
-}
-```
+**Streaming token usage:** `supportsUsageInStreaming` is `true` by default. NaN's published schema does not document `stream_options`, but the live gateway honors it — measured 2026-09-16 ([#7](https://github.com/gtrabanco/pi-nan-provider/issues/7)): two identical streaming calls per model, 0 usage chunks without the flag and exactly 1 with it, on `deepseek-v4-flash`, `glm5.3-flash`, `qwen3.6`, `gemma4` and `mimo-v2.5` (since removed). pi therefore reports real input/output/reasoning/cache token counts instead of zeros. If a model turns out not to report streaming usage, override it per model with `supportsUsageInStreaming: false` (see [Per-model overrides](#per-model-overrides-modelsjson)) — the request sanitizer then strips `stream_options` and the payload stays strict.
 
 ### 💬 Mid-conversation system messages
 
@@ -167,18 +191,6 @@ Three ways to change it, in the order they apply:
 3. **`models.json`** (your machine): `compat: { "supportsMidConvoSystemMessages": false }`. pi merges compat per field (`mergeCompat`), so this wins last without dropping the other compat keys.
 
 **If the gateway ever rejects the in-place form**, the provider repairs it instead of failing the turn: a NaN `400 Invalid request. Check your request parameters.` on a request that does carry mid-conversation system messages is collapsed and retried **once**, and the event is recorded in `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`). A 400 that is plausibly a context overflow stays with the overflow classifier (issue #3) — a retry cannot shrink the request — and no other error is retried.
-
-## 🔑 Authentication
-
-`resolve()` checks the stored credential first, then falls back to the matching environment variable.
-
-| Method | Command / Action | Notes |
-| :--- | :--- | :--- |
-| **Env Var** | `export NAN_API_KEY="..."` | Fastest for local development. |
-| **`/login`** | `pi > /login nan` | Persistent; stores in `~/.pi/agent/auth.json`. |
-| **Manual Config** | Edit `~/.pi/agent/auth.json` | Direct JSON manipulation. |
-
-Get a key from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user settings → API Keys; referral link).
 
 ## 🔌 Native MCP Server
 
@@ -302,14 +314,7 @@ registering a server that can never connect. To get MCP in the CLI, enable the c
 > names to `[A-Za-z0-9_]` only, so hyphens became underscores. The underscore form applies
 > on every supported version (pi >= 1.4.0).
 
-#### 🔧 Media Bridge Configuration
-
-| Variable | Default | Description |
-| :--- | :--- | :--- |
-| `NAN_MEDIA_MCP` | — | Per-session override (`0` or `false` to disable). |
-| `NAN_MEDIA_MCP_VERSION` | `1.5.0` | Pinned server version (recommended). |
-| `NAN_MEDIA_MCP_COMMAND` | — | Custom command override. |
-| `NAN_MEDIA_MCP_TIMEOUT_MS` | `120000` | Per-call timeout. |
+The bridge's environment variables (`NAN_MEDIA_MCP*`) live in [Environment variables](#environment-variables).
 
 #### 🤖 Automated Update Detection
 
