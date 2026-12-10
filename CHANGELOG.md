@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.5] - 2026-12-10
+
+### Fixed
+
+- **`typebox` is declared by this package** ([#94](https://github.com/gtrabanco/pi-nan-provider/issues/94)):
+  `typebox: "1.3.27"` (the exact pin pi fixes) in `devDependencies`, with a
+  test-first contract check (`test/issue-94-typebox-declaration.test.ts`).
+  The original "strict installer breaks the tools" premise was corrected in
+  the issue: pi's extension loader aliases bare `typebox` on every runtime,
+  so the declaration covers the two own-tree resolvers (`tsc`, the suite),
+  not the hosted runtime.
+- **The pi devDependencies are back on the verified 1.9.0 baseline** (loop
+  finding from this unit): the 1.9.4 bump commit had silently moved them to
+  the unverified 1.9.1 against a lockfile still pinning 1.9.0; package.json
+  and `bun.lock` are consistent again at 1.9.0.
+- Version `1.9.4` → `1.9.5`.
+
 ## [1.9.4] - 2026-12-10
 
 > **Audit run-1 hardening: sanitizer id collisions (#89) and CI/state-write
