@@ -273,13 +273,14 @@ describe("issue #85 wire contracts", () => {
 	});
 });
 
-// ── stored-credential auth (correction batch P5, EV blocker B1) ──────────
+// ── env-only auth (P6, owner decision S3 — supersedes the P5 stored layer) ──
 
-// The base bridge resolved the stored /login nan credential (auth.json) and
-// fell back to NAN_API_KEY env; the port initially dropped the stored layer.
-// Precedence mirrors the provider's envApiKeyAuth and debug-command:
-// stored credential wins → env fallback → explicit error naming NAN_API_KEY.
-describe("issue #85 stored-credential auth (B1 correction)", () => {
+// The owner set the auth policy (2026-12-10): the media tools authenticate
+// ONLY with the NAN_API_KEY env var — the stored /login nan credential from
+// auth.json is no longer consulted (D-85-11). Precedence: env, or the
+// explicit error naming NAN_API_KEY. A stored credential, even present and
+// valid, must be ignored.
+describe("issue #85 env-only auth (S3)", () => {
 	function writeStoredKey(key: string | undefined): void {
 		if (key === undefined) {
 			rmSync(join(agentDir, "auth.json"), { force: true });
@@ -288,13 +289,13 @@ describe("issue #85 stored-credential auth (B1 correction)", () => {
 		writeFileSync(join(agentDir, "auth.json"), JSON.stringify({ nan: { type: "api_key", key } }));
 	}
 
-	test("stored /login nan credential wins over env in the media tools", async () => {
+	test("a stored /login nan credential is IGNORED — env wins even when stored exists", async () => {
 		writeStoredKey("sk-stored");
 		process.env.NAN_API_KEY = "sk-env";
 		const { impl, calls } = fetchSpy({ body: { data: [{ embedding: [1] }], usage: { prompt_tokens: 1 } } });
 		await nanEmbed({ input: "x", fetchImpl: impl });
 		const headers = calls[0]!.init.headers as Record<string, string>;
-		expect(headers.Authorization).toBe("Bearer sk-stored");
+		expect(headers.Authorization).toBe("Bearer sk-env");
 	});
 
 	test("env fallback applies when no stored credential exists", async () => {
@@ -329,7 +330,7 @@ describe("issue #85 stored-credential auth (B1 correction)", () => {
 		expect(headers.Authorization).toBe("Bearer sk-env-wins-over-bad-shape");
 	});
 
-	test("tools executing through the wrapper keep stored-credential auth", async () => {
+	test("tools executing through the wrapper keep env-only auth (stored ignored)", async () => {
 		writeStoredKey("sk-stored-wrapper");
 		process.env.NAN_API_KEY = "sk-env";
 		const { nanMediaTools } = await import("../src/nan-tool-defs.ts");
@@ -346,7 +347,34 @@ describe("issue #85 stored-credential auth (B1 correction)", () => {
 		}
 		expect(calls.length).toBe(1);
 		const headers = calls[0]!.init.headers as Record<string, string>;
-		expect(headers.Authorization).toBe("Bearer sk-stored-wrapper");
+		expect(headers.Authorization).toBe("Bearer sk-env");
+	});
+
+	test("nanRequest does not resolve the stored credential (S3 implementation pin)", async () => {
+		writeStoredKey("sk-stored-source");
+		delete process.env.NAN_API_KEY;
+		const { impl, calls } = fetchSpy();
+		let message = "";
+		try {
+			await nanEmbed({ input: "x", fetchImpl: impl });
+		} catch (error) {
+			message = error instanceof Error ? error.message : String(error);
+		}
+		// With env-only auth, a present stored credential must NOT satisfy the
+		// request: the explicit error fires and nothing is sent.
+		expect(message).toContain("NAN_API_KEY");
+		expect(calls.length).toBe(0);
+		expect(resolveStoredNanApiKey()).toBe("sk-stored-source"); // exists, ignored
+	});
+
+	test("docs no longer promise the stored credential for the tools (S3 sibling pin)", () => {
+		const root = join(import.meta.dir, "..");
+		for (const file of ["README.md", "README.es.md", "CHANGELOG.md"]) {
+			const source = readFileSync(join(root, file), "utf8");
+			expect(source).not.toContain("Stored `/login nan` credential → `NAN_API_KEY` env");
+			expect(source).not.toContain("Credencial almacenada de `/login nan` → env `NAN_API_KEY`");
+			expect(source).not.toContain("stored `/login nan` credential → `NAN_API_KEY`");
+		}
 	});
 
 	test("nan_voices needs no credential of any kind", async () => {

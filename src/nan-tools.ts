@@ -16,8 +16,9 @@
  * ProviderImages in src/images.ts), list_models (src/fetch-models.ts).
  *
  * Environment (read live on every call, like the rest of the package):
- *   NAN_API_KEY        — key fallback (the stored /login nan credential wins,
- *                        resolved per request — see nanRequest)
+ *   NAN_API_KEY        — the only credential the media tools accept (env-only
+ *                        per owner decision S3/D-85-11; the stored /login nan
+ *                        credential is not consulted here)
  *   NAN_BASE_URL       — default https://api.nan.builders/v1
  *   NAN_OUTPUT_DIR     — default ~/nan-mcp-output
  *   NAN_TIMEOUT_MS     — per-request timeout, default 180000
@@ -26,7 +27,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { NAN_API_KEY_ENV, resolveStoredNanApiKey } from "./api-key.ts";
+import { NAN_API_KEY_ENV } from "./api-key.ts";
 
 // ── environment ────────────────────────────────────────────────────────────
 
@@ -66,22 +67,20 @@ export interface NanRequestOptions {
 
 /**
  * One authenticated request against the NaN inference API, mirroring the
- * server 1.5.0 core plus the package-wide auth contract: Bearer key,
- * Content-Type for non-FormData JSON bodies, timeout covering the whole
- * exchange, explicit message when no key resolves (never "Bearer undefined"
- * → opaque 401).
+ * server 1.5.0 core: Bearer key, Content-Type for non-FormData JSON bodies,
+ * timeout covering the whole exchange, explicit message when the key is
+ * missing (never "Bearer undefined" → opaque 401).
  *
- * Auth precedence (EV blocker B1, correction batch P5): the stored `/login
- * nan` credential (auth.json) wins, then `NAN_API_KEY` — the same order the
- * provider's `envApiKeyAuth` uses, the base bridge used (`9a137d4` injected
- * the stored key into the server env), and `debug-command` resolves. Read
- * live per request so a `/login nan` mid-session applies without a reload.
+ * Auth is env-only (owner decision S3, D-85-11): the media tools read
+ * `NAN_API_KEY` and nothing else — the stored `/login nan` credential from
+ * auth.json is NOT consulted. The P5 stored layer was reverted by the owner
+ * after the B1 correction batch ("solo queremos usar la api key").
  */
 export async function nanRequest(endpoint: string, options: NanRequestOptions = {}): Promise<unknown> {
-	const apiKey = resolveStoredNanApiKey() ?? (process.env[NAN_API_KEY_ENV]?.trim() || undefined);
+	const apiKey = process.env[NAN_API_KEY_ENV]?.trim();
 	if (!apiKey) {
 		throw new Error(
-			`${NAN_API_KEY_ENV} is required to call the NaN API. Set it in the environment or run /login nan.`,
+			`${NAN_API_KEY_ENV} is required to call the NaN API. Export it in the environment.`,
 		);
 	}
 	const fetchImpl = options.fetchImpl ?? fetch;
