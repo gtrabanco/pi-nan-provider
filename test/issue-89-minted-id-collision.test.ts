@@ -174,3 +174,122 @@ describe("issue #89 — planted-id collision in the sanitizer", () => {
 		expect(callIdsOf(out.messages)).toEqual(["call_read_1_0"]);
 	});
 });
+
+// Issue #89 receipt advisory 1 (owner S9 "2", 2026-12-10): the gateway answers
+// the phantom call with a REAL id another call already announced — the empty-id
+// call adopts it and the wire carries a duplicate. The repair is call-side only:
+// the real tool_call_id is never rewritten (the #52 frozen contract).
+describe("issue #89 — result-echoed real id on the phantom's result", () => {
+	/** The receipt's reproducer: the echo lands on a phantom at message index 3. */
+	const echoTranscript = () => [
+		{ role: "user", content: "u1" },
+		{
+			role: "assistant",
+			content: null,
+			tool_calls: [{ id: "call_read_1_0", type: "function", function: { name: "read", arguments: "{}" } }],
+		},
+		{ role: "tool", tool_call_id: "call_read_1_0", content: "announced call's result" },
+		{ role: "assistant", content: [{ type: "toolCall", id: "", name: "write", arguments: "{}" }] },
+		{ role: "tool", tool_call_id: "call_read_1_0", content: "echoed-real" },
+	];
+
+	test("the adopted id folds to the smallest free suffix; the result id is never rewritten", () => {
+		const out = sanitizeOpenAICompatPayload({ model: "qwen3.6", messages: echoTranscript() }) as {
+			messages: Array<Record<string, unknown>>;
+		};
+		const messages = out.messages;
+		const callIds = callIdsOf(messages);
+		// the phantom (message 3) folds instead of adopting the announced id:
+		// the ladder derives from the ADOPTED id, not the position mint
+		expect(callIds).toEqual(["call_read_1_0", "call_read_1_0-2"]);
+		// the real tool_call_id survives verbatim (the #52 frozen contract)…
+		expect(resultIdsOf(messages)).toEqual(["call_read_1_0", "call_read_1_0"]);
+		assertNoEmptyToolIds(messages);
+		// …and now names the announced call that owns it on the wire
+		expect(callIds).toContain("call_read_1_0");
+	});
+
+	test("replay stays byte-identical (derived from the id alone)", () => {
+		const run = () => JSON.stringify(sanitizeOpenAICompatPayload({ model: "qwen3.6", messages: echoTranscript() }));
+		const first = run();
+		for (let i = 0; i < 5; i++) expect(run()).toBe(first);
+	});
+
+	test("an adopted id colliding with an EARLIER MINT also folds (shared ladder)", () => {
+		// the echo is call_ping_1_0, an id the mint at index 1 already took; the
+		// adopting call at index 4 folds with the same ladder a mint would
+		const messages = [
+			{ role: "user", content: "u1" },
+			{ role: "assistant", content: [{ type: "toolCall", id: "", name: "ping", arguments: "{}" }] },
+			{ role: "tool", tool_call_id: "", content: "mint's result" }, // mints call_ping_1_0
+			{ role: "user", content: "u2" },
+			{ role: "assistant", content: [{ type: "toolCall", id: "", name: "ping", arguments: "{}" }] },
+			{ role: "tool", tool_call_id: "call_ping_1_0", content: "echoed-real" }, // echoes the MINT
+		];
+		const out = sanitizeOpenAICompatPayload({ model: "qwen3.6", messages }) as {
+			messages: Array<Record<string, unknown>>;
+		};
+		const callIds = callIdsOf(out.messages);
+		// the transcript-wide seed already carries the echo result id, so the
+		// MINT folds to -2 and the adoption keeps the echoed id (walk order)
+		expect(callIds).toEqual(["call_ping_1_0-2", "call_ping_1_0"]);
+		assertNoEmptyToolIds(out.messages);
+	});
+
+	test("an id first announced AFTER the call does not block adoption (walk-order scoping)", () => {
+		const messages = [
+			{ role: "assistant", content: [{ type: "toolCall", id: "", name: "write", arguments: "{}" }] },
+			{ role: "tool", tool_call_id: "call_read_9_0", content: "echoed" },
+			// the same id is announced as a REAL call only afterwards
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: "call_read_9_0", type: "function", function: { name: "read", arguments: "{}" } }],
+			},
+			{ role: "tool", tool_call_id: "call_read_9_0", content: "announced later" },
+		];
+		const out = sanitizeOpenAICompatPayload({ model: "qwen3.6", messages }) as {
+			messages: Array<Record<string, unknown>>;
+		};
+		const callIds = callIdsOf(out.messages);
+		// adoption keeps the echoed id: at walk time nothing had announced it
+		expect(callIds).toEqual(["call_read_9_0", "call_read_9_0"]);
+		// …and the results still name a call that exists on the wire
+		for (const resultId of resultIdsOf(out.messages)) expect(callIds).toContain(resultId);
+	});
+
+	test("two echoes of the same announced id fold to distinct rungs (-2, -3)", () => {
+		const messages = [
+			{ role: "user", content: "u1" },
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: "call_read_1_0", type: "function", function: { name: "read", arguments: "{}" } }],
+			},
+			{ role: "tool", tool_call_id: "call_read_1_0", content: "announced" },
+			{ role: "assistant", content: [{ type: "toolCall", id: "", name: "write", arguments: "{}" }] },
+			{ role: "tool", tool_call_id: "call_read_1_0", content: "first echo" },
+			{ role: "assistant", content: [{ type: "toolCall", id: "", name: "write", arguments: "{}" }] },
+			{ role: "tool", tool_call_id: "call_read_1_0", content: "second echo" },
+		];
+		const out = sanitizeOpenAICompatPayload({ model: "qwen3.6", messages }) as {
+			messages: Array<Record<string, unknown>>;
+		};
+		const callIds = callIdsOf(out.messages);
+		expect(callIds).toEqual(["call_read_1_0", "call_read_1_0-2", "call_read_1_0-3"]);
+		assertNoEmptyToolIds(out.messages);
+	});
+
+	test("a self-consistent echo (no earlier announcement) stays byte-identical", () => {
+		// the gateway echoes an id nobody announced: the pair is consistent, adoption
+		// must not rename anything (this is the #52 result-derived branch, unchanged)
+		const messages = [
+			{ role: "assistant", content: [{ type: "toolCall", id: "", name: "write", arguments: "{}" }] },
+			{ role: "tool", tool_call_id: "call_echo_9", content: "echoed" },
+		];
+		const before = JSON.stringify(sanitizeOpenAICompatPayload({ model: "qwen3.6", messages }));
+		const out = JSON.parse(before) as { messages: Array<Record<string, unknown>> };
+		expect(callIdsOf(out.messages)).toEqual(["call_echo_9"]);
+		expect(resultIdsOf(out.messages)).toEqual(["call_echo_9"]);
+	});
+});

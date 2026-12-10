@@ -1,6 +1,6 @@
 /**
- * CONTRACT TESTS — pi-ai 1.9.0 behavior this package depends on (issue #84,
- * devDependencies 1.8.0 → 1.9.0).
+ * CONTRACT TESTS — pi-ai 1.9.x behavior this package depends on. Started as
+ * the pi-ai 1.9.0 contract (issue #84, devDependencies 1.8.0 → 1.9.0).
  *
  * The 1.9.0 tarball diff found nothing this package consumes: pi-ai's
  * `index.js`, `models.js`, `api/openai-completions.js`,
@@ -9,10 +9,13 @@
  * byte-identical to 1.8.0. What changed is `utils/retry.js` (three Google AI
  * Ultra allowance patterns, added to the NON-retryable provider-limit pattern,
  * not to the retryable one) and the type surface (new `google-interactions`
- * API, optional `rank`/`label` on `BaseModel`). What is pinned here is the
- * part that matters for NaN:
+ * API, optional `rank`/`label` on `BaseModel`). The 1.9.1 tarball (verified
+ * 2026-12-10) changed only `utils/version.js` (`PI_AI_VERSION`) and the
+ * third-party provider catalogs; every file above stayed byte-identical, so
+ * the same pins move forward unchanged. What is pinned here is the part that
+ * matters for NaN:
  *
- *  1. The verified baseline really is 1.9.0 (`PI_AI_VERSION`, and the
+ *  1. The verified baseline is at least 1.9.0 (`PI_AI_VERSION`, and the
  *     pi-coding-agent `VERSION` that carries attribution).
  *  2. NaN's retry invariants hold: the deterministic NaN 400 stays
  *     non-retryable, issue #2's truncated-stream error stays retryable, and
@@ -32,6 +35,13 @@ import { VERSION as PI_CODING_AGENT_VERSION } from "@earendil-works/pi-coding-ag
 import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
+/** Lexicographic semver compare on the leading `x.y.z` triple (same shape as the 1.8.0 suite). */
+function compare(a: string, b: string): number {
+	const pa = a.split(".").map(Number);
+	const pb = b.split(".").map(Number);
+	for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return (pa[i] ?? 0) - (pb[i] ?? 0);
+	return 0;
+}
 function failedAssistant(message: string): Parameters<typeof isRetryableAssistantError>[0] {
 	return {
 		role: "assistant",
@@ -53,13 +63,17 @@ function failedAssistant(message: string): Parameters<typeof isRetryableAssistan
 	} as unknown as Parameters<typeof isRetryableAssistantError>[0];
 }
 
-describe("pi-ai 1.9.0 contract — the pinned runtime is the verified baseline", () => {
-	test("PI_AI_VERSION is 1.9.0", () => {
-		expect(PI_AI_VERSION).toBe("1.9.0");
+describe("pi-ai 1.9.0 contract — the pinned runtime is at least the verified baseline", () => {
+	// Floor checks, not equality pins (issue #84's pattern): the suite verifies
+	// the invariants, not that the host cannot be newer. Pinned exactly on
+	// 1.9.0; 1.9.1 re-verified 2026-12-10 by tarball diff — only PI_AI_VERSION
+	// and the third-party catalogs moved.
+	test("PI_AI_VERSION is at least 1.9.0", () => {
+		expect(compare(PI_AI_VERSION, "1.9.0") >= 0).toBe(true);
 	});
 
-	test("pi-coding-agent VERSION is 1.9.0", () => {
-		expect(PI_CODING_AGENT_VERSION.startsWith("1.9.0")).toBe(true);
+	test("pi-coding-agent VERSION is within the verified 1.9.x line", () => {
+		expect(compare(PI_CODING_AGENT_VERSION, "1.9.0") >= 0 && compare(PI_CODING_AGENT_VERSION, "2.0.0") < 0).toBe(true);
 	});
 });
 

@@ -7,12 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.9.3] - 2026-12-10
 
+> **pi 1.9.1 / pi-ai 1.9.1 baseline re-verification.** The tarball diff
+> (`npm pack`, 1.9.0 vs 1.9.1) shows every pi-ai file this package consumes
+> byte-identical to 1.9.0; only `PI_AI_VERSION` and the third-party provider
+> catalogs moved. devDependencies pin 1.9.1; the package stays 1.9.3 — the
+> version marks the verified baseline line (pi 1.9.x), and nothing here
+> needed a new release beyond the devDeps bump.
+
 > **Media tools read and transport controls (issue #88).** Audit run-1 finding
 > `media-nanstt-arbitrary-file-read-exfil` (HIGH).
 > **Audit run-1 hardening: media-tool read/transport controls (#88), sanitizer
 > id collisions (#89) and CI/state-write hardening (#91), plus the typebox
 > declaration (#94).** Every fix re-proven against the baseline before
 > implementation.
+
+### Baseline
+
+- **pi 1.9.1 / pi-ai 1.9.1 re-verified** (devDependencies 1.9.0 → 1.9.1).
+  Every pi-ai file this package consumes is byte-identical to 1.9.0
+  (`compat.js`, `models.js`, `openai-completions.js`, `transcript.js`,
+  `overflow.js`, `retry.js`, types); only `PI_AI_VERSION` and third-party
+  provider catalogs moved. On the host, pi 1.9.1's system prompt now names
+  the model in a `model` section (upstream fix for Qwen 4 35B A3B skipping
+  reasoning on ~half of its agent turns — also benefits NaN's
+  `qwen4-35b-a3b`). No `src/` change; no catalog or override touched; no
+  live probe run (the #58 re-verification trigger does not fire).
+- `test/pi-ai-1-9-0-contract.test.ts`: the exact version pins became floor
+  checks (`PI_AI_VERSION` >= 1.9.0, pi-coding-agent within the verified
+  1.9.x line), following the issue #84 pattern; the NaN retry/overflow
+  invariant pins are byte-unchanged.
+- Peer range unchanged at `^1.4.0`; package version stays 1.9.3 (no new
+  release: no src/ or scripts/ change, catalog untouched).
 
 ### Security
 
@@ -48,7 +73,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`…-2`, `…-3`), deterministic and append-stable, adopted by its answering
   result. No counter, no randomness (the prefix cache stays warm); real ids
   are never rewritten; a transcript without a planted collision is
-  byte-identical to before.
+  byte-identical to before. An empty-id call whose answering result echoes a
+  real id another call already announced also folds on the call side with the
+  same ladder — the real `tool_call_id` is never rewritten, an id first
+  announced after the call does not block adoption, and the result keeps the
+  echoed id, which now names the announced call that owns it.
 - **`nan-provider.json` writes are crash-consistent**
   ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
   `writeState` lands the merged document in a temp file and renames it over

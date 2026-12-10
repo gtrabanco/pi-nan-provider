@@ -614,6 +614,38 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   `bench.ts` (it self-checks that it times real work) and `diff-probe.ts`; the
   rejected implementation is kept, non-imported, at
   `bench/issue-69-sanitizer-single-pass/single-pass-candidate.ts`.
+- **Minted tool-call ids yield to planted ids (issue #89, package 1.9.3).**
+  `fallbackToolCallId` mints `call_<name>_<messageIndex>_<callIndex>`, and that
+  algorithm is public in the repo, so a gateway can plant a real id in the
+  history equal to the mint a later empty-id call would receive. Before #89
+  `reconcileToolCalls` tracked ids per assistant message only, so the duplicate
+  passed silently: the payload stayed schema-valid (no empty ids) while
+  result↔call binding went ambiguous — reproduced as wire ids
+  `[call_read_6_0, call_ping_9, call_read_6_0]`. Now the pass seeds one
+  transcript-wide `Set` before it walks (every `tool_calls[].id` and every
+  non-empty `tool_call_id`, real, planted or previously minted) and a colliding
+  mint yields with the smallest free numeric suffix (`…-2`, `…-3`); the
+  answering result adopts that id, so a renamed call keeps its OWN result and is
+  never folded into the planted one. Load-bearing details: only a MINT enters
+  the disambiguator (a real id is never rewritten — the #52 contract; the first
+  implementation renamed `call_keep` and the frozen #52 suite caught it), the
+  numeric tail is parsed rather than split so a dash in a tool name is not a
+  second suffix, and no counter or randomness exists (a request-varying id would
+  invalidate the prefix cache on every replay). Non-collision transcripts are
+  byte-identical: positions are unique per mint, so the collector only acts when
+  a planted id actually collides. **Adoption (receipt advisory A1, folded
+  2026-12-10, owner S9):** an empty-id call whose answering result ECHOES a real
+  id another call already announced folds on the CALL side with the same ladder
+  — the real `tool_call_id` is never rewritten (the #52 contract) — and the
+  check runs against a walk-order set (ids the repair walk already emitted), not
+  the transcript-wide seed, because an id first announced AFTER the adopting
+  call must not block adoption; the folded call's result keeps the echoed id,
+  which now names the announced call that owns it. Verified: corpus RED 3/6 on `8992730`, green
+  on the change; base-vs-change differential byte-identical over 4038 curated +
+  seeded-fuzz cases; both benches inside their recorded envelopes. Regression
+  tests: `test/issue-89-minted-id-collision.test.ts`;
+  `test/openai-compat-sanitizer.test.ts` and
+  `test/issue-52-empty-tool-call-ids.test.ts` stay byte-identical and green.
 - Relative imports inside this package use `.ts` extensions (pi's official
   extension examples do the same; pi transpiles extension sources).
 - pi 0.87 breaking changes NOT used by this package: `ContextEditEntry` added to
@@ -753,8 +785,32 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   pi-ai's status-code branch and silently re-arm the retry loop
   (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
   non-retryability through pi-ai's own `isRetryableAssistantError`).
-- **pi 1.9.0 / pi-ai 1.9.0 compat** (verified 2026-12-09, the current verified
-  baseline; devDependencies 1.8.0 → 1.9.0, package 1.8.3 → 1.9.0, peer range
+- **pi 1.9.1 / pi-ai 1.9.1 compat** (verified 2026-12-10, re-verification on
+  top of the 1.9.0 baseline; devDependencies 1.9.0 → 1.9.1, **package version
+  stays 1.9.3** — no src/ or scripts/ change, so there is nothing to release;
+  peer range unchanged at `^1.4.0` because nothing here needs 1.9.1). **No `src/` change,
+  no `scripts/` change:** the tarball diff (`npm pack`, 1.9.0 vs 1.9.1,
+  `cmp`/`diff -u` per file) shows every pi-ai file this package consumes
+  byte-identical to 1.9.0 — `dist/compat.js`, `dist/index.js`,
+  `dist/models.js`, `dist/api/openai-completions.js`,
+  `dist/api/simple-options.js`, `dist/utils/transcript.js`,
+  `dist/utils/overflow.js`, `dist/utils/retry.js`, `dist/types.d.ts` and
+  `dist/index.d.ts` — and so is the #58 re-verification trigger: no live probe,
+  no quota spent. What moved is inert for NaN: `dist/utils/version.js`
+  (`PI_AI_VERSION` bump), the third-party provider catalogs
+  (`providers/data/{together,openrouter,radius,…}.json`, other vendors'
+  pricing), and on pi-coding-agent `dist/core/model-resolver.js` (one line: the
+  Radius virtual default `balanced` → `deepseek-v4.1-flash`, third-party),
+  `dist/core/agent-session.js` (the system prompt now names the model in a
+  `model` section — host-side; upstream notes it fixes Qwen4 35B A3B skipping
+  reasoning on ~half its agent turns, which also helps NaN's `qwen4-35b-a3b`),
+  extension type exports (additive `SystemPromptModel`) and Radius/settings
+  surfaces this package never imports. The version pins in
+  `test/pi-ai-1-9-0-contract.test.ts` became floor checks (PI_AI_VERSION ≥
+  1.9.0; pi-coding-agent within 1.9.x), leaving the NaN-facing invariant pins
+  byte-unchanged. Regression test: that file. Verified on top of PR #95.
+- **pi 1.9.0 / pi-ai 1.9.0 compat** (verified 2026-12-09, the baseline before
+  1.9.1; devDependencies 1.8.0 → 1.9.0, package 1.8.3 → 1.9.0, peer range
   unchanged at `^1.4.0` because nothing here needs 1.9.0). **No `src/` change,
   no `scripts/` change:** the tarball diff (`npm pack`, 1.8.0 vs 1.9.0,
   `cmp`/`diff -u` per file) shows pi-ai `dist/index.js`, `dist/models.js`,
