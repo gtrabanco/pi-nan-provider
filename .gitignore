@@ -33,14 +33,22 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # Finder (MacOS) folder config
 .DS_Store
 
-# Agentic Workflow docs
-# `docs/*` + negation instead of `docs/`: a directory pattern makes every
-# plain `git add docs/LOGS.md` exit 1 ("paths are ignored: docs") even for the
-# tracked log, which refused `session-close close`. Children stay ignored.
-# Escape hatch: a unit's ledgers are force-added when they must survive the
-# clone that audits them — `git add -f docs/fix/<unit>/` (issue-35, issue-77).
+# Agentic Workflow docs, tracked (owner decision 2026-12-09, "arregla todos" #3):
+# unit ledgers (`docs/fix/<unit>/` — SPEC, planning ledgers, decisions, receipts)
+# are committed so a fresh clone can audit every EXTERNAL VERIFY verdict; nothing
+# under docs/fix is machine-written (emitters target docs/LOGS.md and
+# docs/features|fix indexes only). `docs/*` + negation instead of `docs/`: a
+# directory pattern makes every plain `git add docs/LOGS.md` exit 1 even for the
+# tracked log. The per-unit force-add escape hatch (issue-35, issue-77
+# precedent) is retired — negations cover existing and new unit dirs alike.
 docs/*
 !docs/LOGS.md
+!docs/fix/
+!docs/features/
+
+# Anything a session leaves in untracked scratch inside docs/fix stays visible
+# as untracked noise rather than silently ignored — Claude-free hygiene: the
+# owner sees what exists before deciding to commit it.
 
 # pi project resources: the repo-local skills are committed, the writer-side
 # session artifacts under `.pi/` are not (issue #70).

@@ -131,7 +131,26 @@ function safeJsonLength(value: unknown): number {
  * the classifier and the mid-conversation guard inside one request share a
  * single serialization (issue #64, S6).
  */
-const requestTokenEstimates = new WeakMap<object, { messageCount: number; tokens: number }>();
+const requestTokenEstimates = new WeakMap<object, { signature: string; tokens: number }>();
+
+/**
+ * Cache signature for a request context: the message count plus the identity of
+ * the last message. An appended transcript (new count) or a same-count
+ * structural edit (the common case: a tool result replacing/re-binding the
+ * terminal message) re-computes instead of reading a stale estimate — the
+ * #64-A4/PE-014 hardening. Append-only transcripts keep the cheap count check
+ * in the fast path; realistic same-count rewrites only pay one reference read.
+ */
+function memoSignature(context: Context | undefined): string | undefined {
+	const messages = context?.messages;
+	if (!Array.isArray(messages)) return undefined;
+	const last = messages[messages.length - 1] as unknown;
+	const lastKey =
+		typeof last !== "object" || last === null
+			? JSON.stringify(last)
+			: String((last as { timestamp?: number }).timestamp ?? "NOTIMESTAMP");
+	return `${messages.length}:${lastKey}`;
+}
 
 /**
  * `estimateRequestTokens` memoized per request context. Same result as the pure
@@ -142,11 +161,12 @@ export function memoizedRequestTokens(
 	context: Pick<Context, "systemPrompt" | "messages" | "tools"> | undefined,
 ): number {
 	if (!context || typeof context !== "object") return estimateRequestTokens(context);
-	const messageCount = Array.isArray(context.messages) ? context.messages.length : -1;
+	const signature = memoSignature(context as never);
+	if (signature === undefined) return estimateRequestTokens(context);
 	const cached = requestTokenEstimates.get(context);
-	if (cached !== undefined && cached.messageCount === messageCount) return cached.tokens;
+	if (cached !== undefined && cached.signature === signature) return cached.tokens;
 	const tokens = estimateRequestTokens(context);
-	requestTokenEstimates.set(context, { messageCount, tokens });
+	requestTokenEstimates.set(context, { signature, tokens });
 	return tokens;
 }
 

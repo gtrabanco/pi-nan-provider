@@ -3,6 +3,33 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-10 — correction batch: "arregla todos" (2026-12-09 triage sweep)
+
+**Goal**: fix every open finding from the 2026-12-09 triage sweep (owner:
+"Arregla todos").
+
+**Done**
+
+- `memoizedRequestTokens` (#64 A4/PE-014 hardening): cache signature now
+  validates message count **plus** the last message's `timestamp`/identity —
+  a same-count structural edit no longer serves a stale estimate;
+  append-only transcripts keep the same fast path
+  (`src/context-overflow-classifier.ts`).
+- `test/2026-12-09-arregla-todos.test.ts`: RED-first corpus (7 cases) covering
+  the four findings; closes #84 verify advisory 2 (429/520/524/525 shapes now
+  pinned) and pins advisory 1's fix (single-source ledger row).
+- **`docs/fix/` unit ledgers tracked by default** (.gitignore negation replaces
+  the per-unit `git add -f` escape hatch — closes #64-A4's *postpone*
+  decision): ~9 unit dirs + `docs/features/` committed so clones can audit
+  every EXTERNAL VERIFY receipt.
+- 1.9.1 PATCH bump (package, CHANGELOG entry, README badges).
+
+**Evidence**: `bun test` → 818 pass / 0 fail / 64 files; typecheck exit 0;
+#64 bench 562k median base 8.5–17.1 ms vs head 6.6–18.5 ms (overlapping
+samples, no regression); `runner docs-generate` PASS (3 unchanged).
+
+**Next**: push `main`; CI publishes 1.9.1 per the version policy.
+
 ## 2026-12-09 — triage/fix sweep over open receipts + #84 advisory fold
 
 **Done**

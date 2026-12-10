@@ -32,3 +32,10 @@ justification | test/pi-ai-1-9-0-contract.test.ts | P2 | 2026-12-09 | execute-ph
 justification | test/pi-ai-1-8-0-contract.test.ts | P2 | 2026-12-09 | execute-phase | The 1.8.0→1.9.0 diff left every runtime file this package consumes byte-identical (PE-001), so the suite's NaN-facing pins stay; only the two version pins move to floor checks, with the reason in the header comment.
 approval | test/pi-ai-1-9-0-contract.test.ts, test/pi-ai-1-8-0-contract.test.ts | P2 | 2026-12-09 | human-owner | Owner instruction S0 ("Apply to this repository: issue #84") authorizes applying the issue, whose checklist names both files (S3: the new contract test).
 ```
+## Path protection records — 2026-12-09 "arregla todos" correction batch
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | test/2026-12-09-arregla-todos.test.ts | P6 | 2026-12-09 | execute-phase | Owner instruction "Arregla todos" (2026-12-09): the whole batch is repair, no new feature surface. This new test file IS the frozen-failure corpus for the four open findings (C1–C4); authoring it RED-first is the batch's first act, before any src/docs fix, per the repo's own apply-order (§2 RED before anything).
+```

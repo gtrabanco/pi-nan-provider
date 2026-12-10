@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.1] - 2026-12-09
+
+> **Correction batch: "arregla todos" (owner 2026-12-09).** Fixes the open
+> findings the 2026-12-09 triage sweep left behind, plus the unit-ledger policy
+> change; no behavior change on any wire surface.
+
+### Fixed
+
+- **The #64 token-estimate memo validates its cache entry on the message count
+  *plus* the last message's identity** (`src/context-overflow-classifier.ts`).
+  A same-count structural edit of the terminal message would have served a
+  stale request-size estimate. Append-only transcripts keep the same fast path
+  (issue #64, A4/PE-014 hardening; corpus `test/2026-12-09-arregla-todos.test.ts`).
+- **The pi-ai 1.9 Google-allowance guard suite gains the missing NaN shapes**:
+  the near-miss retryable 429 wording and the Cloudflare 5xx transient family
+  are now pinned, closing issue-84 verify advisory 2 (the advisory's original
+  worry — an uncaptured NaN shape — is now covered by a test, not just by the
+  1.8.0→1.9.0 byte-identity receipt).
+- **Unit ledgers under `docs/fix/` are tracked by default** (`.gitignore`
+  negations replace the per-unit `git add -f` escape hatch, closing the
+  issue-64 A4 *postpone* decision the owner settled in this batch): a fresh
+  clone can now audit every EXTERNAL VERIFY receipt; per-unit force-adds are
+  retired.
+- **issue #84 verify advisory 1 folded**: the C7/O6 validator is
+  wrap-tolerant (`rg -U -q "baseline before\\s+1\\.9\\.0"`), recorded in the
+  unit's SPEC and obligations ledgers.
+
+### Changed
+
+- `package.json` 1.9.0 → 1.9.1 (PATCH: bug fixes + docs + the unit-ledger
+  policy change; no code surface changes beyond the memo hardening).
+
 ## [1.9.0] - 2026-12-09
 
 > **Baseline realign with pi 1.9.0 / pi-ai 1.9.0.** The tarball diff of the two
