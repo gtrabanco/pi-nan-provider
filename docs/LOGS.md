@@ -2984,3 +2984,11 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Decisions:** 1.9.1 ya lanzada (2026-12-09), por lo que PR #85/85 no puede ir dentro de esa versión; el trabajo lleva su propia etiqueta de release bajo la misma rama 1.9.x. La línea `[Unreleased]` se reutiliza para 1.9.2 con nota de procedencia explícita (issue #85), y se registra el cambio de versionamiento en el apartado `### Changed` de la entrada.
 - **Next:** Owner aprueba y mergea la PR #87; post-merge se publica el tag 1.9.2 a npm.
 
+
+## 2026-12-10T21:57:05Z — fix/89-91-run1-hardening — manual
+- **Goal:** Apply audit run-1 findings #89 and #91 (owner instruction: triage and fix what deserves fixing; #90 held behind its owner decision gate).
+- **Commits:** 6 (`e2a5fb9…0ff2cef`)
+- **Files:** 9 files
+- **Summary:** Triaged all three open run-1 issues by re-proving each defect against `8992730` before deciding (#89 sanitizer duplicate minted/planted ids — reproduced; #91 workflow interpolation + non-atomic writeState + out/ litter — reproduced; #90 silent stale pi-ai binding — reproduced but gated on the owner's test-pin decision, not applied). #89: transcript-wide id inventory + smallest-free-suffix disambiguator inside the existing pass, corpus RED-first (3/6 fail on base), frozen #52 + sanitizer suites byte-identical and green, base-vs-change differential over 4038 curated+fuzz cases byte-identical, both benches inside their envelopes. #91: artifact-carried report (zero report interpolation; heredoc, template literal and branch re-interpolation removed), semver fail-closed gate on both bump sides, temp+rename writeState, synthetic out/*.jsonl removed. Version 1.9.4 (one bump, both issues). Gates: 810 pass / 0 fail / 3.02 s, typecheck 0.
+- **Decisions:** #90 NOT applied — its first task is reverting a test pin, which the issue itself routes to the owner ("decidirlo aquí, no dentro del PR"); asked once at handoff with options (approve / warn-only / reject). #89 disambiguator applies only to MINTS after the frozen #52 suite caught a real-id rename in the first implementation.
+- **Next:** Owner decision on #90 (approve fix / warn-only / reject→close); PR for this branch after your verdict; merge order vs PR #92 is free (disjoint files).
