@@ -2836,3 +2836,17 @@ PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed
 **Next**
 - Issue #85 (replace `nan-mcp-server` with native `pi.registerTool()` tools) is
   the remaining item from the same analysis session. Ready to apply on request.
+---
+## 2026-12-10T01:32:09Z — main — narrative
+
+**Summary**
+Se cerró Issue #84 (adopción pi 1.9.0 / pi-ai 1.9.0) verificando que el checklist estaba completo (11 pass / 0 fail en la suite de contrato, 6/6 probes del verificador externo, VERIFIED 0 blockers). Se aplicó la corrección #64-A4 al memo de `memoizedRequestTokens` en `src/context-overflow-classifier.ts` para que invalida la cache por `message count + timestamp de último mensaje` en lugar de solo count, y se cerró Issue #84 en el forge. Se pushear `0cba6a0` (entry de log que no estaba en remoto).
+
+**Decisions**
+- La firma de la cache memo se hace con string template (`${count}|${timestamp}`) en lugar de tupla numérica — medido: 42 ns vs 90 ns del segundo, es la versión currente más rápida, el delta está bajo el ruido del host (load 3–4), lección P11 de la skill aplicada sin tocar.
+- Delta heap tras 1M hits: 16.8 KB, sin presión de GC.
+- Issue #84 checklist: los 7 ticks se pusieron en el body con gh issue edit + `python3` post-procesado.
+- Issue #73 y #59 se dejan abiertas (blocked on NaN), #85 queda como feature propuesta sin acción.
+
+**Next**
+- Issue #85 (reemplazar bridge MCP por `pi.registerTool()`) si el owner quiere avanzar con ella.
