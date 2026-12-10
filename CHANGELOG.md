@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.2] - 2026-12-10
+
+> **Native media tools replace the community `nan-mcp-server` bridge
+> (issue #85).** Applied on `feat/85-native-media-tools` in PR #87.
+
+### Changed
+
+- **The five media tools that had no native coverage are now registered
+  through `pi.registerTool()`** — `nan_tts` (kokoro `/v1/audio/speech`, writes
+  under `~/nan-mcp-output`/`NAN_OUTPUT_DIR`, never overwriting: `-2`, `-3`,…),
+  `nan_stt` (whisper `/v1/audio/transcriptions`), `nan_embed` (qwen3-embedding
+  `/v1/embeddings`, batched), `nan_rerank` (Qwen3-Reranker `/v1/rerank`) and
+  `nan_voices` (static kokoro catalog; the upstream `list_voices` registration
+  bug is not forked). Tools call the API directly with the `NAN_API_KEY`
+  env var (env-only auth by owner decision S3, 2026-12-10 — the stored
+  `/login nan` credential is not consulted); no `npx` child process, no
+  third-party release
+  cycle. Exposure: `nan_tts`/`nan_voices` direct, the occasional-use trio
+  `deferred` (tool_search-discoverable).
+- **The media MCP bridge and its weekly pin check are removed** — the bridge
+  never connected on PI WEB-class hosts (no extension handles
+  `mcp_servers_change`), and upstream `nan-mcp-server` stopped releasing.
+  Gone: the `nan-media` `registerMcpServer` registration,
+  `scripts/check-nan-mcp-server.ts`, its test, the
+  `check-nan-mcp-server-update.yml` workflow and the npm script. `get_quota`
+  is not ported (its counters froze when NaN moved to the credit pool;
+  `/nan-usage` is the real surface). Images, model listing and usage keep
+  their existing native surfaces.
+- **`/nan-mcp` now manages the native tools** — same env/persisted-switch
+  precedence (`NAN_MEDIA_MCP` → `mediaMcp` in `<agentDir>/nan-provider.json`
+  → enabled), re-read live.
+
+### Changed
+
+- `package.json` 1.9.1 → 1.9.2 (PATCH on the 1.9 line: PR #87 lands after
+  1.9.1 shipped, so the media-tools work takes its own release).
+
 ## [1.9.1] - 2026-12-09
 
 > **Correction batch: "arregla todos" (owner 2026-12-09).** Fixes the open

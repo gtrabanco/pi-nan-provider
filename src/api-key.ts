@@ -1,11 +1,11 @@
-import { readStoredCredential } from "@earendil-works/pi-coding-agent";
-
 /**
- * NaN API key resolution — shared across every surface (media, usage).
+ * Shared NaN credential resolution — provider, media tools, usage, debug.
  *
- * Strategy: pi's stored credential (modelRegistry) wins → env var fallback.
+ * Strategy: pi's stored credential (auth.json) wins → env var fallback.
  * Never logs or embeds the key beyond the Authorization header.
  */
+
+import { readStoredCredential } from "@earendil-works/pi-coding-agent";
 
 /**
  * Resolve the NaN API key through pi's stored credential (auth.json).
@@ -39,7 +39,7 @@ export function resolveStoredNanApiKey(): string | undefined {
 	}
 }
 
-/** Env var that overrides the media bridge. */
+/** Media-surface kill-switch env var (shared semantics with the old bridge). */
 export const NAN_MEDIA_MCP_ENV = "NAN_MEDIA_MCP";
 /** The NaN API key env var used everywhere. */
 export const NAN_API_KEY_ENV = "NAN_API_KEY";

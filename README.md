@@ -1,12 +1,12 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.9.1-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.9.2-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
-[NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + a native MCP server for [pi](https://github.com/earendil-works/pi). 
+[NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + native media tools for [pi](https://github.com/earendil-works/pi).
 
-Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-compatible API (`https://api.nan.builders/v1`), and registers the community media MCP server via pi's native `pi.registerMcpServer()`.
+Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-compatible API (`https://api.nan.builders/v1`), and registers the five native media tools (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) via `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)).
 
 > [!NOTE]
 > **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.9.0 / pi-ai 1.9.0**; the peer floor only rises on pi minor realigns.
@@ -53,10 +53,7 @@ Get a key from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user s
 | `NAN_API_KEY` | — | Your NaN `sk-` key. Checked after the stored credential (see [Authentication](#-authentication)). |
 | `NAN_NO_ATTRIBUTION` | — | `1` / `true` / `yes` / `on` removes the `X-Pi-Provider` attribution header. Live-evaluated: applies on the next request without a restart. |
 | `NAN_MIDCONVO_SYSTEM` | on | `0` / `false` / `no` removes the mid-conversation system-message flag; `1` / `true` / `on` forces it. Re-read on every model read (see [Mid-conversation system messages](#-mid-conversation-system-messages)). |
-| `NAN_MEDIA_MCP` | — | Per-session override (`0` or `false` disables the media MCP bridge). |
-| `NAN_MEDIA_MCP_VERSION` | `1.5.0` | Pinned `nan-mcp-server` version (recommended). |
-| `NAN_MEDIA_MCP_COMMAND` | — | Custom command override for the media server. |
-| `NAN_MEDIA_MCP_TIMEOUT_MS` | `120000` | Per-call timeout. |
+| `NAN_MEDIA_MCP` | — | Per-session override (`0` or `false` disables the media tools). |
 
 ### Per-model overrides (`models.json`)
 
@@ -99,7 +96,7 @@ The flags the catalog manages (details in the sections below):
 | **Model-facts export** | `NAN_MODEL_FACTS` — one frozen, typed entry per billed chat model: limits, cost rates, reasoning contract, tool protocol, `max_tokens` semantics, thinking budget, cache mode and billing class, every cell carrying a provenance id ([#47](https://github.com/gtrabanco/pi-nan-provider/issues/47)). |
 | **Attribution header** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` on every request, removed by `NAN_NO_ATTRIBUTION` (and by pi's install-telemetry opt-out on pi ≤ 1.6). |
 | **Native image models** | `flux-2-klein` and `qwen-image-2.1` registered as pi `type: "image"` models, reachable from codemode and extensions, with pi 1.7's canonical `{ size, aspectRatio }` options. |
-| **Native MCP media bridge** | The `nan-media` server (10 tools) registered through `pi.registerMcpServer()`, managed with `/nan-mcp`. |
+| **Native media tools** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registered through `pi.registerTool()` with TypeBox schemas ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), managed with `/nan-mcp`. Works on every host the package loads on, PI WEB included, where MCP servers cannot connect. |
 | **Credits reporting** | `/nan-usage` shows credits balance with a progress bar, per-model breakdown (input / cached / output in M, credits consumed), and billing period — all from `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Cache-anomaly evidence** | `cf-ray` capture on the repeated `id` + `created` gateway signature ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) plus the deterministic `/nan-debug` collector ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) with per-error evidence, every response's `cf-ray` joined into `turns.jsonl` (S11), flexible `--interval` windows ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) and the HTTP attempt tap ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, whitelisted headers, invisible retries (`attempt_n`), process-scoped concurrency/RPM and `payload_bytes` — the zip carries no prompt or tool content unless you opt in. |
 | **Bounded evidence sidecars** | The three local evidence files (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) compact with a 10 % watermark instead of rewriting the whole file on every record once they reach their cap, and the test suite owns its own agent dir, so no test writes fake rows into `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
@@ -109,7 +106,7 @@ Commands:
 
 | Command | Purpose |
 | :--- | :--- |
-| `/nan-mcp` | Manage the media MCP bridge (`status` / `enable` / `disable`) |
+| `/nan-mcp` | Manage the native media tools (`status` / `enable` / `disable`) |
 | `/nan-usage [1-90]` | Credits balance with usage bar, per-model breakdown (in / cached / out in M · credits cr), and all-time totals |
 | `/nan-debug [topic] [--window N] [--interval FLEX] [--out path] [--emit] [--include-prompts] [--include-tools] [--all]` | Redacted, reproducible evidence package for NaN; content is opt-in |
 
@@ -192,77 +189,51 @@ Three ways to change it, in the order they apply:
 
 **If the gateway ever rejects the in-place form**, the provider repairs it instead of failing the turn: a NaN `400 Invalid request. Check your request parameters.` on a request that does carry mid-conversation system messages is collapsed and retried **once**, and the event is recorded in `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`). A 400 that is plausibly a context overflow stays with the overflow classifier (issue #3) — a retry cannot shrink the request — and no other error is retried.
 
-## 🔌 Native MCP Server
+## 🛠️ Native Media Tools
 
-Since [pi 0.99.0 ships a built-in MCP client](https://github.com/earendil-works/pi/blob/main/docs/usage.md), this package bridges to native MCP (requires **pi >= 1.4.0**, the peer range floor since package 1.5.0).
+Since [issue #85](https://github.com/gtrabanco/pi-nan-provider/issues/85), this package registers five native media tools through `pi.registerTool()` — no MCP, no subprocess, no third-party release cycle (the community `nan-mcp-server` the old bridge spawned is no longer maintained).
 
-The media bridge is **enabled by default** (session-scoped, visible in `/mcp`). Use `/nan-mcp` to manage it.
+The media tools are **enabled by default**. Use `/nan-mcp` (or `NAN_MEDIA_MCP=0`) to disable them.
 
-> [!WARNING]
-> **NaN's official remote MCP server no longer exposes any tool.** Until 1.2.0 this package shipped a
-> `nan-search` bridge pointing at `https://api.nan.builders/mcp`, which exposed
-> `web_search`. That server now answers `initialize` with an empty `capabilities.tools` and
-> `tools/list` with `{"tools":[]}` — verified with a valid key on 2026-10-15 — and NaN removed every
-> MCP mention from its documentation (the old `/docs/mcp` page now redirects to `/docs/agent-setup`).
-> The bridge was removed in **1.2.1** because registering a server that exposes nothing only produces
-> a tool-less server in `/mcp`.
->
-> **Bring your own `web_search` and fetch.** Install an MCP server that provides them (e.g. the
-> `fetch` + `brave-search` pair for the official MCP servers, or any other search/fetch MCP server)
-> and declare it in your global `mcp.json`:
->
-> ```json
-> {
->   "$schema": "https://pi.dev/schemas/mcp.schema.json",
->   "mcpServers": {
->     "fetch": { "command": "uvx", "args": ["mcp-server-fetch"] },
->     "web-search": {
->       "command": "npx",
->       "args": ["-y", "@modelcontextprotocol/server-brave-search"],
->       "env": { "BRAVE_API_KEY": "your-key" }
->     }
->   }
-> }
-> ```
->
-> The `"$schema"` line (pi ≥ 1.8.0) gives editors validation and completion for the file.
->
-> Re-check `https://api.nan.builders/mcp` periodically: if NaN publishes tools again, this package can
-> restore the bridge.
+| Tool | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `nan_tts` | `POST /v1/audio/speech` (kokoro) | Audio synthesis from text; the file lands in `~/nan-mcp-output/` (`NAN_OUTPUT_DIR`), never overwriting an existing name (`-2`, `-3`, …). |
+| `nan_stt` | `POST /v1/audio/transcriptions` (whisper) | Transcribe a local audio file (≤ ~25 MB / ~2 min); plain text or verbose JSON with per-segment timings. |
+| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | 4096-dimension vectors for RAG/semantic search; batched input supported. Returns a summary (items, dims, input tokens). |
+| `nan_rerank` | `POST /v1/rerank` (Qwen3-Reranker) | Order documents by relevance to a query; returns score + original index per document. |
+| `nan_voices` | — (static catalog) | The kokoro voice ids `nan_tts` accepts, grouped by language. No API call, no arguments. |
+
+Exposure: `nan_tts` and `nan_voices` are declared to the model (`direct`); the occasional-use tools `nan_stt`, `nan_embed` and `nan_rerank` are `deferred` — discoverable by tool_search without spending system-prompt tokens.
 
 ### 🛠️ Management Command: `/nan-mcp`
 
 | Command | Effect |
 | :--- | :--- |
-| `/nan-mcp status` | Shows the media bridge state and API key resolution. |
-| `/nan-mcp enable [target]` | Enables `nan-mcp-server` (persisted). |
-| `/nan-mcp disable [target]` | Disables it persistently. |
+| `/nan-mcp status` | Shows the media tools gate state and its source. |
+| `/nan-mcp enable` | Enables the media tools (persisted in `<agentDir>/nan-provider.json`). |
+| `/nan-mcp disable` | Disables them persistently. |
 
-The bridge resolves the stored `/login nan` credential (stored → env). If neither resolves, the server does not register and a warning is shown in the status output.
+Precedence: an explicit `NAN_MEDIA_MCP` env var overrides the persisted toggle for the session; the key (`NAN_API_KEY`) is only needed when a tool actually calls the API — `nan_voices` needs none, and the tools register even before `/login nan`.
 
 > [!NOTE]
-> Registration happens when the extension loads. If you run `/login nan` **after** the session started, the factory has already run — run `/reload` (or `/nan-mcp enable`) to register the bridges without restarting pi.
+> The toggle applies when the extension loads. If you run `/nan-mcp disable` **mid-session**, run `/reload` (or restart pi) to see it applied to the active tool set.
 
-### 🚧 Hosts without pi's built-in MCP extension (PI WEB)
+### Why native tools instead of the MCP bridge
 
-pi connects registered servers from the extension that handles `mcp_servers_change` — the built-in
-`mcp` extension, which also registers `/mcp`. Hosts that build pi's resource loader without
-`extensionFactories` load **no** built-in extension at all (verified: PI WEB's
-`createAgentSessionServices`, pi 0.99.1 / pi-web 1.202609.1), so nothing connects the servers and pi
-reports `MCP server "nan-media" is registered, but no loaded extension connects MCP servers`.
+- **Works on PI WEB.** pi connects `registerMcpServer` servers through the extension that handles `mcp_servers_change` — the built-in `mcp` extension, which PI WEB-class hosts do not load. There, the old bridge silently never connected. `pi.registerTool()` works on every host this package loads on.
+- **No `npx` spawn.** No child process, no npm cache, no dependency on a third party's release cadence — and no weekly pin-check workflow (removed together with the bridge).
+- **Real schemas.** TypeBox parameter schemas, `label` and `promptGuidelines` instead of JSON-Schema-translated MCP shapes.
+- **Auth is env-only.** The tools read `NAN_API_KEY` — the stored `/login nan` credential is not consulted here, by owner decision (S3, 2026-12-10).
 
-There the bridges cannot expose tools, so this package replaces that cryptic error with one warning
-per session, keeps the registrations idle, and lets `/nan-mcp enable` persist the toggle without
-registering a server that can never connect. To get MCP in the CLI, enable the connector with
-`pi config` → Built-in extensions → `mcp`.
+Images stay on the native `ProviderImages` surface ([Native NaN image models](#pi-features-and-nan-models)); usage stays on [`/nan-usage`](#-credits-nan-usage) (`GET /v1/usage`); the model list stays on the live catalog. The legacy per-model `get_quota` was **not** ported: its counters froze when NaN moved to the credit pool (the old server itself flagged them and recommended `get_usage`).
 
 ### pi features and NaN models
 
 - **Virtual models** — register a router under `nan` (`pi.registerVirtualModel({ provider: "nan", ... })`);
   it routes to the physical NaN models with no provider-side configuration.
-- **Codemode** — works with any tool-calling NaN model. This package's MCP tools use
-  `exposure: "direct"`, so codemode scripts can call them as well. Requires pi's built-in `codemode`
-  extension (see the PI WEB note above).
+- **Codemode** — works with any tool-calling NaN model. The media tools `nan_tts`/`nan_voices` use
+  `exposure: "direct"`, and the `deferred` ones stay callable. Requires pi's built-in `codemode`
+  extension.
 - **Classifier models** — not applicable: NaN exposes no classifier API (chat plus
   embedding/rerank/audio/image endpoints only), so this provider registers no `type: "classifier"` models.
 
@@ -285,46 +256,9 @@ registering a server that can never connect. To get MCP in the CLI, enable the c
   are rate-limited separately from chat (20 requests/min, 100 requests/month shared
   between the two models) and do not consume the chat token budget.
   [NaN docs](https://nan.builders/docs/models) and [OpenAPI](https://nan.builders/openapi.json)
-  (checked 2026-10-01). The community nan-media MCP server already offers the same
-  generation and editing as MCP tools, while the native image models let codemode and
-  extensions call them directly.
+  (checked 2026-10-01).
 
 ---
-
-### Community Media MCP Server
-*Bridges [`nan-mcp-server`](https://github.com/luciferfran/nan-mcp-server) via a minimal local stdio client.*
-
-- **Session-scoped**: The server connects at registration time (eager). Appears in `/mcp` with source "extension".
-- **Config**: Files land in `~/nan-mcp-output/`.
-
-| Tool | Purpose |
-| :--- | :--- |
-| `mcp__nan_media__generate_image` | Image generation (flux-2-klein) |
-| `mcp__nan_media__edit_image` | Image-to-image editing (flux-2-klein) |
-| `mcp__nan_media__text_to_speech` | Audio synthesis (kokoro) |
-| `mcp__nan_media__list_voices` | List available voices |
-| `mcp__nan_media__speech_to_text` | Audio transcription (whisper) |
-| `mcp__nan_media__list_models` | List the NaN model ids the key can reach |
-| `mcp__nan_media__embed_text` | Text embeddings (qwen3-embedding) |
-| `mcp__nan_media__rerank_documents` | Document reranking (Qwen3-Reranker) |
-| `mcp__nan_media__get_quota` | Per-model token quota (used / cap / remaining / reset) |
-| `mcp__nan_media__get_usage` | Real consumption and credit pool (`GET /v1/usage`; preferred over stale `get_quota` counters) |
-
-> pi 0.99.0–0.99.1 used the hyphenated form (`mcp__nan-media__*`); pi 0.99.2+ sanitizes tool
-> names to `[A-Za-z0-9_]` only, so hyphens became underscores. The underscore form applies
-> on every supported version (pi >= 1.4.0).
-
-The bridge's environment variables (`NAN_MEDIA_MCP*`) live in [Environment variables](#environment-variables).
-
-#### 🤖 Automated Update Detection
-
-A newer `nan-mcp-server` release won't silently drift this bridge's pin. The scheduler (`.github/workflows/check-nan-mcp-server-update.yml`) runs weekly and, when a newer version is found, opens an issue describing if the bump is **breaking** or **safe**.
-
-```bash
-bun run check-nan-mcp-server            # human-readable report
-bun run check-nan-mcp-server --json     # machine-readable JSON
-bun run check-nan-mcp-server --issue    # create/refresh the issue
-```
 
 PI SDK updates (`@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent`) are automated
 too: the weekly `check-pi-sdk-versions` workflow files the `sdk-monitor` issue **and**
@@ -662,7 +596,6 @@ bun install
 bun run generate-models   # Regenerate fallback catalog
 bun test                  # Run all tests
 bun run typecheck         # Run typechecking
-bun run check-nan-mcp-server            # Newer nan-mcp-server release?
 bun run check-pi-sdk-versions           # Newer pi / pi-ai release?
 bun bench/issue-69-sanitizer-single-pass/bench.ts   # Benchmarks and differentials (see `bench/`)
 ```

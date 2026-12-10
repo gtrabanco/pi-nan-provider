@@ -1,5 +1,5 @@
 /**
- * @gtrabanco/pi-nan-provider — NaN Builders provider + native MCP servers for pi.
+ * @gtrabanco/pi-nan-provider — NaN Builders provider + native media tools for pi.
  *
  * What this extension registers:
  *
@@ -15,14 +15,14 @@
  *     0.84 alike), and the openai-completions streaming implementation is
  *     resolved dynamically — see provider-factory.ts for why.
  *
- *  2. MCP server via pi's native registerMcpServer (pi >=0.99):
- *     - `nan-media` — the community stdio media server
- *       (flux-2-klein / kokoro / whisper), exposing
- *       `mcp__nan_media__generate_image` etc. Default: enabled,
- *       NAN_MEDIA_MCP=0 to disable.
- *
- *     It is session-scoped (visible in /mcp with source "extension").
- *     Exposure: `direct` — tools are declared to the model like built-ins.
+ *  2. Native media tools via pi.registerTool (issue #85): nan_tts, nan_stt,
+ *     nan_embed, nan_rerank, nan_voices — the five tools ported from the
+ *     community nan-mcp-server 1.5.0 after its upstream went unmaintained.
+ *     Native registration works on every host this package loads on,
+ *     including PI WEB, where MCP servers never connect. Images stay on
+ *     the native ProviderImages surface (src/images.ts), usage on
+ *     /nan-usage, models on the live catalog. Gate: NAN_MEDIA_MCP=0 or
+ *     /nan-mcp disable hides all five.
  */
 
 import type { ExtensionAPI, ProviderConfig } from "@earendil-works/pi-coding-agent";
@@ -34,9 +34,9 @@ import { registerNanDebugCommand } from "./debug-command.ts";
 import { baselineModels } from "./fetch-models.ts";
 import { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
 import { PROVIDERS } from "./providers.ts";
-import { NAN_API_KEY_ENV, resolveNanApiKey, tryResolveNanApiKeyViaRegistry, resolveStoredNanApiKey } from "./mcp/api-key.ts";
-import { mediaMcpCommand, mediaMcpEnabled, mediaMcpEnvExplicit, mediaMcpEnvTruthy, mediaMcpTimeoutSec } from "./mcp/media-server.ts";
-import { registerMcpHostGuard } from "./mcp/host-support.ts";
+import { NAN_API_KEY_ENV } from "./api-key.ts";
+import { mediaToolsEnabled } from "./media-gate.ts";
+import { nanMediaTools } from "./nan-tool-defs.ts";
 
 /**
  * Register a provider on any pi version: the native full-Provider overload
@@ -80,63 +80,27 @@ async function registerProviderCompat(
 	pi.registerProvider(config.id, legacy);
 }
 
-// ── Native MCP registration ──────────────────────────────────────────────
+// ── Native media tools (issue #85) ─────────────────────────────────────
 
 /**
- * Guard message shown when pi lacks native MCP support (pi <0.99 despite peers).
- * Matches the loud-skip style of existing guards (pi-ai, registerTool).
+ * Register the five native media tools unless the gate disables the surface.
+ * Registered unconditionally (no API-key requirement at load time): the key
+ * is only needed when a tool calls the API, and nan_voices needs none at all
+ * — the same contract nan-mcp-server 1.5.0 shipped. On hosts without
+ * registerTool (older pi), a loud skip keeps the providers working.
  */
-const NO_NATIVE_MCP_GUARD_MSG =
-	"pi-nan-provider 0.10+ requires pi >= 0.99 for MCP tools (native MCP); upgrade pi or stay on package 0.9.x";
-
-/** Register the community media stdio MCP server (session-scoped). */
-function registerMediaMcpServer(pi: ExtensionAPI, apiKey: string | undefined): boolean {
-	if (!mediaMcpEnabled()) return false;
-	if (!apiKey) {
+function registerNativeMediaTools(pi: ExtensionAPI): number {
+	if (!mediaToolsEnabled()) return 0;
+	if (typeof pi.registerTool !== "function") {
 		console.warn(
-			"[pi-nan-provider] NAN_API_KEY is not set — media server not registered. " +
-				"Run `/login nan` in pi or export `NAN_API_KEY=<your-key>`.",
+			"[pi-nan-provider] pi lacks registerTool — native media tools skipped; upgrade pi for nan_tts/nan_stt/nan_embed/nan_rerank/nan_voices.",
 		);
-		return false;
+		return 0;
 	}
-	const mediaArgs = mediaMcpCommand();
-	pi.registerMcpServer("nan-media", {
-		type: "stdio",
-		command: mediaArgs[0]!,
-		args: mediaArgs.slice(1),
-		env: { [NAN_API_KEY_ENV]: apiKey },
-		exposure: "direct",
-		description: "NaN media tools: image generation/editing, text-to-speech and speech-to-text via the community nan-mcp-server",
-		timeout: mediaMcpTimeoutSec(),
-	});
-	return true;
-}
-
-/**
- * Register the MCP server via pi's native registerMcpServer.
- *
- * Session-scoped: the server appears in /mcp with source "extension", is
- * visible to the model (exposure: "direct"), and a user mcp.json entry
- * with the same name takes precedence.
- *
- * On pi <0.99 (registerMcpServer absent) this does NOT bridge — it
- * notifies once and skips (same loud-skip style as existing guards).
- * Hard cutover: users on older pi stay on package 0.9.x.
- */
-async function registerMcpServersNative(pi: ExtensionAPI): Promise<void> {
-	// Guard: pi >= 0.99 required for native MCP.
-	if (typeof pi.registerMcpServer !== "function") {
-		console.warn(NO_NATIVE_MCP_GUARD_MSG);
-		return;
+	for (const tool of nanMediaTools()) {
+		pi.registerTool(tool);
 	}
-
-	// Resolve the API key ONCE: stored credential (auth.json) → env fallback.
-	// The factory-time ExtensionAPI has NO modelRegistry; stored credentials
-	// must be read through the coding-agent's readStoredCredential API.
-	const storedKey = resolveStoredNanApiKey();
-	const apiKey = storedKey ?? process.env[NAN_API_KEY_ENV];
-
-	registerMediaMcpServer(pi, apiKey);
+	return nanMediaTools().length;
 }
 
 // ── Extension entrypoint ─────────────────────────────────────────────────
@@ -152,13 +116,10 @@ export default async function nanProviderExtension(pi: ExtensionAPI): Promise<vo
 	configureProviderAttribution(() =>
 		resolveProviderAttributionEnabled(pi.getSettings()),
 	);
-	// Replaces pi's cryptic "no loaded extension connects MCP servers" error with
-	// actionable guidance when the host loads no built-in `mcp` extension (PI WEB).
-	registerMcpHostGuard(pi);
 	for (const config of PROVIDERS) {
 		await registerProviderCompat(pi, config);
 	}
-	await registerMcpServersNative(pi);
+	registerNativeMediaTools(pi);
 	if (typeof pi.registerCommand === "function") {
 		registerNanMcpCommand(pi);
 		registerNanUsageCommand(pi);

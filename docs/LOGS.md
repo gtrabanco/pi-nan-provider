@@ -2862,3 +2862,117 @@ Limpieza de ficheros huérfanos en la raíz del repo: `decisions.md` (ledger sue
 
 **Next**
 - Revisar si hay cambios pendientes en `README.md` / `README.es.md` en el working tree de la sesión que los generó (estaban fuera de stage; se descartaron para dejar el tree limpio).
+
+## 2026-12-10 — issue #74: README reordering — installation + configuration up front
+
+**Goal**: restructure both READMEs (EN/ES) so the sections a first-time user needs are at the top, add the missing `Configuration` section that was previously scattered, and trim duplicated configuration details from sub-sections.
+
+**Done**
+
+- **Quick Start moved first.** `## 🚀 Quick Start` was previously a subsection under `## ✨ Features` (line ~46 in the original). It is now the first `##` section after the intro — right after the badges, before Features. Includes API key → install → env var export → verify steps.
+- **Authentication moved second.** Was buried after "How it works" (~line 171). Now sits immediately after Quick Start, before Features.
+- **New `## ⚙️ Configuration` section** (after Authentication):
+  - **Environment variables table** — single consolidated table with all 7 `NAN_*` variables (`NAN_API_KEY`, `NAN_NO_ATTRIBUTION`, `NAN_MIDCONVO_SYSTEM`, `NAN_MEDIA_MCP`/`VERSION`/`COMMAND`/`TIMEOUT_MS`). Previously scattered across the attribution prose, the mid-convo block, and the Community Media MCP config table.
+  - **Per-model overrides (`models.json`)** — single example showing all three compat flags, with bullet descriptions linking to their detailed sections. Previously duplicated as inline JSON blocks in the "Intermittent truncated streams" section and in the streaming-usage paragraph.
+- **Deduplication:**
+  - The "Intermittent truncated streams" section no longer carries its own `models.json` JSON example, escape-hatch paragraph, or streaming-usage JSON block — these now live in the Configuration section with cross-links (`[Per-model overrides](#per-model-overrides-modelsjson)`).
+  - The "Community Media MCP Server" section no longer carries the `NAN_MEDIA_MCP*` config table — references the Environment variables table instead.
+- **Structure mirror verified:** heading levels (`##`/`###`/`####`) are identical between `README.md` and `README.es.md` (confirmed via `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)`). Code fences balanced (16 per file, all even). No blank lines >3 consecutive.
+- **No content loss:** sorted-diff comparison against `HEAD` confirms every line is preserved (only reordered, deduplicated, or moved into the new Configuration section). Changes: +150/−140 lines (net reduction from deduplication).
+
+**Next**: no open follow-up. If the owner wants a version bump alongside this doc-only change, bump `package.json` and run the full gate before push.
+
+## 2026-12-10 — issue #85: native media tools replace the nan-mcp-server bridge
+
+**Goal**: apply the whole issue #85 — port the five uncovered media tools to
+native `pi.registerTool()` tools and retire the (dead-upstream) community
+bridge, its weekly pin check and the MCP connector defenses. Owner
+constraints (S1): the whole issue ships in the 1.9.0 line, so `package.json`
+stays at 1.9.1 (no bump), and everything lives on a branch.
+
+**Done** (branch `feat/85-native-media-tools`, 6 commits, ledgers frozen first)
+
+- Unit `docs/fix/issue-85-native-media-tools/` opened: SPEC (verbatim S1/S2,
+  acceptance criteria C1–C9), planning-evidence (PE-001…PE-010, all measured
+  against the cloned upstream source `luciferfran/nan-mcp-server` HEAD and
+  pi 1.9.0's shipped types — no model memory), planning-obligations (O1–O10),
+  decisions D-85-01…D-85-09 + path-protection records.
+- RED corpus first: `test/issue-85-native-media-tools.test.ts` (22 cases)
+  failed on the unmodified tree (missing `src/nan-tools.ts`), baseline `bun
+  test` 818 pass / 0 fail.
+- Native tool core: `src/nan-tools.ts` (request core with Bearer + timeout,
+  `safeName`/`writeUnique` collision-safe writes under `NAN_OUTPUT_DIR` with
+  `wx` + `-2/-3`, static kokoro VOICES catalog; the upstream `list_voices`
+  registration bug is NOT forked), `src/nan-tool-defs.ts` (TypeBox schemas,
+  exposure: tts/voices direct, stt/embed/rerank deferred), `src/media-gate.ts`
+  (NAN_MEDIA_MCP env → persisted toggle → enabled, live-read).
+- Bridge removed: `src/mcp/` dissolved (`api-key.ts` → `src/api-key.ts`,
+  `state.ts` → `src/nan-state.ts`, `media-server.ts`/`host-support.ts`
+  deleted), `scripts/check-nan-mcp-server.ts` + its test + the weekly
+  workflow + npm script retired, `/nan-mcp` retargeted to the native tools
+  (same persisted `mediaMcp` key), `get_quota` NOT ported (justified in the
+  unit doc). Suites whose only subject was the bridge deleted;
+  `test/compat.test.ts` retargeted by invariant.
+- Docs: both READMEs mirrored (Features row, `## 🛠️ Native Media Tools`
+  section replacing the bridge/weekly-check sections, env table trimmed to
+  `NAN_MEDIA_MCP`), AGENTS.md facts block rewritten, CHANGELOG `[Unreleased]`
+  entry (moved under 1.9.0 at release time).
+
+**Evidence**: `bun test` → 788 pass / 0 fail / 4524 expect / 61 files
+(off-branch base: 818/64 files — the delta is the removed bridge suites);
+`bun run typecheck` exit 0; README heading parity exit 0; `runner
+docs-generate --check` PASS (3 unchanged, 0 stale); `git branch
+--show-current` → `feat/85-native-media-tools`; `package.json` version
+still `1.9.1`.
+
+**Decisions**
+- Tool names `nan_tts`/`nan_stt`/`nan_embed`/`nan_rerank`/`nan_voices` (D-85-03).
+- Tools register at load regardless of API key presence (D-85-05) — the old
+  skip-without-key behavior died with the bridge; `nan_voices` needs no key.
+- `src/mcp/` fully dissolved rather than kept as a one-file dir (D-85-04).
+- `typebox` import isolated in one module; the direct dependency statement
+  waits for the 1.9.0 version line because S1b freezes package.json (D-85-02).
+
+**Next**: owner review of the branch; on approval, the 1.9.0 line bumps the
+version (MINOR), moves the CHANGELOG entry under `## [1.9.0]`, adds `typebox`
+as a direct devDependency, and updates the README badges.
+
+## 2026-12-10 — issue #85 PR creation and closing
+
+**Summary**
+La rama `feat/85-native-media-tools` ya estaba completa con sus 9 commits (ledgers
+freeze → corpus RED → impl → bridge removal → scripts retirement → docs → evidence rows).
+Se hizo `git push origin feat/85-native-media-tools` y se creó la PR #87 contra `main` con
+título descriptivo y cuerpo en español detallando los cambios, la verificación (788 pass, 0 fail,
+typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
+
+**Decisions**
+- PR titulada en español siguiendo la política del repo (interacción en español).
+- `Closes #85` en la descripción para cierre automático al merge.
+- El bump 1.9.0 (versión, CHANGELOG `## [1.9.0]`, badges, `typebox` devDependency directa)
+  queda explícitamente separado en la PR: no forma parte de esta unidad.
+
+**Next**
+- El owner revisa la PR #87. Cuando la apruebe, mergea y se abre la unidad del bump 1.9.0
+  para versionar y publicar.
+
+## 2026-12-10T05:34:02Z — feat/85-native-media-tools — manual
+- **Commits:** 10 (`2262e671…e9e53093`)
+- **Files:** 29 files
+- **Summary:** Correction batch P5 on issue #85 per the external-verify receipt: B1 fixed test-first (media tools now resolve stored /login nan credential -> NAN_API_KEY env, matching provider envApiKeyAuth, base bridge and the shipped docs), A2 orphaned mock fixture deleted, A3 stale compat label/env-key corrected, A1 typebox stays deferred to the 1.9.0 bump per D-85-02.
+- **Decisions:** B1 fixed in nanRequest's single choke point (resolveStoredNanApiKey() ?? env, read live per request) instead of per-tool injection; the /nan-usage stored-layer gap was found identical at base and reported to the owner instead of being swept into this batch (correction bounds).
+- **Next:** Owner re-verify: one blockers-only recheck is expected to close B1; A1 lands with the 1.9.0 version bump unit.
+
+## 2026-12-10T14:59:28Z — feat/85-native-media-tools — manual
+- **Commits:** 13 (`2262e671…15ca3135`)
+- **Files:** 31 files
+- **Summary:** P6 on issue #85 per owner decision S3: auth for the media tools is now env-only (NAN_API_KEY); the stored /login nan credential is not consulted — the P5 stored layer was reverted, the three doc claims (README x2, CHANGELOG) corrected to env-only, and the auth test group rewritten to the new invariant (RED 4 fail -> green). Provider keeps pi's envApiKeyAuth; /nan-usage and /nan-debug untouched. Gates: 797 pass / 0 fail, typecheck 0, parity 0.
+- **Decisions:** D-85-11: env-only auth for the media tools by owner decision; scope limited to the tools + their doc claims (the provider's stored-credential path is pi's own documented mechanism and stays); O11 recorded as superseded in-row rather than erased.
+- **Next:** Owner merge of PR #87; A1 (typebox devDependency) lands with the 1.9.0 bump unit; the /nan-usage stored-layer observation stays open at owner discretion (now more coherent with env-only policy).
+
+## 2026-12-10T16:36:07Z — feat/85-native-media-tools — manual
+- **Commits:** 15 (`2262e671…d8595f48`)
+- **Files:** 31 files
+- **Summary:** P6 on issue #85: media tools auth is now env-only (NAN_API_KEY only). Owner decision S3 reverted the P5 stored-credential layer. Auth test group rewritten to the new invariant (RED 4 fail → green). E2E on local server confirms: stored+no-env → rejected, stored+env → Bearer sk-env. Three doc claims corrected (README ×2, CHANGELOG). Pre-push gate green, fast-forward push `15ca313..d8595f4`, PR #87 OPEN MERGEABLE/CLEAN.
+- **Decisions:** D-85-11 (S3): media-tool auth env-only only — stored /login nan credential ignored. Provider's envApiKeyAuth (pi's mechanism) and /nan-usage stay untouched per scope boundary. O11 superseded in-row, O12 verified. RED-first P6: auth group flip to env-only invariant with implementation pin so reverted layer can't silently return.
+- **Next:** Owner merge of PR #87 (head d8595f4); if approved, formal B1 closure as env-only invariant verified + doc claims aligned. A1 (typebox devDependency) folds into the 1.9.0 bump unit.

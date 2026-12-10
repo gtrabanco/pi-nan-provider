@@ -1,7 +1,7 @@
 {
 	"name": "@gtrabanco/pi-nan-provider",
-	"version": "1.9.1",
-	"description": "NaN Builders (api.nan.builders) model provider for pi - OpenAI-compatible registration with a models.dev-generated fallback, tier-aware live catalog, and an optional community media MCP bridge",
+	"version": "1.9.2",
+	"description": "NaN Builders (api.nan.builders) model provider for pi - OpenAI-compatible registration with a models.dev-generated fallback, tier-aware live catalog, and native media tools",
 	"keywords": [
 		"pi",
 		"pi-package",
@@ -35,7 +35,6 @@
 	],
 	"scripts": {
 		"generate-models": "bun run scripts/generate-models.ts",
-		"check-nan-mcp-server": "bun run scripts/check-nan-mcp-server.ts",
 		"prepublishOnly": "bun run generate-models && bun test && bun run typecheck",
 		"test": "bun test",
 		"typecheck": "bunx tsc --noEmit",

@@ -30,7 +30,7 @@ import {
 	providerAttributionEnabled,
 	providerAttributionHeaderValue,
 } from "./attribution.ts";
-import { NAN_API_KEY_ENV, resolveNanApiKey, tryResolveNanApiKeyViaRegistry } from "./mcp/api-key.ts";
+import { NAN_API_KEY_ENV, resolveNanApiKey, tryResolveNanApiKeyViaRegistry } from "./api-key.ts";
 import { formatThousands } from "./value-utils.ts";
 
 // ── Known quota limits per model (from NaN docs) ──────────────────────────

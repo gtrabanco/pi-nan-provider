@@ -1,12 +1,12 @@
 /**
- * Persisted toggles for the MCP bridges this package registers, stored in
- * pi's agent dir (e.g. ~/.pi/agent/nan-provider.json) so `/nan-mcp` changes
- * survive across sessions.
+ * Persisted toggles for this package's media surface, stored in pi's agent
+ * dir (e.g. ~/.pi/agent/nan-provider.json) so `/nan-mcp` changes survive
+ * across sessions.
  *
- * Resolution order for each bridge:
- *   1. Explicit bridge env var (any value, including 0 — one-session override).
+ * Resolution order:
+ *   1. Explicit NAN_MEDIA_MCP env var (any value, including 0 — one-session override).
  *   2. Persisted toggle written by /nan-mcp.
- *   3. Default: enabled (both bridges are on and lazy by default).
+ *   3. Default: enabled.
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,16 +17,11 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 export const NAN_STATE_FILE = "nan-provider.json";
 
 export interface NanProviderState {
-	/** Persisted enablement of the community nan-mcp-server media bridge. */
+	/** Persisted enablement of the native media tools. */
 	mediaMcp?: boolean;
 }
 
 export type BridgeKey = keyof NanProviderState;
-
-/** Server name each bridge registers with `pi.registerMcpServer()`. Single source of truth. */
-export const MCP_SERVER_NAMES: Record<BridgeKey, string> = {
-	mediaMcp: "nan-media",
-};
 
 export type BridgeSource = "env" | "persisted" | "default";
 
@@ -54,7 +49,7 @@ export function writeState(patch: Partial<NanProviderState>): void {
 	writeFileSync(path, `${JSON.stringify({ ...readState(), ...patch }, null, "\t")}\n`);
 }
 
-/** Persisted value for one bridge; `undefined` = not persisted (default applies). */
+/** Persisted value for the media surface; `undefined` = not persisted (default applies). */
 export function readBridgeState(bridge: BridgeKey): boolean | undefined {
 	const value = readState()[bridge];
 	return typeof value === "boolean" ? value : undefined;
@@ -64,7 +59,7 @@ export function writeBridgeState(bridge: BridgeKey, enabled: boolean): void {
 	writeState({ [bridge]: enabled });
 }
 
-/** Where the effective value of a bridge comes from (for /nan-mcp status). */
+/** Where the effective value comes from (for /nan-mcp status). */
 export function bridgeSource(bridge: BridgeKey, envExplicit: boolean): BridgeSource {
 	if (envExplicit) return "env";
 	return readBridgeState(bridge) !== undefined ? "persisted" : "default";
