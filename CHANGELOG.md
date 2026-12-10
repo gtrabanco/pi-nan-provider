@@ -5,30 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.9.5] - 2026-12-10
+## [1.9.3] - 2026-12-10
 
-### Fixed
-
-- **`typebox` is declared by this package** ([#94](https://github.com/gtrabanco/pi-nan-provider/issues/94)):
-  `typebox: "1.3.27"` (the exact pin pi fixes) in `devDependencies`, with a
-  test-first contract check (`test/issue-94-typebox-declaration.test.ts`).
-  The original "strict installer breaks the tools" premise was corrected in
-  the issue: pi's extension loader aliases bare `typebox` on every runtime,
-  so the declaration covers the two own-tree resolvers (`tsc`, the suite),
-  not the hosted runtime.
-- **The pi devDependencies are back on the verified 1.9.0 baseline** (loop
-  finding from this unit): the 1.9.4 bump commit had silently moved them to
-  the unverified 1.9.1 against a lockfile still pinning 1.9.0; package.json
-  and `bun.lock` are consistent again at 1.9.0.
-- Version `1.9.4` → `1.9.5`.
-
-## [1.9.4] - 2026-12-10
-
-> **Audit run-1 hardening: sanitizer id collisions (#89) and CI/state-write
-> hardening (#91).** Both fixes re-proven against the baseline before
+> **Audit run-1 hardening: media-tool read/transport controls (#88), sanitizer
+> id collisions (#89) and CI/state-write hardening (#91), plus the typebox
+> declaration (#94).** Every fix re-proven against the baseline before
 > implementation.
 
 ### Security
+
+- **`nan_stt` no longer uploads whatever path it is handed.** The read path is
+  absolute, stays inside the session working directory after `..` and symlink
+  resolution (`resolve` + prefix check, then `realpath` on both sides), must be
+  a regular file, and its size is checked **before** a byte is read: above the
+  25 MB ceiling the tool refuses with the limit named. The leading bytes must
+  match a recognised audio container (`wav`, `mp3`, `m4a`, `ogg`, `flac`,
+  `webm`, `aiff`, `caf`, `amr`, `au`) — a private key, a config file or an
+  image is refused before any request is made.
+- **`NAN_BASE_URL` is validated on every request.** `https://` only; plain
+  `http://` is accepted solely for a loopback host (`localhost`, `127.0.0.1`,
+  `::1`), so the Bearer key can no longer ride a silent downgrade to plain
+  http.
+- **pi's abort signal reaches the request and the timeout still fires.** The
+  transport now always sees the internal controller: the caller's signal
+  forwards into it and a cancelled turn reports `was aborted` instead of being
+  mislabelled as a timeout.
+- **Remote text is capped at 8 KiB** on both boundaries: the error body is read
+  bounded (no more 500 KB `429` pages in the transcript) and every tool result
+  — reranker documents included — is truncated with an explicit marker before
+  it reaches the conversation.
+- **`nan_tts` writes `0640`** and names the file from a short hash of the text
+  unless `outputName` is given, so the prompt's own words are no longer the
+  filename.
 
 - **Minted tool-call ids can no longer collide with gateway-planted ids**
   ([#89](https://github.com/gtrabanco/pi-nan-provider/issues/89), LOW
@@ -58,9 +66,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`ToolAnnotations` on the five media tools**: `readOnlyHint: true` on
+  `nan_stt`, `nan_embed`, `nan_rerank` and `nan_voices`; `destructiveHint:
+  false` on `nan_tts` (it only adds a file).
+- **`nan_stt`'s description now declares the real read scope** — absolute path,
+  session directory, regular file, 25 MB, recognised container — instead of
+  "an audio file".
+
+### Fixed
+
+- **`typebox` is declared by this package**
+  ([#94](https://github.com/gtrabanco/pi-nan-provider/issues/94)):
+  `typebox: "1.3.27"` (the exact pin pi fixes) in `devDependencies`, with a
+  test-first contract check (`test/issue-94-typebox-declaration.test.ts`).
+  The original "strict installer breaks the tools" premise was corrected in
+  the issue: pi's extension loader aliases bare `typebox` on every runtime,
+  so the declaration covers the two own-tree resolvers (`tsc`, the suite),
+  not the hosted runtime.
+- **The pi devDependencies are back on the verified 1.9.0 baseline** (loop
+  finding from the #94 unit): the bump commit had silently moved them to
+  the unverified 1.9.1 against a lockfile still pinning 1.9.0; package.json
+  and `bun.lock` are consistent again at 1.9.0.
 - Removed the synthetic `out/*.jsonl` fixtures left by the #35 workbench
   (confirmed dummy data, gitignored).
-- Version `1.9.3` → `1.9.4`.
+
+Version `1.9.2` → `1.9.3`.
 
 ## [1.9.2] - 2026-12-10
 
