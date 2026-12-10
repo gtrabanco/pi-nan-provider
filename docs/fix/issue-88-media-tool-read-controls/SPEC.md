@@ -268,3 +268,8 @@ claims in some cases.
   1.9.3 Security section, `package.json` 1.9.2 → 1.9.3, `AGENTS.md` bullet.
   Gates: 832 pass / 0 fail (3.36 s), typecheck exit 0. Handed to the owner as
   the external verifier — no self-approval, no PR opened.
+- 2026-12-10 — Owner instructed **"Crea la PR"**: branch pushed through the
+  pre-push gate (catalog regen no drift, 832 pass / 0 fail, typecheck exit 0)
+  and PR **#92** opened against `main` (`OPEN`, `MERGEABLE`, `CLEAN`, 12 files,
+  +1208/−54). No CI check runs on this branch (the repo's workflows trigger on
+  `main`), so the local gate above is the whole receipt.
