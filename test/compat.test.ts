@@ -6,7 +6,7 @@ import type { ExtensionAPI, ProviderConfig } from "@earendil-works/pi-coding-age
 import type { Provider } from "@earendil-works/pi-ai";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import extension, { NAN_PROVIDER, PROVIDERS } from "../src/index.ts";
-import { NAN_STATE_FILE, writeState } from "../src/mcp/state.ts";
+import { NAN_STATE_FILE, writeState } from "../src/nan-state.ts";
 
 interface FakePiOptions {
 	rejectNativeProvider?: boolean;
@@ -84,18 +84,14 @@ afterEach(() => {
 describe("pi version compatibility (one entrypoint, any runtime)", () => {
 	test("modern pi: native provider + the media MCP server by default", async () => {
 		const { pi, recorded } = fakePi();
-		// Key must be set for the media server to register (key resolved at load time)
-		process.env.NAN_API_KEY = "sk-test";
 		await extension(pi);
 		expect(recorded.native.length).toBe(PROVIDERS.length);
 		expect(recorded.legacy).toEqual([]);
-		expect(recorded.tools).toEqual([]);
+		// Issue #85: the five native media tools replace the nan-media MCP server.
+		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 		expect(recorded.commands.map((c) => c.name)).toEqual(["nan-mcp", "nan-usage", "nan-debug"]);
-		const names = recorded.mcpServers.map((s) => s.name);
-		expect(names).toEqual(["nan-media"]);
-		for (const server of recorded.mcpServers) {
-			expect(server.config.exposure).toBe("direct");
-		}
+		// No MCP surface registers anymore.
+		expect(recorded.mcpServers).toEqual([]);
 	});
 
 	test("legacy pi: falls back to registerProvider(name, config)", async () => {
@@ -116,23 +112,23 @@ describe("pi version compatibility (one entrypoint, any runtime)", () => {
 		}
 	});
 
-	test("legacy pi without registerMcpServer: providers register, MCP skipped", async () => {
-		const { pi, recorded } = fakePi({ rejectNativeProvider: true, withoutRegisterMcpServer: true });
+	test("legacy pi without registerTool: providers register, media tools loud-skip", async () => {
+		const { pi, recorded } = fakePi({ rejectNativeProvider: true, withoutRegisterTool: true });
 		await extension(pi);
 		expect(recorded.legacy.length).toBe(PROVIDERS.length);
-		expect(recorded.mcpServers).toEqual([]);
+		expect(recorded.tools).toEqual([]);
+		// Guard uses console.warn (not mockable), but the result is correct: no tools.
 	});
 
-	test("old pi without registerCommand: providers + native MCP register", async () => {
-		process.env.NAN_API_KEY = "sk-test";
+	test("old pi without registerCommand: providers + native media tools register", async () => {
 		const { pi, recorded } = fakePi({ withoutRegisterCommand: true });
 		await extension(pi);
 		expect(recorded.native.length).toBe(PROVIDERS.length);
 		expect(recorded.commands).toEqual([]);
-		expect(recorded.mcpServers.map((s) => s.name)).toEqual(["nan-media"]);
+		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 	});
 
-	test("NAN_MEDIA_MCP=0: no MCP server registers", async () => {
+	test("NAN_MEDIA_MCP=0: no media tools register", async () => {
 		const env = cleanEnv(["NAN_MEDIA_MCP", "NAN_API_KEY"]);
 		env.set("NAN_MEDIA_MCP", "0");
 		env.set("NAN_API_KEY", "sk-test");
