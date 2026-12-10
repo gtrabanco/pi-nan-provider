@@ -2850,3 +2850,15 @@ Se cerró Issue #84 (adopción pi 1.9.0 / pi-ai 1.9.0) verificando que el checkl
 
 **Next**
 - Issue #85 (reemplazar bridge MCP por `pi.registerTool()`) si el owner quiere avanzar con ella.
+---
+## 2026-12-10T01:41:28Z — main — narrative
+
+**Summary**
+Limpieza de ficheros huérfanos en la raíz del repo: `decisions.md` (ledger suelto del workflow agentic) y des-trackeo del watcher de pi-web. Verificado que no había más ficheros que debieron ser eliminados o movidos y no se hizo. Working tree limpio, 818 tests verdes, typecheck clean.
+
+**Decisions**
+- `decisions.md` de raíz eliminado: las 3 entradas que contenía (incluida la de issue-#20 del 2026-12-04) ya viven en sus unidades canónicas de `docs/fix/` o `docs/features/live-model-capabilities/`. No se movió a `test/decisions.md` porque esa tabla es para path-protection de tests y issue-#20 no es un test protegido, sino la unit doc del fix/feature donde se ejecutó.
+- `.pi-web/github-pr/` des-trackeado y `.gitignore` actualizado: eran 13 ficheros de estado runtime del watcher de pi-web (PID muerto, scripts `watch.sh`/`probe.sh`, `pr.json` vacío). `.pi-web/` ahora ignorado como `.pi/`.
+
+**Next**
+- Revisar si hay cambios pendientes en `README.md` / `README.es.md` en el working tree de la sesión que los generó (estaban fuera de stage; se descartaron para dejar el tree limpio).
