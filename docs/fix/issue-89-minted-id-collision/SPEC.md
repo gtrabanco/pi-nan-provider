@@ -45,6 +45,7 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | C4 | S5 | No second walk: the collector rides the existing pass; benches and the differential hold, with differences confined to collision transcripts | `bun bench/issue-69-sanitizer-single-pass/bench.ts` exits 0 with figures within the measured envelope; `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` prints identical receipts for every non-collision case |
 | C5 | S6 | The frozen suites stay byte-identical and green | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 |
 | C6 | S7 | Version moves to the next free patch in the same PR | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) |
+| C7 | S1 | Both READMEs document the no-collision guarantee, mirrored, and AGENTS.md records the verified-facts bullet | `rg -c "issues/89" README.md README.es.md` matches `2`/`2`; heading-parity diff exits 0; `rg -c "#89" AGENTS.md` matches `2` |
 
 ## Scope notes
 
@@ -94,6 +95,7 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | O3 | S5, PE-005 | Compatibility invariant: benches hold and the differential is byte-identical outside collision transcripts | P2 | Run both bench validators after the change | `bench/issue-69-sanitizer-single-pass/{bench,diff-probe}.ts` | both exit 0 with the declared outcomes (identical receipts; figures within envelope) | `## Evidence` row (O3) | verified |
 | O4 | S6, PE-004 | Compatibility invariant: the two frozen sanitizer suites stay byte-identical and green | P2 | Do not touch them; run both | none (constraint) | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 | `## Evidence` row (O4) | verified |
 | O5 | S7 | Version policy: the shared PR bump lands in this same PR | P6 (with #91) | Bump with the #91 unit (one PR) | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | `## Evidence` row (O5) | verified |
+| O6 | S1 (repo rule: AGENTS.md README rules 1–2, feature-table row per shipped behaviour) | Docs surface: both READMEs carry the #89 behaviour — the feature-table row names the no-collision guarantee and the sanitizer section documents the transcript-wide collection, the numeric-suffix disambiguator, the result adopting it and replay byte-stability — mirrored EN↔ES with unchanged heading parity; AGENTS.md records the verified-facts bullet | P3 (docs, cut 2026-12-10 after the code shipped) | T3 | `README.md`, `README.es.md`, `AGENTS.md` | `rg -c "issues/89" README.md README.es.md` matches `2`/`2`; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0; `rg -c "#89" AGENTS.md` matches `2` | `## Evidence` row (O6) | verified |
 
 ## Evidence
 
@@ -104,6 +106,7 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | 2026-12-10 | O3 — differential | `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` → identical across 4152 cases (shipped-vs-candidate, both post-change); a **base-vs-change** probe over the same 38 curated + 4000 seeded-fuzz cases → **4038/4038 byte-identical** (the #69 fuzz corpus happens to contain no planted collision — verified, not assumed); `bun bench/issue-69-sanitizer-single-pass/bench.ts` → sanitize medians 0.341/0.341/1.816 ms (equal or faster than the base side it measures in the same run); `bun bench/issue-64-per-turn-serialization/bench.ts` → 6.14/4.42 ms medians, RSS 2.75/0.75 MB, inside the PATTERNS.md envelope (5.2/3.0 ms at host load 3.05, 2.56/0.75 MB) | ok |
 | 2026-12-10 | O4 — frozen suites | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` → empty; both suites exit 0 (30 pass incl. #52's 12) | ok |
 | 2026-12-10 | O5 — version | `bun -e 'console.log(require("./package.json").version)'` → `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | ok |
+| 2026-12-10 | O6 — docs surface | `rg -c "issues/89" README.md README.es.md` → `2`/`2`; `rg -c "#89" AGENTS.md` → `2`; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` → exit 0 (no output). Closing pass also re-proved the defect and the fix independently: a scratch `git archive 8992730` tree + `probe.ts` prints base `[call_read_6_0, call_ping_9, call_read_6_0]` (`unique:false`) vs head `[call_read_6_0, call_ping_9, call_read_6_0-2]` (`unique:true`, `everyResultBound:true`, `replaysStable:true`); `diff-probe.ts` base-vs-change → identical across 4152 cases; `bench/issue-89` corpus 6/6 pass; `bun test` 849 pass / 0 fail; typecheck exit 0 | ok |
 
 ## Log
 
@@ -115,3 +118,10 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
   suite. Fixed: only a MINT (empty call id, no real result id) enters the
   disambiguator; hardening pass for dash-in-name ids. Corpus green, frozen
   suites untouched and green, differential byte-identical over 4038 cases.
+- 2026-12-10 — Closing pass (docs surface never covered by the original cut):
+  both READMEs gain the #89 behaviour (feature-table row + the third sanitizer
+  bullet), EN↔ES mirrored with heading parity unchanged; AGENTS.md gains the
+  verified-facts bullet. O6 cut and validated in the same pass. No version
+  change — the owner directed 1.9.3 to remain unpublished until release, so
+  this unit ships inside the same 1.9.3 (S8). Ledger state: O1–O6 verified,
+  none planned/in-progress/deferred.
