@@ -5,6 +5,93 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.3] - 2026-12-10
+
+> **Audit run-1 hardening: media-tool read/transport controls (#88), sanitizer
+> id collisions (#89) and CI/state-write hardening (#91), plus the typebox
+> declaration (#94).** Every fix re-proven against the baseline before
+> implementation.
+
+### Security
+
+- **`nan_stt` no longer uploads whatever path it is handed.** The read path is
+  absolute, stays inside the session working directory after `..` and symlink
+  resolution (`resolve` + prefix check, then `realpath` on both sides), must be
+  a regular file, and its size is checked **before** a byte is read: above the
+  25 MB ceiling the tool refuses with the limit named. The leading bytes must
+  match a recognised audio container (`wav`, `mp3`, `m4a`, `ogg`, `flac`,
+  `webm`, `aiff`, `caf`, `amr`, `au`) — a private key, a config file or an
+  image is refused before any request is made.
+- **`NAN_BASE_URL` is validated on every request.** `https://` only; plain
+  `http://` is accepted solely for a loopback host (`localhost`, `127.0.0.1`,
+  `::1`), so the Bearer key can no longer ride a silent downgrade to plain
+  http.
+- **pi's abort signal reaches the request and the timeout still fires.** The
+  transport now always sees the internal controller: the caller's signal
+  forwards into it and a cancelled turn reports `was aborted` instead of being
+  mislabelled as a timeout.
+- **Remote text is capped at 8 KiB** on both boundaries: the error body is read
+  bounded (no more 500 KB `429` pages in the transcript) and every tool result
+  — reranker documents included — is truncated with an explicit marker before
+  it reaches the conversation.
+- **`nan_tts` writes `0640`** and names the file from a short hash of the text
+  unless `outputName` is given, so the prompt's own words are no longer the
+  filename.
+
+- **Minted tool-call ids can no longer collide with gateway-planted ids**
+  ([#89](https://github.com/gtrabanco/pi-nan-provider/issues/89), LOW
+  `sanitizer-duplicate-tool-call-ids`). `reconcileToolCalls` now collects
+  every id the transcript carries — real, planted or previously minted —
+  and a colliding mint yields with the smallest free numeric suffix
+  (`…-2`, `…-3`), deterministic and append-stable, adopted by its answering
+  result. No counter, no randomness (the prefix cache stays warm); real ids
+  are never rewritten; a transcript without a planted collision is
+  byte-identical to before.
+- **`nan-provider.json` writes are crash-consistent**
+  ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
+  `writeState` lands the merged document in a temp file and renames it over
+  the live path, so a crash mid-write can no longer corrupt the persisted
+  toggles (whose fail-open read would re-enable tools the user disabled).
+  Merge and fail-open semantics are unchanged.
+- **The SDK-version workflow no longer interpolates registry-derived text**
+  into bash or JS (defense-in-depth, [#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
+  the JSON report travels as a workflow artifact and every consumer parses
+  the file; the PR branch name is derived from the file inside node. The
+  report heredoc, the github-script template literal and the single-quoted
+  report re-interpolation are gone.
+- **`prepare-sdk-update-pr.mjs` fails closed on non-semver bump values**
+  ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)): only
+  `X.Y.Z` reaches `package.json`; a malformed or hostile dist-tag aborts
+  the PR preparation instead.
+
+### Changed
+
+- **`ToolAnnotations` on the five media tools**: `readOnlyHint: true` on
+  `nan_stt`, `nan_embed`, `nan_rerank` and `nan_voices`; `destructiveHint:
+  false` on `nan_tts` (it only adds a file).
+- **`nan_stt`'s description now declares the real read scope** — absolute path,
+  session directory, regular file, 25 MB, recognised container — instead of
+  "an audio file".
+
+### Fixed
+
+- **`typebox` is declared by this package**
+  ([#94](https://github.com/gtrabanco/pi-nan-provider/issues/94)):
+  `typebox: "1.3.27"` (the exact pin pi fixes) in `devDependencies`, with a
+  test-first contract check (`test/issue-94-typebox-declaration.test.ts`).
+  The original "strict installer breaks the tools" premise was corrected in
+  the issue: pi's extension loader aliases bare `typebox` on every runtime,
+  so the declaration covers the two own-tree resolvers (`tsc`, the suite),
+  not the hosted runtime.
+- **The pi devDependencies are back on the verified 1.9.0 baseline** (loop
+  finding from the #94 unit): the bump commit had silently moved them to
+  the unverified 1.9.1 against a lockfile still pinning 1.9.0; package.json
+  and `bun.lock` are consistent again at 1.9.0.
+- Removed the synthetic `out/*.jsonl` fixtures left by the #35 workbench
+  (confirmed dummy data, gitignored).
+
+Version `1.9.2` → `1.9.3`.
+
 ## [1.9.2] - 2026-12-10
 
 > **Native media tools replace the community `nan-mcp-server` bridge

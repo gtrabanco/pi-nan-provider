@@ -26,6 +26,17 @@ import { fileURLToPath } from "node:url";
 
 const SDK_PACKAGES = ["@earendil-works/pi-ai", "@earendil-works/pi-coding-agent"];
 
+/**
+ * Whether `value` is a plain semver version (`X.Y.Z`, digits only). The bump
+ * applied to package.json comes from a re-consulted npm dist-tag (issue #91
+ * S3), so the write path validates the shape and fails closed on anything
+ * else — a compromised or malformed registry answer must never reach
+ * package.json as a dependency range. Exported for the unit test.
+ */
+export function npmSemverShape(value) {
+  return typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
+}
+
 function npmLatest(packageName) {
 	return new Promise((resolve, reject) => {
 		const req = https.get(
@@ -67,6 +78,19 @@ async function main() {
 		const from = pkg.devDependencies?.[name];
 		if (!from) throw new Error(`${name} is not a devDependency of this package`);
 		const to = await npmLatest(name);
+		// Fail closed (issue #91 S3): only a plain semver version may reach
+		// package.json. Anything else (a moving tag, prerelease, garbage from a
+		// compromised registry answer) aborts the preparation instead.
+		if (!npmSemverShape(to)) {
+			throw new Error(
+				`npm dist-tag "latest" for ${name} is not a semver version ("${to}") — refusing to bump package.json`,
+			);
+		}
+		if (!npmSemverShape(from)) {
+			throw new Error(
+				`current devDependency for ${name} is not a plain semver version ("${from}") — refusing to compare or bump it`,
+			);
+		}
 		if (to !== from) bumps.push({ name, from, to });
 	}
 
