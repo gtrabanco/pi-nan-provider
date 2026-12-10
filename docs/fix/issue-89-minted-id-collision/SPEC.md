@@ -1,0 +1,117 @@
+# Issue #89 — sanitizer: minted tool_call ids without collision with gateway-planted ids
+
+https://github.com/gtrabanco/pi-nan-provider/issues/89 (audit run-1, LOW `sanitizer-duplicate-tool-call-ids`)
+
+Baseline: `origin/main` @ `8992730`, `package.json` 1.9.2 (1.9.3 in flight on PR #92;
+shared bump to the next free patch lands with this unit's PR). `devDependencies`
+pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
+
+## Verbatim request (frozen)
+
+- **S1** — owner instruction (verbatim): `Apply to this repository: triage and fix
+  those that deserve to fix but understand the context before fix and check you
+  haven't broke another different thing, if you have done, start the loop again
+  until you fixed full symbol/related stuff`
+- **S2** — issue §Tareas bullet 1 (verbatim): `Test primero: transcript con planted
+  collision (id plantado en messages[2], llamada vacía read en messages[6]) → ids
+  distintos en el wire y cada resultado ligado a su llamada; correr
+  assertNoEmptyToolIds (test/issue-52-empty-tool-call-ids.test.ts L100) sobre ese
+  transcript — hoy esa aserción solo se ejercita en escenarios sin planted id.`
+- **S3** — bullet 2: `En reconcileToolCalls: recolectar TODOS los ids del transcript
+  (plantados y minteados) y, si el mint colisiona, derivar un desambiguador
+  determinista y estable ante append del historial (sufijo numérico libre más
+  pequeño, o fold determinista del propio id en colisión).`
+- **S4** — bullet 3: `Prohibido: contador global o aleatoriedad (invalidan la caché
+  de prefijo del gateway en cada replay) y plegar el tool_call_id de la respuesta
+  (está vacío justo cuando corre esa rama, así que no desambigua).`
+- **S5** — bullet 4: `El recolector cabe en la pasada existente (sin segunda vuelta
+  del payload). Verificar con bun bench/issue-64-per-turn-serialization/bench.ts,
+  bun bench/issue-69-sanitizer-single-pass/bench.ts y su diff-probe.ts que las
+  cifras se sostienen y que todo caso SIN colisión sale byte-idéntico (el
+  diferencial debe tolerar diferencia solo en transcripts con planted collision).`
+- **S6** — bullet 5: `Suites que NO se tocan: test/openai-compat-sanitizer.test.ts
+  (byte-identical) y test/issue-52-empty-tool-call-ids.test.ts siguen en verde; el
+  nuevo comportamiento entra como caso adicional.`
+- **S7** — bullet 6: `Bump de versión en el mismo PR (siguiente patch libre al
+  fusionar).`
+
+## Acceptance criteria
+
+| id | S# | Criterion | Check |
+| :--- | :--- | :--- | :--- |
+| C1 | S2 | The planted-collision transcript (planted id in messages[2], empty `read` call in messages[6]) produces distinct wire ids with every result bound to its call | the corpus `planted-collision` group exits 0, including `assertNoEmptyToolIds`-equivalent invariants run on the repaired transcript |
+| C2 | S3 | Every id on the wire (planted and minted) is collected across the whole transcript; a colliding mint gets a deterministic disambiguator | the dedup group exits 0 (collision renamed deterministically, two phantoms with the same shape get distinct ids) |
+| C3 | S4 | Replay-stability: the same transcript sanitizes to byte-identical output on every replay; no counter, no randomness, result ids untouched | the stability group exits 0 (5 replays byte-identical) |
+| C4 | S5 | No second walk: the collector rides the existing pass; benches and the differential hold, with differences confined to collision transcripts | `bun bench/issue-69-sanitizer-single-pass/bench.ts` exits 0 with figures within the measured envelope; `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` prints identical receipts for every non-collision case |
+| C5 | S6 | The frozen suites stay byte-identical and green | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 |
+| C6 | S7 | Version moves to the next free patch in the same PR | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4` |
+
+## Scope notes
+
+- **D-89-01 — the disambiguator is a smallest-free-numeric-suffix on the minted
+  id, applied in reconcile order.** `call_<name>_<msgIdx>_<callIdx>` colliding
+  with a collected id becomes `call_<name>_<msgIdx>_<callIdx>-2`, then `-3`…
+  stable under append (positions are stable while the history only appends) and
+  deterministic (no counter, no randomness — S4). The result's `tool_call_id` is
+  rewritten to the same value so binding stays exact (a renamed call keeps its
+  own result; it is never folded into the planted call's result).
+- **D-89-02 — the collector is transcript-wide and order-free.** All ids seen so
+  far — planted, real, already-minted — feed one `Set` that lives for the whole
+  `reconcileToolCalls` pass; a later assistant message's mint checks it. A
+  planted id that duplicates an earlier real id stays untouched (real ids are
+  never rewritten — the #52 contract); the later mint yields.
+- **D-89-03 — non-collision transcripts stay byte-identical.** No id minted on a
+  clean transcript can collide with anything (positions are unique per mint), so
+  the Set only changes output when a planted id actually collides. The §3
+  differential is expected byte-identical outside collision cases — verified, not
+  assumed.
+
+## Tasks
+
+- **P1** — RED corpus `test/issue-89-minted-id-collision.test.ts`: planted
+  collision, disambiguator determinism, replay stability, result binding
+  (validator: exits non-zero on the pre-change tree on the collision cases)
+- **P2** — `src/openai-compat-sanitizer.ts`: transcript-wide id collection +
+  smallest-free-suffix disambiguator in the existing pass (validator: corpus
+  green, C4/C5 hold)
+
+### Planning evidence
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| PE-001 | pinned-code | The defect reproduces: planted `call_read_6_0` (messages[2], 2 calls) + empty `read` call at messages[6] → wire ids `[call_read_6_0, call_ping_9, call_read_6_0]`, duplicate, schema-valid, silent | verifier probe 2026-12-10 against `src/openai-compat-sanitizer.ts` on `8992730` | 2026-12-10 (re-proven) | O1, C1 |
+| PE-002 | pinned-code | `reconcileToolCalls` keeps per-assistant `announced` state only; ids from earlier messages never reach the mint decision (`src/openai-compat-sanitizer.ts:282-346`) | same | 2026-12-10 | O2 |
+| PE-003 | pinned-code | `assertNoEmptyToolIds` lives inside `test/issue-52-empty-tool-call-ids.test.ts:93` and its uniqueness assert (`new Set(callIds).size`) is exactly what the planted collision defeats — today it never runs over a collision transcript | `test/issue-52-empty-tool-call-ids.test.ts:93-102` | 2026-12-10 | O1 |
+| PE-004 | repo-rule | `test/openai-compat-sanitizer.test.ts` and `test/issue-52-empty-tool-call-ids.test.ts` are frozen (issue #69: "stays byte-identical"; #52 suite untouched) | AGENTS.md #69 bullet; issue S6 | 2026-12-10 | O4 |
+| PE-005 | measurement | `bun bench/issue-69-sanitizer-single-pass/bench.ts` and its `diff-probe.ts` are runnable on this clone and are the declared perf/equivalence validators | issue S5; `bench/issue-69-sanitizer-single-pass/` | 2026-12-10 | O3 |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| O1 | S2, PE-001, PE-003 | Failure state: the planted-collision transcript yields distinct wire ids with every result bound to its call, all invariants of #52's `assertNoEmptyToolIds` holding | P1 | Write the RED corpus first (planted collision at the issue's exact indices; `assertNoEmptyToolIds`-equivalent invariants over the repaired transcript) | `test/issue-89-minted-id-collision.test.ts` | `bun test ./test/issue-89-minted-id-collision.test.ts` on `8992730` + corpus exits non-zero on the collision group | `## Evidence` row (O1) | verified |
+| O2 | S3, S4, PE-002 | Invariant: transcript-wide collection + smallest-free-suffix disambiguator, deterministic and append-stable, no counter/randomness, result ids real→untouched, renamed call keeps its own result | P2 | Implement inside the existing pass | `src/openai-compat-sanitizer.ts` | corpus dedup + stability groups exit 0 (incl. 5-replay byte-identical) | `## Evidence` row (O2) | verified |
+| O3 | S5, PE-005 | Compatibility invariant: benches hold and the differential is byte-identical outside collision transcripts | P2 | Run both bench validators after the change | `bench/issue-69-sanitizer-single-pass/{bench,diff-probe}.ts` | both exit 0 with the declared outcomes (identical receipts; figures within envelope) | `## Evidence` row (O3) | verified |
+| O4 | S6, PE-004 | Compatibility invariant: the two frozen sanitizer suites stay byte-identical and green | P2 | Do not touch them; run both | none (constraint) | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 | `## Evidence` row (O4) | verified |
+| O5 | S7 | Version policy: the shared PR bump lands in this same PR | P6 (with #91) | Bump with the #91 unit (one PR) | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4` | `## Evidence` row (O5) | verified |
+
+## Evidence
+
+| date | work | proof | checks |
+| :--- | :--- | :--- | :--- |
+| 2026-12-10 | O1 — RED corpus | `bun test ./test/issue-89-minted-id-collision.test.ts` on a `git archive 8992730` scratch tree + the corpus → **3 pass / 3 fail** (the three collision groups fail: distinct-ids, keeps-own-result, order-free collection; the clean-transcript/previous-behaviour pins pass), scratch removed | ok |
+| 2026-12-10 | O2 — dedup + stability | corpus green on the change: 6/6 pass, including the 5-replay byte-identical stability group and the dash-in-name edge (mint `call_my-tool-2_3_0` vs planted `call_my-tool-2_6_0` disambiguated by digit increment, no double-suffix); the first implementation renamed a real id (`call_keep`) and was fixed before evidence — only MINTS collide their way into the branch | ok |
+| 2026-12-10 | O3 — differential | `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` → identical across 4152 cases (shipped-vs-candidate, both post-change); a **base-vs-change** probe over the same 38 curated + 4000 seeded-fuzz cases → **4038/4038 byte-identical** (the #69 fuzz corpus happens to contain no planted collision — verified, not assumed); `bun bench/issue-69-sanitizer-single-pass/bench.ts` → sanitize medians 0.341/0.341/1.816 ms (equal or faster than the base side it measures in the same run); `bun bench/issue-64-per-turn-serialization/bench.ts` → 6.14/4.42 ms medians, RSS 2.75/0.75 MB, inside the PATTERNS.md envelope (5.2/3.0 ms at host load 3.05, 2.56/0.75 MB) | ok |
+| 2026-12-10 | O4 — frozen suites | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` → empty; both suites exit 0 (30 pass incl. #52's 12) | ok |
+| 2026-12-10 | O5 — version | `bun -e 'console.log(require("./package.json").version)'` → `1.9.4` | ok |
+
+## Log
+
+- 2026-12-10 — Unit dir cut after triage (defect re-proven by the verifier's own
+  probe; PE-001). Ledgers frozen before implementation.
+- 2026-12-10 — P1: corpus RED on `8992730` (3 pass / 3 fail, scratch copy).
+- 2026-12-10 — P2: first implementation renamed a real id (`call_keep`) — #52's
+  "a result whose call id is real is never rewritten" caught it in the frozen
+  suite. Fixed: only a MINT (empty call id, no real result id) enters the
+  disambiguator; hardening pass for dash-in-name ids. Corpus green, frozen
+  suites untouched and green, differential byte-identical over 4038 cases.

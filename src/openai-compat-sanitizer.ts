@@ -59,6 +59,16 @@
  *     the call it answers; a result with nothing to bind to is dropped.
  *     Real ids are never rewritten and non-`function` grammar calls are
  *     left untouched.
+ * 7. A minted id colliding with an id the gateway planted elsewhere in the
+ *    history (issue #89): the fallback algorithm is public in the repo, so a
+ *    hostile or unlucky transcript can carry a real id equal to the mint a
+ *    later empty-id call would get. `reconcileToolCalls` collects every id
+ *    the transcript already carries — real, planted or previously minted —
+ *    and the mint yields with a deterministic smallest-free numeric suffix
+ *    (`…-2`, `…-3`, …), which the answering result adopts. No counter, no
+ *    randomness (a counter would invalidate the prefix cache on every
+ *    replay); on a transcript without a planted collision nothing is
+ *    renamed, so the output is byte-identical to the pre-#89 sanitizer.
  *
  * This is applied by wrapping the provider's api `stream`/`streamSimple`
  * with an `onPayload` hook in src/provider-factory.ts, so every provider
@@ -240,7 +250,13 @@ function sanitizeMessage(message: unknown): unknown {
  * `tool_call_id` when that is real, and from the deterministic position
  * fallback otherwise.
  */
-function repairToolCall(raw: unknown, messageIndex: number, callIndex: number, resultIds: unknown[]): unknown {
+function repairToolCall(
+	raw: unknown,
+	messageIndex: number,
+	callIndex: number,
+	resultIds: unknown[],
+	seenIds: Set<string>,
+): unknown {
 	if (!isPlainObject(raw)) return raw;
 	if (typeof raw.type === "string" && raw.type !== "function") return raw; // grammar tools keep their shape
 	const fn = isPlainObject(raw.function) ? { ...raw.function } : {};
@@ -254,12 +270,32 @@ function repairToolCall(raw: unknown, messageIndex: number, callIndex: number, r
 		}
 	}
 	const resultId = resultIds[callIndex];
-	const id =
-		typeof raw.id === "string" && raw.id.length > 0
-			? raw.id
+	const rawId = typeof raw.id === "string" ? raw.id : "";
+	const idMinted = rawId.length === 0 && !(typeof resultId === "string" && resultId.length > 0);
+	let id =
+		rawId.length > 0
+			? rawId
 			: typeof resultId === "string" && resultId.length > 0
 				? resultId
 				: fallbackToolCallId(messageIndex, callIndex, name);
+	// A minted id must be unique across the WHOLE transcript, not just this
+	// message (issue #89): the fallback is derived from public positions, so a
+	// gateway can plant a real id equal to it. The disambiguator is the
+	// smallest free numeric suffix — deterministic and append-stable, never a
+	// counter or randomness, which would invalidate the prefix cache on every
+	// replay. Only a MINT collides its way into this branch: a real call id
+	// passes through untouched (real ids are never rewritten, #52), and a
+	// result-derived id keeps the pair self-consistent even when the gateway
+	// planted that id twice.
+	if (idMinted) {
+		while (seenIds.has(id)) {
+			// Increment a genuine trailing -<digits>; otherwise append -2. Tool
+			// names can contain dashes, so the tail must be parsed, not split.
+			const numericTail = /^(.*-)(\d+)$/.exec(id);
+			id = numericTail ? `${numericTail[1]}${Number(numericTail[2]) + 1}` : `${id}-2`;
+		}
+	}
+	seenIds.add(id);
 	return { ...raw, id, type: "function", function: { ...fn, name } };
 }
 
@@ -283,6 +319,25 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
 	const reconciled: unknown[] = [];
 	let announced: string[] = [];
 	let cursor = 0;
+
+	// Transcript-wide id inventory (issue #89): every id the transcript already
+	// carries — real, planted or previously minted — blocks a future mint, and
+	// so does a result id (an orphan result can name a call that never
+	// existed). Seeded once before the pass: a mint therefore cannot collide
+	// with an id from ANY message, and a transcript without a planted collision
+	// renames nothing (positions make mints unique among themselves).
+	const seenIds = new Set<string>();
+	for (const message of messages) {
+		if (!isPlainObject(message)) continue;
+		if (Array.isArray(message.tool_calls)) {
+			for (const call of message.tool_calls) {
+				if (isPlainObject(call) && typeof call.id === "string" && call.id.length > 0) seenIds.add(call.id);
+			}
+		}
+		if (message.role === "tool" && typeof message.tool_call_id === "string" && message.tool_call_id.length > 0) {
+			seenIds.add(message.tool_call_id);
+		}
+	}
 
 	messages.forEach((message, index) => {
 		if (!isPlainObject(message)) {
@@ -308,7 +363,7 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
 				if (!isPlainObject(next) || next.role !== "tool") break;
 				resultIds.push(next.tool_call_id);
 			}
-			const normalized = calls.map((raw, callIndex) => repairToolCall(raw, index, callIndex, resultIds));
+			const normalized = calls.map((raw, callIndex) => repairToolCall(raw, index, callIndex, resultIds, seenIds));
 			announced = normalized.map((tc) => (isPlainObject(tc) && typeof tc.id === "string" ? tc.id : ""));
 			cursor = 0;
 			reconciled.push({ ...message, tool_calls: normalized });
