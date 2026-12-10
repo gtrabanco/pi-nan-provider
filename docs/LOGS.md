@@ -2997,3 +2997,39 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Summary:** PR **#92** created (https://github.com/gtrabanco/pi-nan-provider/pull/92) after the owner's "Crea la PR": branch pushed through `.githooks/pre-push` green (catalog regen no drift, 832 pass / 0 fail, typecheck exit 0), PR OPEN/MERGEABLE/CLEAN with `Closes #88`, 12 files +1208/−54. No CI check runs on a PR branch in this repo (workflows trigger on `main`), so the local gate is the whole receipt.
 - **Decisions:** The PR body carries the read-gate/transport/cap summary, the verification block, the D-88-09 fixture moves and the D-88-11 residual TOCTOU race so the reviewer sees the limits of the control, not only its intent.
 - **Next:** Owner review of PR #92; merge and the 1.9.3 publish stay the owner's (CI publishes only when `package.json` differs from npm).
+
+## 2026-12-10T21:57:05Z — fix/89-91-run1-hardening — manual
+- **Goal:** Apply audit run-1 findings #89 and #91 (owner instruction: triage and fix what deserves fixing; #90 held behind its owner decision gate).
+- **Commits:** 6 (`e2a5fb9…0ff2cef`)
+- **Files:** 9 files
+- **Summary:** Triaged all three open run-1 issues by re-proving each defect against `8992730` before deciding (#89 sanitizer duplicate minted/planted ids — reproduced; #91 workflow interpolation + non-atomic writeState + out/ litter — reproduced; #90 silent stale pi-ai binding — reproduced but gated on the owner's test-pin decision, not applied). #89: transcript-wide id inventory + smallest-free-suffix disambiguator inside the existing pass, corpus RED-first (3/6 fail on base), frozen #52 + sanitizer suites byte-identical and green, base-vs-change differential over 4038 curated+fuzz cases byte-identical, both benches inside their envelopes. #91: artifact-carried report (zero report interpolation; heredoc, template literal and branch re-interpolation removed), semver fail-closed gate on both bump sides, temp+rename writeState, synthetic out/*.jsonl removed. Version 1.9.4 (one bump, both issues). Gates: 810 pass / 0 fail / 3.02 s, typecheck 0.
+- **Decisions:** #90 NOT applied — its first task is reverting a test pin, which the issue itself routes to the owner ("decidirlo aquí, no dentro del PR"); asked once at handoff with options (approve / warn-only / reject). #89 disambiguator applies only to MINTS after the frozen #52 suite caught a real-id rename in the first implementation.
+- **Next:** Owner decision on #90 (approve fix / warn-only / reject→close); PR for this branch after your verdict; merge order vs PR #92 is free (disjoint files).
+
+## 2026-12-10T22:22:30Z — fix/89-91-run1-hardening — manual
+- **Goal:** Loop iteration 2 (S1 standing): triage and fix the remaining open symbol-level item — issue #94 (typebox phantom dependency), with context understood before fixing.
+- **Commits:** this unit (see git log)
+- **Files:** package.json, bun.lock, test/issue-94-typebox-declaration.test.ts, docs/fix/issue-94-typebox-declaration/SPEC.md, CHANGELOG.md
+- **Summary:** Re-triaged #94 before fixing: pi's loader aliases bare `typebox` for extensions on EVERY runtime (VIRTUAL_MODULES / jiti aliases — verified in installed 1.9.0 and the 1.4.0/0.99.2 tarballs, plus a scratch install with zero typebox in the extension tree that still resolved through the alias), so the issue's strict-installer premise was corrected in the issue body before closing. The hygiene ask stands on D-85-02's recorded plan: `typebox: "1.3.27"` (pi's exact pin) declared in devDependencies, contract check test-first (RED 3/1 → green 4/0). Loop-found defect corrected in the same pass: the previous loop's shared-bump commit `5021c78` had silently moved the pi devDependencies 1.9.0 → 1.9.1 (unverified baseline) against a lockfile still pinning 1.9.0 — restored to 1.9.0 with the lockfile reconciled. Version 1.9.5. Issue #94 closed completed with the corrected analysis. Gates: 814 pass / 0 fail (3.23 s), typecheck 0.
+- **Decisions:** devDependencies, NOT dependencies — pi binds its own copy via the alias at runtime; a second installed copy would be dead weight under strict installers; the devDep covers the two own-tree resolvers (tsc, suite).
+- **Next:** Owner verdict on PR #93 (now carries run-1 hardening + this unit); merge order vs PR #92 free; #90 still postponed on the owner's pin-reversal decision.
+
+## 2026-12-10T22:23:32Z — fix/89-91-run1-hardening — manual
+- **Goal:** Loop follow-up: the 1.9.4/1.9.5 bumps had missed the README version badges (rule 4 of the README-maintenance checklist); both mirrors updated to 1.9.5.
+- **Commits:** badge fix commit
+- **Files:** README.md, README.es.md
+- **Summary:** Badge parity restored (1.9.2 → 1.9.5 in both mirrors); heading parity diff exit 0. Note: PR #92 bumps the same line to 1.9.3 — the second-merged PR resolves the badge trivially.
+- **Next:** Owner verdict on PR #93.
+
+## 2026-12-10T22:28:52Z — fix/89-91-run1-hardening — manual
+- **Goal:** Owner instruction: both PRs are release 1.9.3 — rewrite the changelog as one 1.9.3 entry covering PRs #92 and #93, and square version/badges/ledgers to 1.9.3.
+- **Commits:** renumber commit(s)
+- **Files:** CHANGELOG.md, package.json, README.md, README.es.md, docs/fix/{issue-89-minted-id-collision,issue-91-ci-report-and-write-state,issue-94-typebox-declaration}/SPEC.md
+- **Summary:** CHANGELOG now carries a single `## [1.9.3]` section: PR #92's Security/Changed subsections verbatim, PR #93's hardening bullets merged into Security, the #94 deps fixes into Fixed, one version line `1.9.2 → 1.9.3`; the separate 1.9.4/1.9.5 sections are gone. package.json → 1.9.3, both README badges → 1.9.3 (lockfile untouched). The three unit ledgers' version validators re-pointed to 1.9.3 with a dated amendment note and re-run green. Gates: 814 pass / 0 fail; wall 3.38 s inside budget on a settled host (two earlier 7.9-8.6 s runs at load ~7.5 were contention — user time 3.5-3.7 s matched the envelope throughout); typecheck 0.
+- **Next:** Owner verdict on PR #93; merge order vs PR #92 free (CHANGELOG will conflict trivially — this branch's single 1.9.3 entry supersedes; resolve by taking this branch's CHANGELOG).
+## 2026-12-10T22:33:06Z — fix/89-91-run1-hardening — auto
+- **Commits:** 13 (`e2a5fb91…92971474`)
+- **Files:** 18 files
+- **Summary:** Owner directed both PRs #92 (media-tool read/transport) and PR #93 (run-1 hardening: #89 minted-id collisions, #91 CI/state-write, #94 typebox) ship as a single 1.9.3 release. Rewrote the CHANGELOG as one `## [1.9.3]` section — grafted PR #92's verbatim, merged PR #93 bullets into Security and Fixed subsections, deleted the 1.9.4/1.9.5 sections. Squared version to 1.9.3 in package.json, both README badges, and all three unit ledgers (#89/#91/#94), re-pointing and re-running their version validators. Updated PR #93 title/body. 814 tests pass (3.4 s), typecheck clean.
+- **Decisions:** (1) CHANGELOG merge: extracted PR #92's section bytes verbatim via `git show origin/fix/88:CHANGELOG.md | sed -n '8,47p'`, spliced before the version line, then used Python re.split on `^### ` to mechanically fold Security/Changed/Fixed subsections in canonical order; (2) Ledger re-stamping: validators that name a version were re-pointed to 1.9.3 with a dated amendment note (preserving audit trail) and re-run green, statuses stayed `verified`; (3) PR metadata: `gh pr edit` silently no-oped through the GraphQL deprecation warning — used `gh api -X PATCH -f title=... -f body=...` instead; (4) Wall-time measurement: at host load ~7.5 the suite hit 7.9–8.6 s, but user time stayed 3.5–3.7 s (matches the recorded envelope). The 5 s budget rule requires exceptional-load-free measurement; user time is the honest signal.
+- **Next:** Owner verdict on PR #92 and PR #93 — order of merge free (trivial CHANGELOG conflict resolves to the latest-merged branch); Issue #90 still pending owner decision on the test pin reversal.

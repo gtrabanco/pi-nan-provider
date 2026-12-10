@@ -31,7 +31,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       updates: ${{ steps.check.outputs.updates }}
-      report: ${{ steps.check.outputs.report }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -43,29 +42,32 @@ jobs:
 
       - name: Check PI SDK versions
         id: check
+        # Issue #91: the report travels as a FILE (artifact), never as a step
+        # output — a registry-derived string interpolated into bash or a JS
+        # template literal is an injection surface. Only the boolean
+        # `updates` crosses jobs as an output.
         run: |
           set -euo pipefail
           node scripts/check-pi-sdk-versions.mjs --report || true
-          JSON="$(node scripts/check-pi-sdk-versions.mjs || true)"
-          echo "$JSON"
+          node scripts/check-pi-sdk-versions.mjs > /tmp/sdk-report.json || true
+          cat /tmp/sdk-report.json
           # Updates worth a PR/issue: any minor/major bump or a peer-range warning.
-          UPDATES="$(printf '%s' "$JSON" | node -e '
-            let data = "";
-            process.stdin.on("data", (chunk) => (data += chunk));
-            process.stdin.on("end", () => {
-              const rows = JSON.parse(data);
-              const interesting = rows.some((r) =>
-                ["minor", "major", "BREAKING", "WARNING"].includes(r.status),
-              );
-              console.log(interesting ? "true" : "false");
-            });
+          UPDATES="$(node -e '
+            const rows = require("fs").readFileSync("/tmp/sdk-report.json", "utf8");
+            const interesting = JSON.parse(rows).some((r) =>
+              ["minor", "major", "BREAKING", "WARNING"].includes(r.status),
+            );
+            console.log(interesting ? "true" : "false");
           ')"
           echo "updates=$UPDATES" >> "$GITHUB_OUTPUT"
-          {
-            echo "report<<REPORT_EOF"
-            echo "$JSON"
-            echo "REPORT_EOF"
-          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload the report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-report
+          path: /tmp/sdk-report.json
+          retention-days: 1
+          if-no-files-found: error
 
   issue:
     name: File/update the sdk-monitor issue
@@ -73,12 +75,19 @@ jobs:
     if: needs.check.outputs.updates == 'true'
     runs-on: ubuntu-latest
     steps:
+      - name: Download the report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sdk-report
+
       - name: Create/update issue on updates
         uses: actions/github-script@v8
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const rows = JSON.parse(`${{ needs.check.outputs.report }}`);
+            // Issue #91: the report is read from the artifact file, never
+            // interpolated into this script's source text.
+            const rows = JSON.parse(require('fs').readFileSync('sdk-report.json', 'utf8'));
             const bumps = rows
               .filter((r) => r.status && r.status !== "up-to-date")
               .map((r) => `- \`${r.packageName}\`: ${r.constrainedVersion} → **${r.latestVersion}** (${r.status}) — ${r.message}`)
@@ -136,21 +145,24 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
 
+      - name: Download the report artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: sdk-report
+
       - name: Skip if the update branch already exists
         id: guard
+        # Issue #91: the branch name is derived from the report FILE inside
+        # node (no report text interpolated into bash), then exported as the
+        # step output. The value is a `chore/pi-sdk-…` string the workflow
+        # itself built, so quoting it below is safe.
         run: |
           set -euo pipefail
-          # The branch name derives from the latest versions; compute it from the
-          # report without touching package.json.
-          BRANCH="$(printf '%s' '${{ needs.check.outputs.report }}' | node -e '
-            let data = "";
-            process.stdin.on("data", (chunk) => (data += chunk));
-            process.stdin.on("end", () => {
-              const rows = JSON.parse(data).filter(
-                (r) => ["minor", "major", "BREAKING", "WARNING"].includes(r.status),
-              );
-              console.log("chore/pi-sdk-" + [...new Set(rows.map((r) => r.latestVersion))].join("-"));
-            });
+          BRANCH="$(node -e '
+            const rows = JSON.parse(require("fs").readFileSync("sdk-report.json", "utf8")).filter(
+              (r) => ["minor", "major", "BREAKING", "WARNING"].includes(r.status),
+            );
+            console.log("chore/pi-sdk-" + [...new Set(rows.map((r) => r.latestVersion))].join("-"));
           ')"
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then

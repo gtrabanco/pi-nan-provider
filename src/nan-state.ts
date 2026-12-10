@@ -9,7 +9,7 @@
  *   3. Default: enabled.
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
@@ -42,11 +42,22 @@ export function readState(): NanProviderState {
 	}
 }
 
-/** Persist a patch over the current state. Creates the agent dir if needed. */
+/** Persist a patch over the current state. Creates the agent dir if needed.
+ *
+ * The write is crash-consistent (issue #91): the merged document lands in a
+ * temp file in the same directory and is then renamed over the live path —
+ * `renameSync` is atomic on the same filesystem, so a crash mid-write tears
+ * the temp file, never `nan-provider.json` (whose fail-open `readState`
+ * would otherwise re-enable tools the user disabled). The read-merge and
+ * the fail-open read are untouched.
+ */
 export function writeState(patch: Partial<NanProviderState>): void {
 	const path = stateFilePath();
 	mkdirSync(join(path, ".."), { recursive: true });
-	writeFileSync(path, `${JSON.stringify({ ...readState(), ...patch }, null, "\t")}\n`);
+	const merged = `${JSON.stringify({ ...readState(), ...patch }, null, "\t")}\n`;
+	const temp = `${path}.${process.pid}.tmp`;
+	writeFileSync(temp, merged);
+	renameSync(temp, path);
 }
 
 /** Persisted value for the media surface; `undefined` = not persisted (default applies). */

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 > **Media tools read and transport controls (issue #88).** Audit run-1 finding
 > `media-nanstt-arbitrary-file-read-exfil` (HIGH).
+> **Audit run-1 hardening: media-tool read/transport controls (#88), sanitizer
+> id collisions (#89) and CI/state-write hardening (#91), plus the typebox
+> declaration (#94).** Every fix re-proven against the baseline before
+> implementation.
 
 ### Security
 
@@ -35,6 +39,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`nan_tts` writes `0640`** and names the file from a short hash of the text
   unless `outputName` is given, so the prompt's own words are no longer the
   filename.
+
+- **Minted tool-call ids can no longer collide with gateway-planted ids**
+  ([#89](https://github.com/gtrabanco/pi-nan-provider/issues/89), LOW
+  `sanitizer-duplicate-tool-call-ids`). `reconcileToolCalls` now collects
+  every id the transcript carries — real, planted or previously minted —
+  and a colliding mint yields with the smallest free numeric suffix
+  (`…-2`, `…-3`), deterministic and append-stable, adopted by its answering
+  result. No counter, no randomness (the prefix cache stays warm); real ids
+  are never rewritten; a transcript without a planted collision is
+  byte-identical to before.
+- **`nan-provider.json` writes are crash-consistent**
+  ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
+  `writeState` lands the merged document in a temp file and renames it over
+  the live path, so a crash mid-write can no longer corrupt the persisted
+  toggles (whose fail-open read would re-enable tools the user disabled).
+  Merge and fail-open semantics are unchanged.
+- **The SDK-version workflow no longer interpolates registry-derived text**
+  into bash or JS (defense-in-depth, [#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
+  the JSON report travels as a workflow artifact and every consumer parses
+  the file; the PR branch name is derived from the file inside node. The
+  report heredoc, the github-script template literal and the single-quoted
+  report re-interpolation are gone.
+- **`prepare-sdk-update-pr.mjs` fails closed on non-semver bump values**
+  ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)): only
+  `X.Y.Z` reaches `package.json`; a malformed or hostile dist-tag aborts
+  the PR preparation instead.
 
 ### Changed
 
