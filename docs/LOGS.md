@@ -2811,3 +2811,28 @@ PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed
 - 1.8.3 is ready for publishing. The CHANGELOG highlights the performance improvements.
   If the owner wants, a draft release notes post could cite the benchmark figures.
 
+## 2026-12-09/10 — issue #84: baseline pi 1.9.0 / pi-ai 1.9.0 (applied and merged)
+
+**Done** (PR #86 merged by owner)
+
+- Applied issue #84 inline: devDeps 1.8.0 → **1.9.0**, package 1.8.3 → **1.9.0**
+  (MINOR per version policy), peer stays `^1.4.0`.
+- **No `src/` / `scripts/` change.** Tarball diff (re-measured on npm pack):
+  every runtime file this package consumes is byte-identical. The three new
+  Google AI Ultra patterns land in the **non-retryable** limit pattern only; all
+  NaN retry/overflow invariants hold. The #58 mid-convo probe trigger does NOT
+  fire (transcript.js + openai-completions.js unchanged).
+- RED corpus first: `test/pi-ai-1-9-0-contract.test.ts` 9 pass/2 fail on 1.8.0
+  → 11 pass/0 on 1.9.0. The 1.8.0 suite's version pins → floor checks.
+- Full gates: 811 pass/0 fail, typecheck clean, README parity, docs-generate PASS.
+- PR #86 created (`chore/84-pi-sdk-1-9-0`), merged by owner.
+
+**Decisions**
+- `rank`/`label` not adopted: cosmetic, no real motive today (issue §3). The one
+  future candidate (label uncatalogued-live placeholders) waits.
+- The 1.8.0 contract suite kept all its NaN-facing pins; only the two version
+  pins moved, with the reason in the header comment.
+
+**Next**
+- Issue #85 (replace `nan-mcp-server` with native `pi.registerTool()` tools) is
+  the remaining item from the same analysis session. Ready to apply on request.
