@@ -223,7 +223,7 @@ Precedence: an explicit `NAN_MEDIA_MCP` env var overrides the persisted toggle f
 - **Works on PI WEB.** pi connects `registerMcpServer` servers through the extension that handles `mcp_servers_change` — the built-in `mcp` extension, which PI WEB-class hosts do not load. There, the old bridge silently never connected. `pi.registerTool()` works on every host this package loads on.
 - **No `npx` spawn.** No child process, no npm cache, no dependency on a third party's release cadence — and no weekly pin-check workflow (removed together with the bridge).
 - **Real schemas.** TypeBox parameter schemas, `label` and `promptGuidelines` instead of JSON-Schema-translated MCP shapes.
-- **Auth like the rest of the package.** Stored `/login nan` credential → `NAN_API_KEY` env, resolved per request.
+- **Auth is env-only.** The tools read `NAN_API_KEY` — the stored `/login nan` credential is not consulted here, by owner decision (S3, 2026-12-10).
 
 Images stay on the native `ProviderImages` surface ([Native NaN image models](#pi-features-and-nan-models)); usage stays on [`/nan-usage`](#-credits-nan-usage) (`GET /v1/usage`); the model list stays on the live catalog. The legacy per-model `get_quota` was **not** ported: its counters froze when NaN moved to the credit pool (the old server itself flagged them and recommended `get_usage`).
 

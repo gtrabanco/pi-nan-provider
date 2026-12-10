@@ -223,7 +223,7 @@ Precedencia: una variable `NAN_MEDIA_MCP` explícita anula el toggle persistido 
 - **Funciona en PI WEB.** pi conecta los servidores de `registerMcpServer` a través de la extensión que maneja `mcp_servers_change` — la extensión integrada `mcp`, que los hosts tipo PI WEB no cargan. Ahí el antiguo puente simplemente nunca se conectaba. `pi.registerTool()` funciona en cualquier host donde este paquete cargue.
 - **Sin spawn de `npx`.** Sin proceso hijo, sin caché npm, sin depender del ciclo de releases de un tercero — y sin el workflow semanal de chequeo del pin (eliminado junto con el puente).
 - **Schemas reales.** Schemas de parámetros TypeBox, `label` y `promptGuidelines` en vez de formas JSON-Schema traducidas de MCP.
-- **Auth como el resto del paquete.** Credencial almacenada de `/login nan` → env `NAN_API_KEY`, resuelta por petición.
+- **La autenticación es solo por env.** Las herramientas leen `NAN_API_KEY` — la credencial almacenada de `/login nan` no se consulta aquí, por decisión del owner (S3, 2026-12-10).
 
 Las imágenes siguen en la superficie nativa `ProviderImages` ([Modelos de imagen nativos de NaN](#funciones-de-pi-y-modelos-nan)); el uso sigue en [`/nan-usage`](#-créditos-nan-usage) (`GET /v1/usage`); la lista de modelos sigue en el catálogo vivo. El `get_quota` legacy **no** se portó: sus contadores se congelaron cuando NaN pasó a la bolsa de créditos (el antiguo servidor los marcaba él mismo y recomendaba `get_usage`).
 

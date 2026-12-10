@@ -2962,3 +2962,10 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Summary:** Correction batch P5 on issue #85 per the external-verify receipt: B1 fixed test-first (media tools now resolve stored /login nan credential -> NAN_API_KEY env, matching provider envApiKeyAuth, base bridge and the shipped docs), A2 orphaned mock fixture deleted, A3 stale compat label/env-key corrected, A1 typebox stays deferred to the 1.9.0 bump per D-85-02.
 - **Decisions:** B1 fixed in nanRequest's single choke point (resolveStoredNanApiKey() ?? env, read live per request) instead of per-tool injection; the /nan-usage stored-layer gap was found identical at base and reported to the owner instead of being swept into this batch (correction bounds).
 - **Next:** Owner re-verify: one blockers-only recheck is expected to close B1; A1 lands with the 1.9.0 version bump unit.
+
+## 2026-12-10T14:59:28Z — feat/85-native-media-tools — manual
+- **Commits:** 13 (`2262e671…15ca3135`)
+- **Files:** 31 files
+- **Summary:** P6 on issue #85 per owner decision S3: auth for the media tools is now env-only (NAN_API_KEY); the stored /login nan credential is not consulted — the P5 stored layer was reverted, the three doc claims (README x2, CHANGELOG) corrected to env-only, and the auth test group rewritten to the new invariant (RED 4 fail -> green). Provider keeps pi's envApiKeyAuth; /nan-usage and /nan-debug untouched. Gates: 797 pass / 0 fail, typecheck 0, parity 0.
+- **Decisions:** D-85-11: env-only auth for the media tools by owner decision; scope limited to the tools + their doc claims (the provider's stored-credential path is pi's own documented mechanism and stays); O11 recorded as superseded in-row rather than erased.
+- **Next:** Owner merge of PR #87; A1 (typebox devDependency) lands with the 1.9.0 bump unit; the /nan-usage stored-layer observation stays open at owner discretion (now more coherent with env-only policy).

@@ -20,8 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `nan_stt` (whisper `/v1/audio/transcriptions`), `nan_embed` (qwen3-embedding
   `/v1/embeddings`, batched), `nan_rerank` (Qwen3-Reranker `/v1/rerank`) and
   `nan_voices` (static kokoro catalog; the upstream `list_voices` registration
-  bug is not forked). Tools call the API directly with the stored `/login nan`
-  credential → `NAN_API_KEY`; no `npx` child process, no third-party release
+  bug is not forked). Tools call the API directly with the `NAN_API_KEY`
+  env var (env-only auth by owner decision S3, 2026-12-10 — the stored
+  `/login nan` credential is not consulted); no `npx` child process, no
+  third-party release
   cycle. Exposure: `nan_tts`/`nan_voices` direct, the occasional-use trio
   `deferred` (tool_search-discoverable).
 - **The media MCP bridge and its weekly pin check are removed** — the bridge

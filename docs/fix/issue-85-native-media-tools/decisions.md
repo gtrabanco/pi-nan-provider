@@ -65,3 +65,8 @@ approval | test/compat.test.ts | P5 | 2026-12-10 | human-owner | Same correction
 ## Correction batch log (P5, 2026-12-10)
 
 - D-85-10 (2026-12-10) — B1 fix: `nanRequest` resolves `resolveStoredNanApiKey() ?? env` per request (read live, same precedence the provider's `envApiKeyAuth` uses and the base bridge used). The `NanToolOptions.fetchImpl` transport seam is untouched; no API-shape change. A3 folded into the same batch (stale label + stale env key in the retargeted suite); A2 folded (delete the orphaned `mock-nan-media-mcp.mjs` fixture, zero importers). A1 stays deferred to the 1.9.0 bump per D-85-02 (S1b froze `package.json`; the deferral is recorded, not silent).
+- D-85-11 (2026-12-10, owner decision S3) — **Auth is env-only for the media tools**: "Solo queremos usar la api key, utilizar los valores de la cli de nan ya no tiene sentido". The P5 stored-credential layer is REVERTED by owner decision (B1's option (b), the receipt's own smallest action): `nanRequest` reads only `NAN_API_KEY`; the stored `/login nan` credential is not consulted. Scope: media tools + their 3 doc claims only — the provider keeps pi's `envApiKeyAuth` (stored→env, pi's own documented mechanism), `/nan-usage` and `/nan-debug` keep their current paths; extending further needs an explicit owner order. The O11 row's status notes the supersession (history preserved in-row, not erased).
+
+## Path protection records (P6)
+
+approval | test/issue-85-native-media-tools.test.ts | P6 | 2026-12-10 | human-owner | Owner decision S3 ("Solo queremos usar la api key…") rewrites the P5 auth group inside this already-approved suite: same file, new env-only invariant, no prior assertion weakened beyond what the owner ordered.

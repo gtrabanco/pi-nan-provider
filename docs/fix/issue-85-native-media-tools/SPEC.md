@@ -95,3 +95,13 @@ Rama: `feat/85-native-media-tools`.
 | 2026-12-10 | Out-of-scope advisory | `/nan-usage` resolves registry → env without a stored layer — identical at base (`git show 9a137d4:src/usage.ts:454`), normally covered by the registry path in command contexts; NOT part of this batch (§9: new findings go to the owner) | noted |
 
 - 2026-12-10 — P5 (correction batch per EV receipt): B1 fixed test-first (RED 3 fail → fix → green), A2 fixture deleted, A3 label/cleanup corrected, A1 deferral honored (D-85-02). Gates green; O11 verified. /nan-usage stored-layer gap reported to the owner as an out-of-scope observation (unchanged from base).
+
+## Decision batch — P6 (2026-12-10, owner S3)
+
+| date | work | proof | checks |
+| :--- | :--- | :--- | :--- |
+| 2026-12-10 | O12 RED corpus | `bun test test/issue-85-native-media-tools.test.ts` before the revert → **27 pass / 4 fail** — exactly the S3 surface: stored-IGNORED (received `Bearer sk-stored`), wrapper env-only, implementation pin (nanRequest with stored present + no env answered instead of erroring), docs pin (the 3 claims still present) | ok |
+| 2026-12-10 | O12 revert | `nanRequest` reads only `process.env[NAN_API_KEY_ENV]?.trim()` (stored layer removed; error text now "Export it in the environment."); README.md:226 / README.es.md:226 / CHANGELOG.md:23 corrected to env-only; P5 test group rewritten to the env-only invariant (stored-present → env wins; stored-present + no env → explicit error, 0 fetch calls). E2E on a local Bun server: stored-only agent dir, no env → `NAN_API_KEY is required…` with 0 requests; stored + env → `Bearer sk-env-e2e` | ok |
+| 2026-12-10 | O12 post | `bun test` → **797 pass / 0 fail / 4547 expect / 61 files**; `bun run typecheck` → exit 0; README EN↔ES parity → exit 0; sibling sweep: zero `resolveStoredNanApiKey` references in the tool path; CHANGELOG.md:1370 left as-is (historical issue-#14 bridge entry, not a live claim) | ok |
+
+- 2026-12-10 — P6 (owner decision S3/D-85-11): env-only auth for the media tools; P5's stored layer reverted by the owner. The provider keeps pi's `envApiKeyAuth` (pi's own mechanism); `/nan-usage`/`/nan-debug` untouched. O11 recorded as superseded (history kept in-row).
