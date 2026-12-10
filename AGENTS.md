@@ -778,8 +778,31 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   pi-ai's status-code branch and silently re-arm the retry loop
   (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
   non-retryability through pi-ai's own `isRetryableAssistantError`).
-- **pi 1.9.0 / pi-ai 1.9.0 compat** (verified 2026-12-09, the current verified
-  baseline; devDependencies 1.8.0 → 1.9.0, package 1.8.3 → 1.9.0, peer range
+- **pi 1.9.1 / pi-ai 1.9.1 compat** (verified 2026-12-10, the current verified
+  baseline; devDependencies 1.9.0 → 1.9.1, package 1.9.3 → 1.9.4, peer range
+  unchanged at `^1.4.0` because nothing here needs 1.9.1). **No `src/` change,
+  no `scripts/` change:** the tarball diff (`npm pack`, 1.9.0 vs 1.9.1,
+  `cmp`/`diff -u` per file) shows every pi-ai file this package consumes
+  byte-identical to 1.9.0 — `dist/compat.js`, `dist/index.js`,
+  `dist/models.js`, `dist/api/openai-completions.js`,
+  `dist/api/simple-options.js`, `dist/utils/transcript.js`,
+  `dist/utils/overflow.js`, `dist/utils/retry.js`, `dist/types.d.ts` and
+  `dist/index.d.ts` — and so is the #58 re-verification trigger: no live probe,
+  no quota spent. What moved is inert for NaN: `dist/utils/version.js`
+  (`PI_AI_VERSION` bump), the third-party provider catalogs
+  (`providers/data/{together,openrouter,radius,…}.json`, other vendors'
+  pricing), and on pi-coding-agent `dist/core/model-resolver.js` (one line: the
+  Radius virtual default `balanced` → `deepseek-v4.1-flash`, third-party),
+  `dist/core/agent-session.js` (the system prompt now names the model in a
+  `model` section — host-side; upstream notes it fixes Qwen4 35B A3B skipping
+  reasoning on ~half its agent turns, which also helps NaN's `qwen4-35b-a3b`),
+  extension type exports (additive `SystemPromptModel`) and Radius/settings
+  surfaces this package never imports. The version pins in
+  `test/pi-ai-1-9-0-contract.test.ts` became floor checks (PI_AI_VERSION ≥
+  1.9.0; pi-coding-agent within 1.9.x), leaving the NaN-facing invariant pins
+  byte-unchanged. Regression test: that file. Verified on top of PR #95.
+- **pi 1.9.0 / pi-ai 1.9.0 compat** (verified 2026-12-09, the baseline before
+  1.9.1; devDependencies 1.8.0 → 1.9.0, package 1.8.3 → 1.9.0, peer range
   unchanged at `^1.4.0` because nothing here needs 1.9.0). **No `src/` change,
   no `scripts/` change:** the tarball diff (`npm pack`, 1.8.0 vs 1.9.0,
   `cmp`/`diff -u` per file) shows pi-ai `dist/index.js`, `dist/models.js`,
