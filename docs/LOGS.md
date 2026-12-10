@@ -3000,3 +3000,10 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Summary:** Re-triaged #94 before fixing: pi's loader aliases bare `typebox` for extensions on EVERY runtime (VIRTUAL_MODULES / jiti aliases — verified in installed 1.9.0 and the 1.4.0/0.99.2 tarballs, plus a scratch install with zero typebox in the extension tree that still resolved through the alias), so the issue's strict-installer premise was corrected in the issue body before closing. The hygiene ask stands on D-85-02's recorded plan: `typebox: "1.3.27"` (pi's exact pin) declared in devDependencies, contract check test-first (RED 3/1 → green 4/0). Loop-found defect corrected in the same pass: the previous loop's shared-bump commit `5021c78` had silently moved the pi devDependencies 1.9.0 → 1.9.1 (unverified baseline) against a lockfile still pinning 1.9.0 — restored to 1.9.0 with the lockfile reconciled. Version 1.9.5. Issue #94 closed completed with the corrected analysis. Gates: 814 pass / 0 fail (3.23 s), typecheck 0.
 - **Decisions:** devDependencies, NOT dependencies — pi binds its own copy via the alias at runtime; a second installed copy would be dead weight under strict installers; the devDep covers the two own-tree resolvers (tsc, suite).
 - **Next:** Owner verdict on PR #93 (now carries run-1 hardening + this unit); merge order vs PR #92 free; #90 still postponed on the owner's pin-reversal decision.
+
+## 2026-12-10T22:23:32Z — fix/89-91-run1-hardening — manual
+- **Goal:** Loop follow-up: the 1.9.4/1.9.5 bumps had missed the README version badges (rule 4 of the README-maintenance checklist); both mirrors updated to 1.9.5.
+- **Commits:** badge fix commit
+- **Files:** README.md, README.es.md
+- **Summary:** Badge parity restored (1.9.2 → 1.9.5 in both mirrors); heading parity diff exit 0. Note: PR #92 bumps the same line to 1.9.3 — the second-merged PR resolves the badge trivially.
+- **Next:** Owner verdict on PR #93.
