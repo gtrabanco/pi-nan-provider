@@ -2862,3 +2862,22 @@ Limpieza de ficheros huérfanos en la raíz del repo: `decisions.md` (ledger sue
 
 **Next**
 - Revisar si hay cambios pendientes en `README.md` / `README.es.md` en el working tree de la sesión que los generó (estaban fuera de stage; se descartaron para dejar el tree limpio).
+
+## 2026-12-10 — issue #74: README reordering — installation + configuration up front
+
+**Goal**: restructure both READMEs (EN/ES) so the sections a first-time user needs are at the top, add the missing `Configuration` section that was previously scattered, and trim duplicated configuration details from sub-sections.
+
+**Done**
+
+- **Quick Start moved first.** `## 🚀 Quick Start` was previously a subsection under `## ✨ Features` (line ~46 in the original). It is now the first `##` section after the intro — right after the badges, before Features. Includes API key → install → env var export → verify steps.
+- **Authentication moved second.** Was buried after "How it works" (~line 171). Now sits immediately after Quick Start, before Features.
+- **New `## ⚙️ Configuration` section** (after Authentication):
+  - **Environment variables table** — single consolidated table with all 7 `NAN_*` variables (`NAN_API_KEY`, `NAN_NO_ATTRIBUTION`, `NAN_MIDCONVO_SYSTEM`, `NAN_MEDIA_MCP`/`VERSION`/`COMMAND`/`TIMEOUT_MS`). Previously scattered across the attribution prose, the mid-convo block, and the Community Media MCP config table.
+  - **Per-model overrides (`models.json`)** — single example showing all three compat flags, with bullet descriptions linking to their detailed sections. Previously duplicated as inline JSON blocks in the "Intermittent truncated streams" section and in the streaming-usage paragraph.
+- **Deduplication:**
+  - The "Intermittent truncated streams" section no longer carries its own `models.json` JSON example, escape-hatch paragraph, or streaming-usage JSON block — these now live in the Configuration section with cross-links (`[Per-model overrides](#per-model-overrides-modelsjson)`).
+  - The "Community Media MCP Server" section no longer carries the `NAN_MEDIA_MCP*` config table — references the Environment variables table instead.
+- **Structure mirror verified:** heading levels (`##`/`###`/`####`) are identical between `README.md` and `README.es.md` (confirmed via `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)`). Code fences balanced (16 per file, all even). No blank lines >3 consecutive.
+- **No content loss:** sorted-diff comparison against `HEAD` confirms every line is preserved (only reordered, deduplicated, or moved into the new Configuration section). Changes: +150/−140 lines (net reduction from deduplication).
+
+**Next**: no open follow-up. If the owner wants a version bump alongside this doc-only change, bump `package.json` and run the full gate before push.
