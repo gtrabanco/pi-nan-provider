@@ -2976,3 +2976,11 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Summary:** P6 on issue #85: media tools auth is now env-only (NAN_API_KEY only). Owner decision S3 reverted the P5 stored-credential layer. Auth test group rewritten to the new invariant (RED 4 fail → green). E2E on local server confirms: stored+no-env → rejected, stored+env → Bearer sk-env. Three doc claims corrected (README ×2, CHANGELOG). Pre-push gate green, fast-forward push `15ca313..d8595f4`, PR #87 OPEN MERGEABLE/CLEAN.
 - **Decisions:** D-85-11 (S3): media-tool auth env-only only — stored /login nan credential ignored. Provider's envApiKeyAuth (pi's mechanism) and /nan-usage stay untouched per scope boundary. O11 superseded in-row, O12 verified. RED-first P6: auth group flip to env-only invariant with implementation pin so reverted layer can't silently return.
 - **Next:** Owner merge of PR #87 (head d8595f4); if approved, formal B1 closure as env-only invariant verified + doc claims aligned. A1 (typebox devDependency) folds into the 1.9.0 bump unit.
+
+## 2026-12-10T16:42:34Z — feat/85-native-media-tools — auto
+- **Commits:** 17 (`2262e671…9676a1d7`)
+- **Files:** 31 files
+- **Summary:** Ship PR #87 (media tools nativas, issue #85) bajo su propia versión 1.9.2. 1.9.1 ya había sido lanzada a npm, así que el trabajo de PR #85 no puede empaquetarse dentro de 1.9.1 sin un nuevo PATCH; el encabezado `[Unreleased]` de la CHANGELOG se convierte en `## [1.9.2] - 2026-12-10` con la nota de procedencia del issue #85 y se añade la línea `### Changed` indicando el bump 1.9.1 → 1.9.2. Badges de versión actualizados a 1.9.2 en ambos READMEs.
+- **Decisions:** 1.9.1 ya lanzada (2026-12-09), por lo que PR #85/85 no puede ir dentro de esa versión; el trabajo lleva su propia etiqueta de release bajo la misma rama 1.9.x. La línea `[Unreleased]` se reutiliza para 1.9.2 con nota de procedencia explícita (issue #85), y se registra el cambio de versionamiento en el apartado `### Changed` de la entrada.
+- **Next:** Owner aprueba y mergea la PR #87; post-merge se publica el tag 1.9.2 a npm.
+
