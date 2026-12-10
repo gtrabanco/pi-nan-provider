@@ -2955,3 +2955,10 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 **Next**
 - El owner revisa la PR #87. Cuando la apruebe, mergea y se abre la unidad del bump 1.9.0
   para versionar y publicar.
+
+## 2026-12-10T05:34:02Z — feat/85-native-media-tools — manual
+- **Commits:** 10 (`2262e671…e9e53093`)
+- **Files:** 29 files
+- **Summary:** Correction batch P5 on issue #85 per the external-verify receipt: B1 fixed test-first (media tools now resolve stored /login nan credential -> NAN_API_KEY env, matching provider envApiKeyAuth, base bridge and the shipped docs), A2 orphaned mock fixture deleted, A3 stale compat label/env-key corrected, A1 typebox stays deferred to the 1.9.0 bump per D-85-02.
+- **Decisions:** B1 fixed in nanRequest's single choke point (resolveStoredNanApiKey() ?? env, read live per request) instead of per-tool injection; the /nan-usage stored-layer gap was found identical at base and reported to the owner instead of being swept into this batch (correction bounds).
+- **Next:** Owner re-verify: one blockers-only recheck is expected to close B1; A1 lands with the 1.9.0 version bump unit.

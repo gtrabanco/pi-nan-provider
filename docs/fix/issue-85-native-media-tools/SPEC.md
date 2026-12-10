@@ -85,3 +85,13 @@ Rama: `feat/85-native-media-tools`.
   removal + `/nan-mcp` retarget + bridge-suite deletion; P4: READMEs EN/ES
   mirrored, AGENTS.md facts block, CHANGELOG `[Unreleased]` (no version bump),
   gates green, ledgers closed.
+## Correction batch — P5 (2026-12-10)
+
+| date | work | proof | checks |
+| :--- | :--- | :--- | :--- |
+| 2026-12-10 | O11 RED corpus | `bun test test/issue-85-native-media-tools.test.ts` before the fix → **26 pass / 3 fail** — exactly the findings: `stored /login nan credential wins…` (Received "Bearer sk-env"), `tools executing through the wrapper keep stored-credential auth` (same), `compat suite names the retargeted surface (A3)` (stale label); the 4 pass-through cases (env fallback, no-key error, bad-shape guard, voices) already green — they pin the preserved behavior | ok |
+| 2026-12-10 | O11 fix | `nanRequest` composes `resolveStoredNanApiKey() ?? (env?.trim() || undefined)` (src/nan-tools.ts:81, read live per request); E2E on a local Bun server: stored-only agent dir → `Bearer sk-stored-e2e`; empty auth.json without env → explicit `NAN_API_KEY is required…`. A3: compat test renamed to `native provider + the five native media tools by default`, cleanup drops `NAN_MEDIA_MCP_COMMAND`. A2: `test/fixtures/mock-nan-media-mcp.mjs` deleted (zero importers, verified `rg -rn "mock-nan-media"` → only doc receipts) | ok |
+| 2026-12-10 | O11 post-fix | `bun test test/issue-85-native-media-tools.test.ts test/compat.test.ts` → 36 pass / 0 fail / 152 expect; full `bun test` → **795 pass / 0 fail / 4535 expect / 61 files** (base 818/64 files; pre-correction 788); `bun run typecheck` → exit 0; README EN↔ES parity → exit 0; differential: pre-correction head (eca3bd7, git-archive scratch) runs the same suites 22 pass + 7 pass — no output change beyond the fix | ok |
+| 2026-12-10 | Out-of-scope advisory | `/nan-usage` resolves registry → env without a stored layer — identical at base (`git show 9a137d4:src/usage.ts:454`), normally covered by the registry path in command contexts; NOT part of this batch (§9: new findings go to the owner) | noted |
+
+- 2026-12-10 — P5 (correction batch per EV receipt): B1 fixed test-first (RED 3 fail → fix → green), A2 fixture deleted, A3 label/cleanup corrected, A1 deferral honored (D-85-02). Gates green; O11 verified. /nan-usage stored-layer gap reported to the owner as an out-of-scope observation (unchanged from base).
