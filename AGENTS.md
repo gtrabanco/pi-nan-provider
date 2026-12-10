@@ -657,6 +657,45 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   `test/issue-85-native-media-tools.test.ts` (RED before implementation).
   The removed `nan-search` bridge history is preserved in release notes only
   (package 1.2.1); its removal narrative no longer applies to any live code.
+- **Media-tool read and transport controls (issue #88, package 1.9.3).** The
+  audit's HIGH finding was real: `nanStt` kept `existsSync` as its only gate and
+  `readFileSync`'d the whole file, so a private key or a 25 MB binary went out
+  with the Bearer key. Four controls now sit in `src/nan-tools.ts`, each with a
+  frozen reproducer in `test/issue-88-media-tool-read-controls.test.ts`:
+  **(1) read gate** — `resolveReadFile` requires an absolute path, confines it to
+  `realpathSync(process.cwd())` (lexical `resolve` + prefix first, then
+  `realpath` on root *and* target, because `resolveOutputPath`'s lexical check
+  alone lets a symlink planted in the session dir re-point the read), requires
+  `statSync().isFile()`, checks `MAX_STT_UPLOAD_BYTES` (25 MiB) **before** the
+  read, and sniffs the leading bytes against an audio-container table
+  (`sniffAudioContainer`, the same shape as `sniffImageMimeType` in
+  `src/images.ts`) — a file that passes the size gate but not the sniff is read
+  and never uploaded, which is what the control protects. No env var was added
+  for the root (S4: the tool always reads under the session cwd).
+  **(2) transport** — `nanBaseUrl()` validates `NAN_BASE_URL` on every request:
+  `https:` only, plain `http:` solely for `localhost`/`127.0.0.0/8`/`::1`
+  (loopback tests), everything else a hard error naming the value; trailing
+  slashes are normalized. `nanRequest` now always hands the transport the
+  internal controller and forwards the caller's signal into it, so
+  `options.timeoutMs` fires even with a live caller signal (`options.signal ??
+  controller.signal` used to drop the timer) and a cancel reports
+  `was aborted`, never `timed out`.
+  **(3) remote text** — `capText` truncates to `MAX_REMOTE_TEXT_BYTES` (8 KiB)
+  with the marker inside the budget, applied at the two transcript boundaries in
+  `src/nan-tool-defs.ts` (`wrapResult`, `errorResult`, where the measured 500 KB
+  `429` body used to land) and to the composed gateway error; the error body is
+  read bounded (`readBoundedText`), never fully buffered. Runtimes still return
+  what the API sent — the cap belongs to the conversation, not the runtime.
+  **(4) output** — the default TTS name is `tts-<12 hex of sha256(text)>` (the
+  prompt's first 60 characters used to become a world-readable filename) and
+  `writeUnique` writes `mode: 0o640`, keeping `wx` collision suffixing.
+  All five tools declare `ToolAnnotations` (`readOnlyHint: true` on
+  stt/embed/rerank/voices, `destructiveHint: false` on tts) and `nan_stt`'s
+  description states the real scope. Two `test/issue-85-native-media-tools.test.ts`
+  fixtures moved with the contract (the suite `chdir`s into its temp output dir
+  so its STT fixtures are inside the read root, `"RIFFfake"` became a real WAV
+  header, and the TTS case passes `outputName`), each recorded in
+  `test/decisions.md`.
 - **pi reports unhandled MCP registrations right after `session_start`** (verified
   on pi 0.99.1): `AgentSession.bindExtensions()` emits `session_start` and then
   calls `ExtensionRunner.reportUnhandledMcpServers()`, which raises

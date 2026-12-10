@@ -54,6 +54,7 @@ Consigue una clave en la [plataforma NaN](https://cloud.nan.builders/r/7GK06FX8)
 | `NAN_NO_ATTRIBUTION` | — | `1` / `true` / `yes` / `on` elimina la cabecera de atribución `X-Pi-Provider`. Se evalúa en vivo: aplica en la siguiente petición sin reiniciar. |
 | `NAN_MIDCONVO_SYSTEM` | activo | `0` / `false` / `no` quita el flag de system messages intermedios; `1` / `true` / `on` lo fuerza. Se relee en cada lectura de modelos (ver [Mensajes de sistema a mitad de conversación](#-mensajes-de-sistema-a-mitad-de-conversación)). |
 | `NAN_MEDIA_MCP` | — | Override por sesión (`0` o `false` desactiva las herramientas de media). |
+| `NAN_BASE_URL` | `https://api.nan.builders/v1` | Base de inferencia para las herramientas de media. Se valida en cada petición: solo `https://`, y `http://` se acepta únicamente para un host loopback (`localhost`, `127.0.0.1`, `::1`) — la clave Bearer nunca viaja por http plano. |
 
 ### Overrides por modelo (`models.json`)
 
@@ -96,7 +97,7 @@ Los flags que gestiona el catálogo (detalles en las secciones de abajo):
 | **Export de model facts** | `NAN_MODEL_FACTS` — una entrada congelada y tipada por modelo de chat facturado: límites, tarifas, contrato de razonamiento, protocolo de herramientas, semántica de `max_tokens`, presupuesto de pensamiento, modo de caché y clase de facturación, con un id de procedencia en cada celda ([#47](https://github.com/gtrabanco/pi-nan-provider/issues/47)). |
 | **Cabecera de atribución** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` en cada petición, eliminada con `NAN_NO_ATTRIBUTION` (y con el opt-out de telemetría de instalación de pi ≤ 1.6). |
 | **Modelos de imagen nativos** | `flux-2-klein` y `qwen-image-2.1` registrados como modelos de pi `type: "image"`, accesibles desde codemode y extensiones, con las opciones canónicas `{ size, aspectRatio }` de pi 1.7. |
-| **Herramientas de media nativas** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registradas con `pi.registerTool()` y schemas TypeBox ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), gestionadas con `/nan-mcp`. Funcionan en cualquier host donde el paquete cargue, PI WEB incluido, donde los servidores MCP no pueden conectarse. |
+| **Herramientas de media nativas** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registradas con `pi.registerTool()` y schemas TypeBox ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), gestionadas con `/nan-mcp`. Funcionan en cualquier host donde el paquete cargue, PI WEB incluido, donde los servidores MCP no pueden conectarse. `nan_stt` solo sube un fichero de audio regular que esté dentro del directorio de sesión, de ≤25 MB, y toda petición exige una base `https://` ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)). |
 | **Informe de créditos** | `/nan-usage` muestra saldo de créditos con barra de progreso, desglose por modelo (input / cached / output en M, créditos consumidos) y periodo de facturación — todo desde `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Evidencia de anomalías de caché** | Captura de `cf-ray` sobre la firma repetida `id` + `created` del gateway ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) más el recolector determinista `/nan-debug` ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) con evidencia de errores por turno, el `cf-ray` de cada respuesta unido a `turns.jsonl` (S11), ventanas flexibles `--interval` ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) y el tap de intentos HTTP ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, cabeceras de la whitelist, reintentos invisibles (`attempt_n`), concurrencia/RPM del proceso y `payload_bytes` — el zip no lleva prompt ni tool content salvo que lo pidas. |
 | **Sidecars de evidencia acotados** | Los tres archivos locales de evidencia (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) compactan con una marca de agua del 10 % en vez de reescribir el fichero entero en cada registro al llegar a su tope, y la suite de tests usa su propio directorio de agente para no escribir filas falsas en `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
@@ -197,13 +198,17 @@ Las herramientas de media están **activadas por defecto**. Usa `/nan-mcp` (o `N
 
 | Herramienta | Endpoint | Propósito |
 | :--- | :--- | :--- |
-| `nan_tts` | `POST /v1/audio/speech` (kokoro) | Síntesis de audio desde texto; el fichero se guarda en `~/nan-mcp-output/` (`NAN_OUTPUT_DIR`), nunca sobrescribiendo un nombre existente (`-2`, `-3`, …). |
-| `nan_stt` | `POST /v1/audio/transcriptions` (whisper) | Transcribir un fichero de audio local (≤ ~25 MB / ~2 min); texto plano o JSON verboso con tiempos por segmento. |
+| `nan_tts` | `POST /v1/audio/speech` (kokoro) | Síntesis de audio desde texto; el fichero se guarda en `~/nan-mcp-output/` (`NAN_OUTPUT_DIR`) con modo `0640`, con un nombre derivado de un hash corto del texto salvo que se pase `outputName`, y nunca sobrescribiendo un nombre existente (`-2`, `-3`, …). |
+| `nan_stt` | `POST /v1/audio/transcriptions` (whisper) | Transcribir un fichero de audio local (≤ 25 MB / ~2 min); texto plano o JSON verboso con tiempos por segmento. La ruta debe ser **absoluta, dentro del directorio de trabajo de la sesión**, un fichero regular y un contenedor de audio reconocido (`wav`, `mp3`, `m4a`, `ogg`, `flac`, `webm`, `aiff`, `caf`, `amr`, `au`) — cualquier otra cosa se rechaza antes de hacer la petición. |
 | `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | Vectores de 4096 dimensiones para RAG/búsqueda semántica; entrada batched soportada. Devuelve un resumen (items, dims, tokens de entrada). |
 | `nan_rerank` | `POST /v1/rerank` (Qwen3-Reranker) | Ordenar documentos por relevancia a una query; devuelve score + índice original por documento. |
 | `nan_voices` | — (catálogo estático) | Los ids de voz kokoro que acepta `nan_tts`, agrupados por idioma. Sin llamada a la API, sin argumentos. |
 
 Exposición: `nan_tts` y `nan_voices` se declaran al modelo (`direct`); las herramientas de uso puntual `nan_stt`, `nan_embed` y `nan_rerank` son `deferred` — descubribles por tool_search sin gastar tokens del system prompt.
+
+Las cinco herramientas declaran además sus `ToolAnnotations`: `nan_stt`, `nan_embed`, `nan_rerank` y `nan_voices` son `readOnlyHint: true`; `nan_tts` es `destructiveHint: false`, porque solo añade un fichero y nunca sobrescribe uno existente.
+
+**Controles de lectura y transporte ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)).** `nan_stt` ya no lee lo que el modelo le nombre: la ruta debe ser absoluta y quedarse dentro del directorio de trabajo de la sesión una vez resueltos `..` y los symlinks, la entrada debe ser un fichero regular, el tope de tamaño (25 MB) se aplica antes de leer un solo byte y los primeros bytes deben corresponder a un contenedor de audio. Aparte, cada petición valida `NAN_BASE_URL` (solo https, con http loopback como única excepción), propaga la señal de aborto de pi junto al timeout de la petición y recorta cualquier texto remoto —cuerpos de error y resultados de herramienta por igual— a 8 KiB antes de que llegue a la conversación.
 
 ### 🛠️ Comando de Gestión: `/nan-mcp`
 

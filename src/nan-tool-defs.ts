@@ -13,11 +13,16 @@
  * Exposure (issue #85): the occasional-use tools (stt/embed/rerank) are
  * `deferred` — discoverable by tool_search without system-prompt cost —
  * nan_tts/nan_voices stay `direct`.
+ *
+ * Every result crosses the transcript boundary right here (`wrapResult`,
+ * `errorResult`), so this is where the 8 KiB remote-text cap is applied
+ * (issue #88 S7): a 500 KB error page or a 400 KB reranker document can not
+ * land in the conversation whole.
  */
 
 import { type Static, Type } from "typebox";
 import type { AgentToolResult, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { nanEmbed, nanRerank, nanStt, nanTts, nanVoices } from "./nan-tools.ts";
+import { capText, nanEmbed, nanRerank, nanStt, nanTts, nanVoices } from "./nan-tools.ts";
 
 interface ToolErrorDetails {
 	error: true;
@@ -26,17 +31,21 @@ interface ToolErrorDetails {
 
 type NanToolResult = AgentToolResult<ToolErrorDetails | undefined>;
 
-/** Execute wrapper: runtime return of the ported handlers, details optional. */
+/** Execute wrapper: cap every text the conversation will see, details optional. */
 function wrapResult(result: import("./nan-tools.ts").NanToolResult): NanToolResult {
-	return { details: undefined, ...result } as NanToolResult;
+	return {
+		details: undefined,
+		...result,
+		content: result.content.map((part) => ({ type: "text" as const, text: capText(part.text) })),
+	} as NanToolResult;
 }
 
 function errorResult(error: unknown): NanToolResult {
 	const message = error instanceof Error ? error.message : String(error);
 	return {
-		content: [{ type: "text", text: `NaN media tool failed: ${message}` }],
+		content: [{ type: "text", text: capText(`NaN media tool failed: ${message}`) }],
 		isError: true,
-		details: { error: true, message },
+		details: { error: true, message: capText(message) },
 	};
 }
 
@@ -58,7 +67,7 @@ const TTS_PARAMS = Type.Object({
 });
 
 const STT_PARAMS = Type.Object({
-	file: Type.String({ description: "Absolute path to the audio file to transcribe" }),
+	file: Type.String({ description: "Absolute path to an audio file inside this session's working directory, at most 25 MB" }),
 	language: Type.Optional(Type.String({ description: 'ISO-639-1 language code, e.g. "es", "en". Auto-detected if omitted' })),
 	verbose: Type.Optional(Type.Boolean({ description: "Return verbose JSON with segments instead of plain text" })),
 });
@@ -87,15 +96,16 @@ export function nanMediaTools(): ToolDefinition[] {
 			name: "nan_tts",
 			label: "NaN Text To Speech",
 			description:
-				"Synthesize speech from text with kokoro (NaN API TTS); nan_stt does the opposite. Call nan_voices first to pick a voice id. Writes the audio under NAN_OUTPUT_DIR (default ~/nan-mcp-output) without overwriting anything, and returns the saved path and its size in bytes.",
+				"Synthesize speech from text with kokoro (NaN API TTS); nan_stt does the opposite. Call nan_voices first to pick a voice id. Writes the audio under NAN_OUTPUT_DIR (default ~/nan-mcp-output) without overwriting anything, naming the file from a short hash of the text unless outputName is given, and returns the saved path and its size in bytes.",
 			promptGuidelines: [
 				"Use nan_tts to turn text into audio; pick a voice id with nan_voices first.",
 			],
 			parameters: TTS_PARAMS,
 			exposure: "direct",
-			execute: async (_toolCallId, params: Static<typeof TTS_PARAMS>): Promise<NanToolResult> => {
+			annotations: { destructiveHint: false },
+			execute: async (_toolCallId, params: Static<typeof TTS_PARAMS>, signal): Promise<NanToolResult> => {
 				try {
-					return wrapResult(await nanTts(params));
+					return wrapResult(await nanTts({ ...params, signal }));
 				} catch (error) {
 					return errorResult(error);
 				}
@@ -105,12 +115,13 @@ export function nanMediaTools(): ToolDefinition[] {
 			name: "nan_stt",
 			label: "NaN Speech To Text",
 			description:
-				"Transcribe a local audio file with whisper (NaN API STT); nan_tts does the opposite. The file must exist on this machine and stay under 25MB and about 2 minutes, or the request times out. Returns the plain transcript, or the full JSON with per-segment timings when verbose is set. Writes nothing to disk.",
+				"Transcribe a local audio file with whisper (NaN API STT); nan_tts does the opposite. The file must be named by an absolute path inside this session's working directory, be a regular file of at most 25 MB (about 2 minutes, or the request times out) and start with a recognised audio container (wav, mp3, m4a, ogg, flac, webm, aiff, caf, amr, au) — anything else, including a path outside the session directory, is refused before a request is made. Returns the plain transcript, or the full JSON with per-segment timings when verbose is set. Writes nothing to disk.",
 			parameters: STT_PARAMS,
 			exposure: "deferred",
-			execute: async (_toolCallId, params: Static<typeof STT_PARAMS>): Promise<NanToolResult> => {
+			annotations: { readOnlyHint: true },
+			execute: async (_toolCallId, params: Static<typeof STT_PARAMS>, signal): Promise<NanToolResult> => {
 				try {
-					return wrapResult(await nanStt(params));
+					return wrapResult(await nanStt({ ...params, signal }));
 				} catch (error) {
 					return errorResult(error);
 				}
@@ -123,9 +134,10 @@ export function nanMediaTools(): ToolDefinition[] {
 				"Turn text into 4096-dimension vectors with qwen3-embedding (NaN API) for RAG or semantic search; nan_rerank then orders whatever a search over those vectors brings back. Returns only a summary — item count, dimensions and input tokens — because the vectors are far too large to put in the conversation, so use this to populate a store rather than to read values.",
 			parameters: EMBED_PARAMS,
 			exposure: "deferred",
-			execute: async (_toolCallId, params: Static<typeof EMBED_PARAMS>): Promise<NanToolResult> => {
+			annotations: { readOnlyHint: true },
+			execute: async (_toolCallId, params: Static<typeof EMBED_PARAMS>, signal): Promise<NanToolResult> => {
 				try {
-					return wrapResult(await nanEmbed(params));
+					return wrapResult(await nanEmbed({ ...params, signal }));
 				} catch (error) {
 					return errorResult(error);
 				}
@@ -135,12 +147,13 @@ export function nanMediaTools(): ToolDefinition[] {
 			name: "nan_rerank",
 			label: "NaN Rerank Documents",
 			description:
-				"Order documents by how well they answer a query, with Qwen3-Reranker-8B (NaN API). This is the second half of a RAG pipeline: nan_embed builds the vectors a search runs over, and this one ranks what that search returns. Returns one line per document with its relevance score and its position in the input list, in the order the reranker gives them back.",
+				"Order documents by how well they answer a query, with Qwen3-Reranker-8B (NaN API). This is the second half of a RAG pipeline: nan_embed builds the vectors a search runs over, and this one ranks what that search returns. Returns one line per document with its relevance score and its position in the input list, in the order the reranker gives them back, capped at 8 KiB of text.",
 			parameters: RERANK_PARAMS,
 			exposure: "deferred",
-			execute: async (_toolCallId, params: Static<typeof RERANK_PARAMS>): Promise<NanToolResult> => {
+			annotations: { readOnlyHint: true },
+			execute: async (_toolCallId, params: Static<typeof RERANK_PARAMS>, signal): Promise<NanToolResult> => {
 				try {
-					return wrapResult(await nanRerank(params));
+					return wrapResult(await nanRerank({ ...params, signal }));
 				} catch (error) {
 					return errorResult(error);
 				}
@@ -153,6 +166,7 @@ export function nanMediaTools(): ToolDefinition[] {
 				"List the kokoro voice ids that nan_tts accepts, grouped by language. Answered from the catalog bundled with the package, so it costs no API call and takes no arguments.",
 			parameters: Type.Object({}),
 			exposure: "direct",
+			annotations: { readOnlyHint: true },
 			execute: async (): Promise<NanToolResult> => {
 				try {
 					return wrapResult(await nanVoices());

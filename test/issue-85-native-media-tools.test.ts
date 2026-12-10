@@ -85,20 +85,37 @@ function cleanEnv(keys: string[]) {
 
 let agentDir: string;
 let outputDir: string;
+let previousCwd: string;
 
 beforeEach(() => {
+	previousCwd = process.cwd();
 	agentDir = mkdtempSync(join(tmpdir(), "nan85-agent-"));
 	outputDir = mkdtempSync(join(tmpdir(), "nan85-out-"));
+	// Issue #88 confines nan_stt reads to the session working directory, so the
+	// audio fixtures below live in it: the output dir doubles as the read root.
+	process.chdir(outputDir);
 	env.set("PI_CODING_AGENT_DIR", agentDir);
 	env.set("NAN_OUTPUT_DIR", outputDir);
 	env.set("NAN_API_KEY", "sk-85");
 });
 
 afterEach(() => {
+	process.chdir(previousCwd);
 	env.restore();
 	rmSync(agentDir, { recursive: true, force: true });
 	rmSync(outputDir, { recursive: true, force: true });
 });
+
+// Minimal request payload uses a real WAV header: issue #88 rejects anything
+// whose leading bytes are not a recognised audio container.
+const WAV_BYTES = Buffer.concat([
+	Buffer.from("RIFF"),
+	Buffer.from([0x24, 0x00, 0x00, 0x00]),
+	Buffer.from("WAVEfmt "),
+	Buffer.alloc(16),
+	Buffer.from("data"),
+	Buffer.alloc(4),
+]);
 
 /** Minimal AgentToolResult-ish wrapper asserting text content. */
 function textOf(result: { content: Array<{ type: string; text?: string }> }): string {
@@ -179,7 +196,7 @@ describe("issue #85 wire contracts", () => {
 	test("nan_tts: POST /audio/speech kokoro JSON; bytes written to file", async () => {
 		const audio = new Uint8Array([1, 2, 3, 4]);
 		const { impl, calls } = fetchSpy({ body: audio });
-		const result = await nanTts({ text: "hola mundo", voice: "ef_dora", format: "wav", speed: 1.2, fetchImpl: impl });
+		const result = await nanTts({ text: "hola mundo", voice: "ef_dora", format: "wav", speed: 1.2, outputName: "hola mundo", fetchImpl: impl });
 		expect(calls.length).toBe(1);
 		const url = new URL(calls[0]!.url);
 		expect(url.pathname).toBe("/v1/audio/speech");
@@ -195,7 +212,7 @@ describe("issue #85 wire contracts", () => {
 
 	test("nan_stt: multipart POST /audio/transcriptions model=whisper", async () => {
 		const wav = join(outputDir, "clip.wav");
-		writeFileSync(wav, Buffer.from("RIFFfake"));
+		writeFileSync(wav, WAV_BYTES);
 		const { impl, calls } = fetchSpy({ body: { text: "transcript here" } });
 		const result = await nanStt({ file: wav, language: "es", verbose: false, fetchImpl: impl });
 		expect(calls.length).toBe(1);
@@ -212,7 +229,7 @@ describe("issue #85 wire contracts", () => {
 
 	test("nan_stt verbose=true asks response_format=verbose_json and returns JSON", async () => {
 		const wav = join(outputDir, "clip.wav");
-		writeFileSync(wav, Buffer.from("RIFFfake"));
+		writeFileSync(wav, WAV_BYTES);
 		const { impl, calls } = fetchSpy({ body: { text: "x", segments: [] } });
 		const result = await nanStt({ file: wav, verbose: true, fetchImpl: impl });
 		const form = calls[0]!.init.body as FormData;

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.9.3] - 2026-12-10
 
+> **Media tools read and transport controls (issue #88).** Audit run-1 finding
+> `media-nanstt-arbitrary-file-read-exfil` (HIGH).
 > **Audit run-1 hardening: media-tool read/transport controls (#88), sanitizer
 > id collisions (#89) and CI/state-write hardening (#91), plus the typebox
 > declaration (#94).** Every fix re-proven against the baseline before
@@ -72,25 +74,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`nan_stt`'s description now declares the real read scope** — absolute path,
   session directory, regular file, 25 MB, recognised container — instead of
   "an audio file".
-
-### Fixed
-
-- **`typebox` is declared by this package**
-  ([#94](https://github.com/gtrabanco/pi-nan-provider/issues/94)):
-  `typebox: "1.3.27"` (the exact pin pi fixes) in `devDependencies`, with a
-  test-first contract check (`test/issue-94-typebox-declaration.test.ts`).
-  The original "strict installer breaks the tools" premise was corrected in
-  the issue: pi's extension loader aliases bare `typebox` on every runtime,
-  so the declaration covers the two own-tree resolvers (`tsc`, the suite),
-  not the hosted runtime.
-- **The pi devDependencies are back on the verified 1.9.0 baseline** (loop
-  finding from the #94 unit): the bump commit had silently moved them to
-  the unverified 1.9.1 against a lockfile still pinning 1.9.0; package.json
-  and `bun.lock` are consistent again at 1.9.0.
-- Removed the synthetic `out/*.jsonl` fixtures left by the #35 workbench
-  (confirmed dummy data, gitignored).
-
-Version `1.9.2` → `1.9.3`.
+- Version `1.9.2` → `1.9.3`.
 
 ## [1.9.2] - 2026-12-10
 
