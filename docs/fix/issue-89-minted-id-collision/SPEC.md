@@ -44,7 +44,7 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | C3 | S4 | Replay-stability: the same transcript sanitizes to byte-identical output on every replay; no counter, no randomness, result ids untouched | the stability group exits 0 (5 replays byte-identical) |
 | C4 | S5 | No second walk: the collector rides the existing pass; benches and the differential hold, with differences confined to collision transcripts | `bun bench/issue-69-sanitizer-single-pass/bench.ts` exits 0 with figures within the measured envelope; `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` prints identical receipts for every non-collision case |
 | C5 | S6 | The frozen suites stay byte-identical and green | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 |
-| C6 | S7 | Version moves to the next free patch in the same PR | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4` |
+| C6 | S7 | Version moves to the next free patch in the same PR | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) |
 
 ## Scope notes
 
@@ -93,7 +93,7 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | O2 | S3, S4, PE-002 | Invariant: transcript-wide collection + smallest-free-suffix disambiguator, deterministic and append-stable, no counter/randomness, result ids real→untouched, renamed call keeps its own result | P2 | Implement inside the existing pass | `src/openai-compat-sanitizer.ts` | corpus dedup + stability groups exit 0 (incl. 5-replay byte-identical) | `## Evidence` row (O2) | verified |
 | O3 | S5, PE-005 | Compatibility invariant: benches hold and the differential is byte-identical outside collision transcripts | P2 | Run both bench validators after the change | `bench/issue-69-sanitizer-single-pass/{bench,diff-probe}.ts` | both exit 0 with the declared outcomes (identical receipts; figures within envelope) | `## Evidence` row (O3) | verified |
 | O4 | S6, PE-004 | Compatibility invariant: the two frozen sanitizer suites stay byte-identical and green | P2 | Do not touch them; run both | none (constraint) | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 | `## Evidence` row (O4) | verified |
-| O5 | S7 | Version policy: the shared PR bump lands in this same PR | P6 (with #91) | Bump with the #91 unit (one PR) | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4` | `## Evidence` row (O5) | verified |
+| O5 | S7 | Version policy: the shared PR bump lands in this same PR | P6 (with #91) | Bump with the #91 unit (one PR) | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | `## Evidence` row (O5) | verified |
 
 ## Evidence
 
@@ -103,7 +103,7 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | 2026-12-10 | O2 — dedup + stability | corpus green on the change: 6/6 pass, including the 5-replay byte-identical stability group and the dash-in-name edge (mint `call_my-tool-2_3_0` vs planted `call_my-tool-2_6_0` disambiguated by digit increment, no double-suffix); the first implementation renamed a real id (`call_keep`) and was fixed before evidence — only MINTS collide their way into the branch | ok |
 | 2026-12-10 | O3 — differential | `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` → identical across 4152 cases (shipped-vs-candidate, both post-change); a **base-vs-change** probe over the same 38 curated + 4000 seeded-fuzz cases → **4038/4038 byte-identical** (the #69 fuzz corpus happens to contain no planted collision — verified, not assumed); `bun bench/issue-69-sanitizer-single-pass/bench.ts` → sanitize medians 0.341/0.341/1.816 ms (equal or faster than the base side it measures in the same run); `bun bench/issue-64-per-turn-serialization/bench.ts` → 6.14/4.42 ms medians, RSS 2.75/0.75 MB, inside the PATTERNS.md envelope (5.2/3.0 ms at host load 3.05, 2.56/0.75 MB) | ok |
 | 2026-12-10 | O4 — frozen suites | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` → empty; both suites exit 0 (30 pass incl. #52's 12) | ok |
-| 2026-12-10 | O5 — version | `bun -e 'console.log(require("./package.json").version)'` → `1.9.4` | ok |
+| 2026-12-10 | O5 — version | `bun -e 'console.log(require("./package.json").version)'` → `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | ok |
 
 ## Log
 

@@ -3007,3 +3007,10 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Files:** README.md, README.es.md
 - **Summary:** Badge parity restored (1.9.2 → 1.9.5 in both mirrors); heading parity diff exit 0. Note: PR #92 bumps the same line to 1.9.3 — the second-merged PR resolves the badge trivially.
 - **Next:** Owner verdict on PR #93.
+
+## 2026-12-10T22:28:52Z — fix/89-91-run1-hardening — manual
+- **Goal:** Owner instruction: both PRs are release 1.9.3 — rewrite the changelog as one 1.9.3 entry covering PRs #92 and #93, and square version/badges/ledgers to 1.9.3.
+- **Commits:** renumber commit(s)
+- **Files:** CHANGELOG.md, package.json, README.md, README.es.md, docs/fix/{issue-89-minted-id-collision,issue-91-ci-report-and-write-state,issue-94-typebox-declaration}/SPEC.md
+- **Summary:** CHANGELOG now carries a single `## [1.9.3]` section: PR #92's Security/Changed subsections verbatim, PR #93's hardening bullets merged into Security, the #94 deps fixes into Fixed, one version line `1.9.2 → 1.9.3`; the separate 1.9.4/1.9.5 sections are gone. package.json → 1.9.3, both README badges → 1.9.3 (lockfile untouched). The three unit ledgers' version validators re-pointed to 1.9.3 with a dated amendment note and re-run green. Gates: 814 pass / 0 fail; wall 3.38 s inside budget on a settled host (two earlier 7.9-8.6 s runs at load ~7.5 were contention — user time 3.5-3.7 s matched the envelope throughout); typecheck 0.
+- **Next:** Owner verdict on PR #93; merge order vs PR #92 free (CHANGELOG will conflict trivially — this branch's single 1.9.3 entry supersedes; resolve by taking this branch's CHANGELOG).

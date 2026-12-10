@@ -35,7 +35,7 @@ Bun 1.4.6; `node_modules/yaml` present (peer of an installed dependency).
 | C2 | S3 | `prepare-sdk-update-pr.mjs` applies only semver-shaped bump values and fails closed otherwise | `bun test test/issue-91-ci-report-and-write-state.test.ts` exits 0 (semver-accept + fail-closed groups) |
 | C3 | S4 | `writeState` writes a temp file and renames it atomically; the read-merge and the fail-open read are untouched | the writeState group exits 0 (merge preserved, directory auto-created, crash-torn final state impossible: temp+rename) |
 | C4 | S5 | `out/*.jsonl` fixtures are deleted after confirming they are synthetic | `ls out/` prints nothing |
-| C5 | S6 | Version moves to the next free patch in the same PR | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4` |
+| C5 | S6 | Version moves to the next free patch in the same PR | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) |
 | C6 | S8 | Gates clean and inside budget | `bun test` exits 0 ≤5 s; `bun run typecheck` exits 0 |
 
 ## Scope notes
@@ -94,7 +94,7 @@ Bun 1.4.6; `node_modules/yaml` present (peer of an installed dependency).
 | O3 | S4, PE-003 | Invariant: `writeState` is crash-consistent (temp + rename) while merge, fail-open read, dir auto-creation and the exported surface stay verbatim | P2 | temp + `renameSync` in `src/nan-state.ts` | `src/nan-state.ts` | writeState groups exit 0 (merge patch, dir creation, temp-name absence after write, `test/compat.test.ts` still green) | `## Evidence` row (O3) | verified |
 | O4 | S5, PE-004 | Cleanup: synthetic `out/*.jsonl` fixtures deleted after the content check | P5 | `rm out/*.jsonl` after confirmation | none | `ls out/` prints nothing | `## Evidence` row (O4) | verified |
 | O5 | S1 (understanding: "check you haven't broke another different thing") | Regression: everything else keeps behaving — full suite + typecheck green in budget | P6 | Run the gates | none (constraint) | `bun test` exits 0 ≤5 s; `bun run typecheck` exits 0 | `## Evidence` row (O5) | verified |
-| O6 | S6 | Version policy: the shared PR bump (1.9.4) | P6 | Bump with the #89 unit (one PR) | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4` | `## Evidence` row (O6) | verified |
+| O6 | S6 | Version policy: the shared PR bump (1.9.3 (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green)) | P6 | Bump with the #89 unit (one PR) | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | `## Evidence` row (O6) | verified |
 
 ## Evidence
 
@@ -105,7 +105,7 @@ Bun 1.4.6; `node_modules/yaml` present (peer of an installed dependency).
 | 2026-12-10 | O3 — writeState | merge preserved (`writeState({mediaMcp:true})` then `{}` → `{mediaMcp:true}`), nested agent dir auto-created, no temp file survives a successful write, complete JSON on the live path after a rewrite, tab-indented trailing-newline shape unchanged; `test/compat.test.ts` green | ok |
 | 2026-12-10 | O1 — workflow transport | `rg -c '\{\{ needs\.check\.outputs\.report \}\}' .github/workflows/check-pi-sdk-versions.yml` → no match (exit 1); `rg -n 'REPORT_EOF\|report<<'` → no match; `yaml.parse` succeeds; jobs `check,issue,prepare-pr`; `check` uploads `sdk-report` (`upload-artifact@v4`, `if-no-files-found: error`), `issue` and `prepare-pr` both download it and read the file inside node; the only cross-job output left is the boolean `updates`; the branch name is derived inside node from the file and exported via `GITHUB_OUTPUT` | ok |
 | 2026-12-10 | O4 — out/ cleanup | contents confirmed synthetic before deletion (dummy rows: `req-1`, `chatcmpl-x`, `n:5`; 233/24/49/78 bytes; gitignored); `ls out/` → empty | ok |
-| 2026-12-10 | O5/O6 — gates + version | `bun test` → 810 pass / 0 fail / 4609 expect / 63 files (3.02–3.03 s, budget 5 s); `bun run typecheck` → exit 0; `bun -e 'console.log(require("./package.json").version)'` → `1.9.4` | ok |
+| 2026-12-10 | O5/O6 — gates + version | `bun test` → 810 pass / 0 fail / 4609 expect / 63 files (3.02–3.03 s, budget 5 s); `bun run typecheck` → exit 0; `bun -e 'console.log(require("./package.json").version)'` → `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | ok |
 
 ## Log
 

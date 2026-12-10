@@ -3,8 +3,7 @@
 https://github.com/gtrabanco/pi-nan-provider/issues/94
 
 Baseline: branch `fix/89-91-run1-hardening` @ `9ba5b47` (PR #93 in flight,
-package **1.9.4** unpublished; npm latest **1.9.2**, so the next free patch is
-**1.9.5**). `devDependencies` pi-ai / pi-coding-agent 1.9.0.
+package **1.9.4** unpublished; npm latest **1.9.2**. Amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release, so this unit ships inside 1.9.3). `devDependencies` pi-ai / pi-coding-agent 1.9.0.
 
 ## Verbatim request (frozen)
 
@@ -32,7 +31,7 @@ package **1.9.4** unpublished; npm latest **1.9.2**, so the next free patch is
 | :--- | :--- | :--- | :--- |
 | C1 | S2 | `typebox` is declared in `devDependencies` pinned to the exact version pi pins (`1.3.27`) | `bun -e 'const p=require("./package.json"); console.log(p.devDependencies.typebox)'` prints `1.3.27` |
 | C2 | S3 | A contract check proves `typebox` resolves by own declaration, and the served surface is untouched | the new group in `test/issue-94-typebox-declaration.test.ts` exits 0; `bun test` exits 0 with 0 fail |
-| C3 | S4 | The version is the next free patch | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.5` |
+| C3 | S4 | The version is the next free patch | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) |
 | C4 | S5, S6 | Gates clean and inside budget; nothing else moved | `bun test` exits 0 ≤5 s; `bun run typecheck` exits 0; `git diff --name-only origin/main...HEAD -- src/` unchanged vs PR #93's head |
 
 ## Scope notes
@@ -62,7 +61,7 @@ package **1.9.4** unpublished; npm latest **1.9.2**, so the next free patch is
   pre-change tree)
 - **P2** — `package.json` devDependencies + `bun install` lockfile regen
   (validator: C1, C2)
-- **P3** — version 1.9.5 + issue #94 body correction and close
+- **P3** — version bump inside the single 1.9.3 release (amended from 1.9.5) + issue #94 body correction and close
   (validator: C3)
 
 ### Planning evidence
@@ -80,7 +79,7 @@ package **1.9.4** unpublished; npm latest **1.9.2**, so the next free patch is
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | O1 | S2, S3, PE-003 | Failure state: `typebox` resolves by own declaration, pinned to the exact version pi pins, and the served surface is byte-identical | P1 | RED contract check first | `test/issue-94-typebox-declaration.test.ts` | `bun test ./test/issue-94-typebox-declaration.test.ts` on the pre-change tree exits non-zero; after, exits 0 | `## Evidence` row (O1) | verified |
 | O2 | S2, S6, PE-001 | Compatibility invariant: `devDependencies` (not `dependencies`), exact pin `1.3.27`; src/ untouched | P2 | Declare + lockfile regen | `package.json`, `bun.lock` | `bun -e '...devDependencies.typebox'` prints `1.3.27`; `git diff --name-only origin/main...HEAD -- src/` unchanged | `## Evidence` row (O2) | verified |
-| O3 | S4 | Version policy: next free patch `1.9.5` | P3 | Bump | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.5` | `## Evidence` row (O3) | verified |
+| O3 | S4 | Version policy: ships inside the single 1.9.3 release (amended from 1.9.5) | P3 | Bump | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | `## Evidence` row (O3) | verified |
 | O4 | S5, S6 | Gates clean and in budget | P3 | Run gates | none (constraint) | `bun test` exits 0 ≤5 s; `bun run typecheck` exits 0 | `## Evidence` row (O4) | verified |
 | O5 | S1 (understanding), D-94-02 | State truth: issue #94's body carries the corrected failure-mode analysis before it closes | P3 | Correct the body, then close with the fix reference | forge state | `gh issue view 94 --json state` → CLOSED after the fix lands in PR #93's branch | `## Evidence` row (O5) | verified |
 | O6 | S1 ("check you haven't broke another different thing") | Failure state found during the loop: the previous loop's shared-bump commit `5021c78` accidentally moved the pi devDependencies 1.9.0 → 1.9.1 while the committed lockfile still pinned 1.9.0 (internally inconsistent tree, unverified baseline). Restored to the verified 1.9.0 baseline and reconciled the lockfile | P2 | Restore 1.9.0 + `bun install` | `package.json`, `bun.lock` | `rg -n '"@earendil-works/pi-ai": "1.9.0"' package.json` matches; `bun test ./test/pi-ai-1-9-0-contract.test.ts ./test/pi-ai-1-8-0-contract.test.ts` exits 0 | `## Evidence` row (O6) | verified |
@@ -91,7 +90,7 @@ package **1.9.4** unpublished; npm latest **1.9.2**, so the next free patch is
 | :--- | :--- | :--- | :--- |
 | 2026-12-10 | O1 — RED contract check | `bun test ./test/issue-94-typebox-declaration.test.ts` on the pre-declaration tree → **3 pass / 1 fail** (the declaration group fails: `undefined` ≠ `"1.3.27"`; the resolution group passes via the foreign hoist — exactly the defect being pinned); green after: 4 pass / 0 fail | ok |
 | 2026-12-10 | O2 — declaration | `bun -e 'const p=require("./package.json"); console.log(p.devDependencies.typebox)'` → `1.3.27`; `bun.lock` diff is exactly the `typebox` line (+ the O6 devDeps restoration); `git diff origin/main...HEAD -- src/` unchanged (the same two files PR #93 already ships) | ok |
-| 2026-12-10 | O3 — version | `bun -e 'console.log(require("./package.json").version)'` → `1.9.5` (npm latest 1.9.2; 1.9.3 in flight on PR #92, 1.9.4 in flight on PR #93) | ok |
+| 2026-12-10 | O3 — version | `bun -e 'console.log(require("./package.json").version)'` → `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | ok |
 | 2026-12-10 | O4 — gates | `bun test` → **814 pass / 0 fail / 64 files (3.23 s)**; `bun run typecheck` → exit 0; the 1.9.0 baseline contract suites (`pi-ai-1-9-0-contract` + `pi-ai-1-8-0-contract`) → 23 pass / 0 fail | ok |
 | 2026-12-10 | O6 — loop-found defect restored | `5021c78` (the previous loop's shared bump) had moved the pi devDependencies 1.9.0 → 1.9.1 unasked while the committed lockfile still pinned 1.9.0; `bun install` during this unit reconciled the lock to 1.9.1. Restored package.json to the verified 1.9.0 baseline, `bun install` regenerated the lockfile back; devDeps diff vs HEAD is now exactly `-1.9.1 +1.9.0` + `+typebox`. The 1.9.0 contract suites confirm the baseline | ok |
 | 2026-12-10 | O5 — issue truth | #94's body corrected with the disproven-premise analysis (pi aliases bare `typebox` on every runtime — PE-001/PE-002) and closed with the fix reference | ok |
@@ -108,4 +107,7 @@ package **1.9.4** unpublished; npm latest **1.9.2**, so the next free patch is
   1.9.1 against a 1.9.0 lockfile. Restored to 1.9.0 + lockfile reconciled
   (O6); recorded in this ledger and in `docs/LOGS.md`.
 - 2026-12-10 — P2/P3: typebox declared (devDependencies, exact pin), lockfile
-  regen, version 1.9.5, gates green, #94 body corrected and closed.
+  regen, gates green, #94 body corrected and closed.
+- 2026-12-10 — Owner renumber amendment: PRs #92/#93 collapse into one 1.9.3
+  release; the version validators re-point to 1.9.3 and re-run green; the
+  1.9.4/1.9.5 CHANGELOG sections fold into the single 1.9.3 entry.
