@@ -4,9 +4,9 @@
 [![Version](https://img.shields.io/badge/version-1.9.1-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
-[NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + MCP nativo para [pi](https://github.com/earendil-works/pi). 
+[NaN Builders](https://cloud.nan.builders/r/7GK06FX8) proveedor de modelos + herramientas de media nativas para [pi](https://github.com/earendil-works/pi).
 
-Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-compatible de NaN (`https://api.nan.builders/v1`), y registra el servidor MCP de media de la comunidad con `pi.registerMcpServer()`.
+Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-compatible de NaN (`https://api.nan.builders/v1`), y registra las cinco herramientas de media nativas (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) con `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)).
 
 > [!NOTE]
 > **Requisitos:** pi **≥ 1.4.0** (rango peer `^1.4.0`). El paquete está verificado contra **pi 1.9.0 / pi-ai 1.9.0**; el floor del rango peer solo sube con los re-aligns de menor de pi.
@@ -53,10 +53,7 @@ Consigue una clave en la [plataforma NaN](https://cloud.nan.builders/r/7GK06FX8)
 | `NAN_API_KEY` | — | Tu clave `sk-` de NaN. Se comprueba tras la credencial almacenada (ver [Autenticación](#-autenticación)). |
 | `NAN_NO_ATTRIBUTION` | — | `1` / `true` / `yes` / `on` elimina la cabecera de atribución `X-Pi-Provider`. Se evalúa en vivo: aplica en la siguiente petición sin reiniciar. |
 | `NAN_MIDCONVO_SYSTEM` | activo | `0` / `false` / `no` quita el flag de system messages intermedios; `1` / `true` / `on` lo fuerza. Se relee en cada lectura de modelos (ver [Mensajes de sistema a mitad de conversación](#-mensajes-de-sistema-a-mitad-de-conversación)). |
-| `NAN_MEDIA_MCP` | — | Override por sesión (`0` o `false` desactiva el puente MCP de media). |
-| `NAN_MEDIA_MCP_VERSION` | `1.5.0` | Versión de `nan-mcp-server` fijada (recomendado). |
-| `NAN_MEDIA_MCP_COMMAND` | — | Override del comando personalizado del servidor de media. |
-| `NAN_MEDIA_MCP_TIMEOUT_MS` | `120000` | Timeout por llamada. |
+| `NAN_MEDIA_MCP` | — | Override por sesión (`0` o `false` desactiva las herramientas de media). |
 
 ### Overrides por modelo (`models.json`)
 
@@ -99,7 +96,7 @@ Los flags que gestiona el catálogo (detalles en las secciones de abajo):
 | **Export de model facts** | `NAN_MODEL_FACTS` — una entrada congelada y tipada por modelo de chat facturado: límites, tarifas, contrato de razonamiento, protocolo de herramientas, semántica de `max_tokens`, presupuesto de pensamiento, modo de caché y clase de facturación, con un id de procedencia en cada celda ([#47](https://github.com/gtrabanco/pi-nan-provider/issues/47)). |
 | **Cabecera de atribución** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` en cada petición, eliminada con `NAN_NO_ATTRIBUTION` (y con el opt-out de telemetría de instalación de pi ≤ 1.6). |
 | **Modelos de imagen nativos** | `flux-2-klein` y `qwen-image-2.1` registrados como modelos de pi `type: "image"`, accesibles desde codemode y extensiones, con las opciones canónicas `{ size, aspectRatio }` de pi 1.7. |
-| **Puente MCP nativo de media** | El servidor `nan-media` (10 herramientas) registrado con `pi.registerMcpServer()`, gestionado con `/nan-mcp`. |
+| **Herramientas de media nativas** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registradas con `pi.registerTool()` y schemas TypeBox ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), gestionadas con `/nan-mcp`. Funcionan en cualquier host donde el paquete cargue, PI WEB incluido, donde los servidores MCP no pueden conectarse. |
 | **Informe de créditos** | `/nan-usage` muestra saldo de créditos con barra de progreso, desglose por modelo (input / cached / output en M, créditos consumidos) y periodo de facturación — todo desde `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Evidencia de anomalías de caché** | Captura de `cf-ray` sobre la firma repetida `id` + `created` del gateway ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) más el recolector determinista `/nan-debug` ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) con evidencia de errores por turno, el `cf-ray` de cada respuesta unido a `turns.jsonl` (S11), ventanas flexibles `--interval` ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) y el tap de intentos HTTP ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, cabeceras de la whitelist, reintentos invisibles (`attempt_n`), concurrencia/RPM del proceso y `payload_bytes` — el zip no lleva prompt ni tool content salvo que lo pidas. |
 | **Sidecars de evidencia acotados** | Los tres archivos locales de evidencia (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) compactan con una marca de agua del 10 % en vez de reescribir el fichero entero en cada registro al llegar a su tope, y la suite de tests usa su propio directorio de agente para no escribir filas falsas en `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
@@ -109,7 +106,7 @@ Comandos:
 
 | Comando | Propósito |
 | :--- | :--- |
-| `/nan-mcp` | Gestionar el puente MCP de media (`status` / `enable` / `disable`) |
+| `/nan-mcp` | Gestionar las herramientas de media nativas (`status` / `enable` / `disable`) |
 | `/nan-usage [1-90]` | Saldo de créditos con barra de uso, desglose por modelo (in / cached / out en M · créditos cr) y totales históricos |
 | `/nan-debug [tema] [--window N] [--interval FLEX] [--out ruta] [--emit] [--include-prompts] [--include-tools] [--all]` | Paquete de evidencia reproducible y redactado para NaN; el contenido es opcional |
 
@@ -192,78 +189,50 @@ Tres formas de cambiarlo, en el orden en que se aplican:
 
 **Si la pasarela llegara a rechazar la forma en su sitio**, el proveedor lo repara en lugar de tirar el turno: un `400 Invalid request. Check your request parameters.` de NaN sobre una petición que sí lleva system messages intermedios se dobla y se reintenta **una vez**, y el evento queda registrado en `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`). Un 400 que sea plausiblemente un desbordamiento de contexto se queda con el clasificador de overflow (issue #3) —un reintento no encoge la petición— y ningún otro error se reintenta.
 
-## 🔌 MCP nativo
+## 🛠️ Herramientas de media nativas
 
-Dado que [pi 0.99.0 incluye un cliente MCP integrado](https://github.com/earendil-works/pi/blob/main/docs/usage.md), este paquete usa MCP nativo (requiere **pi >= 1.4.0**, el floor del rango peer desde la versión 1.5.0 del paquete).
+Desde el [issue #85](https://github.com/gtrabanco/pi-nan-provider/issues/85), este paquete registra cinco herramientas de media nativas con `pi.registerTool()`: sin MCP, sin subproceso y sin el ciclo de releases de un tercero (el `nan-mcp-server` de la comunidad que el antiguo puente lanzaba ya no se mantiene).
 
-El puente de media está **activado por defecto** (por sesión, visible en `/mcp`). Usa `/nan-mcp` para gestionarlo.
+Las herramientas de media están **activadas por defecto**. Usa `/nan-mcp` (o `NAN_MEDIA_MCP=0`) para desactivarlas.
 
-> [!WARNING]
-> **El servidor MCP remoto oficial de NaN ya no expone ninguna herramienta.** Hasta 1.2.0 este paquete
-> incluía un puente `nan-search` apuntando a `https://api.nan.builders/mcp`, que exponía
-> `web_search`. Ese servidor ahora responde a `initialize` con `capabilities.tools` vacío y a
-> `tools/list` con `{"tools":[]}` — verificado con una clave válida el 2026-10-15 — y NaN eliminó toda
-> mención a MCP de su documentación (la antigua página `/docs/mcp` ahora redirige a `/docs/agent-setup`).
-> El puente se eliminó en **1.2.1** porque registrar un servidor que no expone nada solo produce un
-> servidor sin herramientas en `/mcp`.
->
-> **Trae tu propio `web_search` y fetch.** Instala un servidor MCP que los proporcione (p. ej. el par
-> `fetch` + `brave-search` de los servidores MCP oficiales, o cualquier otro servidor MCP de
-> búsqueda/fetch) y decláralo en tu `mcp.json` global:
->
-> ```json
-> {
->   "$schema": "https://pi.dev/schemas/mcp.schema.json",
->   "mcpServers": {
->     "fetch": { "command": "uvx", "args": ["mcp-server-fetch"] },
->     "web-search": {
->       "command": "npx",
->       "args": ["-y", "@modelcontextprotocol/server-brave-search"],
->       "env": { "BRAVE_API_KEY": "tu-clave" }
->     }
->   }
-> }
-> ```
->
-> La línea `"$schema"` (pi ≥ 1.8.0) da validación y autocompletado del fichero en el editor.
->
-> Vuelve a comprobar `https://api.nan.builders/mcp` periódicamente: si NaN publica herramientas otra
-> vez, este paquete puede restaurar el puente.
+| Herramienta | Endpoint | Propósito |
+| :--- | :--- | :--- |
+| `nan_tts` | `POST /v1/audio/speech` (kokoro) | Síntesis de audio desde texto; el fichero se guarda en `~/nan-mcp-output/` (`NAN_OUTPUT_DIR`), nunca sobrescribiendo un nombre existente (`-2`, `-3`, …). |
+| `nan_stt` | `POST /v1/audio/transcriptions` (whisper) | Transcribir un fichero de audio local (≤ ~25 MB / ~2 min); texto plano o JSON verboso con tiempos por segmento. |
+| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | Vectores de 4096 dimensiones para RAG/búsqueda semántica; entrada batched soportada. Devuelve un resumen (items, dims, tokens de entrada). |
+| `nan_rerank` | `POST /v1/rerank` (Qwen3-Reranker) | Ordenar documentos por relevancia a una query; devuelve score + índice original por documento. |
+| `nan_voices` | — (catálogo estático) | Los ids de voz kokoro que acepta `nan_tts`, agrupados por idioma. Sin llamada a la API, sin argumentos. |
+
+Exposición: `nan_tts` y `nan_voices` se declaran al modelo (`direct`); las herramientas de uso puntual `nan_stt`, `nan_embed` y `nan_rerank` son `deferred` — descubribles por tool_search sin gastar tokens del system prompt.
 
 ### 🛠️ Comando de Gestión: `/nan-mcp`
 
 | Comando | Efecto |
 | :--- | :--- |
-| `/nan-mcp status` | Muestra el estado del puente de media y la resolución de la clave API. |
-| `/nan-mcp enable [target]` | Activa `nan-mcp-server` (persiste). |
-| `/nan-mcp disable [target]` | Lo desactiva de forma persistente. |
+| `/nan-mcp status` | Muestra el estado del gate de las herramientas de media y su origen. |
+| `/nan-mcp enable` | Activa las herramientas de media (persiste en `<agentDir>/nan-provider.json`). |
+| `/nan-mcp disable` | Las desactiva de forma persistente. |
 
-El puente resuelve la credencial almacenada de `/login nan` (almacenada → env). Si ninguna se resuelve, el servidor no se registra y se muestra un aviso en la salida de estado.
+Precedencia: una variable `NAN_MEDIA_MCP` explícita anula el toggle persistido durante la sesión; la clave (`NAN_API_KEY`) solo hace falta cuando una herramienta llama realmente a la API — `nan_voices` no necesita ninguna, y las herramientas se registran incluso antes de `/login nan`.
 
 > [!NOTE]
-> El registro ocurre cuando se carga la extensión. Si ejecutas `/login nan` **después** de que la sesión haya empezado, la factoría ya se ejecutó — usa `/reload` (o `/nan-mcp enable`) para registrar los puentes sin reiniciar pi.
+> El toggle aplica cuando se carga la extensión. Si ejecutas `/nan-mcp disable` **a mitad de sesión**, ejecuta `/reload` (o reinicia pi) para verlo aplicado al conjunto activo de herramientas.
 
-### 🚧 Hosts sin la extensión MCP integrada de pi (PI WEB)
+### Por qué herramientas nativas en vez del puente MCP
 
-pi conecta los servidores registrados desde la extensión que maneja `mcp_servers_change` — la
-extensión integrada `mcp`, que además registra `/mcp`. Los hosts que construyen el resource loader
-de pi sin `extensionFactories` no cargan **ninguna** extensión integrada (verificado:
-`createAgentSessionServices` de PI WEB, pi 0.99.1 / pi-web 1.202609.1), así que nada conecta los
-servidores y pi reporta `MCP server "nan-media" is registered, but no loaded extension connects MCP
-servers`.
+- **Funciona en PI WEB.** pi conecta los servidores de `registerMcpServer` a través de la extensión que maneja `mcp_servers_change` — la extensión integrada `mcp`, que los hosts tipo PI WEB no cargan. Ahí el antiguo puente simplemente nunca se conectaba. `pi.registerTool()` funciona en cualquier host donde este paquete cargue.
+- **Sin spawn de `npx`.** Sin proceso hijo, sin caché npm, sin depender del ciclo de releases de un tercero — y sin el workflow semanal de chequeo del pin (eliminado junto con el puente).
+- **Schemas reales.** Schemas de parámetros TypeBox, `label` y `promptGuidelines` en vez de formas JSON-Schema traducidas de MCP.
+- **Auth como el resto del paquete.** Credencial almacenada de `/login nan` → env `NAN_API_KEY`, resuelta por petición.
 
-Ahí los puentes no pueden exponer herramientas, así que este paquete reemplaza ese error críptico
-con un único aviso por sesión, mantiene los registros inactivos y deja que `/nan-mcp enable` persista
-el toggle sin registrar un servidor que nunca podrá conectarse. Para tener MCP en la CLI, activa el
-conector con `pi config` → Built-in extensions → `mcp`.
+Las imágenes siguen en la superficie nativa `ProviderImages` ([Modelos de imagen nativos de NaN](#funciones-de-pi-y-modelos-nan)); el uso sigue en [`/nan-usage`](#-créditos-nan-usage) (`GET /v1/usage`); la lista de modelos sigue en el catálogo vivo. El `get_quota` legacy **no** se portó: sus contadores se congelaron cuando NaN pasó a la bolsa de créditos (el antiguo servidor los marcaba él mismo y recomendaba `get_usage`).
 
 ### Funciones de pi y modelos NaN
 
 - **Modelos virtuales** — registra un router bajo `nan` (`pi.registerVirtualModel({ provider: "nan", ... })`);
   enruta a los modelos físicos de NaN sin configuración por parte del proveedor.
-- **Codemode** — funciona con cualquier modelo NaN que soporte tool calling. Las herramientas MCP de
-  este paquete usan `exposure: "direct"`, así que los scripts de codemode también pueden llamarlas.
-  Requiere la extensión integrada `codemode` de pi (ver la nota de PI WEB arriba).
+- **Codemode** — funciona con cualquier modelo NaN que soporte tool calling. Las herramientas `nan_tts`/`nan_voices` usan
+  `exposure: "direct"`, y las `deferred` siguen siendo llamables. Requiere la extensión integrada `codemode` de pi.
 - **Modelos clasificadores** — no aplica: NaN no expone ninguna API de clasificación (solo chat y
   endpoints de embedding/rerank/audio/imagen), así que este proveedor no registra modelos
   `type: "classifier"`.
@@ -295,46 +264,9 @@ conector con `pi config` → Built-in extensions → `mcp`.
   de imagen tienen su propio límite de tasa separado del chat (20 peticiones/min, 100
   peticiones/mes compartido entre los dos modelos) y no consumen el presupuesto de tokens del
   chat. [docs de NaN](https://nan.builders/docs/models) y [OpenAPI](https://nan.builders/openapi.json)
-  (comprobado 2026-10-01). El servidor MCP nan-media de la comunidad ya ofrece la misma
-  generación y edición como herramientas MCP, mientras que los modelos de imagen nativos permiten
-  que codemode y las extensiones los llamen directamente.
+  (comprobado 2026-10-01).
 
 ---
-
-### Servidor MCP de Media (Comunidad)
-*Conecta [`nan-mcp-server`](https://github.com/luciferfran/nan-mcp-server) mediante un cliente stdio local mínimo.*
-
-- **Por sesión**: El servidor se conecta al registrarse (eager). Aparece en `/mcp` con fuente "extension".
-- **Configuración**: Los archivos se guardan en `~/nan-mcp-output/`.
-
-| Herramienta | Propósito |
-| :--- | :--- |
-| `mcp__nan_media__generate_image` | Generación de imágenes (flux-2-klein) |
-| `mcp__nan_media__edit_image` | Edición imagen→imagen (flux-2-klein) |
-| `mcp__nan_media__text_to_speech` | Síntesis de audio (kokoro) |
-| `mcp__nan_media__list_voices` | Listar voces disponibles |
-| `mcp__nan_media__speech_to_text` | Transcripción de audio (whisper) |
-| `mcp__nan_media__list_models` | Listar los ids de modelos que alcanza la key |
-| `mcp__nan_media__embed_text` | Embeddings de texto (qwen3-embedding) |
-| `mcp__nan_media__rerank_documents` | Reordenación de documentos (Qwen3-Reranker) |
-| `mcp__nan_media__get_quota` | Cuota de tokens por modelo (usado / tope / restante / reinicio) |
-| `mcp__nan_media__get_usage` | Consumo real y bolsa de créditos (`GET /v1/usage`; preferido frente a los contadores obsoletos de `get_quota`) |
-
-> pi 0.99.0–0.99.1 usaba la forma con guiones (`mcp__nan-media__*`); pi 0.99.2+ sanitiza los
-> nombres de herramientas a solo `[A-Za-z0-9_]`, así que los guiones se convirtieron en guiones
-> bajos. La forma con guiones bajos aplica en todas las versiones soportadas (pi >= 1.4.0).
-
-Las variables de entorno del puente (`NAN_MEDIA_MCP*`) están en [Variables de entorno](#variables-de-entorno).
-
-#### 🤖 Detección Automática de Actualizaciones
-
-Una nueva versión de `nan-mcp-server` no desviará silenciosamente el pin de esta conexión. El planificador (`.github/workflows/check-nan-mcp-server-update.yml`) se ejecuta semanalmente y, cuando encuentra una versión nueva, abre un issue indicando si el cambio es **breaking** o **seguro**.
-
-```bash
-bun run check-nan-mcp-server            # reporte legible
-bun run check-nan-mcp-server --json     # JSON para máquinas
-bun run check-nan-mcp-server --issue    # crea/refresca el issue
-```
 
 Las actualizaciones del SDK de pi (`@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent`)
 también están automatizadas: el workflow semanal `check-pi-sdk-versions` abre el issue
@@ -696,7 +628,6 @@ bun install
 bun run generate-models   # Regenerar catálogo de fallback
 bun test                  # Ejecutar todos los tests
 bun run typecheck         # Ejecutar typechecking
-bun run check-nan-mcp-server            # ¿Hay una versión nueva de nan-mcp-server?
 bun run check-pi-sdk-versions           # ¿Hay una versión nueva de pi / pi-ai?
 bun bench/issue-69-sanitizer-single-pass/bench.ts   # Benchmarks y diferenciales (ver `bench/`)
 ```

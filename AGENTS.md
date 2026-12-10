@@ -619,50 +619,44 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
 - pi 0.87 breaking changes NOT used by this package: `ContextEditEntry` added to
   the `SessionEntry` union, expanded `TurnEndEvent`, removed `shouldStopAfterTurn`,
   `SessionManager` canonical for provider context. The package touches none of them.
-- Since 0.10.0, this package uses native MCP via `pi.registerMcpServer()`.
-  The server is session-scoped, visible in `/mcp` with source "extension".
-  Server names and tool IDs:
-  - `nan-media` → tools: `mcp__nan_media__generate_image/edit_image/text_to_speech/list_voices/speech_to_text/list_models/embed_text/rerank_documents/get_quota/get_usage`
-    (community stdio, `npx -y nan-mcp-server@1.5.0`, 120s timeout; 10 tools as of 1.5.0)
-  - `exposure: "direct"` — tools are declared to the model.
-  - User `mcp.json` entries with the same name take precedence.
-  - `/nan-mcp enable/disable` calls `pi.registerMcpServer()` / `pi.unregisterMcpServer()` directly.
-  - Missing `NAN_API_KEY` at load: media server NOT registered (console.warn).
-  - **`nan-search` was REMOVED in 1.2.1.** NaN's official remote MCP server
-    (`https://api.nan.builders/mcp`) now exposes ZERO tools: `initialize` returns an
-    empty `capabilities.tools` and `tools/list` returns `{"tools":[]}` (verified with a
-    valid key on 2026-10-15), and NaN deleted every MCP mention from its docs (the old
-    `/docs/mcp` redirects to `/docs/agent-setup`). The `web_search` tool no longer
-    exists anywhere in NaN's surface. Users must bring their own `web_search`/fetch MCP
-    server in `mcp.json` (README documents this). `NAN_MCP_TOOLS` is gone with it.
-  NaN integration facts remain:
-  - pi >=0.99.2 sanitizes MCP tool/namespace names by replacing every character except
-    `[A-Za-z0-9_]` with `"_"` (0.99.0–0.99.1 kept `-`). So `mcp__nan-media__*` keeps its
-    underscore form from 0.99.2 onward. (The removed `nan-search` server used to
-    demonstrate the hyphen→underscore rename; do not rely on it.)
-  - pi 0.99.2+/1.0 accept `McpServerConfig.description` (system-prompt listing plus
-    tool-search ranking); `validateMcpServerConfig` in 0.99.0–0.99.1 ignores unknown
-    keys, so passing `description` stays compatible.
-  - NaN's official remote MCP server: `https://api.nan.builders/mcp` (host
-    root, NOT /v1; JSON-RPC 2.0 over streamable HTTP, stateless; same `sk-`
-    key, shared rate limit/quota). Spec: https://nan.builders/openapi.json
-    (tag "MCP"). **Currently exposes no tools** (see the removal note above).
-  - Community `nan-mcp-server` (https://github.com/luciferfran/nan-mcp-server):
-    stdio MCP server, version-pinned via NAN_MEDIA_MCP_VERSION (default 1.5.0)
-    or full command override via NAN_MEDIA_MCP_COMMAND. Tools (1.5.0): generate_image,
-    edit_image, text_to_speech, list_voices, speech_to_text, list_models, embed_text,
-    rerank_documents, get_quota, get_usage.
-    The pin moved `1.3.0 → 1.5.0` in package 1.5.5 (issue #40, auto-created by the
-    weekly check; verdict safe, no tracked tool dropped). Upstream `1.4.0` added
-    `qwen-image-2.1` image support (no package change: the native image model
-    already exists in `src/images.ts`); `1.5.0` added `get_usage` — real
-    consumption and the credit pool from `GET /v1/usage`, recommended over the
-    legacy `get_quota` whose counters can be frozen (stale lines are flagged) —
-    and native registration exposes it automatically, so it is documented, not
-    bridged per-tool (verified on the published `server.js`, 2026-11-16).
-  - Automated check (scripts/check-nan-mcp-server.ts) compares the npm registry
-    against the pin weekly and files a `dependencies` issue when a newer release
-    exists, with a breaking/safe verdict from the live server tool surface.
+- **Native media tools replace the MCP bridge (issue #85, applied on the
+  `feat/85-native-media-tools` branch pending the 1.9.0 release line).** The
+  community `nan-mcp-server` stdio bridge (spawned via `npx -y
+  nan-mcp-server@1.5.0`) is gone — upstream stopped releasing (last v1.5.0,
+  nov 2026) — and with it `scripts/check-nan-mcp-server.ts` (~434 lines), its
+  test, the weekly `check-nan-mcp-server-update.yml` workflow and the npm
+  script. The five tools that had no native coverage are now registered
+  through `pi.registerTool()` (TypeBox schemas, from `src/nan-tool-defs.ts`,
+  runtime in `src/nan-tools.ts`):
+  `nan_tts` (`POST /v1/audio/speech`, kokoro, collision-safe writes under
+  `NAN_OUTPUT_DIR`, default `~/nan-mcp-output`, `wx` flag + `-2/-3/…`),
+  `nan_stt` (`POST /v1/audio/transcriptions`, whisper, multipart),
+  `nan_embed` (`POST /v1/embeddings`, qwen3-embedding, string or array),
+  `nan_rerank` (`POST /v1/rerank`, Qwen3-Reranker-8B) and `nan_voices`
+  (static kokoro catalog copied from the server 1.5.0 source; the upstream
+  `list_voices` registration bug — the `generate_image` schema/handler
+  registered twice under `list_voices` — is NOT forked). Exposure:
+  `nan_tts`/`nan_voices` `direct`, `nan_stt`/`nan_embed`/`nan_rerank`
+  `deferred` (tool_search-discoverable, no system-prompt cost).
+  **`get_quota` is NOT ported** (legacy frozen counters; `/nan-usage` and
+  `GET /v1/usage` are the real surface). Images stay on `src/images.ts`,
+  models on `src/fetch-models.ts`. Wiring: `src/index.ts` registers the five
+  tools when `mediaToolsEnabled()` (NAN_MEDIA_MCP env → persisted toggle
+  `mediaMcp` in `nan-provider.json` → default on; read live); `/nan-mcp`
+  (`src/commands.ts`) toggles/persists the same key. No API key is required
+  at load time (unlike the bridge): `nan_voices` needs none and a request
+  without a key fails with the explicit ported message. On hosts without
+  `registerTool` the registration loud-skips (console.warn), providers still
+  register. `src/mcp/` dissolved: `api-key.ts` → `src/api-key.ts`,
+  `state.ts` → `src/nan-state.ts`, gate halves in `src/media-gate.ts`,
+  `media-server.ts` (npx/command/timeout) and `host-support.ts`
+  (connector-missing guard, only meaningful for registered servers) deleted
+  with their suites (`mcp-media`, `nan-mcp-command`, `mcp-host-connector`,
+  `check-nan-mcp-server`); `test/compat.test.ts` retargeted from the server
+  surface to the tools surface. Acceptance corpus:
+  `test/issue-85-native-media-tools.test.ts` (RED before implementation).
+  The removed `nan-search` bridge history is preserved in release notes only
+  (package 1.2.1); its removal narrative no longer applies to any live code.
 - **pi reports unhandled MCP registrations right after `session_start`** (verified
   on pi 0.99.1): `AgentSession.bindExtensions()` emits `session_start` and then
   calls `ExtensionRunner.reportUnhandledMcpServers()`, which raises
@@ -673,11 +667,12 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   exactly that (pi-web 1.202609.1, verified 2026-09-30 with a faithful loader
   run: packages load, `builtin:mcp` absent, no `/mcp` command), so its sessions
   have no MCP connector and `mcp.json` servers never connect either.
-  `src/mcp/host-support.ts` detects the gap through the `/mcp` command
-  (`pi.getCommands()` missing → conservative "connector present"), claims
-  `mcp_servers_change` so pi's report stays silent, and warns once per session;
-  `/nan-mcp enable` persists the toggle without registering. Regression tests:
-  `test/mcp-host-connector.test.ts`.
+  This package no longer registers any MCP server (issue #85: the media bridge
+  was replaced by native `pi.registerTool()` tools, which never need the
+  connector), so the report has nothing to flag; the former defenses
+  (`src/mcp/host-support.ts` + `test/mcp-host-connector.test.ts`) were deleted
+  with the bridge. The fact stands for any FUTURE `registerMcpServer` use and
+  for users' own `mcp.json` servers.
 - **`deepseek-v4-flash` reasoning_effort: the docs are stale, the measurement
   wins** (re-probed live 2026-10-14). The docs claim the parameter is "any value
   (no effect)"; a three-model probe disproves it — `none` gave **0** reasoning
@@ -792,10 +787,10 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
     `ShellConfig`. Both are additive for `nan-images` and the extension API.
   - **MCP config types are re-derived from the published `mcp.json` schema**
     (`core/mcp-servers.d.ts` → `mcp-config-schema.ts`: `MCP_EXPOSURES` gains
-    `deferred`/`hidden`, `MCP_EXPOSURE_ALIASES` added). `description`,
-    `timeout` and `exposure` are unchanged, so `pi.registerMcpServer("nan-media", …)`
-    compiles and registers as before; `core/model-runtime.d.ts` and
-    `core/sdk.d.ts` are identical.
+    `deferred`/`hidden`, `MCP_EXPOSURE_ALIASES` added). This package registers
+    no MCP server since issue #85, so the surface is unused here; the `deferred`
+    exposure is what the native `nan_stt`/`nan_embed`/`nan_rerank` tools use at
+    the `pi.registerTool()` level.
   - **`supportsMidConvoSystemMessages` is NOT new in 1.8.0** — the compat key,
     `resolveTranscript(context, getCompat(model).supportsMidConvoSystemMessages)`
     (`api/openai-completions.js:80`) and `collapseSystemMessages` exist on
