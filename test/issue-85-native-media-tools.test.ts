@@ -21,7 +21,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
@@ -40,6 +40,7 @@ import {
 } from "../src/nan-tools.ts";
 import { NAN_API_KEY_ENV, resolveStoredNanApiKey } from "../src/api-key.ts";
 import { NAN_STATE_FILE, readBridgeState, writeBridgeState } from "../src/nan-state.ts";
+import { NAN_MEDIA_TOOL_NAMES } from "../src/commands.ts";
 
 // ── infra ──────────────────────────────────────────────────────────────────
 
@@ -272,9 +273,98 @@ describe("issue #85 wire contracts", () => {
 	});
 });
 
-// ── voices catalog ─────────────────────────────────────────────────────────
+// ── stored-credential auth (correction batch P5, EV blocker B1) ──────────
 
-describe("issue #85 nan_voices", () => {
+// The base bridge resolved the stored /login nan credential (auth.json) and
+// fell back to NAN_API_KEY env; the port initially dropped the stored layer.
+// Precedence mirrors the provider's envApiKeyAuth and debug-command:
+// stored credential wins → env fallback → explicit error naming NAN_API_KEY.
+describe("issue #85 stored-credential auth (B1 correction)", () => {
+	function writeStoredKey(key: string | undefined): void {
+		if (key === undefined) {
+			rmSync(join(agentDir, "auth.json"), { force: true });
+			return;
+		}
+		writeFileSync(join(agentDir, "auth.json"), JSON.stringify({ nan: { type: "api_key", key } }));
+	}
+
+	test("stored /login nan credential wins over env in the media tools", async () => {
+		writeStoredKey("sk-stored");
+		process.env.NAN_API_KEY = "sk-env";
+		const { impl, calls } = fetchSpy({ body: { data: [{ embedding: [1] }], usage: { prompt_tokens: 1 } } });
+		await nanEmbed({ input: "x", fetchImpl: impl });
+		const headers = calls[0]!.init.headers as Record<string, string>;
+		expect(headers.Authorization).toBe("Bearer sk-stored");
+	});
+
+	test("env fallback applies when no stored credential exists", async () => {
+		writeStoredKey(undefined);
+		process.env.NAN_API_KEY = "sk-env-fallback";
+		const { impl, calls } = fetchSpy({ body: { data: [{ embedding: [1] }], usage: { prompt_tokens: 1 } } });
+		await nanEmbed({ input: "x", fetchImpl: impl });
+		const headers = calls[0]!.init.headers as Record<string, string>;
+		expect(headers.Authorization).toBe("Bearer sk-env-fallback");
+	});
+
+	test("without stored credential nor env the explicit error still names NAN_API_KEY", async () => {
+		writeStoredKey(undefined);
+		delete process.env.NAN_API_KEY;
+		const { impl, calls } = fetchSpy();
+		let message = "";
+		try {
+			await nanEmbed({ input: "x", fetchImpl: impl });
+		} catch (error) {
+			message = error instanceof Error ? error.message : String(error);
+		}
+		expect(message).toContain("NAN_API_KEY");
+		expect(calls.length).toBe(0);
+	});
+
+	test("a stored credential with an invalid shape does not win (guard intact)", async () => {
+		writeFileSync(join(agentDir, "auth.json"), JSON.stringify({ nan: { type: "api_key", key: "" } }));
+		process.env.NAN_API_KEY = "sk-env-wins-over-bad-shape";
+		const { impl, calls } = fetchSpy({ body: { data: [{ embedding: [1] }], usage: { prompt_tokens: 1 } } });
+		await nanEmbed({ input: "x", fetchImpl: impl });
+		const headers = calls[0]!.init.headers as Record<string, string>;
+		expect(headers.Authorization).toBe("Bearer sk-env-wins-over-bad-shape");
+	});
+
+	test("tools executing through the wrapper keep stored-credential auth", async () => {
+		writeStoredKey("sk-stored-wrapper");
+		process.env.NAN_API_KEY = "sk-env";
+		const { nanMediaTools } = await import("../src/nan-tool-defs.ts");
+		const embed = nanMediaTools().find((t) => t.name === "nan_embed")!;
+		const { impl, calls } = fetchSpy({ body: { data: [{ embedding: [1] }], usage: { prompt_tokens: 1 } } });
+		// The wrapper has no transport seam; globalThis.fetch is the injected
+		// transport here (the network guard makes any real call impossible).
+		const originalFetch = globalThis.fetch;
+		globalThis.fetch = impl as typeof fetch;
+		try {
+			await embed.execute("call-auth", { input: "x" }, undefined, undefined, {} as never);
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
+		expect(calls.length).toBe(1);
+		const headers = calls[0]!.init.headers as Record<string, string>;
+		expect(headers.Authorization).toBe("Bearer sk-stored-wrapper");
+	});
+
+	test("nan_voices needs no credential of any kind", async () => {
+		writeStoredKey(undefined);
+		delete process.env.NAN_API_KEY;
+		const { impl, calls } = fetchSpy();
+		const result = await nanVoices({ fetchImpl: impl });
+		expect(calls.length).toBe(0);
+		expect(textOf(result as { content: Array<{ type: string; text?: string }> })).toContain("af_heart");
+	});
+
+	// A3 RED pins: the stale retarget label and the stale env-cleanup key are
+	// visible here so the correction cannot land without touching them.
+	test("compat suite names the retargeted surface (A3)", () => {
+		const source = readFileSync(join(import.meta.dir, "compat.test.ts"), "utf8");
+		expect(source).toContain("native provider + the five native media tools by default");
+		expect(source).not.toContain("NAN_MEDIA_MCP_COMMAND");
+	});
 	test("static catalog grouped by language, no API call, no params", async () => {
 		const { impl, calls } = fetchSpy();
 		const result = await nanVoices({ fetchImpl: impl });
