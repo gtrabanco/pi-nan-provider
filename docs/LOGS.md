@@ -2881,3 +2881,58 @@ Limpieza de ficheros huérfanos en la raíz del repo: `decisions.md` (ledger sue
 - **No content loss:** sorted-diff comparison against `HEAD` confirms every line is preserved (only reordered, deduplicated, or moved into the new Configuration section). Changes: +150/−140 lines (net reduction from deduplication).
 
 **Next**: no open follow-up. If the owner wants a version bump alongside this doc-only change, bump `package.json` and run the full gate before push.
+
+## 2026-12-10 — issue #85: native media tools replace the nan-mcp-server bridge
+
+**Goal**: apply the whole issue #85 — port the five uncovered media tools to
+native `pi.registerTool()` tools and retire the (dead-upstream) community
+bridge, its weekly pin check and the MCP connector defenses. Owner
+constraints (S1): the whole issue ships in the 1.9.0 line, so `package.json`
+stays at 1.9.1 (no bump), and everything lives on a branch.
+
+**Done** (branch `feat/85-native-media-tools`, 6 commits, ledgers frozen first)
+
+- Unit `docs/fix/issue-85-native-media-tools/` opened: SPEC (verbatim S1/S2,
+  acceptance criteria C1–C9), planning-evidence (PE-001…PE-010, all measured
+  against the cloned upstream source `luciferfran/nan-mcp-server` HEAD and
+  pi 1.9.0's shipped types — no model memory), planning-obligations (O1–O10),
+  decisions D-85-01…D-85-09 + path-protection records.
+- RED corpus first: `test/issue-85-native-media-tools.test.ts` (22 cases)
+  failed on the unmodified tree (missing `src/nan-tools.ts`), baseline `bun
+  test` 818 pass / 0 fail.
+- Native tool core: `src/nan-tools.ts` (request core with Bearer + timeout,
+  `safeName`/`writeUnique` collision-safe writes under `NAN_OUTPUT_DIR` with
+  `wx` + `-2/-3`, static kokoro VOICES catalog; the upstream `list_voices`
+  registration bug is NOT forked), `src/nan-tool-defs.ts` (TypeBox schemas,
+  exposure: tts/voices direct, stt/embed/rerank deferred), `src/media-gate.ts`
+  (NAN_MEDIA_MCP env → persisted toggle → enabled, live-read).
+- Bridge removed: `src/mcp/` dissolved (`api-key.ts` → `src/api-key.ts`,
+  `state.ts` → `src/nan-state.ts`, `media-server.ts`/`host-support.ts`
+  deleted), `scripts/check-nan-mcp-server.ts` + its test + the weekly
+  workflow + npm script retired, `/nan-mcp` retargeted to the native tools
+  (same persisted `mediaMcp` key), `get_quota` NOT ported (justified in the
+  unit doc). Suites whose only subject was the bridge deleted;
+  `test/compat.test.ts` retargeted by invariant.
+- Docs: both READMEs mirrored (Features row, `## 🛠️ Native Media Tools`
+  section replacing the bridge/weekly-check sections, env table trimmed to
+  `NAN_MEDIA_MCP`), AGENTS.md facts block rewritten, CHANGELOG `[Unreleased]`
+  entry (moved under 1.9.0 at release time).
+
+**Evidence**: `bun test` → 788 pass / 0 fail / 4524 expect / 61 files
+(off-branch base: 818/64 files — the delta is the removed bridge suites);
+`bun run typecheck` exit 0; README heading parity exit 0; `runner
+docs-generate --check` PASS (3 unchanged, 0 stale); `git branch
+--show-current` → `feat/85-native-media-tools`; `package.json` version
+still `1.9.1`.
+
+**Decisions**
+- Tool names `nan_tts`/`nan_stt`/`nan_embed`/`nan_rerank`/`nan_voices` (D-85-03).
+- Tools register at load regardless of API key presence (D-85-05) — the old
+  skip-without-key behavior died with the bridge; `nan_voices` needs no key.
+- `src/mcp/` fully dissolved rather than kept as a one-file dir (D-85-04).
+- `typebox` import isolated in one module; the direct dependency statement
+  waits for the 1.9.0 version line because S1b freezes package.json (D-85-02).
+
+**Next**: owner review of the branch; on approval, the 1.9.0 line bumps the
+version (MINOR), moves the CHANGELOG entry under `## [1.9.0]`, adds `typebox`
+as a direct devDependency, and updates the README badges.
