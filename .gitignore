@@ -54,3 +54,4 @@ docs/*
 # session artifacts under `.pi/` are not (issue #70).
 .pi/*
 !.pi/skills/
+.pi-web/
