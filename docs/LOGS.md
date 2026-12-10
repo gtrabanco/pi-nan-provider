@@ -2969,3 +2969,10 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Summary:** P6 on issue #85 per owner decision S3: auth for the media tools is now env-only (NAN_API_KEY); the stored /login nan credential is not consulted — the P5 stored layer was reverted, the three doc claims (README x2, CHANGELOG) corrected to env-only, and the auth test group rewritten to the new invariant (RED 4 fail -> green). Provider keeps pi's envApiKeyAuth; /nan-usage and /nan-debug untouched. Gates: 797 pass / 0 fail, typecheck 0, parity 0.
 - **Decisions:** D-85-11: env-only auth for the media tools by owner decision; scope limited to the tools + their doc claims (the provider's stored-credential path is pi's own documented mechanism and stays); O11 recorded as superseded in-row rather than erased.
 - **Next:** Owner merge of PR #87; A1 (typebox devDependency) lands with the 1.9.0 bump unit; the /nan-usage stored-layer observation stays open at owner discretion (now more coherent with env-only policy).
+
+## 2026-12-10T16:36:07Z — feat/85-native-media-tools — manual
+- **Commits:** 15 (`2262e671…d8595f48`)
+- **Files:** 31 files
+- **Summary:** P6 on issue #85: media tools auth is now env-only (NAN_API_KEY only). Owner decision S3 reverted the P5 stored-credential layer. Auth test group rewritten to the new invariant (RED 4 fail → green). E2E on local server confirms: stored+no-env → rejected, stored+env → Bearer sk-env. Three doc claims corrected (README ×2, CHANGELOG). Pre-push gate green, fast-forward push `15ca313..d8595f4`, PR #87 OPEN MERGEABLE/CLEAN.
+- **Decisions:** D-85-11 (S3): media-tool auth env-only only — stored /login nan credential ignored. Provider's envApiKeyAuth (pi's mechanism) and /nan-usage stay untouched per scope boundary. O11 superseded in-row, O12 verified. RED-first P6: auth group flip to env-only invariant with implementation pin so reverted layer can't silently return.
+- **Next:** Owner merge of PR #87 (head d8595f4); if approved, formal B1 closure as env-only invariant verified + doc claims aligned. A1 (typebox devDependency) folds into the 1.9.0 bump unit.
