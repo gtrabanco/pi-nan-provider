@@ -76,13 +76,13 @@ const cleanEnv = (keys: string[]) => {
 };
 
 afterEach(() => {
-	for (const key of ["NAN_MEDIA_MCP", "NAN_MEDIA_MCP_COMMAND", "NAN_API_KEY"]) {
+	for (const key of ["NAN_MEDIA_MCP", "NAN_API_KEY"]) {
 		delete process.env[key];
 	}
 });
 
 describe("pi version compatibility (one entrypoint, any runtime)", () => {
-	test("modern pi: native provider + the media MCP server by default", async () => {
+	test("modern pi: native provider + the five native media tools by default", async () => {
 		const { pi, recorded } = fakePi();
 		await extension(pi);
 		expect(recorded.native.length).toBe(PROVIDERS.length);
