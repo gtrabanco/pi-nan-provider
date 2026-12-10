@@ -61,3 +61,27 @@ Rama: `feat/85-native-media-tools`.
   Resolución de intención del estado: issue #85 OPEN sin aplicar, sin unidad ni
   rama → `proceed`. Ledgers congelados antes de la primera línea de código.
   Rama `feat/85-native-media-tools` creada (S1c).
+
+## Evidence
+
+| date | work | proof | checks |
+| :--- | :--- | :--- | :--- |
+| 2026-12-10 | baseline (pre-change) | `main` @ `9a137d4`, tree clean, `package.json` 1.9.1; `bun test` → 818 pass / 0 fail / 4559 expect / 64 files; `bun run typecheck` → exit 0 (run on a `git archive` scratch copy, removed after) | ok |
+| 2026-12-10 | O8 RED corpus | `bun test test/issue-85-native-media-tools.test.ts` on the unmodified tree → **0 pass / 1 file error** (`Cannot find module '../src/nan-tools.ts'` — every group's imports absent); after implementation → **22 pass / 0 fail / 92 expect** | ok |
+| 2026-12-10 | O1 registration | `bun test test/issue-85-native-media-tools.test.ts` → 22 pass / 0 fail; registration group: 5 tools via `registerTool` with `label`/`description`/TypeBox `parameters`/`execute`; exposure group: tts/voices `direct`, stt/embed/rerank `deferred`; `compat.test.ts` retargeted cases green | ok |
+| 2026-12-10 | O2 wire contracts | fetch-spied cases: `/v1/audio/speech` body `{model:"kokoro", input, voice?, response_format?, speed?}` + bytes saved (path + byte-count in text); `/v1/audio/transcriptions` multipart (`model=whisper`, `language`, `response_format` json/verbose_json); `/v1/embeddings` (`model:"qwen3-embedding"`, string|input array; summary items/dims/tokens); `/v1/rerank` (`model:"rerank"`, top_n; lines `[score] (orig index n) text`) | ok |
+| 2026-12-10 | O3 voices + no-quota | `nan_voices` static catalog grouped by language, 0 fetch calls, no image-schema text (upstream bug not forked); `rg -n "usage/quota\|get_quota" src/` → no output | ok |
+| 2026-12-10 | O4 write safety | collision `clip.mp3` → `clip-2.mp3` → `clip-3.mp3`; `safeName("../../etc/passwd")` → `etc-passwd`, `""`/`"---"` → `output`; traversal names sanitized inside the output dir (upstream contract — `safeName` strips everything non-`[a-z0-9-]`, so escape cannot survive; recorded, not silently changed); output dir created on demand | ok |
+| 2026-12-10 | O5 bridge removal | removal group green: no `nan-media` MCP registration, `rg -l "NAN_MEDIA_MCP_VERSION\|NAN_MEDIA_MCP_COMMAND" src/ scripts/` → nothing, `scripts/check-nan-mcp-server.ts` / `.github/workflows/check-nan-mcp-server-update.yml` / `src/mcp/host-support.ts` gone; full `bun test` → 788 pass / 0 fail (usage/debug/extension-load/attribution suites untouched-green) | ok |
+| 2026-12-10 | O6 native gate + /nan-mcp | gate group: `NAN_MEDIA_MCP=0` hides all five tools, persisted `mediaMcp:false` hides them, `/nan-mcp disable` writes the toggle, `/nan-mcp enable` flips + registers on next run, `/nan-mcp status` reports the gate | ok |
+| 2026-12-10 | O7 version + branch | `bun -e 'console.log(require("./package.json").version)'` → `1.9.1`; `git branch --show-current` → `feat/85-native-media-tools`; `git log --oneline main..HEAD` → 7 unit commits | ok |
+| 2026-12-10 | O9 gates + docs | `bun test` → 788 pass / 0 fail / 4524 expect / 61 files, suite wall ~3.0 s (base copy ~5.0–6.1 s: the removed bridge suites shrink the budget); `bun run typecheck` → exit 0; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` → exit 0; `rg -c "nan_tts"` → 6 both READMEs; `runner docs-generate --check` → PASS (3 files, 0 stale) | ok |
+| 2026-12-10 | O10 network guard | every network case injects `fetchImpl`; `test/network-guard.ts` (bunfig preload) makes any live call fail loudly; full suite green with it in place | ok |
+
+- 2026-12-10 — P1: RED corpus written before any `src/` file (22 cases, groups:
+  registration / wire / voices / write-safety / gate / removal / no-quota) and
+  validated on the unmodified tree (file-error on missing module).
+- 2026-12-10 — P2: `src/nan-tools.ts` + `src/nan-tool-defs.ts` + gate; P3: bridge
+  removal + `/nan-mcp` retarget + bridge-suite deletion; P4: READMEs EN/ES
+  mirrored, AGENTS.md facts block, CHANGELOG `[Unreleased]` (no version bump),
+  gates green, ledgers closed.
