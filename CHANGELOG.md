@@ -5,6 +5,46 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.4] - 2026-12-10
+
+> **Audit run-1 hardening: sanitizer id collisions (#89) and CI/state-write
+> hardening (#91).** Both fixes re-proven against the baseline before
+> implementation.
+
+### Security
+
+- **Minted tool-call ids can no longer collide with gateway-planted ids**
+  ([#89](https://github.com/gtrabanco/pi-nan-provider/issues/89), LOW
+  `sanitizer-duplicate-tool-call-ids`). `reconcileToolCalls` now collects
+  every id the transcript carries — real, planted or previously minted —
+  and a colliding mint yields with the smallest free numeric suffix
+  (`…-2`, `…-3`), deterministic and append-stable, adopted by its answering
+  result. No counter, no randomness (the prefix cache stays warm); real ids
+  are never rewritten; a transcript without a planted collision is
+  byte-identical to before.
+- **`nan-provider.json` writes are crash-consistent**
+  ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
+  `writeState` lands the merged document in a temp file and renames it over
+  the live path, so a crash mid-write can no longer corrupt the persisted
+  toggles (whose fail-open read would re-enable tools the user disabled).
+  Merge and fail-open semantics are unchanged.
+- **The SDK-version workflow no longer interpolates registry-derived text**
+  into bash or JS (defense-in-depth, [#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
+  the JSON report travels as a workflow artifact and every consumer parses
+  the file; the PR branch name is derived from the file inside node. The
+  report heredoc, the github-script template literal and the single-quoted
+  report re-interpolation are gone.
+- **`prepare-sdk-update-pr.mjs` fails closed on non-semver bump values**
+  ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)): only
+  `X.Y.Z` reaches `package.json`; a malformed or hostile dist-tag aborts
+  the PR preparation instead.
+
+### Changed
+
+- Removed the synthetic `out/*.jsonl` fixtures left by the #35 workbench
+  (confirmed dummy data, gitignored).
+- Version `1.9.3` → `1.9.4`.
+
 ## [1.9.2] - 2026-12-10
 
 > **Native media tools replace the community `nan-mcp-server` bridge
