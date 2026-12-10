@@ -2936,3 +2936,22 @@ still `1.9.1`.
 **Next**: owner review of the branch; on approval, the 1.9.0 line bumps the
 version (MINOR), moves the CHANGELOG entry under `## [1.9.0]`, adds `typebox`
 as a direct devDependency, and updates the README badges.
+
+## 2026-12-10 — issue #85 PR creation and closing
+
+**Summary**
+La rama `feat/85-native-media-tools` ya estaba completa con sus 9 commits (ledgers
+freeze → corpus RED → impl → bridge removal → scripts retirement → docs → evidence rows).
+Se hizo `git push origin feat/85-native-media-tools` y se creó la PR #87 contra `main` con
+título descriptivo y cuerpo en español detallando los cambios, la verificación (788 pass, 0 fail,
+typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
+
+**Decisions**
+- PR titulada en español siguiendo la política del repo (interacción en español).
+- `Closes #85` en la descripción para cierre automático al merge.
+- El bump 1.9.0 (versión, CHANGELOG `## [1.9.0]`, badges, `typebox` devDependency directa)
+  queda explícitamente separado en la PR: no forma parte de esta unidad.
+
+**Next**
+- El owner revisa la PR #87. Cuando la apruebe, mergea y se abre la unidad del bump 1.9.0
+  para versionar y publicar.
