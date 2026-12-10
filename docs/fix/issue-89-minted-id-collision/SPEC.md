@@ -34,6 +34,13 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
   nuevo comportamiento entra como caso adicional.`
 - **S7** — bullet 6: `Bump de versión en el mismo PR (siguiente patch libre al
   fusionar).`
+- **S9** — owner directive (verbatim, 2026-12-10, amending this unit after the
+  PR #95 external-verify receipt): `Arregla 2 y 3 en esta unidad, reporta lo
+  que falte en #917 sobre el número 5` — bound against the immediately
+  preceding findings table: "2" = receipt advisory 1 (result-echoed real ids
+  still collide), "3" = receipt advisory 2 (the dangling "S8" citation in this
+  SPEC's Log), "5" = the agentic-workflow legacy ledger row (unit-doc validate
+  vs this repo's SPEC shape).
 
 ## Acceptance criteria
 
@@ -46,6 +53,8 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | C5 | S6 | The frozen suites stay byte-identical and green | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 |
 | C6 | S7 | Version moves to the next free patch in the same PR | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) |
 | C7 | S1 | Both READMEs document the no-collision guarantee, mirrored, and AGENTS.md records the verified-facts bullet | `rg -c "issues/89" README.md README.es.md` matches `2`/`2`; heading-parity diff exits 0; `rg -c "#89" AGENTS.md` matches `2` |
+| C8 | S9 ("2") | An empty-id call whose ANSWERING RESULT echoes a real id already announced earlier in the history yields unique wire ids: the call yields with the smallest free numeric suffix, the real `tool_call_id` is never rewritten, and the frozen #52 contract holds | the new `echo` group of `test/issue-89-minted-id-collision.test.ts` exits 0; `git diff origin/main...HEAD -- test/issue-52-empty-tool-call-ids.test.ts test/openai-compat-sanitizer.test.ts` prints nothing; `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` exits 0 |
+| C9 | S9 ("3") | The SPEC's Log cites the version amendment by its dated owner directive instead of a dangling "S8" | `rg -n "S8\)" docs/fix/issue-89-minted-id-collision/SPEC.md` prints nothing; `rg -c "S9" docs/fix/issue-89-minted-id-collision/SPEC.md` matches `2` or more |
 
 ## Scope notes
 
@@ -61,6 +70,18 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
   `reconcileToolCalls` pass; a later assistant message's mint checks it. A
   planted id that duplicates an earlier real id stays untouched (real ids are
   never rewritten — the #52 contract); the later mint yields.
+- **D-89-04 — adopted ids yield only to ids announced EARLIER (walk-order
+  scoping; S9).** A result-echoed real id adopted by an empty-id call is
+  repairable on the CALL side only: the real `tool_call_id` is never rewritten
+  (the #52 contract). The adoption collision check runs against a walk-order
+  set (ids output by the repair walk up to and including the current message),
+  NOT the transcript-wide seed — an id first announced AFTER the adopting call
+  must not block adoption, or clean out-of-order transcripts would change bytes
+  nobody asked to change. On collision the call folds to the same
+  smallest-free-numeric-suffix ladder, derived from the id alone; the answering
+  result keeps the echoed id (it now names the announced call that owns it —
+  the gateway's own echo defect, unfixable without rewriting a real id). Mints
+  keep the transcript-wide seed (D-89-02, unchanged).
 - **D-89-03 — non-collision transcripts stay byte-identical.** No id minted on a
   clean transcript can collide with anything (positions are unique per mint), so
   the Set only changes output when a planted id actually collides. The §3
@@ -75,6 +96,18 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 - **P2** — `src/openai-compat-sanitizer.ts`: transcript-wide id collection +
   smallest-free-suffix disambiguator in the existing pass (validator: corpus
   green, C4/C5 hold)
+- **P4** (S9, cut 2026-12-10) — RED echo group in
+  `test/issue-89-minted-id-collision.test.ts`: echoed real id on the phantom's
+  result, result never rewritten, adopted-vs-mint collision, walk-order
+  scoping pin, replay stability (validator: the echo group exits non-zero on
+  the pre-P5 tree)
+- **P5** (S9) — `src/openai-compat-sanitizer.ts`: walk-order adoption collision
+  check + suffix fold in `repairToolCall` (validator: echo group green, C8's
+  frozen-suite and diff-probe checks hold)
+- **P6** (S9) — docs + ledger fold: AGENTS.md bullet and README EN/ES sanitizer
+  bullets extended with the adopted-id rule; CHANGELOG 1.9.3 section gains the
+  echo clause; this SPEC's Log "S8" citation fixed; external-verify advisories
+  get dated fold notes (validators: C8 docs counts, C9)
 
 ### Planning evidence
 
@@ -96,6 +129,8 @@ pi-ai / pi-coding-agent 1.9.0, Bun 1.4.6 / Node 26.13.0.
 | O4 | S6, PE-004 | Compatibility invariant: the two frozen sanitizer suites stay byte-identical and green | P2 | Do not touch them; run both | none (constraint) | `git diff origin/main...HEAD -- test/openai-compat-sanitizer.test.ts test/issue-52-empty-tool-call-ids.test.ts` prints nothing; both suites exit 0 | `## Evidence` row (O4) | verified |
 | O5 | S7 | Version policy: the shared PR bump lands in this same PR | P6 (with #91) | Bump with the #91 unit (one PR) | `package.json` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.3` (amended 2026-12-10: the owner collapsed PRs #92/#93 into one 1.9.3 release; validator re-pointed and re-run green) | `## Evidence` row (O5) | verified |
 | O6 | S1 (repo rule: AGENTS.md README rules 1–2, feature-table row per shipped behaviour) | Docs surface: both READMEs carry the #89 behaviour — the feature-table row names the no-collision guarantee and the sanitizer section documents the transcript-wide collection, the numeric-suffix disambiguator, the result adopting it and replay byte-stability — mirrored EN↔ES with unchanged heading parity; AGENTS.md records the verified-facts bullet | P3 (docs, cut 2026-12-10 after the code shipped) | T3 | `README.md`, `README.es.md`, `AGENTS.md` | `rg -c "issues/89" README.md README.es.md` matches `2`/`2`; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0; `rg -c "#89" AGENTS.md` matches `2` | `## Evidence` row (O6) | verified |
+| O7 | S9 ("2"), D-89-04 | Failure state: an echoed real id on the phantom's result no longer yields duplicate `tool_calls[].id`s — the call folds to the smallest free suffix, the real `tool_call_id` is never rewritten, a future-announced id does not block adoption, replays stay byte-identical | P4 → P5 | RED echo group first, then the walk-order check in `repairToolCall` | `test/issue-89-minted-id-collision.test.ts` (echo group), `src/openai-compat-sanitizer.ts` | echo group exits non-zero pre-P5 and 0 after; `git diff origin/main...HEAD -- test/issue-52-empty-tool-call-ids.test.ts test/openai-compat-sanitizer.test.ts` prints nothing; `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` exits 0 | `## Evidence` row (O7) | planned |
+| O8 | S9 ("3") | Ledger truth: this SPEC's Log cites the version amendment by its dated owner directive; no dangling "S8)" remains | P6 | Fix the Log line | `docs/fix/issue-89-minted-id-collision/SPEC.md` | `rg -n "S8\)" docs/fix/issue-89-minted-id-collision/SPEC.md` prints nothing; `rg -c "S9" docs/fix/issue-89-minted-id-collision/SPEC.md` matches `2` or more | `## Evidence` row (O8) | planned |
 
 ## Evidence
 

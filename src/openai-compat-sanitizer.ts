@@ -103,7 +103,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Monotonic counter for deterministic fallback tool-call ids (pi-ai always supplies ids; this is pure defense). */
+/** Monotonic counter for deterministic fallback tool-call ids (pi-ai always supplies ids; this is always pure defense). */
 const FALLBACK_TOOL_NAME = "function";
 
 /**
@@ -242,6 +242,21 @@ function sanitizeMessage(message: unknown): unknown {
 }
 
 /**
+ * Fold `id` to the smallest suffix that is free in `blocked` — deterministic and
+ * append-stable, never a counter or randomness, which would invalidate the
+ * prefix cache on every replay. A genuine trailing `-<digits>` is incremented;
+ * otherwise `-2` is appended. Tool names can contain dashes, so the tail must
+ * be parsed, not split (issue #89).
+ */
+function foldToFreeSuffix(id: string, blocked: Set<string>): string {
+	while (blocked.has(id)) {
+		const numericTail = /^(.*-)(\d+)$/.exec(id);
+		id = numericTail ? `${numericTail[1]}${Number(numericTail[2]) + 1}` : `${id}-2`;
+	}
+	return id;
+}
+
+/**
  * Repair one announced tool call against the result it answers.
  *
  * An id can arrive empty for two reasons: a `toolCall` block carried no id
@@ -256,6 +271,7 @@ function repairToolCall(
 	callIndex: number,
 	resultIds: unknown[],
 	seenIds: Set<string>,
+	walkIds: Set<string>,
 ): unknown {
 	if (!isPlainObject(raw)) return raw;
 	if (typeof raw.type === "string" && raw.type !== "function") return raw; // grammar tools keep their shape
@@ -284,17 +300,22 @@ function repairToolCall(
 	// smallest free numeric suffix — deterministic and append-stable, never a
 	// counter or randomness, which would invalidate the prefix cache on every
 	// replay. Only a MINT collides its way into this branch: a real call id
-	// passes through untouched (real ids are never rewritten, #52), and a
-	// result-derived id keeps the pair self-consistent even when the gateway
-	// planted that id twice.
+	// passes through untouched (real ids are never rewritten, #52).
 	if (idMinted) {
-		while (seenIds.has(id)) {
-			// Increment a genuine trailing -<digits>; otherwise append -2. Tool
-			// names can contain dashes, so the tail must be parsed, not split.
-			const numericTail = /^(.*-)(\d+)$/.exec(id);
-			id = numericTail ? `${numericTail[1]}${Number(numericTail[2]) + 1}` : `${id}-2`;
-		}
+		id = foldToFreeSuffix(id, seenIds);
+	} else if (rawId.length === 0) {
+		// An ADOPTED id (issue #89 receipt advisory 1, owner S9 2026-12-10): the
+		// gateway answered the phantom with a real id another call already
+		// announced. The repair is call-side only — the real `tool_call_id` is
+		// never rewritten (the #52 contract) — and the check runs against the
+		// walk-order set, NOT the transcript-wide seed: an id first announced
+		// AFTER the adopting call must not block adoption, or clean
+		// out-of-order transcripts would change bytes nobody asked to change
+		// (D-89-04). The folded call's result keeps the echoed id, which now
+		// names the announced call that owns it.
+		id = foldToFreeSuffix(id, walkIds);
 	}
+	walkIds.add(id);
 	seenIds.add(id);
 	return { ...raw, id, type: "function", function: { ...fn, name } };
 }
@@ -339,6 +360,11 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
 		}
 	}
 
+	// Walk-order outputs (issue #89 D-89-04): ids the repair walk has already
+	// emitted, in order. Adoption collisions check THIS set, not the seed —
+	// see `repairToolCall`.
+	const walkIds = new Set<string>();
+
 	messages.forEach((message, index) => {
 		if (!isPlainObject(message)) {
 			announced = [];
@@ -363,7 +389,7 @@ function reconcileToolCalls(messages: unknown[]): unknown[] {
 				if (!isPlainObject(next) || next.role !== "tool") break;
 				resultIds.push(next.tool_call_id);
 			}
-			const normalized = calls.map((raw, callIndex) => repairToolCall(raw, index, callIndex, resultIds, seenIds));
+			const normalized = calls.map((raw, callIndex) => repairToolCall(raw, index, callIndex, resultIds, seenIds, walkIds));
 			announced = normalized.map((tc) => (isPlainObject(tc) && typeof tc.id === "string" ? tc.id : ""));
 			cursor = 0;
 			reconciled.push({ ...message, tool_calls: normalized });
