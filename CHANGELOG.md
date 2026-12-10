@@ -73,7 +73,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`…-2`, `…-3`), deterministic and append-stable, adopted by its answering
   result. No counter, no randomness (the prefix cache stays warm); real ids
   are never rewritten; a transcript without a planted collision is
-  byte-identical to before.
+  byte-identical to before. An empty-id call whose answering result echoes a
+  real id another call already announced also folds on the call side with the
+  same ladder — the real `tool_call_id` is never rewritten, an id first
+  announced after the call does not block adoption, and the result keeps the
+  echoed id, which now names the announced call that owns it.
 - **`nan-provider.json` writes are crash-consistent**
   ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)):
   `writeState` lands the merged document in a temp file and renames it over

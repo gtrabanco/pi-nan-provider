@@ -633,7 +633,14 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   second suffix, and no counter or randomness exists (a request-varying id would
   invalidate the prefix cache on every replay). Non-collision transcripts are
   byte-identical: positions are unique per mint, so the collector only acts when
-  a planted id actually collides. Verified: corpus RED 3/6 on `8992730`, green
+  a planted id actually collides. **Adoption (receipt advisory A1, folded
+  2026-12-10, owner S9):** an empty-id call whose answering result ECHOES a real
+  id another call already announced folds on the CALL side with the same ladder
+  — the real `tool_call_id` is never rewritten (the #52 contract) — and the
+  check runs against a walk-order set (ids the repair walk already emitted), not
+  the transcript-wide seed, because an id first announced AFTER the adopting
+  call must not block adoption; the folded call's result keeps the echoed id,
+  which now names the announced call that owns it. Verified: corpus RED 3/6 on `8992730`, green
   on the change; base-vs-change differential byte-identical over 4038 curated +
   seeded-fuzz cases; both benches inside their recorded envelopes. Regression
   tests: `test/issue-89-minted-id-collision.test.ts`;

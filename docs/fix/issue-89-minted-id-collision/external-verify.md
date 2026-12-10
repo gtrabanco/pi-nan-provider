@@ -93,3 +93,10 @@ Verdict is VERIFIED with zero blockers. Corrections belong to
 `/aw-local-apply`; the two advisories need no code change for this unit's
 scope (advisory 1 is a candidate for a future issue if the owner wants
 result-echo collisions covered too).
+
+---
+↳ triaged 2026-12-10: advisory 1 folded (owner S9 "Arregla 2 y 3 en esta
+  unidad") as D-89-04 — walk-order adoption-collision rule, red-first echo
+  group, frozen suites untouched; commit b7fbe82.
+↳ triaged 2026-12-10: advisory 2 folded (owner S9) — the SPEC Log cites the
+  dated owner directive instead of "(S8)"; commit b7fbe82.
