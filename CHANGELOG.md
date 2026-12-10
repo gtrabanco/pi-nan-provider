@@ -5,12 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] — issue #85 branch (will ship inside the 1.9.0 line)
+## [1.9.2] - 2026-12-10
 
 > **Native media tools replace the community `nan-mcp-server` bridge
-> (issue #85).** Applied on `feat/85-native-media-tools` without a version
-> bump by owner instruction; the entry lands under the 1.9.0 release header
-> when that line ships.
+> (issue #85).** Applied on `feat/85-native-media-tools` in PR #87.
 
 ### Changed
 
@@ -38,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`/nan-mcp` now manages the native tools** — same env/persisted-switch
   precedence (`NAN_MEDIA_MCP` → `mediaMcp` in `<agentDir>/nan-provider.json`
   → enabled), re-read live.
+
+### Changed
+
+- `package.json` 1.9.1 → 1.9.2 (PATCH on the 1.9 line: PR #87 lands after
+  1.9.1 shipped, so the media-tools work takes its own release).
 
 ## [1.9.1] - 2026-12-09
 
