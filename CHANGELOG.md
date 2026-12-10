@@ -5,29 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.9.4] - 2026-12-10
-
-### Changed
-
-- **pi 1.9.1 / pi-ai 1.9.1 baseline re-verification** (devDependencies 1.9.0
-  → 1.9.1). Tarball diff shows every pi-ai file this package consumes is
-  byte-identical to 1.9.0 (`compat.js`, `models.js`, `openai-completions.js`,
-  `transcript.js`, `overflow.js`, `retry.js`, types); only `PI_AI_VERSION`
-  and third-party provider catalogs moved. On the host, pi 1.9.1's system
-  prompt now names the model in a `model` section (upstream fix for Qwen 4
-  35B A3B skipping reasoning on ~half of its agent turns — also benefits NaN's
-  `qwen4-35b-a3b`). No `src/` change; no catalog or override touched; no live
-  probe run (the #58 re-verification trigger does not fire).
-- Version `1.9.3` → `1.9.4`.
-
-### Tests
-
-- `test/pi-ai-1-9-0-contract.test.ts`: the exact version pins became floor
-  checks (`PI_AI_VERSION` >= 1.9.0, pi-coding-agent within the verified
-  1.9.x line), following the issue #84 pattern; the NaN retry/overflow
-  invariant pins are byte-unchanged.
-
 ## [1.9.3] - 2026-12-10
+
+> **pi 1.9.1 / pi-ai 1.9.1 baseline re-verification.** The tarball diff
+> (`npm pack`, 1.9.0 vs 1.9.1) shows every pi-ai file this package consumes
+> byte-identical to 1.9.0; only `PI_AI_VERSION` and the third-party provider
+> catalogs moved. devDependencies pin 1.9.1; the package stays 1.9.3 — the
+> version marks the verified baseline line (pi 1.9.x), and nothing here
+> needed a new release beyond the devDeps bump.
 
 > **Media tools read and transport controls (issue #88).** Audit run-1 finding
 > `media-nanstt-arbitrary-file-read-exfil` (HIGH).
@@ -35,6 +20,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > id collisions (#89) and CI/state-write hardening (#91), plus the typebox
 > declaration (#94).** Every fix re-proven against the baseline before
 > implementation.
+
+### Baseline
+
+- **pi 1.9.1 / pi-ai 1.9.1 re-verified** (devDependencies 1.9.0 → 1.9.1).
+  Every pi-ai file this package consumes is byte-identical to 1.9.0
+  (`compat.js`, `models.js`, `openai-completions.js`, `transcript.js`,
+  `overflow.js`, `retry.js`, types); only `PI_AI_VERSION` and third-party
+  provider catalogs moved. On the host, pi 1.9.1's system prompt now names
+  the model in a `model` section (upstream fix for Qwen 4 35B A3B skipping
+  reasoning on ~half of its agent turns — also benefits NaN's
+  `qwen4-35b-a3b`). No `src/` change; no catalog or override touched; no
+  live probe run (the #58 re-verification trigger does not fire).
+- `test/pi-ai-1-9-0-contract.test.ts`: the exact version pins became floor
+  checks (`PI_AI_VERSION` >= 1.9.0, pi-coding-agent within the verified
+  1.9.x line), following the issue #84 pattern; the NaN retry/overflow
+  invariant pins are byte-unchanged.
+- Peer range unchanged at `^1.4.0`; package version stays 1.9.3 (no new
+  release: no src/ or scripts/ change, catalog untouched).
 
 ### Security
 

@@ -778,9 +778,10 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   pi-ai's status-code branch and silently re-arm the retry loop
   (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
   non-retryability through pi-ai's own `isRetryableAssistantError`).
-- **pi 1.9.1 / pi-ai 1.9.1 compat** (verified 2026-12-10, the current verified
-  baseline; devDependencies 1.9.0 → 1.9.1, package 1.9.3 → 1.9.4, peer range
-  unchanged at `^1.4.0` because nothing here needs 1.9.1). **No `src/` change,
+- **pi 1.9.1 / pi-ai 1.9.1 compat** (verified 2026-12-10, re-verification on
+  top of the 1.9.0 baseline; devDependencies 1.9.0 → 1.9.1, **package version
+  stays 1.9.3** — no src/ or scripts/ change, so there is nothing to release;
+  peer range unchanged at `^1.4.0` because nothing here needs 1.9.1). **No `src/` change,
   no `scripts/` change:** the tarball diff (`npm pack`, 1.9.0 vs 1.9.1,
   `cmp`/`diff -u` per file) shows every pi-ai file this package consumes
   byte-identical to 1.9.0 — `dist/compat.js`, `dist/index.js`,
