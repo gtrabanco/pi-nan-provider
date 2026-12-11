@@ -3326,3 +3326,18 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   generators untouched.
 - Next step: next verify on this unit is a delta verdict — only these doc/comment
   paths changed since `370db01`.
+
+## 2026-12-11 — issue #101 P7 fold: the `minimal` map on the pre-existing entries
+
+- Goal: owner-directed — fold the #99 advisory-A1 scope remainder into #101:
+  the `minimal` alias now resolves to the level each card applies it as.
+- Files: `scripts/manual-overrides.ts` (+ regenerated `scripts/models.generated.ts`),
+  new `test/issue-101-minimal-map-fold.test.ts`, `test/generated-catalog.test.ts`
+  (pin moved with the data), AGENTS.md facts block, both READMEs' reasoning rows,
+  CHANGELOG, unit ledgers.
+- Decision: card-driven — mimo/hy4 `minimal`→`low`; qwen3.6/gemma4/qwen4-35b-a3b
+  `minimal`→`none` ("minimal turns it off too", same Qwen 4 family); hy4-flash,
+  qwen3.8-max, qwen4-max, kimi, deepseek-v4-pro stay verbatim by design.
+- Verification: corpus 5/5 (RED first: 2 failed before the fold); full suite
+  985/0; typecheck clean; README parity diff empty; generate-models idempotent.
+- Next step: delta verify on the P7 fold head.
