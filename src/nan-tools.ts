@@ -33,11 +33,12 @@ import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, resolve, sep } from "node:path";
 import { NAN_API_KEY_ENV } from "./api-key.ts";
+import { resolveValidatedBaseUrl } from "./base-url.ts";
 
 // ── environment ────────────────────────────────────────────────────────────
 
 /** Default inference base (same constant the server 1.5.0 shipped). */
-export const DEFAULT_NAN_BASE_URL = "https://api.nan.builders/v1";
+export { DEFAULT_NAN_BASE_URL } from "./base-url.ts";
 export const DEFAULT_TIMEOUT_MS = 180_000;
 
 /** Whisper upload ceiling, as the tool text has always declared it. */
@@ -46,29 +47,11 @@ export const MAX_STT_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const MAX_REMOTE_TEXT_BYTES = 8 * 1024;
 
 /**
- * The base URL, validated on every request (issue #88 S5): the Bearer key
- * must never travel over plain http. `http:` survives for a loopback host
- * only, which is what a local test server needs.
+ * The base URL: resolved through the shared validated resolver (one value
+ * for every surface; issue #88's transport rule lives in src/base-url.ts).
  */
 export function nanBaseUrl(): string {
-	const raw = process.env.NAN_BASE_URL?.trim() || DEFAULT_NAN_BASE_URL;
-	let url: URL;
-	try {
-		url = new URL(raw);
-	} catch {
-		throw new Error(`NAN_BASE_URL is not a valid URL: "${raw}"`);
-	}
-	if (url.protocol === "https:" || (url.protocol === "http:" && isLoopbackHost(url.hostname))) {
-		return url.toString().replace(/\/+$/, "");
-	}
-	throw new Error(
-		`NAN_BASE_URL must use https:// — plain http:// is only accepted for a loopback host (localhost, 127.0.0.1, ::1); got "${raw}"`,
-	);
-}
-
-function isLoopbackHost(hostname: string): boolean {
-	const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-	return host === "localhost" || host === "::1" || /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+	return resolveValidatedBaseUrl();
 }
 
 function timeoutMs(): number {

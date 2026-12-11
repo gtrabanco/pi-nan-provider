@@ -5,18 +5,24 @@
  */
 
 import type { OpenAICompatibleProviderConfig } from "./provider-factory.ts";
+import { resolveValidatedBaseUrl } from "./base-url.ts";
 
 /**
  * NaN Builders — https://nan.builders — community LiteLLM gateway.
  *
- * Base URL and env var confirmed by models.dev (provider "nan") and NaN's own
- * getting-started docs; `openai-completions` + `supportsDeveloperRole: true`
- * per NaN's published .pi/agent/models.json example.
+ * Base URL resolves live through the shared validated resolver (src/base-url.ts):
+ * `NAN_BASE_URL` wins, the documented endpoint is the default, and a value that
+ * violates the #88 transport rule (plain http beyond loopback) throws at load
+ * instead of shipping credentials insecurely. Confirmed by models.dev (provider
+ * "nan") and NaN's own getting-started docs; `openai-completions` +
+ * `supportsDeveloperRole: true` per NaN's published .pi/agent/models.json example.
  */
 export const NAN_PROVIDER: OpenAICompatibleProviderConfig = {
 	id: "nan",
 	name: "NaN",
-	baseUrl: "https://api.nan.builders/v1",
+	get baseUrl(): string {
+		return resolveValidatedBaseUrl();
+	},
 	envVars: ["NAN_API_KEY"],
 };
 

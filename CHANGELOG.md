@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+### Changed (part of the 1.9.3 release)
+
+- **`NAN_BASE_URL` now applies to every NaN surface, not just the media tools.**
+  One shared validated resolver (`src/base-url.ts`) feeds chat, models, images,
+  usage and the media tools: `NAN_BASE_URL` wins, the documented
+  `https://api.nan.builders/v1` stays the default, and the issue #88 transport
+  rule (https-only, plain `http://` solely for a loopback host) is enforced at
+  provider load — an invalid value fails loudly instead of shipping the Bearer
+  key insecurely on any surface.
+
 ## [1.9.3] - 2026-12-10
 
 > **pi 1.9.1 / pi-ai 1.9.1 baseline re-verification.** The tarball diff
