@@ -442,6 +442,19 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   `200` with `prompt_tokens: 1,048,570` and a truncated tail, so
   `MEASURED_PINS` serves 2^20 = 1,048,576 — a measurement beats the endpoint,
   confined to that cell.
+  **Two verify advisories folded the same day (package 1.9.5).** (a) The
+  read-time overlay applies **each limit on its own**: `applyLiveCapabilities`
+  used to require both `contextWindow` and `maxTokens` to be numbers before it
+  applied either, so a partially declared model received neither the endpoint's
+  number nor the measured pin; the non-chat guard is now the row's own `mode`,
+  not the shape of the model (an embedding row carries numbers too, and none of
+  them may land on a chat model). (b) `supports_mid_conversation_system` is
+  **adopted when the row asserts `true`** — the vendor measuring exactly what
+  the issue #58 battery probes for — on catalogue entries and placeholders
+  alike, so a model NaN launches keeps its mid-conversation system messages
+  without a release. A `false` or an absent key adds nothing: the flag never
+  overturns a probe-backed value, so `hy4`/`hy4-flash` stay collapsed until the
+  endpoint publishes the flag or a probe runs (issue #59 owns that queue).
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
   behind a signed-in session: an `sk-` key answers

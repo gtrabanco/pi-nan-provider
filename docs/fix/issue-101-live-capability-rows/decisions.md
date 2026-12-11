@@ -27,6 +27,9 @@ justification | AGENTS.md | P5 | 2026-12-11 | execute-phase | The repo's verifie
 justification | test/issue-101-minimal-map-fold.test.ts | P7 | 2026-12-11 | execute-phase | Owner-directed fold of the #99 advisory-A1 scope-decision remainder (the `minimal` gap on the pre-existing entries) into this unit: the new suite pins the applied wire value for mimo-v2.6-flash/hy4 (`low`) and qwen3.6/gemma4/qwen4-35b-a3b (`none`), and the stay-unmapped set (hy4-flash, qwen3.8-max, qwen4-max, identity models, out-of-contract kimi/deepseek-v4-pro). No pre-existing test changed.
 justification | test/issue-101-minimal-map-fold.test.ts | P7 | 2026-12-11 | execute-phase | Harness fix within the same P7 fold: the first draft reached pi-ai through speculative internals; replaced with the exact provider/streamSimple harness the frozen #99 A1 suite uses (capturingGateway + runTurn). Test subject unchanged.
 
+justification | src/fetch-models.ts | P8 | 2026-12-11 | execute-phase | Verify advisory 1 + 3 folded into the same file: `applyLiveCapabilities` applies each limit on its own behind the wire's own `mode` guard (was: both-or-nothing), and `supports_mid_conversation_system: true` is propagated to `compat` on catalogue entries and placeholders instead of being parsed and dropped. Hot-path identity preserved: the composer still gets the caller's object when nothing applies.
+justification | test/issue-101-live-capability-rows.test.ts | P8 | 2026-12-11 | execute-phase | Two RED groups appended for the same two advisories (6 + 5 cases; 4 failed before the implementation). No pre-existing assertion relaxed.
+
 ### D-101-07 — the corpus asserted a fact the frozen payload contradicts
 
 The first draft of the `false`-survival case asserted

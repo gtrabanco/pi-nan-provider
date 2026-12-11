@@ -483,22 +483,32 @@ export function resetLiveCapabilities(): void {
  * model is left untouched: `reasoning`, `input`, `thinkingLevelMap` and
  * `compat` are capabilities `/models` does not report, so they keep coming
  * from the catalog. A pinned max-tokens ceiling is never raised (issue #20).
+ *
+ * Each limit is applied on its own (issue #101 verify advisory 1): requiring
+ * both fields meant a model declaring only one of them received neither the
+ * endpoint's number nor the measured pin. The non-chat guard is the wire's own
+ * `mode`, not the shape of the model — an embedding or image row carries
+ * numbers too, and none of them may ever land on a chat model.
  */
 export function applyLiveCapabilities<T extends { id: string; api?: string }>(model: T): T {
 	if (model.api !== undefined && model.api !== NAN_COMPAT_API) return model;
 	const live = liveCapabilities.get(model.id);
 	if (!live) return model;
+	if (live.mode !== undefined && live.mode !== "chat") return model;
 	const chat = model as T & {
 		contextWindow?: number;
 		maxTokens?: number;
 	};
-	if (typeof chat.contextWindow !== "number" || typeof chat.maxTokens !== "number") {
-		// Only chat models carry a context window; image/classifier models pass by.
+	const applyWindow = typeof chat.contextWindow === "number" && live.contextWindow !== undefined;
+	const applyMax = typeof chat.maxTokens === "number" && live.maxTokens !== undefined;
+	if (!applyWindow && !applyMax && MEASURED_PINS[model.id] === undefined) {
+		// Nothing to apply: keep the caller's object so the served-set composer
+		// stays allocation-free on the healthy path (issue #65).
 		return model;
 	}
 	const next = { ...chat };
-	if (live.contextWindow) next.contextWindow = live.contextWindow;
-	if (live.maxTokens) next.maxTokens = live.maxTokens;
+	if (applyWindow) next.contextWindow = live.contextWindow as number;
+	if (applyMax) next.maxTokens = live.maxTokens as number;
 	// A measured pin wins over the advertised number, and only for the model it
 	// describes (issue #101 S6: mimo-v2.6-flash clamps at 2^20, not 1,050,000).
 	return applyMeasuredPin(next as T & { id: string }) as T;
@@ -591,7 +601,13 @@ export function mergeLiveWithGenerated(
 				contextWindow: caps?.contextWindow ?? UNKNOWN_MODEL_LIMITS.contextWindow,
 				maxTokens: caps?.maxTokens ?? UNKNOWN_MODEL_LIMITS.maxTokens,
 				...(thinkingLevelMap ? { thinkingLevelMap } : {}),
-				compat: { supportsFinishReason: true, supportsUsageInStreaming: true },
+				compat: {
+					supportsFinishReason: true,
+					supportsUsageInStreaming: true,
+					// The endpoint's own assertion (issue #101 advisory 3): a new model that
+					// keeps mid-conversation system messages gets that without a release.
+					...(caps?.supportsMidConversationSystem === true ? { supportsMidConvoSystemMessages: true } : {}),
+				},
 			};
 			models.push(withProviderAttribution(applyMeasuredPin(placeholder)));
 			unknown.push(id);
@@ -765,6 +781,14 @@ function withLiveCaps(
 	const next = { ...model };
 	if (live.contextWindow) next.contextWindow = live.contextWindow;
 	if (live.maxTokens) next.maxTokens = live.maxTokens;
+	// `supports_mid_conversation_system` is the vendor measuring exactly what the
+	// issue #58 battery probes for, so a `true` is adopted here instead of being
+	// parsed and dropped (issue #101 verify advisory 3). Only `true` — a `false`
+	// or an absent key adds nothing, so the flag can never overturn a
+	// probe-backed value and a contradiction stays visible.
+	if (live.supportsMidConversationSystem === true && next.compat?.supportsMidConvoSystemMessages !== true) {
+		next.compat = { ...next.compat, supportsMidConvoSystemMessages: true };
+	}
 	return markCatalogBuilt(applyMeasuredPin(next));
 }
 

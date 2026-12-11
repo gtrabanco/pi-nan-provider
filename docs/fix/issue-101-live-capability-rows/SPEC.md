@@ -180,6 +180,9 @@ resumable from the diff.
 | 2026-12-11 | O11 — out of scope frozen | `bun test ./test/issue-99-seven-new-models.test.ts ./test/issue-58-mid-convo-system.test.ts` exits 0; the corpus's out-of-scope group asserts the `max_completion_tokens` override, the five wire-`null` mid-convo values, and that `qwen3.6`/`gemma4` keep their documented windows while the wire omits them | ok |
 | 2026-12-11 | O12 — gates + differential | `bun test` → **980 pass / 0 fail / 69 files**, wall **3.68 s** (foreground); `bun run typecheck` exit 0; base `1f3dfba` vs head differential of `NAN_GENERATED_MODELS` + `NAN_MODEL_FACTS`: exactly two ladders moved and the authorized `parallelToolCalls`/`structuredOutput` cells — **no unauthorized movement**, no model added or removed, and the served pre-wing surface (`baselineModels`, the full `resolveCatalog` over the frozen wire) is byte-identical | ok |
 
+| 2026-12-11 | O14 — per-field overlay (advisory 1) | 6 cases: a window-only model takes the live window and does NOT get an invented output ceiling, a ceiling-only model takes the live ceiling, the mimo pin engages through a partially declared model, an embedding row with a window cannot touch a chat model, a limits-less model keeps object identity, non-chat api models pass through | ok |
+| 2026-12-11 | O15 — mid-convo propagation (advisory 3) | 5 cases: a `true` row sets the compat flag on a placeholder and on a catalogue entry, a silent row claims nothing, `hy4`'s recorded `false` survives a silent row, and a wire `false` never overturns the probe-backed `true` | ok |
+
 ## Log
 
 - 2026-12-11 — Intent resolved from state: no unit dir for #101, issue `OPEN`
@@ -214,3 +217,9 @@ resumable from the diff.
   `version-1.9.5-blue`), the CHANGELOG heading (plus a version note), the
   AGENTS.md policy block and the pi-aligned records (D-101-05 supersession,
   O9 outcome) were updated together; `1.10.0` was never published.
+- 2026-12-11 — P8 (owner instruction): verdict advisories 1 and 3 folded in the
+  same release. Advisory 1: per-field limit application behind the wire's `mode`
+  guard. Advisory 3: `supports_mid_conversation_system` now propagates to
+  `compat` (was parsed and dropped), so the endpoint's own measurement reaches a
+  model without a release. Residual — `hy4`'s null `none_reasoning_effort` and
+  the `hy4`/`hy4-flash` mid-convo flags — needs a live probe (issue #59 queue).

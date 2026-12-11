@@ -3357,3 +3357,26 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - Verification: `bun -e 'console.log(require("./package.json").version)'` →
   `1.9.5`; badges `version-1.9.5-blue` ×2; heading parity diff empty; full
   gates re-run green after the P8 edit.
+
+## 2026-12-11 — #101 verify advisories 1 + 3 folded (release 1.9.5)
+
+- Goal: owner instruction — fix the two remaining verdict advisories in the same
+  PR and version.
+- Advisory 1: `applyLiveCapabilities` applied the endpoint limits only when BOTH
+  `contextWindow` and `maxTokens` were numbers, so a partially declared model got
+  neither the live numbers nor the measured mimo pin. Now each limit applies on
+  its own; the non-chat guard is the wire's own `mode` (an embedding/image row
+  carries numbers too and may never lend them to a chat model). Hot-path object
+  identity preserved for the #65 composer.
+- Advisory 3: `supports_mid_conversation_system` was parsed into
+  `LiveModelCapabilities` and dropped. A row asserting `true` — the vendor
+  measuring exactly what the #58 battery probes for — now sets
+  `compat.supportsMidConvoSystemMessages` on catalogue entries and placeholders;
+  `false`/absent adds nothing, so no probe-backed value is overturned.
+- Residual (needs a gated live probe, issue #59 queue): `hy4`'s null
+  `supports_none_reasoning_effort`, and the `hy4`/`hy4-flash` mid-convo flags the
+  endpoint does not publish (both stay collapsed / docs-sourced `off: "none"`).
+- Files: `src/fetch-models.ts`, `test/issue-101-live-capability-rows.test.ts`,
+  `AGENTS.md`, `CHANGELOG.md`, unit ledgers (O14/O15, decisions, evidence).
+- Verification: RED first (4 of 11 new cases failed); corpus 51/0; full suite
+  996/0 in 3.5 s; typecheck clean; heading parity empty.

@@ -618,3 +618,120 @@ describe("issue #101 — the frozen out-of-scope surface did not move", () => {
 		expect(resolved.unknownIds).toEqual([]);
 	});
 });
+
+/**
+ * External-verify advisory 1 (2026-12-11), folded: the read-time capability
+ * overlay used to require BOTH limits to be numbers before it applied either,
+ * so a model that declared only one of them received none of the endpoint's
+ * numbers — and, worse, the measured `mimo-v2.6-flash` pin never engaged
+ * through that path. Each limit is now applied on its own: the endpoint's
+ * value lands where the model carries the field, and a field the model never
+ * declared is never invented onto it.
+ */
+describe("issue #101 advisory 1 — the overlay applies each limit on its own", () => {
+	test("a model that declares only its context window still receives the live window", () => {
+		setLiveCapabilities([{ id: "partial-window-model", mode: "chat", contextWindow: 2_000_000, maxTokens: 99_999 }]);
+		const model = applyLiveCapabilities({
+			id: "partial-window-model",
+			api: "openai-completions",
+			contextWindow: 128_000,
+		} as never) as unknown as { contextWindow?: number; maxTokens?: number };
+		expect(model.contextWindow).toBe(2_000_000);
+		// The endpoint's output ceiling is not invented onto a model that never declared one.
+		expect(model.maxTokens).toBeUndefined();
+	});
+
+	test("a model that declares only its output ceiling still receives the live ceiling", () => {
+		setLiveCapabilities([{ id: "partial-max-model", mode: "chat", contextWindow: 2_000_000, maxTokens: 99_999 }]);
+		const model = applyLiveCapabilities({
+			id: "partial-max-model",
+			api: "openai-completions",
+			maxTokens: 4_096,
+		} as never) as unknown as { contextWindow?: number; maxTokens?: number };
+		expect(model.maxTokens).toBe(99_999);
+		expect(model.contextWindow).toBeUndefined();
+	});
+
+	test("the measured pin engages through a partially declared model too", () => {
+		setLiveCapabilities([{ id: "mimo-v2.6-flash", mode: "chat", contextWindow: 1_050_000 }]);
+		const model = applyLiveCapabilities({
+			id: "mimo-v2.6-flash",
+			api: "openai-completions",
+			contextWindow: 1_050_000,
+		} as never) as unknown as { contextWindow: number };
+		expect(model.contextWindow).toBe(1_048_576);
+	});
+
+	test("a non-chat wire row never lends its numbers to a chat model", () => {
+		// The guard's real subject is "this row is not a chat model", and the wire
+		// says so with `mode`; a numeric-field check would let an embedding row
+		// with a window overwrite a chat model that happens to share its id.
+		setLiveCapabilities([{ id: "shared-id-model", mode: "embedding", contextWindow: 8_192, maxTokens: 1 }]);
+		const model = { id: "shared-id-model", api: "openai-completions", contextWindow: 128_000, maxTokens: 4_096 };
+		expect(applyLiveCapabilities(model as never)).toBe(model as never);
+	});
+
+	test("a model with neither limit stays the same object (no allocation on the healthy path)", () => {
+		setLiveCapabilities([{ id: "limits-less-model", mode: "chat", contextWindow: 2_000_000, maxTokens: 99_999 }]);
+		const model = { id: "limits-less-model", api: "openai-completions" };
+		expect(applyLiveCapabilities(model as never)).toBe(model as never);
+	});
+
+	test("non-chat api models still pass through untouched", () => {
+		setLiveCapabilities([{ id: "image-model", mode: "chat", contextWindow: 2_000_000, maxTokens: 99_999 }]);
+		const model = { id: "image-model", api: "nan-images", contextWindow: 1_024, maxTokens: 1_024 };
+		expect(applyLiveCapabilities(model as never)).toBe(model as never);
+	});
+});
+
+/**
+ * External-verify advisory 3 (2026-12-11), folded: `supports_mid_conversation_system`
+ * was parsed into `LiveModelCapabilities` and then dropped — nothing ever read it,
+ * so the endpoint's own capability assertion could not reach a model. The flag is a
+ * vendor measurement of exactly the thing the issue #58 battery probes for, so a
+ * `true` on the row is adopted: a model NaN launches keeps its mid-conversation
+ * system messages in place instead of silently collapsing them. A `false` or an
+ * absent key adds nothing (it can never overturn a probe-backed value), which keeps
+ * the tri-state rule intact.
+ */
+describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches the model", () => {
+	test("an uncatalogued row that asserts it gets the compat flag", () => {
+		const merged = mergeLiveWithGenerated(["future-mid-convo-model"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "future-mid-convo-model", mode: "chat", contextWindow: 200_000, supportsMidConversationSystem: true },
+		]);
+		const model = merged.models[0]!;
+		expect(model.compat?.supportsMidConvoSystemMessages).toBe(true);
+	});
+
+	test("a silent row claims nothing (unmeasured is not false, and not true)", () => {
+		const merged = mergeLiveWithGenerated(["future-silent-model"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "future-silent-model", mode: "chat", contextWindow: 200_000 },
+		]);
+		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBeUndefined();
+	});
+
+	test("a catalogue entry keeps its recorded value when the row says nothing", async () => {
+		// hy4 publishes no `supports_mid_conversation_system`; its recorded `false`
+		// ("unmeasured, not a gateway recommendation") must survive the merge.
+		const merged = mergeLiveWithGenerated(["hy4"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "hy4", mode: "chat", contextWindow: 1_048_576 },
+		]);
+		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(false);
+	});
+
+	test("the wire's `true` reaches a catalogue entry through the merge", () => {
+		// The current wire asserts it for `qwen3.6`; the catalog agrees, so the value
+		// is unchanged — this pins the wiring, not a new claim.
+		const merged = mergeLiveWithGenerated(["qwen3.6"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "qwen3.6", mode: "chat", contextWindow: 262_144, supportsMidConversationSystem: true },
+		]);
+		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(true);
+	});
+
+	test("the wire's `false` never overturns a probe-backed `true`", () => {
+		const merged = mergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "qwen4-35b-a3b", mode: "chat", contextWindow: 262_144, supportsMidConversationSystem: false },
+		]);
+		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(true);
+	});
+});
