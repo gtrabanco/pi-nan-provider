@@ -31,6 +31,7 @@ import {
 	providerAttributionHeaderValue,
 } from "./attribution.ts";
 import { NAN_API_KEY_ENV, resolveNanApiKey, tryResolveNanApiKeyViaRegistry } from "./api-key.ts";
+import { resolveValidatedBaseUrl } from "./base-url.ts";
 import { formatThousands } from "./value-utils.ts";
 
 // ── Known quota limits per model (from NaN docs) ──────────────────────────
@@ -142,8 +143,12 @@ export type FetchUsageResult =
 	| { ok: true; report: UsageReport }
 	| { ok: false; error: UsageFetchError };
 
-/** NaN's usage endpoint (OpenAPI tag "Usage"), API-key authed. */
-export const NAN_USAGE_URL = "https://api.nan.builders/v1/usage";
+/**
+ * NaN's usage endpoint path (OpenAPI tag "Usage"), API-key authed. The base
+ * resolves live through the shared validated resolver (NAN_BASE_URL), so a
+ * proxy/gateway override applies to usage like every other surface.
+ */
+export const NAN_USAGE_PATH = "/usage";
 export const USAGE_TIMEOUT_MS = 10_000;
 /** The endpoint rejects windows wider than 90 inclusive days with 400. */
 export const MAX_USAGE_WINDOW_DAYS = 90;
@@ -382,17 +387,22 @@ export interface FetchUsageOptions {
 	window: UsageWindow;
 	fetchImpl?: typeof fetch;
 	timeoutMs?: number;
+	/** Resolved base URL for the endpoint (defaults to the shared validated NAN_BASE_URL). */
+	baseUrl?: string;
 }
 
 /**
- * `GET /v1/usage?start_date&end_date&limit=1` with Bearer auth.
+ * `GET /v1/usage?start_date&end_date&limit=1` with Bearer auth. The base URL
+ * is `options.baseUrl` or, absent, the shared validated NAN_BASE_URL value —
+ * the same one chat, models and images resolve.
  * `limit=1` keeps the payload small: `totals` always spans the whole window,
  * so the daily rows are never needed. Never throws — failures come back as
  * `{ ok: false, error }`.
  */
 export async function fetchUsageReport(options: FetchUsageOptions): Promise<FetchUsageResult> {
 	const { apiKey, window, fetchImpl = fetch, timeoutMs = USAGE_TIMEOUT_MS } = options;
-	const url = `${NAN_USAGE_URL}?start_date=${window.start}&end_date=${window.end}&limit=1`;
+	const base = options.baseUrl ?? resolveValidatedBaseUrl();
+const url = `${base}${NAN_USAGE_PATH}?start_date=${window.start}&end_date=${window.end}&limit=1`;
 
 	const controller = new AbortController();
 	const timeout = setTimeout(() => controller.abort(), timeoutMs);

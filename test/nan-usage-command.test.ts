@@ -464,6 +464,7 @@ describe("nan-usage auth source", () => {
 		expect(source).not.toContain("session.json");
 		expect(source).not.toContain("nan auth login");
 		expect(source).not.toContain("cloud-api.nan.builders");
-		expect(source).toContain("api.nan.builders/v1/usage");
+		expect(source).toContain("NAN_USAGE_PATH");
+		expect(source).toContain("resolveValidatedBaseUrl");
 	});
 });

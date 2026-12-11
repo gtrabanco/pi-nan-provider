@@ -54,7 +54,7 @@ Consigue una clave en la [plataforma NaN](https://cloud.nan.builders/r/7GK06FX8)
 | `NAN_NO_ATTRIBUTION` | — | `1` / `true` / `yes` / `on` elimina la cabecera de atribución `X-Pi-Provider`. Se evalúa en vivo: aplica en la siguiente petición sin reiniciar. |
 | `NAN_MIDCONVO_SYSTEM` | activo | `0` / `false` / `no` quita el flag de system messages intermedios; `1` / `true` / `on` lo fuerza. Se relee en cada lectura de modelos (ver [Mensajes de sistema a mitad de conversación](#-mensajes-de-sistema-a-mitad-de-conversación)). |
 | `NAN_MEDIA_MCP` | — | Override por sesión (`0` o `false` desactiva las herramientas de media). |
-| `NAN_BASE_URL` | `https://api.nan.builders/v1` | Base de inferencia para las herramientas de media. Se valida en cada petición: solo `https://`, y `http://` se acepta únicamente para un host loopback (`localhost`, `127.0.0.1`, `::1`) — la clave Bearer nunca viaja por http plano. |
+| `NAN_BASE_URL` | `https://api.nan.builders/v1` | Base de inferencia para **todas las superficies NaN** — chat, modelos, imágenes, usage y las herramientas de media. Se valida a través de un único resolver compartido: solo `https://`, y `http://` se acepta únicamente para un host loopback (`localhost`, `127.0.0.1`, `::1`) — la clave Bearer nunca viaja por http plano. Un valor inválido falla de forma ruidosa al cargar el provider. |
 
 ### Overrides por modelo (`models.json`)
 
@@ -210,7 +210,7 @@ Exposición: `nan_tts` y `nan_voices` se declaran al modelo (`direct`); las herr
 
 Las cinco herramientas declaran además sus `ToolAnnotations`: `nan_stt`, `nan_embed`, `nan_rerank` y `nan_voices` son `readOnlyHint: true`; `nan_tts` es `destructiveHint: false`, porque solo añade un fichero y nunca sobrescribe uno existente.
 
-**Controles de lectura y transporte ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)).** `nan_stt` ya no lee lo que el modelo le nombre: la ruta debe ser absoluta y quedarse dentro del directorio de trabajo de la sesión una vez resueltos `..` y los symlinks, la entrada debe ser un fichero regular, el tope de tamaño (25 MB) se aplica antes de leer un solo byte y los primeros bytes deben corresponder a un contenedor de audio. Aparte, cada petición valida `NAN_BASE_URL` (solo https, con http loopback como única excepción), propaga la señal de aborto de pi junto al timeout de la petición y recorta cualquier texto remoto —cuerpos de error y resultados de herramienta por igual— a 8 KiB antes de que llegue a la conversación.
+**Controles de lectura y transporte ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)).** `nan_stt` ya no lee lo que el modelo le nombre: la ruta debe ser absoluta y quedarse dentro del directorio de trabajo de la sesión una vez resueltos `..` y los symlinks, la entrada debe ser un fichero regular, el tope de tamaño (25 MB) se aplica antes de leer un solo byte y los primeros bytes deben corresponder a un contenedor de audio. Aparte, cada petición valida `NAN_BASE_URL` (solo https, con http loopback como única excepción — el mismo resolver compartido que ahora alimenta también chat, modelos, imágenes y usage), propaga la señal de aborto de pi junto al timeout de la petición y recorta cualquier texto remoto —cuerpos de error y resultados de herramienta por igual— a 8 KiB antes de que llegue a la conversación.
 
 ### 🛠️ Comando de Gestión: `/nan-mcp`
 
