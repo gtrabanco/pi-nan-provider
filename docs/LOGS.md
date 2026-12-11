@@ -3519,3 +3519,26 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Decisión crítica:** el owner corrigió la versión a **1.9.5** (no 1.9.6) porque esa línea sigue sin publicar; `npm view` = 1.9.4, tag `v1.9.4`. Commit `d279041` movió `package.json`, badges y CHANGELOG a 1.9.5 (D-103-07).
 - **Estado:** PR #104 abierto, pendiente de merge del owner. No self-approved.
 - **Next:** revisión externa de `d279041` → merge del PR #104.
+
+## 2026-12-11 — issue #103 external verification + advisory drift fix
+
+**Goal**: externally verify the issue #103 change (`feat/debug` → `POST /v1/feedback`), then fix the advisory-level drift findings that the verify produced.
+
+**Verdict (read-only verify)**
+
+- `VERIFIED` — 0 blockers, 2 advisories (prose "three sidecars" → still "three" in two code-side files; usage line documents `--report` without naming `--window`/`--interval` compat).
+- Gates: `bun test` 1011 pass / 0 fail, 71 files; `bun run typecheck` exit 0; README heading parity clean; version `1.9.5`; no AI stamps; no direct file writes in `src/nan-feedback.ts`.
+- RED corpus reproduced on `git archive c7c6247`: 0 pass / 1 fail (`Cannot find module '../src/nan-feedback.ts'`) — matches the unit's recorded expectation.
+- 30 independent probes derived from S#/SPEC wording (own `mktemp` scratch, stub transport, no live network): all PASS — C2 id-omission, exact schema key set, caps, parse refusals, selector order, both rate-limit windows, reporter isolation, content-free sidecar rows, transport error-as-data, single-fetch guarantee.
+- Differential: existing debug suites (issue-35, -44, -49, -88, env-base-url) 102 pass / 0 fail; head archive at 3.85 s unloaded-equivalent (load-bound, not change-caused).
+- Receipt persisted to `docs/fix/issue-103-nan-debug-feedback-report/external-verify.md`.
+
+**Corrections applied (2 advisories)**
+
+- `src/jsonl-sink.ts:5` — "three" → "four local evidence sidecars"; `nan-feedback-sends.jsonl` (#103) listed alongside the original three. `test/issue-77-sidecar-compaction.test.ts:5` — same.
+- `src/debug-report.ts:60` (`DEBUG_USAGE_LINE`) — `--report` usage line now shows `[--window N | --interval FLEXIBLE]` and clarifies that those flags bound the evidence window `--report` looks up in (inside the SPEC's recorded grammar, no contract change).
+
+**Gates after corrections**
+
+- `bun test` 1011 pass / 0 fail, 71 files (5.71 s); `bun run typecheck` exit 0; `rg "three (evidence|bounded) sidecars|three JSONL" src/ test/ README.md README.es.md` → 0 residual (drift fully eliminated).
+- 3 files changed (2 advisories, no behaviour change).
