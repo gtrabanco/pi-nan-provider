@@ -284,6 +284,25 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   specifier is imported anywhere in `src/` (static or dynamic); failure is loud
   (`PiAiStreamingApiResolutionError`). Guarded by `test/extension-load.test.ts`
   and `test/issue-8-pi-ai-instance.test.ts`.
+  **Anchor-authoritative since issue #90 (test pin reverted 2026-12-11):** with a
+  host anchor present, the anchored resolve is the only attempt — a thrown
+  resolver, an empty result or a runtime without `import.meta.resolve` raises
+  `PiAiStreamingApiResolutionError` naming the anchor and the specifier, and the
+  extension-relative retry that sat behind that failure is gone. That retry was
+  pinned as desired behaviour by `test/issue-8-pi-ai-instance.test.ts`
+  (`falls back to extension-relative resolution when the anchor is rejected`),
+  contradicting this bullet; the audit reproduced it binding a stale
+  `STALE-0.85-DECOY` with zero notices. The pin was reverted with the reason
+  recorded in `test/decisions.md` and
+  `docs/fix/issue-90-loader-anchor-failure/decisions.md`. Without an anchor
+  (`hostAnchorUrl(process.argv[1])` undefined) the branch warns once, naming the
+  specifier, and then reads the extension tree — the only one it can name;
+  `createRequire` lives in that branch alone, and it cannot anchor this package
+  anyway (pi-ai publishes only `types`/`import` export conditions, so
+  `require.resolve` throws `MODULE_NOT_FOUND`). Node honours the resolver's
+  parent argument only under `--experimental-import-meta-resolve`; that bounds
+  the branch rather than reopening the hole, because Node-mode pi aliases the
+  bare root to `/compat` and the root-export branch wins first.
 - The REAL pi-ai root (plain node/bun, outside pi) does not export
   `openAICompletionsApi`; `createProvider` and `envApiKeyAuth(name, envVars)` are
   on the root. `envApiKeyAuth` implements exactly: stored credential key wins →
