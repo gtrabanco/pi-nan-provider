@@ -19,12 +19,25 @@ import {
 	debugReportDirName,
 	debugReportZipName,
 	fetchDebugUsageWindow,
+	packageVersion,
 	parseDebugArgs,
 	renderDebugReport,
 	writeDebugReport,
 	writeDebugZip,
+	type DebugArgs,
+	type DebugReport,
 	type FetchUsageWindow,
 } from "./debug-report.ts";
+import {
+	NAN_FEEDBACK_FILE,
+	composeFeedbackDraft,
+	feedbackRateLimit,
+	findFeedbackTurn,
+	formatFeedbackResult,
+	recordFeedbackSend,
+	readFeedbackSends,
+	sendFeedback,
+} from "./nan-feedback.ts";
 
 export interface NanDebugCommandDeps {
 	/** Injectable for tests; defaults to pi's agent dir. */
@@ -33,6 +46,10 @@ export interface NanDebugCommandDeps {
 	now?: () => Date;
 	/** Injectable `GET /v1/usage` client for tests; defaults to the live call. */
 	fetchUsage?: FetchUsageWindow;
+	/** Injectable `POST /v1/feedback` transport for tests; defaults to the global fetch. */
+	fetchFeedback?: typeof fetch;
+	/** Injectable feedback send counter path; defaults to the agent dir file. */
+	feedbackFile?: string;
 	/** Injectable key resolution for tests. */
 	resolveApiKey?: (ctx: ExtensionCommandContext) => Promise<string | undefined>;
 	/** Injectable home directory for tests; defaults to the OS home. */
@@ -55,6 +72,104 @@ function expandHomePath(value: string, home: string): string {
 	return value;
 }
 
+function formatWait(ms: number): string {
+	if (ms <= 0) return "now";
+	const minutes = Math.ceil(ms / 60_000);
+	return minutes >= 60 ? `${Math.ceil(minutes / 60)} h` : `${minutes} min`;
+}
+
+/**
+ * `--report` mode (issue #103): locate one turn, compose the anonymous body,
+ * print it, ask the human, and only then POST. Never touches the artifact
+ * writer and never retries on its own.
+ */
+async function runFeedbackReport(
+	args: DebugArgs,
+	ctx: ExtensionCommandContext,
+	deps: NanDebugCommandDeps,
+	agentDir: string,
+	now: Date,
+): Promise<void> {
+	const selector = args.report;
+	if (selector === undefined) return;
+
+	const apiKey = await (deps.resolveApiKey ?? defaultResolveApiKey)(ctx);
+	if (!apiKey) {
+		ctx.ui.notify("nan-debug --report needs a NaN API key (pi's stored credential for \"nan\" or NAN_API_KEY). Nothing was sent.", "warning");
+		return;
+	}
+
+	let report: DebugReport;
+	try {
+		report = await buildDebugReport({
+			agentDir,
+			now,
+			windowDays: args.windowDays,
+			interval: args.interval,
+			topic: args.topic,
+			sessionsDir: join(agentDir, "sessions"),
+		});
+	} catch (error) {
+		ctx.ui.notify(
+			`nan-debug failed to read the evidence for --report: ${error instanceof Error ? error.message : String(error)}`,
+			"warning",
+		);
+		return;
+	}
+
+	const turn = findFeedbackTurn(report.turns, selector);
+	if (!turn) {
+		const ids = report.turns.filter((entry) => entry.error !== null).slice(-5).map((entry) => entry.turn_id);
+		ctx.ui.notify(
+			`No turn matches "${selector}" in the last ${report.window.days}d. Use a turn_id from turns.jsonl, a response id, or "last" for the newest failed call${ids.length > 0 ? ` (failed ids: ${ids.join(", ")})` : " (no failed turn in this window)"}. Nothing was sent.`,
+			"warning",
+		);
+		return;
+	}
+
+	const reporter = args.reporter ?? "agent";
+	const feedbackFile = deps.feedbackFile ?? join(agentDir, NAN_FEEDBACK_FILE);
+	const limit = feedbackRateLimit(readFeedbackSends(feedbackFile), reporter, now);
+	if (!limit.allowed) {
+		const wait = limit.resetHourMs > 0 ? limit.resetHourMs : limit.resetDayMs;
+		ctx.ui.notify(
+			`Feedback NOT sent: local send limit reached for reporter "${reporter}" (${limit.usedHour}/${limit.limitHour} in the last hour, ${limit.usedDay}/${limit.limitDay} in the last 24 h; retry in ${formatWait(wait)}). This guard counts this agent dir only.`,
+			"warning",
+		);
+		return;
+	}
+
+	const draft = composeFeedbackDraft(turn, {
+		type: args.feedbackType ?? "bug",
+		reporter,
+		clientVersion: packageVersion(),
+	});
+	ctx.ui.notify(`Feedback draft (not sent yet) — confirm to POST it to NaN:\n${draft.summary}`, "info");
+	const confirmed = await ctx.ui.confirm("Send this feedback to NaN?", draft.summary);
+	if (!confirmed) {
+		ctx.ui.notify("Feedback cancelled: nothing sent.", "info");
+		return;
+	}
+
+	const result = await sendFeedback({
+		apiKey,
+		body: draft.body,
+		...(deps.fetchFeedback ? { fetchImpl: deps.fetchFeedback } : {}),
+	});
+	recordFeedbackSend(
+		{
+			sent_at: now.toISOString(),
+			reporter,
+			type: draft.body.type,
+			model: draft.body.model ?? "",
+			status: result.status,
+			ok: result.ok,
+		},
+		feedbackFile,
+	);
+	ctx.ui.notify(formatFeedbackResult(result), result.ok ? "info" : "warning");
+}
+
 export function registerNanDebugCommand(pi: ExtensionAPI, deps: NanDebugCommandDeps = {}): void {
 	pi.registerCommand("nan-debug", {
 		description:
@@ -73,6 +188,12 @@ export function registerNanDebugCommand(pi: ExtensionAPI, deps: NanDebugCommandD
 
 			const now = deps.now?.() ?? new Date();
 			const agentDir = deps.agentDir ?? getAgentDir();
+
+			if (parsed.args.report !== undefined) {
+				await runFeedbackReport(parsed.args, ctx, deps, agentDir, now);
+				return;
+			}
+
 			const sessionsDir = join(agentDir, "sessions");
 			const apiKey = parsed.args.windowProvided
 				? await (deps.resolveApiKey ?? defaultResolveApiKey)(ctx)
