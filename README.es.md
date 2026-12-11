@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.9.5-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.9.6-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) proveedor de modelos + herramientas de media nativas para [pi](https://github.com/earendil-works/pi).
@@ -100,7 +100,8 @@ Los flags que gestiona el catálogo (detalles en las secciones de abajo):
 | **Herramientas de media nativas** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registradas con `pi.registerTool()` y schemas TypeBox ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), gestionadas con `/nan-mcp`. Funcionan en cualquier host donde el paquete cargue, PI WEB incluido, donde los servidores MCP no pueden conectarse. `nan_stt` solo sube un fichero de audio regular que esté dentro del directorio de sesión, de ≤25 MB, y toda petición exige una base `https://` ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)). |
 | **Informe de créditos** | `/nan-usage` muestra saldo de créditos con barra de progreso, desglose por modelo (input / cached / output en M, créditos consumidos) y periodo de facturación — todo desde `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Evidencia de anomalías de caché** | Captura de `cf-ray` sobre la firma repetida `id` + `created` del gateway ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) más el recolector determinista `/nan-debug` ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) con evidencia de errores por turno, el `cf-ray` de cada respuesta unido a `turns.jsonl` (S11), ventanas flexibles `--interval` ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) y el tap de intentos HTTP ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, cabeceras de la whitelist, reintentos invisibles (`attempt_n`), concurrencia/RPM del proceso y `payload_bytes` — el zip no lleva prompt ni tool content salvo que lo pidas. |
-| **Sidecars de evidencia acotados** | Los tres archivos locales de evidencia (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) compactan con una marca de agua del 10 % en vez de reescribir el fichero entero en cada registro al llegar a su tope, y la suite de tests usa su propio directorio de agente para no escribir filas falsas en `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
+| **Reporte de feedback** | `/nan-debug --report <turn-id\|last>` compone un reporte anónimo para `POST /v1/feedback` a partir de un turno — modelo, error clasificado, status HTTP, intentos, duración y el id de llamada del gateway, nunca prompt, completion, cuerpo ni path —, imprime el JSON exacto y solo lo envía tras tu confirmación; un `403 entitlement_required` se reporta como requisito de suscripción de pago y nunca se reintenta, y un contador local de envíos se niega a pasar de los límites documentados de agente/humano ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103)). |
+| **Sidecars de evidencia acotados** | Los cuatro sidecars locales (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`, `nan-feedback-sends.jsonl`) compactan con una marca de agua del 10 % en vez de reescribir el fichero entero en cada registro al llegar a su tope, y la suite de tests usa su propio directorio de agente para no escribir filas falsas en `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
 | **Integración con pi** | Refresco de modelos dirigido por el runtime Models de pi, overrides por modelo en `models.json` y el changelog de la extensión (`pi.changelogPath`) que pi muestra tras una actualización. La API de streaming queda ligada a la instancia de pi-ai que cargó el propio host: cuando hay un entrypoint de host, ése manda, así que una resolución anclada al host que falla detiene la carga con un error tipado que lo nombra en vez de enlazar una copia stale del árbol de la extensión ([#90](https://github.com/gtrabanco/pi-nan-provider/issues/90)); sin entrypoint, la extensión emite un aviso informativo (stdout, nunca stderr) y lee su propio árbol. |
 
 Comandos:
@@ -110,6 +111,7 @@ Comandos:
 | `/nan-mcp` | Gestionar las herramientas de media nativas (`status` / `enable` / `disable`) |
 | `/nan-usage [1-90]` | Saldo de créditos con barra de uso, desglose por modelo (in / cached / out en M · créditos cr) y totales históricos |
 | `/nan-debug [tema] [--window N] [--interval FLEX] [--out ruta] [--emit] [--include-prompts] [--include-tools] [--all]` | Paquete de evidencia reproducible y redactado para NaN; el contenido es opcional |
+| `/nan-debug --report <turn-id\|last> [--type T] [--reporter human\|agent]` | Compone el reporte anónimo de feedback de una llamada y lo envía a `POST /v1/feedback` tras tu confirmación |
 
 ---
 
@@ -427,6 +429,8 @@ redactado y reproducible para NaN:
 /nan-debug cache --out ~/evidence --emit
 /nan-debug --interval 5min          # intervalos relativos: 5min, 2h, 3d, 1mes
 /nan-debug --interval "2026-11-10 - 2026-11-11 17:30"  # rangos, extremos abiertos y puntos únicos también
+/nan-debug --report last            # turno fallido más reciente: imprime el borrador y hace POST /v1/feedback si dices que sí
+/nan-debug --report <turn-id> --type model_quality   # reporta un turno que elijas en turns.jsonl
 ```
 
 - El directorio y el zip por defecto llevan la fecha-hora de **emisión** en UTC
@@ -455,8 +459,8 @@ redactado y reproducible para NaN:
 - El artefacto por defecto contiene `README.md`, `anonymized_usage.jsonl`
   (totales por fecha/sesión/modelo, conteo de `stopReason`, tasa de acierto de
   caché), `turns.jsonl` (uso por turno, `stopReason`, clase de error,
-  `responseId`, `cf_ray`, `created` del gateway, `status` terminal, `attempt_n` y
-  los parámetros de la petición), `errors.jsonl` (clase, `status`, `cf_ray`,
+  `responseId`, `turn_id` y `call_id` para `--report`, `cf_ray`, `created` del
+  gateway, `status` terminal, `attempt_n` y los parámetros de la petición), `errors.jsonl` (clase, `status`, `cf_ray`,
   `attempt_n`, los campos parseados `error_type`/`error_code`/`error_param`
   (tanto el envoltorio HTTP en bruto como la forma `status: {objeto interno}`
   que escribe pi-ai), el
@@ -470,6 +474,19 @@ redactado y reproducible para NaN:
   `topic_hash`; y `attempt_summary` con conteos por status, ratios de 429 por
   modelo/hora y la racha de 429 más larga). **No** lleva contenido de prompt,
   respuesta ni tool.
+- `--report <turn-id|last>` es un modo aparte: lee la misma ventana, localiza un
+  turno (el `turn_id` impreso en `turns.jsonl`, un `response_id`, o `last` para
+  la llamada fallida más reciente), imprime el JSON anónimo exacto y solo lo
+  envía a `POST /v1/feedback` tras tu confirmación — no escribe ningún
+  artefacto. El cuerpo lleva solo el modelo, el error clasificado, el status
+  HTTP, el número de intentos, la duración, el nombre/versión del paquete y el
+  id de llamada del gateway (`x-litellm-call-id`, o el id de la respuesta);
+  nunca prompt, completion, cuerpo de respuesta ni path. Un `403
+  entitlement_required` reporta el requisito de suscripción de pago y no se
+  reintenta; `429`/`503` muestran `Retry-After`. Un contador local en
+  `nan-feedback-sends.jsonl` se niega a pasar de agente 20/h · 100/día (humano
+  10/h · 50/día) antes de gastar una petición, y `--report` no se puede combinar
+  con `--emit`, `--out` ni los flags de contenido.
 - El zip se escribe **solo** con `--emit`; la ejecución por defecto escribe el
   informe local e imprime un resumen.
 - `--out <ruta>` escribe el informe donde lo indiques (y, con `--emit`,
