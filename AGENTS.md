@@ -453,8 +453,9 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   the issue #58 battery probes for — on catalogue entries and placeholders
   alike, so a model NaN launches keeps its mid-conversation system messages
   without a release. A `false` or an absent key adds nothing: the flag never
-  overturns a probe-backed value, so `hy4`/`hy4-flash` stay collapsed until the
-  endpoint publishes the flag or a probe runs (issue #59 owns that queue).
+  overturns a probe-backed value, so a model the endpoint says nothing about
+  stays at its recorded value (after the 2026-12-11 probe, only
+  `deepseek-v4-pro` and the seven December models still declare `false`).
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
   behind a signed-in session: an `sk-` key answers
@@ -955,10 +956,16 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
     `providers/data/deepseek.json` (`chat:deepseek-v4-pro` true → absent,
     `chat:deepseek-flash` absent → true). **The flag is now ADOPTED by issue
     #58** (the gate #56 §4 named — a maintainer-approved live probe — was met on
-    2026-12-03): every catalog chat model declares it, `true` for the eleven ON
-    ids (the ten approved in issue #58 §1 plus `qwen4-35b-a3b`; six probed live:
-    five on 2026-12-03, `qwen4-35b-a3b` on 2026-12-04) and `false` for
-    `deepseek-v4-pro`/`hy4`/`hy4-flash`. The mechanism is
+    2026-12-03): every catalog chat model declares it, `true` for the thirteen
+    ON ids (the ten approved in issue #58 §1, `qwen4-35b-a3b`, and — probed on
+    2026-12-11 under the #101 verify's advisory 3 — `hy4`/`hy4-flash`; eight
+    probed live in total: five on 2026-12-03, `qwen4-35b-a3b` on 2026-12-04,
+    `hy4`/`hy4-flash` on 2026-12-11) and `false` for `deepseek-v4-pro` (upstream
+    #12658 collapses it on purpose) plus the seven December models the endpoint
+    publishes no flag for. The `hy4` probe also measured its `off` map:
+    `reasoning_effort: none` returned 0 reasoning tokens against 45 for
+    `minimal` and 48 omitted, so the endpoint's absent
+    `supports_none_reasoning_effort` is silence, not a negative. The mechanism is
     pinned in `test/pi-ai-1-8-0-contract.test.ts` (flag absent or false → one
     leading system message carrying the later text; flag set → the later
     message stays in place).

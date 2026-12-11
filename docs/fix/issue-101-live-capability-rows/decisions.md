@@ -30,6 +30,11 @@ justification | test/issue-101-minimal-map-fold.test.ts | P7 | 2026-12-11 | exec
 justification | src/fetch-models.ts | P8 | 2026-12-11 | execute-phase | Verify advisory 1 + 3 folded into the same file: `applyLiveCapabilities` applies each limit on its own behind the wire's own `mode` guard (was: both-or-nothing), and `supports_mid_conversation_system: true` is propagated to `compat` on catalogue entries and placeholders instead of being parsed and dropped. Hot-path identity preserved: the composer still gets the caller's object when nothing applies.
 justification | test/issue-101-live-capability-rows.test.ts | P8 | 2026-12-11 | execute-phase | Two RED groups appended for the same two advisories (6 + 5 cases; 4 failed before the implementation). No pre-existing assertion relaxed.
 
+justification | scripts/manual-overrides.ts | P9 | 2026-12-11 | execute-phase | Probe fold of the #101 verify's advisory-3 residual (owner-authorized live run, ≈8k input / <200 output tokens): `hy4` and `hy4-flash` move `midConvoSystemMessages` false → true with the battery results in their notes, and `hy4`'s note records the measured `none` behaviour. No other field moved.
+justification | test/issue-58-mid-convo-system.test.ts | P9 | 2026-12-11 | execute-phase | The two ids move from the OFF list to the ON list with their 2026-12-11 probe date (the suite's own provenance check then demands the citation, which the notes now carry). Subject unchanged.
+justification | test/pi-ai-1-8-0-contract.test.ts | P9 | 2026-12-11 | execute-phase | The OFF set loses `hy4`/`hy4-flash`; the pin still holds the recorded exceptions plus the seven unmeasured December models.
+justification | README.md, README.es.md | P9 | 2026-12-11 | execute-phase | Mirrors: the mid-convo table row for `hy4`/`hy4-flash` moves ❌→✅ with the probe numbers.
+
 ### D-101-07 — the corpus asserted a fact the frozen payload contradicts
 
 The first draft of the `false`-survival case asserted
@@ -64,3 +69,11 @@ is the only safe reading of "unmeasured" for a value pi needs as a boolean. The
 difference from the pre-change behaviour is that the wire's assertions now reach
 the model, so the conservative default only applies to rows that say nothing.
 `UNKNOWN_MODEL_LIMITS` is untouched for the same reason.
+
+### D-101-10 — S11's escape clause is what authorized the hy4/hy4-flash move
+
+S11 froze the five wire-`null` mid-convo models at "sin cambios hasta medición
+propia o dato NaN". The 2026-12-11 probe is that measurement, so the move is
+inside S11's own terms, not an exception to it. The owner authorized the run
+explicitly (cost stated first: ≈8,000 input tokens, <200 output, ≈1 credit);
+the results live in the entries' notes and the receipt below.

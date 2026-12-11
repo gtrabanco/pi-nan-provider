@@ -597,8 +597,11 @@ describe("issue #101 — the frozen out-of-scope surface did not move", () => {
 		for (const id of ["hy4", "hy4-flash", "deepseek-v4-pro", "qwen3.8-max", "qwen4-max"]) {
 			expect(WIRE_BY_ID.get(id)!.supports_mid_conversation_system, id).toBeUndefined();
 		}
-		expect(NAN_GENERATED_MODELS.find((model) => model.id === "hy4")!.compat?.supportsMidConvoSystemMessages).toBe(false);
-		expect(NAN_GENERATED_MODELS.find((model) => model.id === "hy4-flash")!.compat?.supportsMidConvoSystemMessages).toBe(false);
+		// S11 ("sin cambios hasta medición propia o dato NaN") has its own escape
+		// clause: the 2026-12-11 probe is that measurement, so these two moved to the
+		// ON set instead of waiting for the endpoint. The other three keep their value.
+		expect(NAN_GENERATED_MODELS.find((model) => model.id === "hy4")!.compat?.supportsMidConvoSystemMessages).toBe(true);
+		expect(NAN_GENERATED_MODELS.find((model) => model.id === "hy4-flash")!.compat?.supportsMidConvoSystemMessages).toBe(true);
 		expect(NAN_GENERATED_MODELS.find((model) => model.id === "deepseek-v4-pro")!.compat?.supportsMidConvoSystemMessages).toBe(false);
 		expect(NAN_GENERATED_MODELS.find((model) => model.id === "qwen3.8-max")!.compat?.supportsMidConvoSystemMessages).toBe(true);
 		expect(NAN_GENERATED_MODELS.find((model) => model.id === "qwen4-max")!.compat?.supportsMidConvoSystemMessages).toBe(true);
@@ -711,10 +714,10 @@ describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches th
 	});
 
 	test("a catalogue entry keeps its recorded value when the row says nothing", async () => {
-		// hy4 publishes no `supports_mid_conversation_system`; its recorded `false`
-		// ("unmeasured, not a gateway recommendation") must survive the merge.
-		const merged = mergeLiveWithGenerated(["hy4"], SOURCE, NAN_GENERATED_MODELS, [
-			{ id: "hy4", mode: "chat", contextWindow: 1_048_576 },
+		// deepseek-v4-pro publishes no `supports_mid_conversation_system`; its recorded
+		// `false` (upstream #12658 collapses it on purpose) must survive the merge.
+		const merged = mergeLiveWithGenerated(["deepseek-v4-pro"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "deepseek-v4-pro", mode: "chat", contextWindow: 1_048_576 },
 		]);
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(false);
 	});

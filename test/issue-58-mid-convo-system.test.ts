@@ -69,10 +69,17 @@ const ON_MODEL_IDS = [
 	"kimi-k3.1-pro",
 	"mimo-v2.6-flash",
 	"gemma4",
+	// Probed live 2026-12-11 (issue #101 verify advisory 3; #58 §2 battery).
+	"hy4",
+	"hy4-flash",
 ] as const;
 
 /** ON ids whose own live probe ran on a different date than the 2026-12-03 batch. */
-const MID_CONVO_PROBE_DATES: Record<string, string> = { "qwen4-35b-a3b": "2026-12-04" };
+const MID_CONVO_PROBE_DATES: Record<string, string> = {
+	"qwen4-35b-a3b": "2026-12-04",
+	hy4: "2026-12-11",
+	"hy4-flash": "2026-12-11",
+};
 
 /**
  * The ids that stay OFF, and why scan of the issue. The seven December 2026
@@ -81,8 +88,6 @@ const MID_CONVO_PROBE_DATES: Record<string, string> = { "qwen4-35b-a3b": "2026-1
  */
 const OFF_MODEL_IDS = [
 	"deepseek-v4-pro",
-	"hy4",
-	"hy4-flash",
 	"glm5.4",
 	"gpt-6.1-terra",
 	"gpt-6.1-sol",

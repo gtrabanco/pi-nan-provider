@@ -3380,3 +3380,21 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   `AGENTS.md`, `CHANGELOG.md`, unit ledgers (O14/O15, decisions, evidence).
 - Verification: RED first (4 of 11 new cases failed); corpus 51/0; full suite
   996/0 in 3.5 s; typecheck clean; heading parity empty.
+
+## 2026-12-11 — live probe closes #101 advisory 3 (hy4 / hy4-flash mid-convo)
+
+- Goal: owner-authorized the ~8k-token live probe to resolve the two cells the
+  endpoint does not publish.
+- Results (`issue #58 §2` battery, 12 calls, max_tokens 16, deterministic head):
+  `hy4` IN-PLACE 200 with 1,408/1,507 cached prompt tokens, identical to
+  COLLAPSE's 1,408; `hy4-flash` IN-PLACE 1,024/1,507 against COLLAPSE 0. Both
+  are eligible for ON and moved there. `hy4` effort probe: `none` → 0 reasoning
+  tokens, `minimal` → 45, omitted → 48, so `off: "none"` is measured, not
+  inferred.
+- Files: `scripts/manual-overrides.ts` (+ regenerated snapshot), the #58 /
+  pi-ai-1.8.0 / #101 suites (data moved with justification rows), both READMEs'
+  mid-convo table, `AGENTS.md` #58 bullet, `CHANGELOG.md`, unit ledgers (O16,
+  D-101-10, evidence row).
+- Decision: S11 ("sin cambios hasta medición propia o dato NaN") authorizes the
+  move; `deepseek-v4-pro` keeps `false` (upstream #12658).
+- Verification: full suite 996/0, typecheck clean, heading parity empty.

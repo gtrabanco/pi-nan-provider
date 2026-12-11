@@ -183,6 +183,8 @@ resumable from the diff.
 | 2026-12-11 | O14 — per-field overlay (advisory 1) | 6 cases: a window-only model takes the live window and does NOT get an invented output ceiling, a ceiling-only model takes the live ceiling, the mimo pin engages through a partially declared model, an embedding row with a window cannot touch a chat model, a limits-less model keeps object identity, non-chat api models pass through | ok |
 | 2026-12-11 | O15 — mid-convo propagation (advisory 3) | 5 cases: a `true` row sets the compat flag on a placeholder and on a catalogue entry, a silent row claims nothing, `hy4`'s recorded `false` survives a silent row, and a wire `false` never overturns the probe-backed `true` | ok |
 
+| 2026-12-11 | O16 — probe closes advisory 3 | 12 live calls (≈8k input / <200 output): `hy4` warm1/warm2 200, COLLAPSE 200 cached 1,408/1,507, IN-PLACE 200 cached 1,408/1,507, IN-PLACE replay 1,408; `hy4-flash` warm2 1,024/1,173, COLLAPSE cached 0/1,507, IN-PLACE 1,024/1,507; `hy4` effort none/minimal/omitted → reasoning 0 / 45 / 48. Both ids moved to ON, `hy4`'s off map confirmed | ok |
+
 ## Log
 
 - 2026-12-11 — Intent resolved from state: no unit dir for #101, issue `OPEN`
@@ -223,3 +225,8 @@ resumable from the diff.
   `compat` (was parsed and dropped), so the endpoint's own measurement reaches a
   model without a release. Residual — `hy4`'s null `none_reasoning_effort` and
   the `hy4`/`hy4-flash` mid-convo flags — needs a live probe (issue #59 queue).
+- 2026-12-11 — P9: owner-authorized live probe (~8k input tokens) resolved the
+  last advisory-3 cells. `hy4`/`hy4-flash` → mid-convo ON with the battery
+  numbers in their notes; `hy4`'s `off: "none"` confirmed (0 reasoning tokens vs
+  45/48). `deepseek-v4-pro` stays `false` (upstream #12658). S11's escape clause
+  ("hasta medición propia") is the authority for the move — recorded as D-101-10.
