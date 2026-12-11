@@ -3421,3 +3421,45 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   authorization; the overrun is the §3 scale rule (8 models) plus three
   duplicate stage-A runs from a harness mistake. Disclosed.
 - Verification: 996 pass / 0 fail, typecheck clean, heading parity empty.
+
+## 2026-12-11 — issue #73: externa doc audit (spec vs catálogo)
+
+- Goal: verificar si `https://nan.builders/es/docs/api` (Scalar render sobre
+  `https://nan.builders/openapi.json`, OpenAPI 3.1.0, 440 KB, 47 rutas) ya
+  responde las tres asks de #73 o trae datos nuevos.
+- Resultado: **las tres asks siguen abiertas** (sin movimiento de NaN), pero
+  la spec creció mucho y **confirmó/consistencia con nuestro catálogo** en todo
+  lo comprobable:
+  - **Lista de modelos**: 21 ids en la descripción de `model` → 21/21
+    coincidentes con nuestro catálogo.
+  - **Clamp de `max_tokens`**: la spec enumera los 10 límites por modelo
+    (`glm5.3-flash`/`glm5.4` 131.072, `deepseek-v4-flash` 393.216,
+    `qwen4-35b-a3b` 65.536, GPT y Claude 128.000) → 10/10 iguales a
+    `maxTokens`.
+  - **"Larger models"**: 12 mencionados en la spec → 12/12 idénticos a
+    `billingClass: credit-larger` (incluye `hy4-flash`/`haiku`/`qwen4-35b-a3b`
+    que no lo son).
+  - **`reasoning_effort`**: la prosa ya documenta las aplicaciones por modelo
+    (GLM `none`→`minimal`; `mimo` `minimal`→`low`, `xhigh`→`max`; caps de
+    `qwen3.6`/`gemma4`; `deepseek-v4-flash`/`qwen3.8-flash` como "hint, not
+    cap") → consistente con `thinkingLevelMap`.
+  - **Novedades superficiales**: `/v1/messages` (Anthropic Messages API,
+    solo Claude) y la cabecera `x-nan-truncated-in-reasoning: true`.
+  - **Lo que sigue sin llegar**: `supports_*` (0 menciones en 440 KB),
+    `context_window`/`max_input_tokens`/`max_output_tokens` en el schema,
+    `/v1/models/{id}`, `stream_options`/`completion_tokens_details` en el
+    schema de response (`supportsUsageInStreaming` sigue apoyado en
+    medición propia).
+- **Inconsistencias detectadas** (para el lado NaN, no bloquean): schema de
+  usage ausente, `thinking_budget` citado pero no declarado en schema, la
+  descripción de `messages` lista 7 modelos con imagen frente a 19 fichas,
+  ficha de `mimo` sin cifra de contexto (ni el `1.050.000` del wire ni
+  `1.048.576` medido), frase obsoleta de `qwen3.8-flash` (ya marcada por
+  #36).
+- **Acción**: comentado en #73 (ver #issuecomment-7632802932) con el análisis
+  completo, firmado en español, sin modificar título ni alcance de la issue.
+  El tree quedó limpio: solo interacción externa, sin cambios de código.
+- Verification: repo tree clean (0 commits, 0 modified files).
+
+- **PR #102 ya fusionado:** el usuario pidió crear un PR de la issue #101 en esta rama. Al verificar (`gh pr list` y `git log`), el PR **ya existe** (PR #102 "catalog: consume /v1/models capability rows (#101)") y su estado es **MERGED** (2026-12-11T17:53:40Z). No se creó duplicado. La rama queda con un commit extra (`acd8d03 docs(log): session entry`) sin tracked files, y un directorio de issue #103 sin tracking.
+  → Next: cerrar sesión — el log está escrito.
