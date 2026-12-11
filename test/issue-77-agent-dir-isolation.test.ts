@@ -19,7 +19,12 @@
  * size/mtime comparison races a writer this suite does not own (it failed about
  * one full run in five here). The child announces a canary id, reports the rows
  * it wrote and where it wrote them, and the test scans the real sidecars for that
- * canary — foreign rows never carry it, so the check stays deterministic.
+ * canary — foreign rows never carry it, so the check stays deterministic. It
+ * carries an explicit 60 s timeout: the cold `bun` child legitimately needs
+ * 3.1–4.4 s on a 6-core host (module graph + provider build), which sits under
+ * Bun's 5 s per-test default and made the suite's own budget gate flake under
+ * load (2026-12-11); the ceiling is sized to the slowest legitimate scheduler,
+ * the assertions are about where rows land, never about time.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -115,5 +120,5 @@ describe("issue #77 — the suite owns its agent dir", () => {
 			if (!existsSync(path)) continue;
 			expect(readFileSync(path, "utf8")).not.toContain(reported.marker);
 		}
-	});
+	}, { timeout: 60_000 });
 });

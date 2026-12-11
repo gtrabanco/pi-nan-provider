@@ -94,6 +94,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#91](https://github.com/gtrabanco/pi-nan-provider/issues/91)): only
   `X.Y.Z` reaches `package.json`; a malformed or hostile dist-tag aborts
   the PR preparation instead.
+- **A failed host-anchored pi-ai resolution now fails loudly** instead of
+  binding a stale copy from the extension's own tree
+  ([#90](https://github.com/gtrabanco/pi-nan-provider/issues/90), LOW
+  `loader-silent-stale-binding`). With a host entrypoint available the anchored
+  resolve is authoritative: a rejected anchor, an empty result or a runtime
+  without `import.meta.resolve` raises `PiAiStreamingApiResolutionError` naming
+  the anchor and the specifier, and the stale module is never imported — the
+  audit bound a `STALE-0.85-DECOY` copy with zero notices. Without a host
+  entrypoint the loader prints one informational notice (stdout, never
+  stderr), naming the specifier, and only then reads the extension tree; `createRequire` stays in that branch, where it is the last
+  resort rather than an anchor (pi-ai publishes only `types`/`import` export
+  conditions, so `require.resolve` cannot resolve it). The test pin that froze
+  the silent fallback as desired behaviour is reverted, with the reason in
+  `test/decisions.md`.
 
 ### Changed
 
