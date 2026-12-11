@@ -37,6 +37,31 @@
  * host-derived candidates provide the factory, resolution fails loudly with
  * `PiAiStreamingApiResolutionError` instead of silently loading a stale copy.
  *
+ * ## The anchor is authoritative (issue #90)
+ *
+ * A host anchor is available or it is not, and the two cases never borrow each
+ * other's tree. **Anchor present:** one anchored resolve, and any failure — a
+ * thrown resolver, an empty result, or a runtime with no `import.meta.resolve`
+ * — raises `PiAiStreamingApiResolutionError` naming the anchor and the
+ * specifier. The extension-relative retry that used to sit behind that failure
+ * is gone: it is exactly the silent stale binding this module exists to
+ * prevent, and it kept the crash readable as a NaN/gateway fault (the audit
+ * reproduced `STALE-0.85-DECOY` binding with zero notices). **Anchor absent**
+ * (`hostAnchorUrl(process.argv[1])` undefined, e.g. `bun -e` or a compiled
+ * binary): no host instance can be named, so the extension tree is the only
+ * readable one; the branch warns once naming the specifier and then resolves
+ * extension-relative. `createRequire` stays in that branch only — it cannot
+ * anchor this package anyway, since pi-ai publishes only `types`/`import`
+ * export conditions and `require.resolve` fails on the bare root.
+ *
+ * Known bound (measured, not assumed): Node exposes the resolver's second
+ * argument only under `--experimental-import-meta-resolve` and ignores it
+ * otherwise, so on Node this branch is only as anchored as the runtime is. It
+ * does not reopen the hole in practice — on Node-mode pi the bare root is
+ * aliased to `/compat`, so the root-export branch above wins and this resolver
+ * is never reached; the anchored branch is pi-web-on-Bun territory, where the
+ * two-argument resolve is honoured.
+ *
  * Guarded by `test/issue-8-pi-ai-instance.test.ts` and
  * `test/extension-load.test.ts`.
  */
@@ -86,15 +111,22 @@ export interface PiAiLoaderHost {
 export class PiAiStreamingApiResolutionError extends Error {
 	readonly resolvedRootUrl?: string;
 	readonly attemptedUrls: readonly string[];
+	/** Host entrypoint the resolution was anchored to, when one was available. */
+	readonly anchorUrl?: string;
 
 	constructor(
 		message: string,
-		options: { resolvedRootUrl?: string; attemptedUrls?: readonly string[] } = {},
+		options: {
+			resolvedRootUrl?: string;
+			attemptedUrls?: readonly string[];
+			anchorUrl?: string;
+		} = {},
 	) {
 		super(message);
 		this.name = "PiAiStreamingApiResolutionError";
 		this.resolvedRootUrl = options.resolvedRootUrl;
 		this.attemptedUrls = options.attemptedUrls ?? [];
+		this.anchorUrl = options.anchorUrl;
 	}
 }
 
@@ -141,8 +173,35 @@ export interface PiAiSpecifierResolution {
 	anchorUrl?: string;
 	/** `import.meta.resolve`, when the runtime exposes it. */
 	resolve?: (specifier: string, parent?: string) => string;
-	/** Last-resort CJS resolver; only used when neither `resolve` call succeeds. */
+	/** Last-resort CJS resolver; only used when no anchor is available. */
 	fallback?: (specifier: string) => string;
+	/** Warning sink for the anchor-absent branch; defaults to `console.warn`. */
+	warn?: (message: string) => void;
+}
+
+/** The refusal block every loud resolution failure ends with. */
+const STALE_COPY_REFUSAL = [
+	"This provider refuses to load a stale @earendil-works/pi-ai from the extension's own npm tree (issue #8).",
+	"On pi-web's sessiond-on-Bun loader the bare root is not mapped to pi's /compat entrypoint, so the",
+	"factory must be imported from a file URL derived from import.meta.resolve(...) — never a bare subpath.",
+];
+
+function anchoredResolutionError(
+	specifier: string,
+	anchorUrl: string,
+	cause: Error | undefined,
+): PiAiStreamingApiResolutionError {
+	const lines = [
+		`Could not resolve "${specifier}" from the host entrypoint anchor ${anchorUrl}.`,
+		cause ? `Cause: ${cause.message}` : undefined,
+		"",
+		"A host-anchored resolution is authoritative: it is never retried from the extension's own tree,",
+		"because that retry binds a stale copy with no notice (issue #90).",
+		...STALE_COPY_REFUSAL,
+	];
+	return new PiAiStreamingApiResolutionError(lines.filter((line) => line !== undefined).join("\n"), {
+		anchorUrl,
+	});
 }
 
 /**
@@ -155,31 +214,56 @@ export interface PiAiSpecifierResolution {
  * entrypoint as the resolver's parent returns the instance the host itself
  * uses (the v0.6.10 fix anchored on `import.meta.resolve` alone and therefore
  * still selected the stale copy).
+ *
+ * With an anchor the resolution is authoritative: a failure throws instead of
+ * retrying extension-relative (issue #90). Without one it warns once and reads
+ * the only tree it can.
+ *
+ * @throws PiAiStreamingApiResolutionError when an anchor is present and the
+ * anchored resolve throws, returns nothing, or the runtime has no resolver.
  */
 export function resolvePiAiSpecifier(
 	specifier: string,
 	options: PiAiSpecifierResolution = {},
 ): string {
 	const resolve = options.resolve ?? readImportMetaResolve();
-	const fallback =
-		options.fallback ?? ((value: string) => createRequire(import.meta.url).resolve(value));
-	if (resolve !== undefined) {
-		if (options.anchorUrl !== undefined) {
-			try {
-				const anchored = resolve(specifier, options.anchorUrl);
-				if (typeof anchored === "string" && anchored.length > 0) return anchored;
-			} catch {
-				// Runtimes without parent support fall through to the bare call.
-			}
+
+	if (options.anchorUrl !== undefined) {
+		if (resolve === undefined) {
+			throw anchoredResolutionError(
+				specifier,
+				options.anchorUrl,
+				new Error("import.meta.resolve is not available in this runtime"),
+			);
 		}
+		let anchored: string | undefined;
+		let cause: Error | undefined;
+		try {
+			const resolved = resolve(specifier, options.anchorUrl);
+			if (typeof resolved === "string" && resolved.length > 0) anchored = resolved;
+			else cause = new Error("the anchored resolver returned an empty URL");
+		} catch (error) {
+			cause = error instanceof Error ? error : new Error(String(error));
+		}
+		if (anchored !== undefined) return anchored;
+		throw anchoredResolutionError(specifier, options.anchorUrl, cause);
+	}
+
+	const warn = options.warn ?? ((message: string) => console.warn(message));
+	warn(
+		`[nan-provider] No host entrypoint anchor is available (process.argv[1] is unset or unusable), so "${specifier}" is resolved relative to this extension. If that tree holds a stale copy, pi can crash before a request is sent (issues #8/#90).`,
+	);
+	if (resolve !== undefined) {
 		try {
 			const resolved = resolve(specifier);
 			if (typeof resolved === "string" && resolved.length > 0) return resolved;
 		} catch {
-			// Fall through to createRequire — same bare root, same instance.
+			// Fall through to createRequire — the same tree, CJS resolution.
 		}
 	}
-	return fallback(specifier);
+	return (options.fallback ?? ((value: string) => createRequire(import.meta.url).resolve(value)))(
+		specifier,
+	);
 }
 
 const defaultPiAiLoaderHost: PiAiLoaderHost = {
@@ -218,9 +302,7 @@ function loudError(
 			: "Attempted URLs: none (package root resolution failed)",
 		lastError ? `Last error: ${lastError.message}` : undefined,
 		"",
-		"This provider refuses to load a stale @earendil-works/pi-ai from the extension's own npm tree (issue #8).",
-		"On pi-web's sessiond-on-Bun loader the bare root is not mapped to pi's /compat entrypoint, so the",
-		"factory must be imported from a file URL derived from import.meta.resolve(...) — never a bare subpath.",
+		...STALE_COPY_REFUSAL,
 	];
 	return new PiAiStreamingApiResolutionError(lines.filter((line) => line !== undefined).join("\n"), {
 		resolvedRootUrl: rootUrl,
@@ -257,6 +339,9 @@ export async function resolveOpenAICompletionsApi(
 	try {
 		rootUrl = activeHost.resolveSpecifier(PI_AI_PACKAGE_SPECIFIER);
 	} catch (error) {
+		// A typed failure from the resolver already carries the anchor and the
+		// specifier; re-wrapping it would drop exactly the diagnosis (issue #90).
+		if (error instanceof PiAiStreamingApiResolutionError) throw error;
 		throw loudError(undefined, [], error instanceof Error ? error : new Error(String(error)));
 	}
 	if (!rootUrl) throw loudError(undefined, [], undefined);
