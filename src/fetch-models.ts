@@ -212,29 +212,113 @@ export interface LiveModelListOptions {
 /**
  * One row of NaN's `GET /models` as far as this provider reads it.
  *
- * Verified 2026-12-04 against the live endpoint: rows carry `mode` and, on
- * most chat models, `max_input_tokens` / `max_output_tokens`. These are the
- * gateway's own numbers, so they describe a model the day it is launched — no
- * package release, no docs parse, no models.dev mirror in the middle. Rows
- * without the fields stay capability-less; nothing is inferred.
+ * Verified 2026-12-11 against the live endpoint (28 rows): every capability
+ * row publishes `display_name`, `context_window`, `max_input_tokens`,
+ * `max_output_tokens`, `max_tokens_semantics`, `mode`,
+ * `reasoning_effort_levels` and the `supports_*` flags (issue #101). These are
+ * the gateway's own numbers and claims, so they describe a model the day it is
+ * launched — no package release, no docs parse, no models.dev mirror in the
+ * middle.
+ *
+ * Tri-state, never `boolean | undefined` conflated with `false` (issue #101
+ * S3): a `supports_*` value of `true` is recorded, `false` is recorded, and
+ * `null`/absent/ill-typed is *unmeasured*. The key is then simply absent, so a
+ * consumer cannot read "nobody measured it" as "the gateway said no". The
+ * measured counterexample: `kimi-k3.1-pro` publishes `null` while being known
+ * to support the capability, and `glm5.3` published `null` for
+ * mid-conversation system messages while accepting them in place.
  */
 export interface LiveModelCapabilities {
 	id: string;
-	/** `chat`, `embedding`, `rerank`, `audio_speech`, `audio_transcription`, … */
+	/** `chat`, `embedding`, `rerank`, `audio_speech`, `audio_transcription`, `image_generation`, `video_generation`, … */
 	mode?: string;
+	/** The gateway's display name, e.g. "Qwen 4 35B A3B". */
+	displayName?: string;
 	contextWindow?: number;
 	maxTokens?: number;
+	/** `total` (bounds reasoning + answer) or `visible_answer` (issue #34 shape). */
+	maxTokensSemantics?: string;
+	/** The effort ladder the gateway ACCEPTS, applied-as aliases included. */
+	reasoningEffortLevels?: string[];
+	supportsVision?: boolean;
+	supportsReasoning?: boolean;
+	supportsNoneReasoningEffort?: boolean;
+	supportsMidConversationSystem?: boolean;
+	supportsToolChoice?: boolean;
+	supportsFunctionCalling?: boolean;
+	supportsParallelFunctionCalling?: boolean;
+	supportsResponseSchema?: boolean;
+	supportsJsonObject?: boolean;
+	/** `true` only on `mimo-v2.6-flash`. pi's `Model.input` cannot express audio. */
+	supportsAudioInput?: boolean;
 }
 
 /**
  * `mode` values that can never be a chat model. A row with a different
- * non-empty `mode` is excluded the same way; rows without `mode` (image and
- * video models today) fall back to `NON_CHAT_MODEL_IDS`.
+ * non-empty `mode` is excluded the same way; rows without `mode` fall back to
+ * `NON_CHAT_MODEL_IDS`.
+ *
+ * `image_generation` and `video_generation` were missing until issue #101: the
+ * endpoint classifies `flux-2-klein`/`qwen-image-2.1` and `minimax-h3` with
+ * them, and only their individual `NON_CHAT_MODEL_IDS` rows kept them out — so
+ * a new image or video model would have surfaced as a chat model with a
+ * 128K/4K placeholder.
  */
-const NON_CHAT_MODES = new Set(["embedding", "rerank", "audio_speech", "audio_transcription"]);
+export const NON_CHAT_MODES: ReadonlySet<string> = new Set([
+	"embedding",
+	"rerank",
+	"audio_speech",
+	"audio_transcription",
+	"image_generation",
+	"video_generation",
+]);
+
+/**
+ * Measured pins that beat the wire, keyed by model id (issue #101 S6).
+ *
+ * The endpoint is the authority for limits (a live measurement always wins over
+ * a document), but the endpoint can advertise a boundary it does not enforce.
+ * `mimo-v2.6-flash` is that case: `/v1/models` reports `context_window:
+ * 1,050,000` while four boundary probes (issue #73, second comment, 2026-12-11)
+ * all answered HTTP 200 with `prompt_tokens: 1,048,570` and a truncated tail —
+ * the gateway clamps input at 2^20 = 1,048,576. Serving the advertised number
+ * would let pi build a request the gateway silently cuts.
+ *
+ * One cell, one model, with its citation: this is not a policy for second-
+ * guessing the endpoint.
+ */
+export const MEASURED_PINS: Readonly<Record<string, { contextWindow?: number; maxTokens?: number }>> = {
+	"mimo-v2.6-flash": { contextWindow: 1_048_576 },
+};
+
+/** Apply a measured pin over the wire's numbers for one id. */
+function applyMeasuredPin<T extends { id: string; contextWindow?: number; maxTokens?: number }>(model: T): T {
+	const pin = MEASURED_PINS[model.id];
+	if (!pin) return model;
+	const next = { ...model };
+	if (pin.contextWindow !== undefined) next.contextWindow = pin.contextWindow;
+	if (pin.maxTokens !== undefined) next.maxTokens = pin.maxTokens;
+	return next;
+}
 
 function positiveTokenCount(value: unknown): number | undefined {
 	return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** A `supports_*` cell: `true`/`false` are measurements, anything else is absent. */
+function triStateFlag(value: unknown): boolean | undefined {
+	return typeof value === "boolean" ? value : undefined;
+}
+
+function nonEmptyString(value: unknown): string | undefined {
+	return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+/** A level list keeps only its string members; an empty result is no list. */
+function effortLevels(value: unknown): string[] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const levels = value.filter((level): level is string => typeof level === "string" && level.trim().length > 0).map((level) => level.trim());
+	return levels.length > 0 ? levels : undefined;
 }
 
 function parseLiveRow(row: unknown): LiveModelCapabilities | undefined {
@@ -243,15 +327,73 @@ function parseLiveRow(row: unknown): LiveModelCapabilities | undefined {
 	if (typeof record.id !== "string") return undefined;
 	const id = record.id.trim();
 	if (id.length === 0) return undefined;
-	const mode = typeof record.mode === "string" && record.mode.length > 0 ? record.mode : undefined;
-	const contextWindow = positiveTokenCount(record.max_input_tokens);
+	const mode = nonEmptyString(record.mode);
+	const displayName = nonEmptyString(record.display_name);
+	// `max_input_tokens` is the per-key input ceiling; `context_window` is the
+	// model's own window. The endpoint publishes both, and three chat rows carry
+	// only the second (2026-12-11: `mimo-v2.6-flash`, `qwen3.6`, `gemma4`), so the
+	// narrower per-key value wins where both exist and the window answers where it
+	// does not (issue #101 S1).
+	const contextWindow = positiveTokenCount(record.max_input_tokens) ?? positiveTokenCount(record.context_window);
 	const maxTokens = positiveTokenCount(record.max_output_tokens);
+	const maxTokensSemantics = nonEmptyString(record.max_tokens_semantics);
+	const levels = effortLevels(record.reasoning_effort_levels);
+	const vision = triStateFlag(record.supports_vision);
+	const reasoning = triStateFlag(record.supports_reasoning);
+	const noneEffort = triStateFlag(record.supports_none_reasoning_effort);
+	const midConvoSystem = triStateFlag(record.supports_mid_conversation_system);
+	const toolChoice = triStateFlag(record.supports_tool_choice);
+	const functionCalling = triStateFlag(record.supports_function_calling);
+	const parallelFunctionCalling = triStateFlag(record.supports_parallel_function_calling);
+	const responseSchema = triStateFlag(record.supports_response_schema);
+	const jsonObject = triStateFlag(record.supports_json_object);
+	const audioInput = triStateFlag(record.supports_audio_input);
 	return {
 		id,
 		...(mode ? { mode } : {}),
+		...(displayName ? { displayName } : {}),
 		...(contextWindow ? { contextWindow } : {}),
 		...(maxTokens ? { maxTokens } : {}),
+		...(maxTokensSemantics ? { maxTokensSemantics } : {}),
+		...(levels ? { reasoningEffortLevels: levels } : {}),
+		...(vision !== undefined ? { supportsVision: vision } : {}),
+		...(reasoning !== undefined ? { supportsReasoning: reasoning } : {}),
+		...(noneEffort !== undefined ? { supportsNoneReasoningEffort: noneEffort } : {}),
+		...(midConvoSystem !== undefined ? { supportsMidConversationSystem: midConvoSystem } : {}),
+		...(toolChoice !== undefined ? { supportsToolChoice: toolChoice } : {}),
+		...(functionCalling !== undefined ? { supportsFunctionCalling: functionCalling } : {}),
+		...(parallelFunctionCalling !== undefined ? { supportsParallelFunctionCalling: parallelFunctionCalling } : {}),
+		...(responseSchema !== undefined ? { supportsResponseSchema: responseSchema } : {}),
+		...(jsonObject !== undefined ? { supportsJsonObject: jsonObject } : {}),
+		...(audioInput !== undefined ? { supportsAudioInput: audioInput } : {}),
 	};
+}
+
+/**
+ * Derive the `thinkingLevelMap` a live row implies (issue #101 S4).
+ *
+ * The rule is cited, not invented: `supports_none_reasoning_effort` is the
+ * gateway's own statement about whether `reasoning_effort: none` stops the
+ * reasoning phase. `true` → `off` sends `none`. `false` → the gateway applies
+ * something else instead of refusing, and the measured application is
+ * `minimal` (issue #16 on glm5.3-flash: `none` produced 13,382 reasoning tokens
+ * while `minimal` produced 38; re-confirmed 2026-12-11, `none` accepted and
+ * applied as `minimal`). No flag and no ladder → no map at all, which leaves
+ * `reasoning: off` sending nothing (the kimi-k3.1-pro / deepseek-v4-pro shape,
+ * where the aliases are documented as NOT mapped).
+ *
+ * `xhigh` and `max` get identity entries only when the row declares them: pi-ai
+ * lists those two levels only when the map names them, so the entries widen
+ * what pi offers without inventing a level the gateway never advertised.
+ */
+function deriveThinkingLevelMap(caps: LiveModelCapabilities): ThinkingLevelMap | undefined {
+	const levels = caps.reasoningEffortLevels;
+	if (!levels || levels.length === 0) return undefined;
+	if (caps.supportsNoneReasoningEffort === undefined) return undefined;
+	const map: ThinkingLevelMap = { off: caps.supportsNoneReasoningEffort ? "none" : "minimal" };
+	if (levels.includes("xhigh")) map.xhigh = "xhigh";
+	if (levels.includes("max")) map.max = "max";
+	return map;
 }
 
 /**
@@ -357,7 +499,9 @@ export function applyLiveCapabilities<T extends { id: string; api?: string }>(mo
 	const next = { ...chat };
 	if (live.contextWindow) next.contextWindow = live.contextWindow;
 	if (live.maxTokens) next.maxTokens = live.maxTokens;
-	return next as T;
+	// A measured pin wins over the advertised number, and only for the model it
+	// describes (issue #101 S6: mimo-v2.6-flash clamps at 2^20, not 1,050,000).
+	return applyMeasuredPin(next as T & { id: string }) as T;
 }
 
 export interface MergedCatalog {
@@ -405,8 +549,9 @@ export function mergeLiveWithGenerated(
 			continue;
 		}
 		const entry = byId.get(id);
+		const caps = capsById.get(id);
 		if (entry) {
-			models.push(withLiveCaps(toModel(entry, source), entry, capsById.get(id)));
+			models.push(withLiveCaps(toModel(entry, source), entry, caps));
 			matched.push(id);
 		} else {
 			// Placeholder for uncatalogued live ids (e.g. new or undocumented):
@@ -424,21 +569,31 @@ export function mergeLiveWithGenerated(
 			// Limits come from the endpoint when it reports them, so a model NaN
 			// launches before a catalog update is usable at its real window instead
 			// of pi compacting around 128K of a 1M context.
-			const caps = capsById.get(id);
+			//
+			// Capabilities come from the endpoint too (issue #101 S4): the row now
+			// publishes `supports_reasoning`, `supports_vision`, the effort ladder
+			// and `supports_none_reasoning_effort`, so a model NaN launches tomorrow
+			// is fully usable with no package release. A capability the row does not
+			// assert stays unclaimed — `reasoning: false` and text-only input are
+			// still the answer for a row that says nothing, because that is the
+			// conservative reading of "unmeasured", not a claim about the model.
+			const reasoning = caps?.supportsReasoning === true;
+			const thinkingLevelMap = caps ? deriveThinkingLevelMap(caps) : undefined;
 			const placeholder: Model<"openai-completions"> = {
 				id,
-				name: id,
+				name: caps?.displayName ?? id,
 				api: NAN_COMPAT_API,
 				provider: source.providerId,
 				baseUrl: source.baseUrl,
-				reasoning: false,
-				input: ["text"],
+				reasoning,
+				input: caps?.supportsVision === true ? ["text", "image"] : ["text"],
 				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 				contextWindow: caps?.contextWindow ?? UNKNOWN_MODEL_LIMITS.contextWindow,
 				maxTokens: caps?.maxTokens ?? UNKNOWN_MODEL_LIMITS.maxTokens,
+				...(thinkingLevelMap ? { thinkingLevelMap } : {}),
 				compat: { supportsFinishReason: true, supportsUsageInStreaming: true },
 			};
-			models.push(withProviderAttribution(placeholder));
+			models.push(withProviderAttribution(applyMeasuredPin(placeholder)));
 			unknown.push(id);
 		}
 	}
@@ -610,7 +765,7 @@ function withLiveCaps(
 	const next = { ...model };
 	if (live.contextWindow) next.contextWindow = live.contextWindow;
 	if (live.maxTokens) next.maxTokens = live.maxTokens;
-	return markCatalogBuilt(next);
+	return markCatalogBuilt(applyMeasuredPin(next));
 }
 
 // ── Combined overlay for chat + image models (GAP 1: getAllModels wrapping) ─

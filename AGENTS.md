@@ -406,26 +406,43 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   capping the model). `glm5.3` went 512K → 1M the same way. If a limit ever
   looks wrong again, measure first and then decide — never re-pin on
   suspicion. Unmeasured capabilities (`reasoning`, `input`) are never inferred
-  from the endpoint; an uncatalogued chat id stays `reasoning: false`,
-  `input: ["text"]` until a catalog entry declares them.
-- **`GET /api/agents/models` is NOT usable by this package** (checked
-  2026-12-04). It reports exactly the two fields `/v1/models` lacks
-  (`supports_vision`, `supports_reasoning`) plus `context_window` /
-  `max_output_tokens`, but it lives on `cloud-api.nan.builders` behind a
-  signed-in session: an `sk-` key answers `401 {"error":"session_required"}`
-  and the same message lists the only API-key read-only routes
-  (`/api/workspaces`, `/api/workspaces/{uuid}`, `/api/usage/quota`). It is
-  absent from `https://nan.builders/openapi.json`, and
-  `api.nan.builders/api/agents/models` answers 404. **No reachable endpoint
-  publishes `supports_vision` / `supports_reasoning`**: the `Model` schema in
-  `openapi.json` declares only `id`/`object`/`created`/`owned_by` (the `mode`
-  and token-limit fields are undocumented extras), `/v1/models/{id}`,
-  `/api/models`, `/api/models/metadata` and `/v1/capabilities` answer 404, and
-  the modalities/reasoning facts live only as a prose table inside the `model`
-  parameter description — parsing that is the brittle docs-scrape this package
-  avoids. Do not wire it, and do not scrape the CLI session file for it. The
-  ask to NaN: allow API keys on that route, or publish both capability fields
-  on `/v1/models`.
+  from the endpoint; an uncatalogued chat id whose row asserts nothing stays
+  `reasoning: false`, `input: ["text"]` — but since issue #101 the row's own
+  `supports_reasoning` / `supports_vision` / `reasoning_effort_levels` do reach
+  the placeholder, so a model NaN launches is usable with no release.
+- **`GET /v1/models` publishes the capability row (issue #101, verified
+  2026-12-11).** Every row now carries `display_name`, `context_window`,
+  `max_input_tokens`, `max_output_tokens`, `max_tokens_semantics`, `mode`
+  (including `image_generation` / `video_generation`), `reasoning_effort_levels`
+  and the `supports_*` flags (`vision`, `reasoning`, `none_reasoning_effort`,
+  `mid_conversation_system`, `tool_choice`, `function_calling`,
+  `parallel_function_calling`, `response_schema`, `json_object`, `audio_input`).
+  `src/fetch-models.ts` reads all of them with TRI-STATE semantics: `true` and
+  `false` are measurements, `null`/absent/ill-typed is *unmeasured* and the key
+  is simply omitted — never coerced to `false`. The measured counterexamples:
+  `kimi-k3.1-pro` publishes `null` while being known to support the capability,
+  and `glm5.3` published `null` for mid-conversation system messages while
+  accepting them in place. `context_window` answers when `max_input_tokens` is
+  absent (three chat rows carry only the former), and the two generation modes
+  are in `NON_CHAT_MODES` so a new image/video model cannot escape as chat.
+  **`mimo-v2.6-flash` is the one measured pin**: the wire advertises
+  `context_window: 1,050,000` but four boundary probes (2026-12-11) all answered
+  `200` with `prompt_tokens: 1,048,570` and a truncated tail, so
+  `MEASURED_PINS` serves 2^20 = 1,048,576 — a measurement beats the endpoint,
+  confined to that cell.
+- **`GET /api/agents/models` is still NOT usable by this package**, and is no
+  longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
+  behind a signed-in session: an `sk-` key answers
+  `401 {"error":"session_required"}` and the same message lists the only
+  API-key read-only routes (`/api/workspaces`, `/api/workspaces/{uuid}`,
+  `/api/usage/quota`). It is absent from
+  `https://nan.builders/openapi.json`, and `api.nan.builders/api/agents/models`
+  answers 404. Issue #101 removed the motive: `supports_vision` /
+  `supports_reasoning` now come from `/v1/models`. Do not wire it, and do not
+  scrape the CLI session file for it. `openapi.json` still ships the old `Model`
+  schema (`id`/`object`/`created`/`owned_by`), so a field rename is still
+  detectable only by the divergence check, not by schema validation — that ask
+  stays open in #73.
 - **Which models exist**: https://nan.builders/docs/models is the source of
   truth (maintainer instruction, reaffirmed 2026-09-29), cross-checked against
   the `model` param description in https://nan.builders/openapi.json, plus

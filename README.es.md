@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.9.4-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.0-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) proveedor de modelos + herramientas de media nativas para [pi](https://github.com/earendil-works/pi).
@@ -9,7 +9,7 @@
 Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-compatible de NaN (`https://api.nan.builders/v1`), y registra las cinco herramientas de media nativas (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) con `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)).
 
 > [!NOTE]
-> **Requisitos:** pi **≥ 1.4.0** (rango peer `^1.4.0`). El paquete está verificado contra **pi 1.9.0 / pi-ai 1.9.0**; el floor del rango peer solo sube con los re-aligns de menor de pi.
+> **Requisitos:** pi **≥ 1.4.0** (rango peer `^1.4.0`). El paquete está verificado contra **pi 1.9.1 / pi-ai 1.9.1**; el floor del rango peer solo sube con los re-aligns de menor de pi.
 
 
 ## 🚀 Inicio Rápido
@@ -85,9 +85,9 @@ Los flags que gestiona el catálogo (detalles en las secciones de abajo):
 
 | Área | Qué obtienes |
 | :--- | :--- |
-| **Catálogo de modelos en dos capas** | Fallback generado en build-time (pi arranca aunque no haya red) fusionado con la lista en vivo `GET /v1/models`; después `filterModels` oculta lo que tu clave no pueda usar. |
+| **Catálogo de modelos en dos capas** | Fallback generado en build-time (pi arranca aunque no haya red) fusionado con la lista en vivo `GET /v1/models`; después `filterModels` oculta lo que tu clave no pueda usar. La fila en vivo es ahora una fila de capacidades completa — `display_name`, `reasoning_effort_levels` y todos los flags `supports_*` —, así que un modelo que NaN lance mañana llega con su razonamiento, visión, escalera de esfuerzo y un `thinkingLevelMap` derivado reales, sin sacar una release del paquete ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)). Un flag que el endpoint omite o envía como `null` queda *sin medir*, nunca `false`. |
 | **Overlay de catálogo en tiempo de lectura** | Los datos de capacidad se reaplican desde el catálogo generado en cada lectura de `getModels()` / `getAllModels()`, así que un `models-store.json` escrito por una versión anterior del paquete no puede eclipsarlos ([#19](https://github.com/gtrabanco/pi-nan-provider/issues/19)) ni volver a registrar ids no-chat como modelos de chat ([#32](https://github.com/gtrabanco/pi-nan-provider/issues/32)). La store decide *qué* ids existen; el catálogo generado decide *qué pueden hacer*. |
-| **Guardia de endpoints no-chat** | `NON_CHAT_MODEL_IDS` mantiene los ids de embedding / rerank / TTS / STT / imagen / vídeo fuera del selector de chat de pi. |
+| **Guardia de endpoints no-chat** | `NON_CHAT_MODEL_IDS` mantiene los ids de embedding / rerank / TTS / STT / imagen / vídeo fuera del selector de chat de pi, y el `mode` del propio endpoint clasifica los ids que la constante aún no conoce — `image_generation` y `video_generation` incluidos, así que un modelo de imagen o vídeo nuevo nunca puede aparecer como chat ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)). |
 | **Sanitizador de payloads estricto** | Cuerpo de `/chat/completions` reescrito para cumplir [el esquema publicado de NaN](https://nan.builders/openapi.json) antes de salir de pi, sea cual sea la versión de pi-ai incluida — incluidos los ids de tool call y de resultado, de modo que una tool call fantasma emitida con `id: ""` no puede bloquear la sesión ([#52](https://github.com/gtrabanco/pi-nan-provider/issues/52)), y un id minteado nunca puede colisionar con uno que el gateway plantó en otro punto del historial ([#89](https://github.com/gtrabanco/pi-nan-provider/issues/89)). |
 | **Rescate de desbordamiento de contexto** | El `400 Invalid request` genérico de NaN se reclasifica como desbordamiento cuando la petición se estima por encima de la ventana del modelo ([#3](https://github.com/gtrabanco/pi-nan-provider/issues/3)), y un `524` de caché fría por encima de `NAN_COLD_CACHE_CEILING_TOKENS` también ([#18](https://github.com/gtrabanco/pi-nan-provider/issues/18)) — pi compacta y reintenta en vez de quedarse colgado. |
 | **Reintento de streams truncados** | `supportsFinishReason: true` convierte un stream SSE cerrado antes de `finish_reason` en un error reintentable en vez de un stall silencioso ([#2](https://github.com/gtrabanco/pi-nan-provider/issues/2)). |
@@ -504,7 +504,7 @@ import { NAN_MODEL_FACTS, NAN_ENDPOINT_FACTS, NAN_MODEL_FACTS_META } from "@gtra
 
 const facts = NAN_MODEL_FACTS["deepseek-v4-flash"];
 facts.contextWindow;             // 1048576
-facts.maxTokens;                 // 32768
+facts.maxTokens;                 // 393216
 facts.cost;                      // { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
 facts.input;                     // ["text", "image"]
 facts.toolCalling;               // "openai-tools" | "xml"
@@ -512,7 +512,7 @@ facts.maxTokensSemantics;        // "bounds-total" | "bounds-visible-answer"
 facts.thinkingBudget;            // "honoured" | "ignored" | "unmeasured"
 facts.cacheMode;                 // "automatic" | "opt-in" | "unsupported" | "unmeasured"
 facts.billingClass;              // "quota-only" | "credit-standard" | "credit-larger"
-facts.parallelToolCalls;         // boolean | "unmeasured"
+facts.parallelToolCalls;         // true | false | "unmeasured"
 facts.structuredOutput;          // boolean | "unmeasured"
 
 facts.provenance.toolCalling;                  // "docs"
@@ -522,19 +522,22 @@ NAN_MODEL_FACTS_META.sources["docs"];          // URL + fecha de comprobación
 - **Hechos, no política.** El registro dice qué *es* un modelo. Cómo lo uses —
   fases por contexto, una escalera de enrutado, una estrategia de caché — sigue
   siendo tuyo.
-- **Una entrada por modelo de chat facturado** (14 hoy), con el id de modelo como
+- **Una entrada por modelo de chat facturado** (21 hoy), con el id de modelo como
   clave. Los endpoints que no son de chat (embedding, rerank, TTS, STT, imagen,
   vídeo) no son modelos de chat y no se exportan.
 - **Procedencia por celda.** Cada celda nombra un id de fuente;
   `NAN_MODEL_FACTS_META.sources` lo resuelve a una URL con su fecha de
   comprobación o a una medición fechada registrada en este repo. Los ids
   `override`, `compat` y `catalog-cost` apuntan a las `notes` de la propia
-  entrada, que ya llevan esas citas.
-- **`"unmeasured"` significa que no se afirma nada**, nunca "falso".
-  `parallelToolCalls` es `"unmeasured"` en todos los modelos porque nada
-  documenta ni mide varias llamadas de herramienta por turno; `structuredOutput`
-  es booleano solo donde los docs de NaN documentan `json_object` /
-  `json_schema` para ese modelo.
+  entrada, que ya llevan esas citas; `live-models` cita los flags por modelo del
+  propio endpoint (`GET /v1/models`, comprobado 2026-12-11).
+- **`"unmeasured"` significa que no se afirma nada**, nunca "falso". Desde
+  [#101](https://github.com/gtrabanco/pi-nan-provider/issues/101) el endpoint
+  publica `supports_parallel_function_calling` y
+  `supports_response_schema` / `supports_json_object` por modelo, así que las
+  celdas siguen a la wire: `true` donde la fila lo afirma, `"unmeasured"` donde
+  la fila calla — un `false` en un flag nunca se convierte en `false` en otro, y
+  un campo `null`/ausente nunca se convierte en `false`.
 - **Techo de prompt frío.** `coldCeilingTokens` es `"unmeasured"` en todas las
   entradas: la única medición es de extremo a extremo, así que viaja aparte como
   `NAN_ENDPOINT_FACTS.coldCacheCeilingTokens` (200.000 tokens, medido el
@@ -580,6 +583,8 @@ Modelos de chat:
 
 > Las **ventanas de contexto y la salida máxima de la tabla son los valores efectivos**, y son los de NaN: `GET /v1/models` publica `max_input_tokens` / `max_output_tokens`, esos números mandan sobre todo en tiempo de ejecución, y el snapshot incluido registra los mismos valores para que un arranque offline no contradiga al gateway (`hy4`, `hy4-flash` y `qwen3.8-flash` a 1.000.000 de contexto; `hy4`/`hy4-flash` a 64.000 y `qwen4-max` a 131.000 de salida máxima — los docs redondean esos valores a 1M/64K/131K = 1.048.576/65.536/131.072). NaN los cambia sin avisar — `glm5.3` pasó de 512K a 1M — y por eso nada del paquete puede contradecir al endpoint. `scripts/manual-overrides.ts` conserva el valor documentado con su cita para los modelos que el endpoint no describe en absoluto (`qwen3.6`, `gemma4`, `mimo-v2.6-flash`).
 >
+> **Una excepción medida:** `mimo-v2.6-flash` anuncia `context_window: 1,050,000` pero aplica 2^20 = 1.048.576 — cuatro sondas de frontera (2026-12-11) respondieron todas `200` con `prompt_tokens: 1,048,570` y la cola truncada, así que el valor que se publica es el recorte medido (`MEASURED_PINS` en `src/fetch-models.ts`). Una medición gana al endpoint; con la cifra anunciada pi construiría una petición que la pasarela corta en silencio ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)).
+>
 > `glm5.3` fue solo-premium y solo-en-vivo hasta que NaN eliminó los modelos exclusivos por tier el 2026-11-10; ahora está en el catálogo estático, **solo texto** (una imagen, audio, vídeo o fichero — o un turno anterior que lleve uno — responde `400`, así que empieza sesión nueva o cambia de modelo).
 >
 > `qwen4-35b-a3b` es el MoE **pequeño** de Qwen 4 (35B totales, 3B activos) que NaN añadió en diciembre de 2026. **No** es un modelo grande: la ficha lo factura como `gemma4` (incluido en la membresía, sin contador; solo las cuentas de packs de créditos consumen créditos). Sus límites vienen del endpoint en vivo, así que incluso sin entrada en el catálogo no caería en el placeholder de 128K/4K.
@@ -624,14 +629,14 @@ El parámetro `reasoning_effort` de NaN controla cuánto piensa el modelo antes 
 
 | Modelo | Effort de razonamiento | Cómo funciona |
 | :--- | :--- | :--- |
-| `glm5.3`, `glm5.3-flash` | `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | GLM no puede parar de razonar: los docs aplican `none` como `minimal`, su razonamiento más corto (unos pocos tokens), así que `thinking: "off"` envía `minimal` vía el `thinkingLevelMap` del catálogo. Valores más altos razonan más antes de responder. `glm5.3-flash` se midió en ~38 tokens de razonamiento con `minimal` (issue #16, 2026-09-27); `none` no lo suprime |
+| `glm5.3`, `glm5.3-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | GLM no puede parar de razonar: los docs aplican `none` como `minimal`, su razonamiento más corto (unos pocos tokens), así que `thinking: "off"` envía `minimal` vía el `thinkingLevelMap` del catálogo. Valores más altos razonan más antes de responder. `glm5.3-flash` se midió en ~38 tokens de razonamiento con `minimal` (issue #16, 2026-09-27); `none` no lo suprime — se acepta y se aplica como `minimal` (sondeado 2026-12-11). `glm5.3-flash` declara la escalera de aceptación completa porque el endpoint la publica con `supports_none_reasoning_effort: false` ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)); `glm5.3` se queda en `minimal`..`max` |
 | `qwen3.6`, `gemma4` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none`/`minimal` omiten el razonamiento por completo; el resto limita la fase de razonamiento a 2K / 8K / 16K / 32K tokens. `thinking: "off"` envía `reasoning_effort: "none"` automáticamente vía el `thinkingLevelMap` del catálogo — los docs de NaN dicen que sin parámetro estos modelos razonan por defecto (presupuesto de 16,384 tokens), así que `off` debe ser explícito |
 | `deepseek-v4-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` deshabilita el razonamiento (0 tokens de razonamiento, respuesta completa); cualquier otro valor solo lo dirige — medido: 57 tokens de razonamiento con `low`, 63 omitiendo el parámetro y 109 con `minimal` (issue #16, re-sondado en vivo 2026-10-14). `thinking: "off"` envía `reasoning_effort: "none"` vía el `thinkingLevelMap` del catálogo — sin él el modelo se descontrola hasta `finish_reason: "length"` sin respuesta |
 | `qwen3.8-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | El razonamiento está encendido por defecto (`none` lo apaga, el resto dirige su profundidad). `thinking: "off"` envía `reasoning_effort: "none"`; su presupuesto se limita con `max_tokens`, que el gateway de NaN ahora respeta (issue #36), y hay un tope duro de razonamiento vía `thinking_budget` |
 | `qwen4-max` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` apaga el razonamiento, `minimal` a `max` lo dirigen, y `max_tokens` limita razonamiento **más** respuesta. Los docs recomiendan fijar un presupuesto: una respuesta abierta puede tardar muchos minutos |
-| `mimo-v2.6-flash` | `none` · `low` · `medium` · `high` · `max` | `none` apaga el razonamiento (`minimal` se aplica como `low` y `xhigh` como `max`, así que esos dos no se declaran aparte); el razonamiento cuenta dentro de `max_tokens`. Medido en vivo 2026-10-14: `none` da 0 tokens de razonamiento con respuesta completa |
+| `mimo-v2.6-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` apaga el razonamiento; `minimal` se aplica como `low` y `xhigh` como `max`, así que el mapa envía el valor aplicado en esos dos. La escalera completa se declara porque el endpoint la publica ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)). El razonamiento cuenta dentro de `max_tokens`. Medido en vivo 2026-10-14: `none` da 0 tokens de razonamiento con respuesta completa. Su ventana de contexto está fijada en 1.048.576 en vez de los 1.050.000 que anuncia el endpoint: cuatro sondas de frontera (2026-12-11) pararon todas en `prompt_tokens: 1,048,570`, así que la pasarela recorta la entrada a 2^20 y la cifra anunciada dejaría a pi construir una petición que la pasarela trunca |
 | `qwen3.8-max` | `none` | `none` apaga el razonamiento. `max_tokens` solo limita la respuesta visible, así que el catálogo envía `max_completion_tokens` para cubrir el total. Un presupuesto de razonamiento (`thinking_budget`) no se respeta en este modelo |
-| `qwen4-35b-a3b` | `none` | Razona por defecto; `reasoning_effort: "none"` (o `enable_thinking: false`) lo apaga, así que `thinking: "off"` envía `none` vía el `thinkingLevelMap` del catálogo. Los docs lo dejan fuera de la tabla de effort, así que no se declara ningún nivel de dirección. `max_tokens` limita la respuesta a 65,536 tokens, razonamiento incluido |
+| `qwen4-35b-a3b` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | Razona por defecto; `reasoning_effort: "none"` (o `enable_thinking: false`) lo apaga, así que `thinking: "off"` envía `none` vía el `thinkingLevelMap` del catálogo. Los docs lo dejaron fuera de la tabla de effort, pero el endpoint publica la escalera completa con `supports_none_reasoning_effort: true` (comprobado 2026-12-11, [#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)), así que se declara cada nivel. `max_tokens` limita la respuesta a 65,536 tokens, razonamiento incluido |
 | `hy4` | `none` | Razona por defecto — la pasarela aplica `low` cuando la petición no nombra ningún nivel, y tu valor siempre gana. `none` lo apaga. `max_tokens` limita razonamiento más respuesta |
 | `hy4-flash` | `none` | Razona por defecto sin nivel por defecto; `reasoning_effort: "none"` lo apaga (ignora `enable_thinking`). `max_tokens` limita razonamiento más respuesta, así que uno pequeño puede volver vacío |
 | `kimi-k3.1-pro`, `deepseek-v4-pro` | `minimal` · `low` · `medium` · `high` · `xhigh` · `max` *(sin mapeo de `off`)* | Los docs dejan a estos dos fuera del contrato de razonamiento y dicen que los alias de `none` **no están mapeados** en ellos, así que el catálogo declara la escalera de dirección pero no mapea `off`: `thinking: "off"` no envía ningún parámetro y decide el modelo |

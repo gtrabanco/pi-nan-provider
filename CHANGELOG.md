@@ -15,6 +15,60 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   provider load — an invalid value fails loudly instead of shipping the Bearer
   key insecurely on any surface.
 
+## [1.10.0] - 2026-12-11
+
+### Added
+
+- **The live `/v1/models` row is consumed as a full capability row** ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101),
+  phase A of [#73](https://github.com/gtrabanco/pi-nan-provider/issues/73)).
+  The endpoint now publishes `display_name`, `context_window`,
+  `reasoning_effort_levels`, `max_tokens_semantics` and the `supports_*` flags
+  per model (verified 2026-12-11, 28 rows); `parseLiveRow` reads all of them and
+  the live payload ships as `test/fixtures/nan-models-wire-2026-12-11.json`.
+- **A model NaN launches tomorrow needs no release.** An uncatalogued live chat
+  id now reaches a session with the wire's own `reasoning`, `input`
+  (`text+image` when `supports_vision` is asserted) and effort ladder, plus a
+  `thinkingLevelMap` derived by a cited rule (`supports_none_reasoning_effort:
+  true` → `off: "none"`, `false` → `off: "minimal"`, absent → no map). The
+  placeholder stays conservative exactly where the row is silent.
+- **Tri-state parsing, never a fabricated `false`.** A `supports_*` value of
+  `null` or an absent key is *unmeasured*: the field is omitted, so nothing
+  downstream can read silence as a negative. A wire `false` survives as `false`
+  (both GLM models really cannot stop reasoning).
+- **`NON_CHAT_MODES` covers `image_generation` and `video_generation`.**
+  `flux-2-klein`, `qwen-image-2.1` and `minimax-h3` were already excluded by
+  their individual `NON_CHAT_MODEL_IDS` rows, but a *new* image or video model
+  would have surfaced as a chat model with a 128K/4K placeholder.
+- **`NAN_MODEL_FACTS` cites the endpoint.** A new `live-models` provenance id
+  backs the cells the wire measures: `parallelToolCalls` is now `true` on the
+  seven rows that assert `supports_parallel_function_calling`, and
+  `structuredOutput` becomes measured on eleven models. Cells whose row stays
+  silent (or asserts only half the pair) stay `"unmeasured"`.
+
+### Changed
+
+- **`mimo-v2.6-flash` is pinned at the measured 2^20 input clamp.** The endpoint
+  advertises `context_window: 1,050,000`, but four boundary probes (2026-12-11)
+  all answered `200` with `prompt_tokens: 1,048,570` and a truncated tail, so
+  `MEASURED_PINS` in `src/fetch-models.ts` serves 1,048,576 — the inverse of the
+  usual endpoint-wins rule, confined to that one cell, with its citation in code.
+- **`glm5.3-flash` and `mimo-v2.6-flash` declare the full acceptance ladder.**
+  The wire lists `none` on `glm5.3-flash` (accepted, applied as `minimal`) and
+  `minimal`/`xhigh` on `mimo-v2.6-flash` (applied as `low`/`max`), so the
+  snapshot records every level the gateway accepts and each `thinkingLevelMap`
+  keeps the value actually sent. `qwen4-35b-a3b`'s ladder is confirmed (the
+  endpoint publishes all seven with `supports_none_reasoning_effort: true`).
+- **Documented baseline: pi 1.9.1 / pi-ai 1.9.1** (devDependencies were already
+  on 1.9.1; the READMEs now say so). Peer range unchanged at `^1.4.0`.
+
+### Unchanged on purpose
+
+- `qwen3.8-max` keeps its `max_completion_tokens` override until NaN answers what
+  `max_tokens_semantics: "visible_answer"` means (`#73`, S10), and the five
+  models whose mid-conversation flag the wire leaves `null` keep their current
+  value (S11). `max_input_tokens` population policy, `null` policy,
+  docs↔wire authority, the `openapi.json` schema and cost stay in #73 (S12).
+
 ## [1.9.4] - 2026-12-11
 
 ### Added

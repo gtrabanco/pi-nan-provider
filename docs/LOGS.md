@@ -3,6 +3,73 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-11 — issue #101: consume the `/v1/models` capability rows (phase A of #73)
+
+**Goal**: apply issue #101 — read the capability row NaN now publishes per model
+so a model launched tomorrow needs no package release, and shrink what stays
+manual.
+
+**Intent resolution**: no unit dir for #101, issue `OPEN` with its phase-A
+checklist, tree clean at `1f3dfba` (package 1.9.4, npm latest 1.9.4), and the
+premise re-verified against the live endpoint → `proceed`.
+
+**Done**
+
+- `src/fetch-models.ts`: `LiveModelCapabilities`/`parseLiveRow` now read
+  `display_name`, `context_window`, `max_tokens_semantics`,
+  `reasoning_effort_levels` and all ten `supports_*` flags with **tri-state**
+  semantics (a `null`/absent/ill-typed value omits the key; it never becomes
+  `false`). `context_window` answers when `max_input_tokens` is absent — the
+  gap the differential caught, since three chat rows publish only the former.
+  `NON_CHAT_MODES` gains `image_generation`/`video_generation`.
+  `deriveThinkingLevelMap` implements the cited rule (`supports_none_reasoning_
+  effort` → `off: none|minimal`, no flag/ladder → no map, identity entries only
+  for the opt-in levels the row declares), and placeholders take the wire's
+  `reasoning`, `input` and ladder. `MEASURED_PINS` pins `mimo-v2.6-flash` at
+  2^20 = 1,048,576 over the advertised 1,050,000.
+- `scripts/manual-overrides.ts` + regenerated snapshot: `glm5.3-flash` and
+  `mimo-v2.6-flash` declare the full acceptance ladder the wire publishes (the
+  applied values stay in each `thinkingLevelMap`); `qwen4-35b-a3b`'s ladder
+  confirmed. `src/model-facts-core.ts` gains the `live-models` provenance id;
+  `scripts/model-facts.ts` moves `parallelToolCalls` (7 models) and
+  `structuredOutput` (11 models) to measured values, leaving every silent row
+  `unmeasured`.
+- `test/issue-101-live-capability-rows.test.ts` (40 cases) + the frozen wire
+  fixture `test/fixtures/nan-models-wire-2026-12-11.json` (28 rows, 8,816 B):
+  RED **17 fail / 23 pass** on a `git archive 1f3dfba` tree, green after.
+- Eight pre-existing pins moved with the data (two ladders in
+  `larger-models-2026-11-17`, six fact cells in `issue-47`), each with a
+  path-protection justification row — none relaxed.
+- Version **1.10.0** (MINOR; D-101-05, the issue's own S9). Both READMEs carry
+  the capability-row feature, the non-chat mode guard, the mimo pin and the three
+  moved reasoning rows; `AGENTS.md`'s verified-facts block corrected — it still
+  asserted no endpoint publishes `supports_vision`/`supports_reasoning`.
+- Unit dir `docs/fix/issue-101-live-capability-rows/` with SPEC (S1–S13,
+  D-101-01…06, risk tier `standard` computed by `ceremony tier classify`),
+  planning-evidence (PE-101-01…14), planning-obligations (O1–O12, all verified)
+  and decisions (D-101-07…09 + the justification ledger).
+
+**Evidence**: `bun test` → **980 pass / 0 fail / 69 files**, wall 3.68 s;
+`bun run typecheck` exit 0; `bun run generate-models` exits 0 and is idempotent
+apart from the `fetchedAt` line; base-vs-head differential of the catalog + facts
+→ exactly two ladders and the authorized fact cells, nothing added or removed,
+served surface byte-identical; README heading parity `diff` empty; version
+`1.10.0`.
+
+**Not portable here (reported, not hand-written)**: the `unit-doc` writer refuses
+this repo (it resolves `docs/features/<slug>` or a `docs/fix/_TEMPLATE/SPEC.md`
+that does not exist in this clone) and `unit-doc validate` fails on the repo's own
+SPEC shape — both pre-existing, so the unit doc was written in the repo's
+established shape. `.agentic-workflow/journal/` does not exist (its absence is
+the opt-in, and the writer refuses to create it), so this entry is the carrier,
+written directly; `docs/ROADMAP.md` does not exist either, so there was no
+roadmap row to route through `ceremony roadmap`.
+
+**Next**: owner external verdict; the out-of-scope remainder stays in #73
+(`visible_answer` semantics → the `qwen3.8-max` override, the five `null`
+mid-convo models, `max_input_tokens` population, `null` policy, docs↔wire
+authority, the stale `openapi.json` schema, cost).
+
 ## 2026-12-11 — issue #99: seven new NaN chat models (glm5.4, GPT 6.x ×3, Claude 5.5 ×3)
 
 **Goal**: apply issue #99 — catalogue the seven models NaN published in December

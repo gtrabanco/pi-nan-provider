@@ -117,6 +117,8 @@ export const NAN_FACT_SOURCES = Object.freeze({
 		"issue #36 closing probe, 2026-11-18 — qwen3.8-flash with max_tokens=64 returned completion_tokens=64 (reasoning_tokens=64, empty content), so max_tokens bounds the total again",
 	"docs-99":
 		"https://nan.builders/docs/models (checked 2026-12-11) — the December 2026 cards: reasoning ladders with their alias applications, the tool surface per endpoint, structured output, cache mode and the per-1M-token credit rates",
+	"live-models":
+		"GET https://api.nan.builders/v1/models (checked 2026-12-11, 28 rows) — the endpoint's own per-model capability flags: supports_vision, supports_reasoning, supports_tool_choice, supports_function_calling, supports_parallel_function_calling, supports_response_schema, supports_json_object. A value the row omits or sends as null is unmeasured, never false (issue #101); the captured payload ships as test/fixtures/nan-models-wire-2026-12-11.json",
 	none: "no source: the cell is the \"unmeasured\" sentinel or a field the catalog does not declare; the entry's notes explain why",
 } as const);
 

@@ -102,10 +102,10 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-standard",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ structuredOutput: "docs" },
+		{ structuredOutput: "live-models", parallelToolCalls: "live-models" },
 	),
 	"deepseek-v4-pro": declaration({
 		toolCalling: "openai-tools",
@@ -114,6 +114,9 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 		coldCeilingTokens: "unmeasured",
 		cacheMode: "automatic",
 		billingClass: "credit-larger",
+		// The wire sends `supports_response_schema: false` and says nothing about
+		// `supports_json_object`, so one negative does not prove the other: the
+		// cell stays open rather than claiming either answer (issue #101 S3).
 		parallelToolCalls: "unmeasured",
 		structuredOutput: "unmeasured",
 	}),
@@ -125,10 +128,10 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "unmeasured",
 			billingClass: "credit-standard",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ thinkingBudget: "docs-reasoning", cacheMode: "none", structuredOutput: "docs-cross-model" },
+		{ thinkingBudget: "docs-reasoning", cacheMode: "none", structuredOutput: "live-models", parallelToolCalls: "live-models" },
 	),
 	"glm5.3": declaration(
 		{
@@ -151,21 +154,24 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-standard",
+			parallelToolCalls: true,
+			structuredOutput: true,
+		},
+		{ structuredOutput: "live-models", parallelToolCalls: "live-models" },
+	),
+	hy4: declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
 			parallelToolCalls: "unmeasured",
 			structuredOutput: true,
 		},
-		{ structuredOutput: "docs-cross-model" },
+		{ structuredOutput: "live-models" },
 	),
-	hy4: declaration({
-		toolCalling: "openai-tools",
-		maxTokensSemantics: "bounds-total",
-		thinkingBudget: "unmeasured",
-		coldCeilingTokens: "unmeasured",
-		cacheMode: "automatic",
-		billingClass: "credit-larger",
-		parallelToolCalls: "unmeasured",
-		structuredOutput: "unmeasured",
-	}),
 	"hy4-flash": declaration(
 		{
 			toolCalling: "openai-tools",
@@ -177,28 +183,39 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			parallelToolCalls: "unmeasured",
 			structuredOutput: true,
 		},
-		{ structuredOutput: "docs" },
+		{ structuredOutput: "live-models" },
 	),
-	"kimi-k3.1-pro": declaration({
-		toolCalling: "openai-tools",
-		maxTokensSemantics: "bounds-total",
-		thinkingBudget: "unmeasured",
-		coldCeilingTokens: "unmeasured",
-		cacheMode: "automatic",
-		billingClass: "credit-larger",
-		parallelToolCalls: "unmeasured",
-		structuredOutput: "unmeasured",
-	}),
-	"mimo-v2.6-flash": declaration({
-		toolCalling: "openai-tools",
-		maxTokensSemantics: "bounds-total",
-		thinkingBudget: "unmeasured",
-		coldCeilingTokens: "unmeasured",
-		cacheMode: "automatic",
-		billingClass: "credit-standard",
-		parallelToolCalls: "unmeasured",
-		structuredOutput: "unmeasured",
-	}),
+	"kimi-k3.1-pro": declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		// The wire measures json_schema support but stays silent on
+		// parallel function calling and on json_object.
+		{ structuredOutput: "live-models" },
+	),
+	"mimo-v2.6-flash": declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-standard",
+			parallelToolCalls: true,
+			structuredOutput: true,
+		},
+		// The one model whose wire row also carries `supports_audio_input: true`;
+		// pi's `input` union has no audio member, so that fact stays unprojected
+		// (issue #101 PE-101-12).
+		{ structuredOutput: "live-models", parallelToolCalls: "live-models" },
+	),
 	"qwen3.6": declaration(
 		{
 			toolCalling: "xml",
@@ -207,10 +224,10 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "unmeasured",
 			billingClass: "credit-standard",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ thinkingBudget: "docs-reasoning", cacheMode: "none", structuredOutput: "docs-cross-model" },
+		{ thinkingBudget: "docs-reasoning", cacheMode: "none", structuredOutput: "live-models", parallelToolCalls: "live-models" },
 	),
 	"qwen3.8-flash": declaration(
 		{
@@ -220,10 +237,10 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-standard",
-			parallelToolCalls: "unmeasured",
-			structuredOutput: "unmeasured",
+			parallelToolCalls: true,
+			structuredOutput: true,
 		},
-		{ thinkingBudget: "docs-reasoning", maxTokensSemantics: "measured-36" },
+		{ thinkingBudget: "docs-reasoning", maxTokensSemantics: "measured-36", structuredOutput: "live-models", parallelToolCalls: "live-models" },
 	),
 	"qwen3.8-max": declaration(
 		{
@@ -234,9 +251,9 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			cacheMode: "automatic",
 			billingClass: "credit-larger",
 			parallelToolCalls: "unmeasured",
-			structuredOutput: "unmeasured",
+			structuredOutput: true,
 		},
-		{ maxTokensSemantics: "docs-reasoning", thinkingBudget: "docs-reasoning" },
+		{ maxTokensSemantics: "docs-reasoning", thinkingBudget: "docs-reasoning", structuredOutput: "live-models" },
 	),
 	// The December 2026 model: its card prices cached input (0.17 credits per 1M)
 	// and documents no opt-in, so the cache engages automatically. The community
@@ -249,10 +266,10 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-standard",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ cacheMode: "docs", structuredOutput: "docs" },
+		{ cacheMode: "docs", structuredOutput: "live-models", parallelToolCalls: "live-models" },
 	),
 	"qwen4-max": declaration(
 		{
@@ -265,7 +282,7 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			parallelToolCalls: "unmeasured",
 			structuredOutput: true,
 		},
-		{ structuredOutput: "docs" },
+		{ structuredOutput: "live-models" },
 	),
 	// ── December 2026: the seven models of issue #99 ──────────────────────────
 	// Every cell cites the model card (`docs-99`, checked 2026-12-11). The two

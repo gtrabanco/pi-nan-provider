@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.9.4-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.0-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + native media tools for [pi](https://github.com/earendil-works/pi).
@@ -9,7 +9,7 @@
 Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-compatible API (`https://api.nan.builders/v1`), and registers the five native media tools (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) via `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)).
 
 > [!NOTE]
-> **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.9.0 / pi-ai 1.9.0**; the peer floor only rises on pi minor realigns.
+> **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.9.1 / pi-ai 1.9.1**; the peer floor only rises on pi minor realigns.
 
 
 ## 🚀 Quick Start
@@ -85,9 +85,9 @@ The flags the catalog manages (details in the sections below):
 
 | Area | What you get |
 | :--- | :--- |
-| **Two-layer model catalog** | Build-time generated fallback (pi always starts, even offline) merged with the live `GET /v1/models` list; `filterModels` then hides whatever your key cannot call. |
+| **Two-layer model catalog** | Build-time generated fallback (pi always starts, even offline) merged with the live `GET /v1/models` list; `filterModels` then hides whatever your key cannot call. The live row is now a full capability row — `display_name`, `reasoning_effort_levels` and every `supports_*` flag — so a model NaN launches tomorrow arrives with its real reasoning, vision, effort ladder and a derived `thinkingLevelMap`, with no package release ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)). A flag the endpoint omits or sends as `null` stays *unmeasured*, never `false`. |
 | **Read-time catalog overlay** | Capability data is re-applied from the generated catalog on every `getModels()` / `getAllModels()` read, so a `models-store.json` written by an older package version can neither shadow it ([#19](https://github.com/gtrabanco/pi-nan-provider/issues/19)) nor re-register non-chat ids as chat models ([#32](https://github.com/gtrabanco/pi-nan-provider/issues/32)). The store decides *which* ids exist; the generated catalog decides *what they can do*. |
-| **Non-chat endpoint guard** | `NON_CHAT_MODEL_IDS` keeps embedding / rerank / TTS / STT / image / video ids out of pi's chat picker. |
+| **Non-chat endpoint guard** | `NON_CHAT_MODEL_IDS` keeps embedding / rerank / TTS / STT / image / video ids out of pi's chat picker, and the endpoint's own `mode` classifies ids the constant does not know yet — `image_generation` and `video_generation` included, so a brand-new image or video model can never surface as chat ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)). |
 | **Strict payload sanitizer** | Every `/chat/completions` body is rewritten to match [NaN's published schema](https://nan.builders/openapi.json) before it leaves pi, whatever pi-ai version is bundled — including tool-call/result ids, so a phantom call streamed with `id: ""` cannot wedge the session ([#52](https://github.com/gtrabanco/pi-nan-provider/issues/52)), and a minted id can never collide with one the gateway planted elsewhere in the history ([#89](https://github.com/gtrabanco/pi-nan-provider/issues/89)). |
 | **Context-overflow rescue** | NaN's generic `400 Invalid request` is reclassified as an overflow when the request is estimated over the model's window ([#3](https://github.com/gtrabanco/pi-nan-provider/issues/3)), and a cold-cache `524` over `NAN_COLD_CACHE_CEILING_TOKENS` too ([#18](https://github.com/gtrabanco/pi-nan-provider/issues/18)) — pi compacts and retries instead of wedging. |
 | **Truncated-stream retry** | `supportsFinishReason: true` turns an SSE stream closed before `finish_reason` into a retryable error instead of a silent stall ([#2](https://github.com/gtrabanco/pi-nan-provider/issues/2)). |
@@ -487,7 +487,7 @@ import { NAN_MODEL_FACTS, NAN_ENDPOINT_FACTS, NAN_MODEL_FACTS_META } from "@gtra
 
 const facts = NAN_MODEL_FACTS["deepseek-v4-flash"];
 facts.contextWindow;             // 1048576
-facts.maxTokens;                 // 32768
+facts.maxTokens;                 // 393216
 facts.cost;                      // { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }
 facts.input;                     // ["text", "image"]
 facts.toolCalling;               // "openai-tools" | "xml"
@@ -495,8 +495,8 @@ facts.maxTokensSemantics;        // "bounds-total" | "bounds-visible-answer"
 facts.thinkingBudget;            // "honoured" | "ignored" | "unmeasured"
 facts.cacheMode;                 // "automatic" | "opt-in" | "unsupported" | "unmeasured"
 facts.billingClass;              // "quota-only" | "credit-standard" | "credit-larger"
-facts.parallelToolCalls;         // boolean | "unmeasured"
-facts.structuredOutput;          // boolean | "unmeasured"
+facts.parallelToolCalls;         // true | false | "unmeasured"
+facts.structuredOutput;          // true | false | "unmeasured"
 
 facts.provenance.toolCalling;                  // "docs"
 NAN_MODEL_FACTS_META.sources["docs"];          // URL + check date
@@ -504,17 +504,21 @@ NAN_MODEL_FACTS_META.sources["docs"];          // URL + check date
 
 - **Facts, not policy.** The record says what a model *is*. How you use it —
   phases per context, a routing ladder, a cache-warming strategy — stays yours.
-- **One entry per billed chat model** (14 today), keyed by model id. Non-chat
+- **One entry per billed chat model** (21 today), keyed by model id. Non-chat
   endpoints (embedding, rerank, TTS, STT, image, video) are not chat models and
   are not exported.
 - **Provenance per cell.** Every cell names a source id; `NAN_MODEL_FACTS_META.sources`
   resolves it to a URL with its check date or to a dated measurement recorded in
   this repo. The `override`, `compat` and `catalog-cost` ids point at the
-  entry's own `notes`, which already carry those citations.
-- **`"unmeasured"` means no claim was made**, never "false". `parallelToolCalls`
-  is `"unmeasured"` on every model because nothing documents or measures several
-  tool calls per turn; `structuredOutput` is a boolean only where the NaN docs
-  document `json_object` / `json_schema` for that model.
+  entry's own `notes`, which already carry those citations; `live-models` cites
+  the endpoint's own per-model flags (`GET /v1/models`, checked 2026-12-11).
+- **`"unmeasured"` means no claim was made**, never "false". Since
+  [#101](https://github.com/gtrabanco/pi-nan-provider/issues/101) the endpoint
+  publishes `supports_parallel_function_calling` and
+  `supports_response_schema` / `supports_json_object` per model, so the cells
+  follow the wire: `true` where a row asserts it, `"unmeasured"` where the row is
+  silent — a `false` on one flag never becomes a `false` on another, and a
+  `null`/absent field never becomes `false` at all.
 - **Cold-prompt ceiling.** `coldCeilingTokens` is `"unmeasured"` on every entry:
   the only measurement is endpoint-wide, so it ships separately as
   `NAN_ENDPOINT_FACTS.coldCacheCeilingTokens` (200,000 tokens, measured
@@ -560,6 +564,8 @@ Chat models:
 > [!NOTE]
 > The **context window and max output above are the effective values**, and they are NaN's own: `GET /v1/models` publishes `max_input_tokens` / `max_output_tokens`, those numbers win over everything at runtime, and the shipped snapshot records the same values so an offline start does not disagree with the gateway (`hy4`, `hy4-flash` and `qwen3.8-flash` at 1,000,000 context; `hy4`/`hy4-flash` at 64,000 and `qwen4-max` at 131,000 max output — the docs round those to 1M/64K/131K = 1,048,576/65,536/131,072). NaN changes them without notice — `glm5.3` went 512K → 1M — which is why nothing in the package is allowed to second-guess the endpoint. `scripts/manual-overrides.ts` still carries the documented value with its citation for the models the endpoint does not describe at all (`qwen3.6`, `gemma4`, `mimo-v2.6-flash`).
 >
+> **One measured exception:** `mimo-v2.6-flash` advertises `context_window: 1,050,000` but enforces 2^20 = 1,048,576 — four boundary probes (2026-12-11) all answered `200` with `prompt_tokens: 1,048,570` and a truncated tail, so the shipping value is the measured clamp (`MEASURED_PINS` in `src/fetch-models.ts`). A measurement beats the endpoint; the advertised number would otherwise let pi build a request the gateway silently cuts ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)).
+>
 > `glm5.3` was premium-only and live-only until NaN removed tier-exclusive models on 2026-11-10; it now ships in the static catalog, **text only** (an image, audio, video or file part — or an earlier turn carrying one — answers `400`, so start a new session or switch models).
 >
 > `qwen4-35b-a3b` is the Qwen 4 **small** MoE (35B total, 3B active) NaN added in December 2026. It is **not** a larger model: the card bills it like `gemma4` (included in the membership, no counter; only credit-pack accounts draw credits). Its limits come from the live endpoint, so even without a catalog entry it would not fall back to the 128K/4K placeholder.
@@ -590,14 +596,14 @@ NaN's `reasoning_effort` parameter controls how much the model thinks before ans
 
 | Model | Reasoning effort | How it works |
 | :--- | :--- | :--- |
-| `glm5.3`, `glm5.3-flash` | `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | GLM cannot stop reasoning: the docs apply `none` as `minimal`, its shortest reasoning (a few tokens), so `thinking: "off"` sends `minimal` via the catalog's `thinkingLevelMap`. Higher values reason longer before answering. `glm5.3-flash` was measured at ~38 reasoning tokens for `minimal` (issue #16, 2026-09-27); `none` does not suppress it |
+| `glm5.3`, `glm5.3-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | GLM cannot stop reasoning: the docs apply `none` as `minimal`, its shortest reasoning (a few tokens), so `thinking: "off"` sends `minimal` via the catalog's `thinkingLevelMap`. Higher values reason longer before answering. `glm5.3-flash` was measured at ~38 reasoning tokens for `minimal` (issue #16, 2026-09-27); `none` does not suppress it — it is accepted and applied as `minimal` (probed 2026-12-11). `glm5.3-flash` declares the full acceptance ladder because the endpoint publishes it with `supports_none_reasoning_effort: false` ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)); `glm5.3` stays on `minimal`..`max` |
 | `qwen3.6`, `gemma4` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none`/`minimal` skip reasoning entirely; the others cap the reasoning phase at 2K / 8K / 16K / 32K tokens. `thinking: "off"` sends `reasoning_effort: "none"` automatically via the catalog's `thinkingLevelMap` — the NaN docs state that with no parameter these models reason by default (16,384-token budget), so off must be explicit |
 | `deepseek-v4-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` disables reasoning (0 reasoning tokens, a full answer); every other value only steers it — measured 57 reasoning tokens for `low`, 63 for omitting the parameter, 109 for `minimal` (issue #16, re-probed live 2026-10-14). `thinking: "off"` sends `reasoning_effort: "none"` via the catalog's `thinkingLevelMap` — without it the model runs away to `finish_reason: "length"` with no answer |
 | `qwen3.8-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | Reasoning is on by default (`none` turns it off, the rest steer its depth). `thinking: "off"` sends `reasoning_effort: "none"`; its budget is capped with `max_tokens`, which NaN's gateway now honours (issue #36), and a hard reasoning cap is available through `thinking_budget` |
 | `qwen4-max` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` turns reasoning off, `minimal` to `max` steer it, and `max_tokens` bounds reasoning **plus** answer. The docs advise setting a budget: an open-ended answer can run for many minutes |
-| `mimo-v2.6-flash` | `none` · `low` · `medium` · `high` · `max` | `none` turns reasoning off (`minimal` is applied as `low`, `xhigh` as `max`, so those two are not declared separately); reasoning counts inside `max_tokens`. Measured live 2026-10-14: `none` gives 0 reasoning tokens with a full answer |
+| `mimo-v2.6-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` turns reasoning off; `minimal` is applied as `low` and `xhigh` as `max`, so the map sends the applied value for those two. The full ladder is declared because the endpoint publishes it ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)). Reasoning counts inside `max_tokens`. Measured live 2026-10-14: `none` gives 0 reasoning tokens with a full answer. Its context window is pinned at 1,048,576 rather than the endpoint's advertised 1,050,000: four boundary probes (2026-12-11) all stopped at `prompt_tokens: 1,048,570`, so the gateway clamps input at 2^20 and the advertised figure would let pi build a request the gateway truncates |
 | `qwen3.8-max` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | `none` turns reasoning off. `max_tokens` bounds only the visible answer, so the catalog sends `max_completion_tokens` to cap the total. A reasoning budget (`thinking_budget`) is not honoured on this model |
-| `qwen4-35b-a3b` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | Reasons by default; `reasoning_effort: "none"` (or `enable_thinking: false`) turns it off, so `thinking: "off"` sends `none` via the catalog's `thinkingLevelMap`. The docs keep it out of the effort table, so the steering levels are the catalog default rather than a documented ladder: a level the gateway ignores has no effect. `max_tokens` caps the answer at 65,536 tokens, reasoning included |
+| `qwen4-35b-a3b` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | Reasons by default; `reasoning_effort: "none"` (or `enable_thinking: false`) turns it off, so `thinking: "off"` sends `none` via the catalog's `thinkingLevelMap`. The docs kept it out of the effort table, but the endpoint publishes the full ladder with `supports_none_reasoning_effort: true` (checked 2026-12-11, [#101](https://github.com/gtrabanco/pi-nan-provider/issues/101)), so every level is declared. `max_tokens` caps the answer at 65,536 tokens, reasoning included |
 | `hy4` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | Reasons by default — the gateway applies `low` when the request names no level, and your own value always wins. `none` turns it off. `max_tokens` bounds reasoning plus answer |
 | `hy4-flash` | `none` · `minimal` · `low` · `medium` · `high` · `xhigh` · `max` | Reasons by default with no default level; `reasoning_effort: "none"` turns it off (it ignores `enable_thinking`). `max_tokens` bounds reasoning plus answer, so a small one can come back empty |
 | `kimi-k3.1-pro`, `deepseek-v4-pro` | `minimal` · `low` · `medium` · `high` · `xhigh` · `max` *(no `off` mapping)* | The docs keep these two out of the reasoning contract and state that the `none` aliases are **not mapped** on them, so the catalog declares the steering ladder but maps no `off`: `thinking: "off"` sends no parameter and the model decides |

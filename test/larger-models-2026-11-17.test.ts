@@ -202,13 +202,22 @@ describe("2026-11-17 — documented limits replace the stale 32,768 default", ()
 		expect(entry!.contextWindow).toBe(1_048_576);
 		expect(entry!.maxTokens).toBe(131_072);
 		expect(entry!.thinkingLevelMap?.off).toBe("minimal");
-		expect(entry!.reasoningEffortValues).toEqual(["minimal", "low", "medium", "high", "xhigh", "max"]);
+		// Issue #101 S7: the live `GET /v1/models` (checked 2026-12-11) publishes
+		// the full acceptance ladder including `none`, which the gateway applies as
+		// `minimal`; the catalog declares every level pi may select, and the map
+		// keeps the value actually sent.
+		expect(entry!.reasoningEffortValues).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 	});
 
-	test("mimo-v2.6-flash declares the documented levels (minimal→low, xhigh→max) and keeps off→none", () => {
+	test("mimo-v2.6-flash declares the full acceptance ladder and keeps off→none", () => {
 		const entry = byId.get("mimo-v2.6-flash");
-		expect(entry!.reasoningEffortValues).toEqual(["none", "low", "medium", "high", "max"]);
+		// Issue #101 S7: the wire advertises `minimal` and `xhigh` too, applied as
+		// `low` and `max`; declaring them keeps every gateway-accepted level
+		// selectable in pi while `off` still sends `none`.
+		expect(entry!.reasoningEffortValues).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 		expect(entry!.thinkingLevelMap?.off).toBe("none");
+		// The measured 2^20 clamp, not the wire's 1,050,000 (issue #101 S6).
+		expect(entry!.contextWindow).toBe(1_048_576);
 	});
 
 	test("deepseek-v4-flash declares the documented steering ladder while keeping off→none", () => {

@@ -131,7 +131,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "unmeasured",
 		cacheMode: "automatic",
 		billingClass: "credit-larger",
-		structuredOutput: "unmeasured",
+		structuredOutput: true,
 	},
 	"hy4-flash": {
 		toolCalling: "openai-tools",
@@ -147,7 +147,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "unmeasured",
 		cacheMode: "automatic",
 		billingClass: "credit-larger",
-		structuredOutput: "unmeasured",
+		structuredOutput: true,
 	},
 	"mimo-v2.6-flash": {
 		toolCalling: "openai-tools",
@@ -155,7 +155,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "unmeasured",
 		cacheMode: "automatic",
 		billingClass: "credit-standard",
-		structuredOutput: "unmeasured",
+		structuredOutput: true,
 	},
 	"qwen3.6": {
 		toolCalling: "xml",
@@ -171,7 +171,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "honoured",
 		cacheMode: "automatic",
 		billingClass: "credit-standard",
-		structuredOutput: "unmeasured",
+		structuredOutput: true,
 	},
 	"qwen3.8-max": {
 		toolCalling: "openai-tools",
@@ -179,7 +179,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "ignored",
 		cacheMode: "automatic",
 		billingClass: "credit-larger",
-		structuredOutput: "unmeasured",
+		structuredOutput: true,
 	},
 	"qwen4-35b-a3b": {
 		toolCalling: "openai-tools",
@@ -352,9 +352,28 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 		}
 	});
 
-	test("parallelToolCalls stays unmeasured everywhere: nothing was measured", () => {
-		for (const id of CATALOG_IDS) {
-			expect(factsById[id]!.parallelToolCalls, `${id} parallelToolCalls`).toBe("unmeasured");
+	test("parallelToolCalls follows the endpoint: measured where the wire asserts it, unmeasured where it is silent", () => {
+		// Issue #101 S8: `supports_parallel_function_calling` is published per row
+		// on `GET /v1/models` (2026-12-11). The eight rows that assert `true` are
+		// measured facts; every other model's row says nothing, so its cell stays
+		// `unmeasured` — never `false`.
+		const measured = CATALOG_IDS.filter((id) => factsById[id]!.parallelToolCalls !== "unmeasured");
+		expect(measured).toEqual([
+			"deepseek-v4-flash",
+			"gemma4",
+			"glm5.3-flash",
+			"mimo-v2.6-flash",
+			"qwen3.6",
+			"qwen3.8-flash",
+			"qwen4-35b-a3b",
+		]);
+		for (const id of measured) {
+			expect(factsById[id]!.parallelToolCalls, id).toBe(true);
+			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("live-models");
+		}
+		for (const id of CATALOG_IDS.filter((entry) => !measured.includes(entry))) {
+			expect(factsById[id]!.parallelToolCalls, id).toBe("unmeasured");
+			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("none");
 		}
 	});
 
@@ -442,11 +461,15 @@ describe("provenance per cell (S5)", () => {
 		expect(factsById["qwen3.8-max"]!.provenance.thinkingBudget).toBe("docs-reasoning");
 		expect(factsById["mimo-v2.6-flash"]!.provenance.cacheMode).toBe("model-guide");
 		expect(factsById["gemma4"]!.provenance.cacheMode).toBe("none");
-		expect(factsById["qwen4-max"]!.provenance.structuredOutput).toBe("docs");
-		expect(factsById["qwen4-35b-a3b"]!.provenance.structuredOutput).toBe("docs");
+		// Issue #101: the endpoint now measures structured output and parallel tool
+		// calls per model, so those cells cite the wire instead of a card (or
+		// nothing at all).
+		expect(factsById["qwen4-max"]!.provenance.structuredOutput).toBe("live-models");
+		expect(factsById["qwen4-35b-a3b"]!.provenance.structuredOutput).toBe("live-models");
 		expect(factsById["qwen4-35b-a3b"]!.provenance.cacheMode).toBe("docs");
 		expect(factsById["glm5.3"]!.provenance.structuredOutput).toBe("docs-cross-model");
-		expect(factsById["qwen3.6"]!.provenance.structuredOutput).toBe("docs-cross-model");
+		expect(factsById["qwen3.6"]!.provenance.structuredOutput).toBe("live-models");
+		expect(factsById["deepseek-v4-pro"]!.provenance.structuredOutput).toBe("none");
 		for (const id of CATALOG_IDS) {
 			expect(factsById[id]!.provenance.coldCeilingTokens, `${id} cold ceiling source`).toBe("none");
 		}
