@@ -3341,3 +3341,19 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - Verification: corpus 5/5 (RED first: 2 failed before the fold); full suite
   985/0; typecheck clean; README parity diff empty; generate-models idempotent.
 - Next step: delta verify on the P7 fold head.
+
+## 2026-12-11 — version renumber 1.10.0 → 1.9.5 (version-policy correction)
+
+- Goal: owner correction — MAJOR.MINOR must match the verified pi line
+  (pi 1.9.1 → package 1.9.x); PATCH is the package's own cadence and never
+  follows pi. Supersedes the MINOR reading of D-101-05 for this release.
+- Files: `package.json`, `README.md`/`README.es.md` badges, `CHANGELOG.md`
+  (heading + version note), `AGENTS.md` (the policy block now registers the
+  decision), #101 unit ledgers (D-101-05 supersession, O9 criterion re-cut to
+  `1.9.5`, decisions.md row), SPEC log P8 line.
+- Decision: renumber before publishing; `1.10.0` was never published so no
+  number burned. The earlier LOGS entries naming 1.10.0 remain as history —
+  this entry supersedes their version claim.
+- Verification: `bun -e 'console.log(require("./package.json").version)'` →
+  `1.9.5`; badges `version-1.9.5-blue` ×2; heading parity diff empty; full
+  gates re-run green after the P8 edit.

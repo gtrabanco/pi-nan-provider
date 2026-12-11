@@ -15,7 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   provider load — an invalid value fails loudly instead of shipping the Bearer
   key insecurely on any surface.
 
-## [1.10.0] - 2026-12-11
+## [1.9.5] - 2026-12-11
+
+> **Version note:** this release first carried the number `1.10.0` in an
+> unreleased tree; renumbered to `1.9.5` before publishing under the owner's
+> version-policy decision of 2026-12-11 (MAJOR.MINOR follows the verified pi
+> line — pi 1.9.1 — and PATCH is the package's own cadence; `1.10.0` would
+> claim a pi 1.10 that does not exist). Unpublished, so no number was burned.
 
 ### Fixed
 

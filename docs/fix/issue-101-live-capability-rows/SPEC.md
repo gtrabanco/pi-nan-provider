@@ -112,11 +112,14 @@ Quoted from the issue body, unedited.
   `NAN_MODEL_FACTS` gains measured values only for cells the wire actually
   reports, sourced by a new `live-models` provenance id. Anything the wire leaves
   `null` keeps its current cell.
-- **D-101-05 — version `1.10.0` (MINOR) (S9/A2).** S9 says MINOR and the repo
-  policy accepts MINOR for new capabilities/config surfaces; the verified line is
-  pi 1.9.x, so the bump is `1.9.4 → 1.10.0`. This does not contradict D-99-05
-  (that issue's S6 named the same verb for new catalog entries; this issue's S9
-  governs here).
+- **D-101-05 — version (S9/A2), superseded 2026-12-11 by the owner's corrected
+  version policy.** D-101-05 originally cut `1.9.4 → 1.10.0` (MINOR for new
+  capabilities). The owner then clarified the policy — MAJOR.MINOR MUST match
+  the verified pi line (pi 1.9.1), PATCH is the package's own cadence and never
+  follows pi — so the release was renumbered **`1.9.5`** before publishing. The
+  version-policy block in AGENTS.md now registers that decision; this decision
+  is kept as history and the renumbering is also recorded in the CHANGELOG
+  entry's version note. `1.10.0` was never published, so no number was burned.
 - **D-101-06 — the corpus file is issue-numbered for this unit (A1).**
 
 ## Risk tier
@@ -205,3 +208,9 @@ resumable from the diff.
   `hy4-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `deepseek-v4-pro`
   stay unmapped by design. RED first (`test/issue-101-minimal-map-fold.test.ts`
   2 fail → 5 pass), snapshot regenerated, gates green.
+- 2026-12-11 — P8 (owner correction): the release renumbered `1.10.0 → 1.9.5`
+  under the corrected version policy (MAJOR.MINOR follows pi; PATCH is the
+  package's own cadence). package.json, both README badges (now
+  `version-1.9.5-blue`), the CHANGELOG heading (plus a version note), the
+  AGENTS.md policy block and the pi-aligned records (D-101-05 supersession,
+  O9 outcome) were updated together; `1.10.0` was never published.

@@ -218,12 +218,23 @@ The `factory is shared` test in `test/provider-factory.test.ts` guards this cont
 
 ## Version policy (strict semver, pi-aligned scheme)
 
+> **Owner decision, 2026-12-11:** MAJOR and MINOR MUST match the pi release
+> line the release is verified against; PATCH is the package's own cadence and
+> NEVER follows pi. A PATCH release serves internal improvements (features,
+> fixes, docs, catalog work) and re-verification against pi PATCH releases —
+> either because a pi patch broke something or because a dependency pin (pi-ai,
+> pi-coding-agent) moved within the same pi minor line. A MINOR bump happens
+> only when pi ships a minor. Concretely: pi 1.9.1 verified → package `1.9.5`
+> is a valid internal release; package `1.10.x` would claim verification
+> against a pi 1.10 that does not exist. Recorded here after D-101-05 read the
+> old PATCH wording as permitting MINOR for internal features — it does not.
+
 Every PR that changes code MUST bump `package.json` version in the same PR; CI publishes only when the version differs from npm.
 
 Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release line the release is verified against** (pi 1.0.0 → package `1.0.x`; when pi ships 1.1.0, the next package release takes `1.1.0` even if it only carries fixes). The version marks the verified baseline, not the full support range — the npm `peerDependencies` range stays independent and usually wider.
 
-- **PATCH** (`1.0.z`): bug fixes, docs, comment-only changes, catalog regeneration with identical values — the usual release cadence between pi minor releases.
-- **MINOR** (`1.x.0`): reserved for tracking pi's minor releases (and may carry new features — new provider entries, new MCP tools, new env vars/config options).
+- **PATCH** (`1.x.z`): the package's own cadence — internal improvements (new features, fixes, catalog entries, docs, config) and re-verification against pi PATCH releases within the pinned minor line (a pi patch that broke something, or a dependency bump such as pi-ai/pi to a newer patch). It must NOT be used to jump MAJOR or MINOR: those move only with pi.
+- **MINOR** (`x.Y.0`): moves ONLY when pi ships a minor release the release line is re-verified against; it may carry new features that land in the same release.
 - **MAJOR** (`x.0.0`): breaking changes, and re-alignment if pi ever ships a new major.
 - Never reuse a published version; never publish with failing tests (CI gates publish on tests + typecheck).
 - The npm registry is the source of truth for "published"; `.github/workflows/publish.yml` compares `package.json` against `npm view` and publishes only on difference.
