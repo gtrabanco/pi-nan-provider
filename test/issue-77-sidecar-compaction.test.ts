@@ -2,8 +2,9 @@
  * Regression corpus — issue #77 (bounded evidence sidecars).
  * https://github.com/gtrabanco/pi-nan-provider/issues/77
  *
- * The three JSONL evidence sinks (`nan-http-attempts.jsonl`,
- * `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) stopped being
+ * The #77 sinks (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`,
+ * `nan-mid-convo-system.jsonl`, and since issue #103 also
+ * `nan-feedback-sends.jsonl`) stopped being
  * bounded in practice: `compact()` kept exactly `maxLines` rows, so the next
  * append made `lines = maxLines + 1` and compacted again. Once the file reached
  * its cap, **every record rewrote the whole file** — measured at 253–1003 ms
