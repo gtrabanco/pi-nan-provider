@@ -3512,3 +3512,10 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   `clientVersion` de los tests también dicen 1.9.5.
 - Next: verificación externa del diff (commits `bce0c80`, `427b33c`, la
   corrección de versión); sin push.
+### 2026-12-11 — #103 apply + PR creation + owner correction
+
+- **Objetivo:** aplicar Issue #103 (`/nan-debug --report` → `POST /v1/feedback`).
+- **Hecho:** implementación completa, tests RED→GREEN, differential byte-identical, READMEs/CHANGELOG/AGENTS actualizados. PR #104 creado y push (rama `feat/103-nan-debug-feedback-report`, 4 commits, `mergeable_state: clean`).
+- **Decisión crítica:** el owner corrigió la versión a **1.9.5** (no 1.9.6) porque esa línea sigue sin publicar; `npm view` = 1.9.4, tag `v1.9.4`. Commit `d279041` movió `package.json`, badges y CHANGELOG a 1.9.5 (D-103-07).
+- **Estado:** PR #104 abierto, pendiente de merge del owner. No self-approved.
+- **Next:** revisión externa de `d279041` → merge del PR #104.
