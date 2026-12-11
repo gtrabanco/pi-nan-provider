@@ -3,6 +3,64 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-11 — issue #99: seven new NaN chat models (glm5.4, GPT 6.x ×3, Claude 5.5 ×3)
+
+**Goal**: apply issue #99 — catalogue the seven models NaN published in December
+2026 with their explicit per-token credit rates — and open the PR.
+
+**Intent resolution**: no unit dir existed, the issue was `OPEN` with three
+unanswered owner decisions (`Coste`, `tools de los GPT`, `ladder de glm5.4`) and
+no comments → `ambiguous`; one question asked (bundles A–D). Owner answered
+"Create the PR" → bundle **A**, the issue as written.
+
+**Done**
+
+- `scripts/manual-overrides.ts`: `SEVEN_NEW_MODELS` block + detail notes. Limits
+  from the cards and the live `/v1/models` (both 2026-12-11): `glm5.4`
+  1,048,576/131,072; the three GPT 1,050,000/128,000; the three Claude
+  1,000,000/128,000. All text+image, all reasoning.
+- Reasoning maps send the level the gateway **applies**: `glm5.4` ladder exactly
+  `["low","high","max"]` with `off: "low"`; Claude trio `["none","low","medium","high","max"]`
+  with `xhigh: "max"`; `gpt-6.1-terra` `off: "none"` / `max: "xhigh"`;
+  `sol`/`astra` `off: "low"` (they cannot stop reasoning) / `max: "xhigh"`.
+- `src/model-facts-core.ts`: `NanToolCalling` gains `openai-tools-reasoning-only`,
+  `responses-only`, `none`; `NAN_FACT_SOURCES` gains `docs-99` (same URL, checked
+  2026-12-11). `scripts/model-facts.ts`: the seven declarations;
+  `claude-haiku-5-5` is `credit-standard`, the other six `credit-larger`; Claude
+  `cacheMode` is `opt-in` (explicit `cache_control`), GPTs `automatic`.
+- Catalog 14 → **21** models. Cost stays 0 (2026-11-17 credit-pool decision);
+  NaN's credit rates + the three GPT/haiku long-prompt tiers + the Claude cache
+  **write** rate live in the provenance notes and both READMEs.
+- `supportsMidConvoSystemMessages: false` on all seven (never probed), notes say
+  "unmeasured"; issue #59 gained the seven pending ids plus the two caveats the
+  new models add to the probe (sol/astra have no chat-completions tool leg; the
+  Claude trio needs an explicit `cache_control` before `cached_tokens` means
+  anything).
+- Suite `test/issue-99-seven-new-models.test.ts` (41 cases, RED-first 1/40 →
+  41/41); pinned lists updated in `issue-58`, `issue-47`, `pi-ai-1-8-0-contract`,
+  `generated-catalog`, `catalog-refresh-2026-12-03`.
+- Version **1.9.4** (PATCH): the repo reserves MINOR for pi's minor releases and
+  new catalog entries shipped as PATCH twice on this line (1.5.6, 1.8.2).
+  CHANGELOG entry, both badges.
+- Unit dir `docs/fix/issue-99-seven-new-models/` with SPEC, planning-evidence
+  (PE-001…015), planning-obligations (O1…O14, all verified) and decisions
+  (D-99-01…08) — frozen before the first line of code.
+
+**Evidence**: `bun test` → 934 pass / 0 fail / 67 files (wall 13.9 s; the
+pre-change tree measured 20.3 s in the same load window, so the 5 s budget is
+load-bound, not change-caused); `bun run typecheck` exit 0; `bun run
+generate-models` → 21 models, deterministic apart from the `fetchedAt` line;
+base-vs-head differential → 0 of 14 pre-existing models changed, exactly 7
+added; README heading parity `diff` empty; `bun -e` version → `1.9.4`.
+
+**Not portable here (reported, not hand-written)**: `runner` is not installed,
+so `docs-generate` was not run, and `docs/generated/**` is gitignored in this
+clone anyway; `.agentic-workflow/journal/` does not exist, so this entry is the
+carrier.
+
+**Next**: owner external verdict on the PR; then the #59 probe for the seven
+(and `hy4`/`hy4-flash`) when credits allow.
+
 ## 2026-12-10 — correction batch: "arregla todos" (2026-12-09 triage sweep)
 
 **Goal**: fix every open finding from the 2026-12-09 triage sweep (owner:
