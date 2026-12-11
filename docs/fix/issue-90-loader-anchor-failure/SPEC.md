@@ -155,3 +155,34 @@ issue explicitly forbids a warn-only middle ground being chosen inside the PR.
 - 2026-12-11 — O7 disclosure: the #77 child-process case times out under the
   current host load on the base tree as well; recorded as environment, never as
   a passing gate.
+
+- 2026-12-11 — External verification receipt (`external-verify.md`): verdict
+  NEEDS-DECISION, 0 blockers, 3 advisories (O7/S11 suite-budget gate,
+  scratch-only #94 artifact, no-anchor `console.warn` sink).
+
+### Correction batch (post-verify, owner S1)
+
+Request (verbatim):
+
+- **S1** — `Apply to this repository: triage and fix those that deserve to fix but understand the context before fix and check you haven't broke another different thing, if you have done, start the loop again until you fixed full symbol/related stuff`
+- **S2** — `understand the context before fix`
+- **S3** — `check you haven't broke another different thing`
+- **S4** — `if you have done, start the loop again until you fixed full symbol/related stuff`
+
+**Triage (assumption A2):** the antecedent of "those that deserve to fix" is
+the unit's verification receipt — the only findings ledger this conversation
+produced. Advisory 2 is a scratch-tool artifact (live tree green, identical
+test bytes, no action); advisory 3 documents deliberate D-90-02 behaviour
+(no action). Advisory 1 **deserves the fix**: the #77 child-process case
+sits on Bun's *per-test default timeout* of 5000 ms (`bun-types/test.d.ts:404`)
+while the cold `bun` child it spawns measures 3.1–4.4 s on this host — the
+5 s ceiling is a scheduler cliff, not an assertion. **Assumption A1 (the
+verifier authorship of the receipt) is withdrawn**; the corrected suite
+budget is reported to the owner for re-verification either way.
+
+### Correction obligations (appended to the ledger above)
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| O8 | S1, S4, receipt advisory 1 | Invariant: the #77 child-process case no longer sits on Bun's 5 s per-test default timeout — its ceiling is an explicit suite-local value sized to the slowest legitimate scheduler (60 s), so the budget gate (O7/S11) measures wall time, not timeout artifacts | P4 | Explicit per-test timeout | `test/issue-77-agent-dir-isolation.test.ts` | `bun test ./test/issue-77-agent-dir-isolation.test.ts` exits 0, and `bun test` exits 0 with 0 fail (wall may exceed 5 s under load; reported) | `## Evidence` row (O8) | planned |
+| O9 | S2, S3, S4 | Compatibility invariant: the isolation contract's assertions are unchanged (same positive/negative halves, same canary attribution) and no other test or surface changed behaviour | P4 | Differential + full suite | — | `git diff 8b971ef..HEAD -- test/issue-77-agent-dir-isolation.test.ts` shows only the timeout option; `bun test` 0 fail; `bun run typecheck` exits 0 | `## Evidence` row (O9) | planned |
