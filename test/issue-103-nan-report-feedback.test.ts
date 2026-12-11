@@ -289,14 +289,14 @@ describe("issue #103 — draft composition (C1, C2, C3)", () => {
 		const turn = findFeedbackTurn(report.turns, fixture.failedTurnId)!;
 		expect(turn).not.toBeNull();
 
-		const draft = composeFeedbackDraft(turn, { type: "bug", clientVersion: "1.9.6" });
+		const draft = composeFeedbackDraft(turn, { type: "bug", clientVersion: "1.9.5" });
 		const body = draft.body;
 		expect(Object.keys(body).sort()).toEqual(["client", "message", "model", "reporter", "request_id", "type"]);
 		expect(body.type).toBe("bug");
 		expect(body.reporter).toBe("agent");
 		expect(body.model).toBe("qwen3.6");
 		expect(body.request_id).toBe("litellm-400");
-		expect(body.client).toEqual({ name: "pi-nan-provider", version: "1.9.6" });
+		expect(body.client).toEqual({ name: "pi-nan-provider", version: "1.9.5" });
 		expect(body.message.length).toBeGreaterThan(0);
 		expect(body.message.length).toBeLessThanOrEqual(4000);
 		expect(body.message).toContain("qwen3.6");
@@ -317,7 +317,7 @@ describe("issue #103 — draft composition (C1, C2, C3)", () => {
 		const turn = findFeedbackTurn(report.turns, fixture.noCallIdTurnId)!;
 		expect(turn.call_id).toBeNull();
 
-		const draft = composeFeedbackDraft(turn, { type: "bug", clientVersion: "1.9.6" });
+		const draft = composeFeedbackDraft(turn, { type: "bug", clientVersion: "1.9.5" });
 		expect("request_id" in draft.body).toBe(false);
 		expect(Object.keys(draft.body).sort()).toEqual(["client", "message", "model", "reporter", "type"]);
 	});
@@ -347,7 +347,7 @@ describe("issue #103 — draft composition (C1, C2, C3)", () => {
 
 describe("issue #103 — transport and error mapping (C1, C3, C4)", () => {
 	test("a 201 is parsed and the failure modes are reported without retrying", async () => {
-		const body = composeFeedbackDraft(turnFixture(), { type: "bug", clientVersion: "1.9.6" }).body;
+		const body = composeFeedbackDraft(turnFixture(), { type: "bug", clientVersion: "1.9.5" }).body;
 
 		const created = await sendFeedback({ apiKey: "sk-test", body, fetchImpl: okFetch().fetchFeedback });
 		expect(created.ok).toBe(true);

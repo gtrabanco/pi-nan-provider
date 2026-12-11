@@ -3504,4 +3504,11 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   `planning-evidence.md` + `planning-obligations.md`, como #101). El carrier de
   journal (`.agentic-workflow/journal/`) no existe en este repo, por eso la
   entrada va al `docs/LOGS.md` tracked.
-- Next: verificación externa del diff (commits `bce0c80`, `427b33c`); sin push.
+- **Corrección del owner (2026-12-11):** la release de #103 se queda en **1.9.5** —
+  "No actualices la versión del package.json, que vaya en 1.9.5". `npm view`
+  sigue en 1.9.4 y el tag más nuevo es `v1.9.4`, así que 1.9.5 es la línea en
+  vuelo; `package.json`, los badges de ambos READMEs y la sección del CHANGELOG
+  volvieron a 1.9.5 (D-103-07). Sin cambio de comportamiento; los literales
+  `clientVersion` de los tests también dicen 1.9.5.
+- Next: verificación externa del diff (commits `bce0c80`, `427b33c`, la
+  corrección de versión); sin push.
