@@ -3460,3 +3460,6 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   completo, firmado en español, sin modificar título ni alcance de la issue.
   El tree quedó limpio: solo interacción externa, sin cambios de código.
 - Verification: repo tree clean (0 commits, 0 modified files).
+
+- **PR #102 ya fusionado:** el usuario pidió crear un PR de la issue #101 en esta rama. Al verificar (`gh pr list` y `git log`), el PR **ya existe** (PR #102 "catalog: consume /v1/models capability rows (#101)") y su estado es **MERGED** (2026-12-11T17:53:40Z). No se creó duplicado. La rama queda con un commit extra (`acd8d03 docs(log): session entry`) sin tracked files, y un directorio de issue #103 sin tracking.
+  → Next: cerrar sesión — el log está escrito.
