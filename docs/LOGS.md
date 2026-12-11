@@ -3185,3 +3185,11 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Verification:** `bun test` → 934 pass / 0 fail / 67 files; typecheck exit 0; generator → 21 models (deterministic apart from `fetchedAt`); base-vs-head differential → 0 of 14 pre-existing models changed, exactly 7 added; README EN/ES heading parity verified (diff empty). The ≤5 s `bun test` budget is host-load-bound on this machine (head 13.9 s, pre-change tree 20.3 s in the same window).
 - **Next:** Owner external verification of PR #100 (https://github.com/gtrabanco/pi-nan-provider/pull/100). Then the #59 probe for the seven (and `hy4`/`hy4-flash`) when credits allow.
 
+
+## 2026-12-11T16:40:00Z — feat/99-seven-new-models — manual
+- **Commits:** 1 (este)
+- **Branch:** `feat/99-seven-new-models` (PR #100, MERGEABLE)
+- **Files touched:** docs/fix/issue-99-seven-new-models/external-verify.md (nuevo), docs/LOGS.md
+- **Summary:** External verify de la unidad #99 persistido y triado: VERIFIED, 0 blockers, 4 advisories (A1 `minimal` sin entrada de mapa — patrón previo a base en 4 modelos, fuera del alcance del cambio; A2 incoherencia de redondeo en la nota heredada de qwen4-max; A3 `GET /v1/models` ya no responde token-free — el runtime envía Bearer, sin impacto; A4 presupuesto ≤5 s ligado a carga del host, divulgación #91). El flujo usó /aw-local-apply y /aw-local-review (sin lane machinery), así que el receipt es la única portadora de findings de la unidad; los advisories quedan triados en el propio receipt con su ruta.
+- **Decisions:** (1) Receipt tracked by direct commit mirroring 4a5e789/#89 — el protocolo read-only de la verificación es lo que lo dejó untracked, no una decisión de mantenerlo fuera. (2) El comentario de hallazgos va a la issue #99 (abierta) como nota fechada; #59 sigue `postponed`, #73 `question` (blocked on NaN), #91 backlog real sin disposition — ninguna etiqueta falsa. (3) Sin merge del PR: dispararía el gate de publicación npm 1.9.4, decisión del owner.
+- **Next:** Owner mergea PR #100 (squash mantiene main lineal); la sonda mid-convo de los siete vive en #59.
