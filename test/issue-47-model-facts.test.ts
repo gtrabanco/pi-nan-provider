@@ -197,6 +197,67 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		billingClass: "credit-larger",
 		structuredOutput: true,
 	},
+	// ── Issue #99: the seven December 2026 models ──────────────────────────
+	// Every cell is documented on the model card (checked 2026-12-11). The tool
+	// cells are the ones that matter in pi: it drives /v1/chat/completions with
+	// client-side tools, so `responses-only` models cannot run an agent turn and
+	// `openai-tools-reasoning-only` needs reasoning off.
+	"glm5.4": {
+		toolCalling: "openai-tools",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"gpt-6.1-terra": {
+		toolCalling: "openai-tools-reasoning-only",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"gpt-6.1-sol": {
+		toolCalling: "responses-only",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"gpt-6-astra": {
+		toolCalling: "responses-only",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"claude-haiku-5-5": {
+		toolCalling: "openai-tools",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "opt-in",
+		billingClass: "credit-standard",
+		structuredOutput: true,
+	},
+	"claude-sonnet-5-5": {
+		toolCalling: "openai-tools",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "opt-in",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"claude-opus-5-5": {
+		toolCalling: "openai-tools",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "opt-in",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
 };
 
 const factsById = NAN_MODEL_FACTS as Readonly<Record<string, NanModelFacts>>;
@@ -221,7 +282,7 @@ describe("public export (S19, S20)", () => {
 
 	test("one entry per billed chat model, keyed by id, no non-chat id", () => {
 		expect(Object.keys(NAN_MODEL_FACTS).sort()).toEqual(CATALOG_IDS);
-		expect(CATALOG_IDS).toHaveLength(14);
+		expect(CATALOG_IDS).toHaveLength(21);
 		for (const id of CATALOG_IDS) {
 			expect(NON_CHAT_MODEL_IDS[id], `${id} must stay out of the chat facts`).toBeUndefined();
 			expect(factsById[id]!.id).toBe(id);
@@ -279,8 +340,15 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 	}
 
 	test("every model ships a documented tool protocol (no unmeasured cell)", () => {
+		// Issue #99 added the restricted values: a model whose function tools only
+		// work on /v1/responses (`responses-only`) or only with reasoning off
+		// (`openai-tools-reasoning-only`) says so, instead of advertising a tool
+		// surface /v1/chat/completions rejects.
 		for (const id of CATALOG_IDS) {
-			expect(["openai-tools", "xml"]).toContain(factsById[id]!.toolCalling);
+			expect(
+				["openai-tools", "xml", "openai-tools-reasoning-only", "responses-only"],
+				id,
+			).toContain(factsById[id]!.toolCalling);
 		}
 	});
 
@@ -290,10 +358,23 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 		}
 	});
 
-	test("billingClass covers exactly the six larger models the docs label", () => {
+	test("billingClass covers exactly the twelve larger models the docs label", () => {
 		const larger = CATALOG_IDS.filter((id) => factsById[id]!.billingClass === "credit-larger");
 		expect(larger).toEqual(
-			["deepseek-v4-pro", "glm5.3", "hy4", "kimi-k3.1-pro", "qwen3.8-max", "qwen4-max"].sort(),
+			[
+				"deepseek-v4-pro",
+				"glm5.3",
+				"glm5.4",
+				"gpt-6-astra",
+				"gpt-6.1-sol",
+				"gpt-6.1-terra",
+				"hy4",
+				"kimi-k3.1-pro",
+				"claude-opus-5-5",
+				"claude-sonnet-5-5",
+				"qwen3.8-max",
+				"qwen4-max",
+			].sort(),
 		);
 		expect(CATALOG_IDS.filter((id) => factsById[id]!.billingClass === "quota-only")).toEqual([]);
 	});

@@ -74,8 +74,34 @@ const ON_MODEL_IDS = [
 /** ON ids whose own live probe ran on a different date than the 2026-12-03 batch. */
 const MID_CONVO_PROBE_DATES: Record<string, string> = { "qwen4-35b-a3b": "2026-12-04" };
 
-/** The three ids that stay OFF, and why scan of the issue. */
-const OFF_MODEL_IDS = ["deepseek-v4-pro", "hy4", "hy4-flash"] as const;
+/**
+ * The ids that stay OFF, and why scan of the issue. The seven December 2026
+ * models (issue #99) join this set under the #58/#59 policy: never probed, so no
+ * ON claim — `false` means "unmeasured", not "rejected".
+ */
+const OFF_MODEL_IDS = [
+	"deepseek-v4-pro",
+	"hy4",
+	"hy4-flash",
+	"glm5.4",
+	"gpt-6.1-terra",
+	"gpt-6.1-sol",
+	"gpt-6-astra",
+	"claude-haiku-5-5",
+	"claude-sonnet-5-5",
+	"claude-opus-5-5",
+] as const;
+
+/** The seven ids added by issue #99, all OFF and all unmeasured for this flag. */
+const UNMEASURED_OFF_MODEL_IDS = [
+	"glm5.4",
+	"gpt-6.1-terra",
+	"gpt-6.1-sol",
+	"gpt-6-astra",
+	"claude-haiku-5-5",
+	"claude-sonnet-5-5",
+	"claude-opus-5-5",
+] as const;
 
 function entryFor(id: string) {
 	const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === id);
@@ -200,12 +226,12 @@ function contentTextOf(body: Json, index: number): string {
 }
 
 describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
-	test("every chat entry declares it: true on the eleven ON ids, false on the three OFF ids", () => {
+	test("every chat entry declares it: true on the eleven ON ids, false on the ten OFF ids", () => {
 		const declared = new Map<string, unknown>();
 		for (const entry of NAN_GENERATED_MODELS) {
 			declared.set(entry.id, (entry.compat ?? {}).supportsMidConvoSystemMessages);
 		}
-		expect(NAN_GENERATED_MODELS).toHaveLength(14);
+		expect(NAN_GENERATED_MODELS).toHaveLength(21);
 		for (const id of ON_MODEL_IDS) {
 			expect(declared.get(id), `${id} must be ON`).toBe(true);
 		}
@@ -225,8 +251,8 @@ describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
 	});
 
 	test("every declaration carries provenance in the entry notes", () => {
-		// The shared ON default documents the live probe and upstream; the three
-		// OFF ids document their own reason (upstream #12658, or never measured).
+		// The shared ON default documents the live probe and upstream; the OFF ids
+		// document their own reason (upstream #12658, or never measured).
 		for (const id of ON_MODEL_IDS) {
 			const notes = entryFor(id).notes ?? [];
 			const probeDate = MID_CONVO_PROBE_DATES[id] ?? "2026-12-03";
@@ -245,6 +271,16 @@ describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
 			expect(
 				(entryFor(id).notes ?? []).some(
 					(note) => note.includes("supportsMidConvoSystemMessages") && /not (probed|measured)|sin sonda|unmeasured/i.test(note),
+				),
+				`${id} must record that it was never probed`,
+			).toBe(true);
+		}
+		// Issue #99: the seven December 2026 models were never probed either, so
+		// their notes must say "unmeasured" rather than claim a gateway behaviour.
+		for (const id of UNMEASURED_OFF_MODEL_IDS) {
+			expect(
+				(entryFor(id).notes ?? []).some(
+					(note) => note.includes("supportsMidConvoSystemMessages") && /not probed|never probed|unmeasured/i.test(note),
 				),
 				`${id} must record that it was never probed`,
 			).toBe(true);

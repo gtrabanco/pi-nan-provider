@@ -200,8 +200,20 @@ describe("pi-ai 1.8.0 contract — the overflow classifier keeps NaN's behavior"
 });
 
 describe("pi-ai 1.8.0 contract — supportsMidConvoSystemMessages is declared per model (#58 §4)", () => {
-	test("every catalog entry declares it, and the OFF set is exactly the three exceptions", () => {
-		const off = new Set(["deepseek-v4-pro", "hy4", "hy4-flash"]);
+	test("every catalog entry declares it, and the OFF set is exactly the three exceptions plus the seven unmeasured December models", () => {
+		const off = new Set([
+			"deepseek-v4-pro",
+			"hy4",
+			"hy4-flash",
+			// Issue #99: never probed, so they keep the pre-adoption collapse.
+			"glm5.4",
+			"gpt-6.1-terra",
+			"gpt-6.1-sol",
+			"gpt-6-astra",
+			"claude-haiku-5-5",
+			"claude-sonnet-5-5",
+			"claude-opus-5-5",
+		]);
 		for (const entry of NAN_GENERATED_MODELS) {
 			const declared = (entry.compat ?? {}).supportsMidConvoSystemMessages;
 			expect(typeof declared, entry.id).toBe("boolean");

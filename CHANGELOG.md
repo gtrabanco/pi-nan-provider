@@ -15,6 +15,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   provider load — an invalid value fails loudly instead of shipping the Bearer
   key insecurely on any surface.
 
+## [1.9.4] - 2026-12-11
+
+### Added
+
+- **Seven NaN chat models in the catalog** ([#99](https://github.com/gtrabanco/pi-nan-provider/issues/99)):
+  `glm5.4`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-astra`, `claude-haiku-5-5`,
+  `claude-sonnet-5-5` and `claude-opus-5-5`, all served by an external provider
+  with ZDR. Values from
+  [the model cards](https://nan.builders/docs/models) and the live
+  `GET /v1/models` (both checked 2026-12-11, which report the same limits):
+  `glm5.4` **1,048,576 / 131,072**, the three GPT **1,050,000 / 128,000**, the
+  three Claude **1,000,000 / 128,000**; every one text+image and reasoning on.
+  Without the entries the seven reached a session only through the live overlay,
+  so the docs-only capabilities — modalities, reasoning, the effort ladder —
+  never arrived.
+- **The GPTs' tool restriction is data, not prose.** `NAN_MODEL_FACTS.toolCalling`
+  gains `openai-tools-reasoning-only` (`gpt-6.1-terra`: function tools on
+  `/v1/chat/completions` only with `reasoning_effort: none`) and
+  `responses-only` (`gpt-6.1-sol`, `gpt-6-astra`: a request carrying function
+  tools there answers 400), plus `none` for future use. In a pi session the two
+  `responses-only` models are plain-chat models (`pi --no-tools`), which both
+  READMEs state next to the table.
+- **`NAN_FACT_SOURCES` gains `docs-99`** — the same docs URL checked 2026-12-11 —
+  so the seven new entries cite the date they were actually verified instead of
+  inheriting the 2026-12-04 citation.
+
+### Changed
+
+- **Reasoning maps now send the level the gateway applies.** `glm5.4` declares
+  exactly `low`/`high`/`max` (the card applies `none`/`minimal` as `low` and
+  `medium` as `high`) and maps `off` → `low`; `gpt-6.1-sol`/`gpt-6-astra` map
+  `off` → `low` because they cannot stop reasoning; the Claude trio maps `xhigh`
+  → `max` and the GPTs map `max` → `xhigh`. All seven also map `minimal` → `low`,
+  the level their cards apply it as — pi-ai resolves the wire value through that
+  same map, so `minimal` never reaches the gateway as a level it translates.
+  Every entry still exposes `off`…`max`, so no selection level disappeared.
+- **NaN's per-token credit rates are recorded in the provenance notes and both
+  READMEs** — including the `cacheWrite` rate the catalog never carried and the
+  long-prompt multipliers (GPT over 272,000 tokens; `claude-haiku-5-5` over
+  100,000). `cost` stays `0` per the 2026-11-17 credit-pool decision: NaN bills
+  a credit pool, and a prompt-length tier has no field in pi's cost type.
+- `billingClass`: `claude-haiku-5-5` is `credit-standard` (the card bills it at
+  flash-model credits), the other six are `credit-larger`.
+- **`supportsMidConvoSystemMessages` stays `false` on all seven**: never probed,
+  so no ON claim, matching the `hy4`/`hy4-flash` precedent. The probe is pending
+  in [#59](https://github.com/gtrabanco/pi-nan-provider/issues/59).
+
+### Notes
+
+- The catalog ships **21** chat models (14 → 21); every pre-existing entry's
+  provider-consumed fields are byte-identical, verified by a base-vs-change
+  differential against `c2b4b30`.
+
 ## [1.9.3] - 2026-12-10
 
 > **pi 1.9.1 / pi-ai 1.9.1 baseline re-verification.** The tarball diff

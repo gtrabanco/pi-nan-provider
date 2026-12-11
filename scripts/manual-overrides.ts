@@ -104,6 +104,15 @@ export interface ManualModelOverride {
  * nothing but `none` plus a default (`hy4`, `hy4-flash`, `qwen3.8-max`) and the
  * two outside the reasoning contract (`kimi-k3.1-pro`, `deepseek-v4-pro`) keep
  * `off` alone and stay at `off`…`high`.
+ *
+ * The December 2026 entries add a third shape: a model whose gateway APPLIES one
+ * level as another maps the requested level to the applied value instead of the
+ * identity. `glm5.4` and the two always-reasoning GPTs map `off` to the level
+ * the gateway substitutes for `none` (`low`), the Claude trio maps `xhigh` to
+ * `max`, and terra maps `max` to `xhigh`. The same rule covers `minimal` on
+ * every one of them: their cards say it is applied as `low`, so the map sends
+ * `low`. The map stays a projection of the model's real behaviour, so pi never
+ * sends a value the card says is translated.
  */
 
 /**
@@ -184,7 +193,7 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
 		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		note:
-			"Qwen4 Max, Alibaba's Qwen 4 flagship, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." + LIVE_LIMITS_NOTE + " 1,000,000 context / 131,000 max output (the card's '131K' rounds to 131,072), which is what the gateway enforces. contextWindow 1,000,000: the card says '1M token context' and both first-party vendor entries on models.dev (vercel/alibaba/qwen4-max and openrouter/qwen/qwen4-max) say 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi), the same rule qwen3.8-max follows. maxTokens 131,072: the card says 'Max answer 131K tokens' and the reasoning section says 'max_tokens bounds the total, reasoning plus answer, up to 131,000'. input text+image and reasoning true per the card. Reasoning: the card says 'reasoning_effort: none turns it off · minimal to max', and the reasoning section repeats that none turns it off on this model, so reasoningEffortValues declares the documented ladder and thinkingLevelMap { off: 'none' } supplies the off switch when pi maps reasoning:'off' to undefined." +
+			"Qwen4 Max, Alibaba's Qwen 4 flagship, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." + LIVE_LIMITS_NOTE + " 1,000,000 context / 131,000 max output, which is what the gateway enforces (the card's '131K' is that same ceiling, written rounded). contextWindow 1,000,000: the card says '1M token context' and both first-party vendor entries on models.dev (vercel/alibaba/qwen4-max and openrouter/qwen/qwen4-max) say 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi), the same rule qwen3.8-max follows. maxTokens 131,000: the card says 'Max answer 131K tokens' and the reasoning section says 'max_tokens bounds the total, reasoning plus answer, up to 131,000' — the gateway's own number, which the live endpoint reports, so no rounding is applied in either direction. input text+image and reasoning true per the card. Reasoning: the card says 'reasoning_effort: none turns it off · minimal to max', and the reasoning section repeats that none turns it off on this model, so reasoningEffortValues declares the documented ladder and thinkingLevelMap { off: 'none' } supplies the off switch when pi maps reasoning:'off' to undefined." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 	"hy4-flash": {
@@ -291,6 +300,194 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 };
 
 /**
+ * The seven models NaN published in December 2026 — `glm5.4`, the three GPT 6.x
+ * and the three Claude 5.5 — served through an external provider with ZDR.
+ *
+ * They are not "larger models" as a block: the cards bill `claude-haiku-5-5` at
+ * flash-model credits (like `hy4-flash`) while the other six are
+ * `credits · larger model`, so they get their own block and keep that split in
+ * `scripts/model-facts.ts`. models.dev provider `nan` lists none of them, so
+ * every one needs a manual-only entry.
+ *
+ * Two behaviours are encoded here that the older entries never had to express:
+ * - A model that cannot stop reasoning maps `off` to the level the gateway
+ *   applies (`glm5.4` → `low`, `gpt-6.1-sol`/`gpt-6-astra` → `low`), the GLM
+ *   precedent `glm5.3` set with `off: "minimal"`.
+ * - A model whose gateway applies one level as another maps that level to the
+ *   applied value (`xhigh` → `max` on the Claude trio; `max` → `xhigh` on the
+ *   GPTs), so pi never sends a value the card says is translated.
+ */
+const SEVEN_NEW_MODEL_NOTE_PREFIX =
+	"listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-11) with mode chat and its own context/output ceilings, and documented in https://nan.builders/docs/models (checked 2026-12-11); models.dev provider nan does not list it, so it enters as a manual-only entry. ";
+
+/**
+ * The three GPT models share their reasoning contract (`none`/`minimal` → low,
+ * `max` → `xhigh`) and the 272,000-token long-prompt boundary; only the ability
+ * to turn reasoning off and the tool surface differ.
+ */
+const GPT_LONG_PROMPT_NOTE =
+	" A prompt over 272,000 tokens bills the whole request at the long-prompt rate";
+
+const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
+	"glm5.4": {
+		name: "GLM 5.4",
+		input: ["text", "image"],
+		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 1_048_576,
+		maxTokens: 131_072,
+		reasoningEffortValues: ["low", "high", "max"],
+		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "max" },
+		midConvoSystemMessages: false,
+		note:
+			"GLM 5.4 (full): the newest open-weights GLM, the successor of glm5.3, for coding agents and long-horizon tasks; a NaN chat model " +
+			SEVEN_NEW_MODEL_NOTE_PREFIX +
+			"contextWindow 1,048,576 and maxTokens 131,072: the card says '1M token context (1,048,576 tokens), answers up to 131,072 tokens', and the endpoint reports the same pair. " +
+			"input text+image per the card ('Vision (image input)'). " +
+			"Reasoning: the card says 'Always reasons (reasoning_effort: low, high, max; none and minimal are applied as low, medium as high, xhigh as max)', so reasoningEffortValues declares exactly those three documented values and thinkingLevelMap maps `off` to 'low' — the level the gateway applies instead of refusing the request — with identity entries for xhigh and max so pi offers them (pi-ai only lists a level a non-null map entry names). `minimal` is mapped to 'low' for the same reason `off` is: the card applies it there. " +
+			"Structured output: json_object and json_schema per the card. Tool calling: function calling with the client's own tools. " +
+			"Billing: the card's Billing row reads 'credits · larger model' and prices it at 70 credits per 1M input tokens, 13 per 1M cached input, 220 per 1M output. cost stays 0 per the 2026-11-17 credit-pool decision (NaN bills credits, not per-token USD); read the rates from this note. " +
+			"supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation.",
+	},
+	"gpt-6.1-terra": {
+		name: "GPT 6.1 Terra",
+		input: ["text", "image"],
+		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 1_050_000,
+		maxTokens: 128_000,
+		reasoningEffortValues: ["none", "low", "medium", "high", "xhigh"],
+		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "xhigh", max: "xhigh" },
+		midConvoSystemMessages: false,
+		note:
+			"GPT 6.1 Terra, the lightest of OpenAI's GPT 6.1 models, for agents and coding; a NaN chat model " +
+			SEVEN_NEW_MODEL_NOTE_PREFIX +
+			"contextWindow 1,050,000 and maxTokens 128,000: the card says '1M token context (1,050,000 tokens), answers up to 128,000 tokens', and the endpoint reports the same pair. " +
+			"input text+image per the card ('Vision (image input)'). " +
+			"Reasoning: 'Reasoning control (reasoning_effort: none turns it off · low to xhigh; minimal is applied as low, max as xhigh)', so reasoningEffortValues declares none/low/medium/high/xhigh and thinkingLevelMap maps `off` to 'none' — this model really can stop reasoning — `minimal` to 'low' (the card's own application of it), and `max` to 'xhigh', the value the card says the gateway applies. " +
+			"Tools: 'Function and custom tools. On /v1/chat/completions only with reasoning_effort: none; with reasoning on, call tools on /v1/responses. Provider-hosted tools answer 400' — pi drives /v1/chat/completions with client-side tools and reasoning on by default, so in a pi session this model needs its reasoning turned off (or --no-tools) to use tools at all; that restriction is recorded as toolCalling 'openai-tools-reasoning-only' in scripts/model-facts.ts. " +
+			"Structured output: json_schema, and json_object when the prompt mentions JSON. " +
+			"Billing: 'credits · larger model', 50 credits per 1M input tokens, 2.5 per 1M cached input, 250 per 1M output." +
+			GPT_LONG_PROMPT_NOTE +
+			" (2x: 100 / 5 / 500). Cost stays 0 per the 2026-11-17 credit-pool decision: NaN bills credits, not per-token USD, and this per-model prompt-length tier is not expressible in pi's flat cost. " +
+			"supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation.",
+	},
+	"gpt-6.1-sol": {
+		name: "GPT 6.1 Sol",
+		input: ["text", "image"],
+		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 1_050_000,
+		maxTokens: 128_000,
+		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
+		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" },
+		midConvoSystemMessages: false,
+		note:
+			"GPT 6.1 Sol, OpenAI's GPT 6.1 for hard reasoning, agents and coding; a NaN chat model " +
+			SEVEN_NEW_MODEL_NOTE_PREFIX +
+			"contextWindow 1,050,000 and maxTokens 128,000, the pair the card and the endpoint both state. " +
+			"input text+image per the card. " +
+			"Reasoning: 'Always reasons (reasoning_effort: low to xhigh; none and minimal are applied as low, max as xhigh)', so reasoningEffortValues declares low/medium/high/xhigh — no 'none', because the gateway never stops reasoning — and thinkingLevelMap maps `off` to 'low' (the level the gateway applies instead of refusing), `minimal` to 'low' (the same application) and `max` to 'xhigh'. " +
+			"Tools: 'Function and custom tools, on /v1/responses only: on /v1/chat/completions a request with function tools answers 400' — pi only speaks /v1/chat/completions, so this model is a plain-chat model in pi (start it with --no-tools); recorded as toolCalling 'responses-only' in scripts/model-facts.ts. " +
+			"Structured output: json_schema, and json_object when the prompt mentions JSON. " +
+			"Billing: 'credits · larger model', 100 credits per 1M input tokens, 5 per 1M cached input, 500 per 1M output." +
+			GPT_LONG_PROMPT_NOTE +
+			" (200 / 10 / 750). Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			"supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation.",
+	},
+	"gpt-6-astra": {
+		name: "GPT 6 Astra",
+		input: ["text", "image"],
+		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 1_050_000,
+		maxTokens: 128_000,
+		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
+		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" },
+		midConvoSystemMessages: false,
+		note:
+			"GPT 6 Astra, OpenAI's largest GPT 6 model, for the hardest reasoning tasks and the model that draws the most credits per token of any on NaN; a NaN chat model " +
+			SEVEN_NEW_MODEL_NOTE_PREFIX +
+			"contextWindow 1,050,000 and maxTokens 128,000, the pair the card and the endpoint both state. " +
+			"input text+image per the card. " +
+			"Reasoning: identical to gpt-6.1-sol — 'Always reasons (reasoning_effort: low to xhigh; none and minimal are applied as low, max as xhigh)' — so the ladder is low/medium/high/xhigh and thinkingLevelMap maps `off` and `minimal` to 'low' and `max` to 'xhigh'. " +
+			"Tools: identical restriction to gpt-6.1-sol — function tools only on /v1/responses, and on /v1/chat/completions a request with function tools answers 400 — so it is a plain-chat model in pi (--no-tools); recorded as toolCalling 'responses-only'. " +
+			"Structured output: json_schema, and json_object when the prompt mentions JSON. " +
+			"Billing: 500 credits per 1M input tokens, 50 per 1M cached input, 2,500 per 1M output, and the card labels it 'credits · larger model'." +
+			GPT_LONG_PROMPT_NOTE +
+			" (1,000 / 100 / 3,750). Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			"supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation.",
+	},
+	"claude-haiku-5-5": {
+		name: "Claude Haiku 5.5",
+		input: ["text", "image"],
+		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 1_000_000,
+		maxTokens: 128_000,
+		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
+		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
+		midConvoSystemMessages: false,
+		note:
+			"Claude Haiku 5.5, Anthropic's fast Claude model; a NaN chat model " +
+			SEVEN_NEW_MODEL_NOTE_PREFIX +
+			"contextWindow 1,000,000 and maxTokens 128,000: the card says '1M token context, answers up to 128,000 tokens', and the endpoint reports the same pair. Unlike the six larger models in this block, its Billing row reads 'credits' and it is billed 'at flash-model credits', so scripts/model-facts.ts records billingClass credit-standard. " +
+			"input text+image per the card. " +
+			"Reasoning: 'Reasoning control (reasoning_effort: none turns it off · low, medium, high, max; minimal is applied as low, xhigh as max)', so reasoningEffortValues declares none/low/medium/high/max and thinkingLevelMap maps `off` to 'none', `minimal` to 'low' (the card's own application of it), `xhigh` to 'max' (the value the card says the gateway applies) and `max` to 'max'. " +
+			"Tools: 'Tool calling with your own (client-side) tools. Server tools (web_fetch, code_execution, MCP and the like) answer 400', which is exactly pi's model. " +
+			"Structured output: json_schema; json_object is not enforced (the answer can come back as prose), which is why the facts cell records json_schema-level support only. " +
+			"Caching: 'Prompt caching with cache_control content blocks (5-minute default, or ttl 1h)', and the write is billed on its own rate — the cacheWrite field pi's cost type carries but this catalog never filled. " +
+			"Billing: 5 credits per 1M input tokens, 0.5 per 1M cache reads, 25 per 1M output, 6.25 credits per 1M written to the 5-minute cache (10 for the 1-hour cache). A prompt over 100,000 tokens (cached and cache-write tokens included) bills the whole request at 5x those rates: 25 / 2.5 / 125, cache writes 31.25 (50 for 1 hour). Cost stays 0 per the 2026-11-17 credit-pool decision; read the rates from this note. " +
+			"supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation.",
+	},
+	"claude-sonnet-5-5": {
+		name: "Claude Sonnet 5.5",
+		input: ["text", "image"],
+		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 1_000_000,
+		maxTokens: 128_000,
+		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
+		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
+		midConvoSystemMessages: false,
+		note:
+			"Claude Sonnet 5.5, Anthropic's Claude model for agents and coding; a NaN chat model " +
+			SEVEN_NEW_MODEL_NOTE_PREFIX +
+			"contextWindow 1,000,000 and maxTokens 128,000, the pair the card and the endpoint both state. " +
+			"input text+image per the card. " +
+			"Reasoning: the same contract as the rest of the trio — 'reasoning_effort: none turns it off · low, medium, high, max; minimal is applied as low, xhigh as max' — so the ladder is none/low/medium/high/max and thinkingLevelMap maps `off` to 'none', `minimal` to 'low' and `xhigh`/`max` to 'max'. " +
+			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400. Structured output: json_schema; json_object is not enforced. " +
+			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
+			"Billing: 'credits · larger model', 100 credits per 1M input tokens, 5 per 1M cache reads, 500 per 1M output, 125 credits per 1M written to the 5-minute cache (200 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			"supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation.",
+	},
+	"claude-opus-5-5": {
+		name: "Claude Opus 5.5",
+		input: ["text", "image"],
+		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 1_000_000,
+		maxTokens: 128_000,
+		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
+		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
+		midConvoSystemMessages: false,
+		note:
+			"Claude Opus 5.5, Anthropic's most capable Claude model; a NaN chat model " +
+			SEVEN_NEW_MODEL_NOTE_PREFIX +
+			"contextWindow 1,000,000 and maxTokens 128,000, the pair the card and the endpoint both state. " +
+			"input text+image per the card. " +
+			"Reasoning: the same contract as the rest of the trio — 'reasoning_effort: none turns it off · low, medium, high, max; minimal is applied as low, xhigh as max' — so thinkingLevelMap maps `off` to 'none', `minimal` to 'low' and `xhigh`/`max` to 'max'. " +
+			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400. Structured output: json_schema; json_object is not enforced. " +
+			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
+			"Billing: 'credits · larger model', 200 credits per 1M input tokens, 10 per 1M cache reads, 1,000 per 1M output, 250 credits per 1M written to the 5-minute cache (400 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
+			"supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation.",
+	},
+};
+
+const SEVEN_NEW_MODEL_DETAIL =
+	"NaN chat model documented in https://nan.builders/docs/models (checked 2026-12-11) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-11), but absent from models.dev provider nan";
+
+/**
  * Models NaN serves that models.dev provider nan may not list. Mirrors the
  * generator's MODEL_DETAIL_NOTES: one extra provenance paragraph per model that
  * needs it (the NaN card URL and the date it was checked). The generator
@@ -300,6 +497,7 @@ export const MODEL_DETAIL_NOTES: Record<string, string> = {
 	"mimo-v2.6-flash": MIMO_DETAIL_NOTE,
 	"qwen4-35b-a3b": QWEN4_35B_A3B_DETAIL,
 	...Object.fromEntries(Object.keys(LARGER_MODELS).map((id) => [id, LARGER_MODEL_DETAIL])),
+	...Object.fromEntries(Object.keys(SEVEN_NEW_MODELS).map((id) => [id, SEVEN_NEW_MODEL_DETAIL])),
 };
 
 /**
@@ -335,9 +533,20 @@ export const MODEL_DETAIL_NOTES: Record<string, string> = {
  * - kimi-k3.1-pro, deepseek-v4-pro: the docs keep them out of the contract and
  *   the `none` aliases are not mapped on them, so nothing is declared and
  *   nothing is sent.
+ * - glm5.4 (December 2026): cannot stop reasoning; the card's ladder is exactly
+ *   `low`/`high`/`max` with `none`/`minimal` applied as `low` and `medium` as
+ *   `high`, so `off` maps to `low` and the two opt-in levels carry identity
+ *   entries.
+ * - the three Claude 5.5 models: `none` off, then `low`/`medium`/`high`/`max`
+ *   with `minimal` applied as `low` and `xhigh` as `max`.
+ * - gpt-6.1-terra: `none` off, `low`…`xhigh`, `minimal` as `low` and `max` as
+ *   `xhigh`.
+ * - gpt-6.1-sol, gpt-6-astra: cannot stop reasoning (`none` is applied as
+ *   `low`), same `max` → `xhigh` application.
  */
 export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 	"qwen4-35b-a3b": QWEN4_35B_A3B,
+	...SEVEN_NEW_MODELS,
 	...LARGER_MODELS,
 	"glm5.3": {
 		name: "GLM 5.3",

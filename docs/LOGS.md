@@ -3,6 +3,64 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-11 — issue #99: seven new NaN chat models (glm5.4, GPT 6.x ×3, Claude 5.5 ×3)
+
+**Goal**: apply issue #99 — catalogue the seven models NaN published in December
+2026 with their explicit per-token credit rates — and open the PR.
+
+**Intent resolution**: no unit dir existed, the issue was `OPEN` with three
+unanswered owner decisions (`Coste`, `tools de los GPT`, `ladder de glm5.4`) and
+no comments → `ambiguous`; one question asked (bundles A–D). Owner answered
+"Create the PR" → bundle **A**, the issue as written.
+
+**Done**
+
+- `scripts/manual-overrides.ts`: `SEVEN_NEW_MODELS` block + detail notes. Limits
+  from the cards and the live `/v1/models` (both 2026-12-11): `glm5.4`
+  1,048,576/131,072; the three GPT 1,050,000/128,000; the three Claude
+  1,000,000/128,000. All text+image, all reasoning.
+- Reasoning maps send the level the gateway **applies**: `glm5.4` ladder exactly
+  `["low","high","max"]` with `off: "low"`; Claude trio `["none","low","medium","high","max"]`
+  with `xhigh: "max"`; `gpt-6.1-terra` `off: "none"` / `max: "xhigh"`;
+  `sol`/`astra` `off: "low"` (they cannot stop reasoning) / `max: "xhigh"`.
+- `src/model-facts-core.ts`: `NanToolCalling` gains `openai-tools-reasoning-only`,
+  `responses-only`, `none`; `NAN_FACT_SOURCES` gains `docs-99` (same URL, checked
+  2026-12-11). `scripts/model-facts.ts`: the seven declarations;
+  `claude-haiku-5-5` is `credit-standard`, the other six `credit-larger`; Claude
+  `cacheMode` is `opt-in` (explicit `cache_control`), GPTs `automatic`.
+- Catalog 14 → **21** models. Cost stays 0 (2026-11-17 credit-pool decision);
+  NaN's credit rates + the three GPT/haiku long-prompt tiers + the Claude cache
+  **write** rate live in the provenance notes and both READMEs.
+- `supportsMidConvoSystemMessages: false` on all seven (never probed), notes say
+  "unmeasured"; issue #59 gained the seven pending ids plus the two caveats the
+  new models add to the probe (sol/astra have no chat-completions tool leg; the
+  Claude trio needs an explicit `cache_control` before `cached_tokens` means
+  anything).
+- Suite `test/issue-99-seven-new-models.test.ts` (41 cases, RED-first 1/40 →
+  41/41); pinned lists updated in `issue-58`, `issue-47`, `pi-ai-1-8-0-contract`,
+  `generated-catalog`, `catalog-refresh-2026-12-03`.
+- Version **1.9.4** (PATCH): the repo reserves MINOR for pi's minor releases and
+  new catalog entries shipped as PATCH twice on this line (1.5.6, 1.8.2).
+  CHANGELOG entry, both badges.
+- Unit dir `docs/fix/issue-99-seven-new-models/` with SPEC, planning-evidence
+  (PE-001…015), planning-obligations (O1…O14, all verified) and decisions
+  (D-99-01…08) — frozen before the first line of code.
+
+**Evidence**: `bun test` → 934 pass / 0 fail / 67 files (wall 13.9 s; the
+pre-change tree measured 20.3 s in the same load window, so the 5 s budget is
+load-bound, not change-caused); `bun run typecheck` exit 0; `bun run
+generate-models` → 21 models, deterministic apart from the `fetchedAt` line;
+base-vs-head differential → 0 of 14 pre-existing models changed, exactly 7
+added; README heading parity `diff` empty; `bun -e` version → `1.9.4`.
+
+**Not portable here (reported, not hand-written)**: `runner` is not installed,
+so `docs-generate` was not run, and `docs/generated/**` is gitignored in this
+clone anyway; `.agentic-workflow/journal/` does not exist, so this entry is the
+carrier.
+
+**Next**: owner external verdict on the PR; then the #59 probe for the seven
+(and `hy4`/`hy4-flash`) when credits allow.
+
 ## 2026-12-10 — correction batch: "arregla todos" (2026-12-09 triage sweep)
 
 **Goal**: fix every open finding from the 2026-12-09 triage sweep (owner:
@@ -3118,3 +3176,35 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Decisions:** One resolver, not per-surface — `NAN_BASE_URL` validated ONCE via the shared resolver. Provider config (`NAN_PROVIDER.baseUrl`) is a getter so chat/models/images always see the validated value. Usage accepts `baseUrl` option with same fallback. Media tools delegate to the resolver instead of duplicating validation. Invalid value → loud failure at provider load, never silent insecure transport. No version bump — ships as part of 1.9.3 (unpublished, npm at 1.9.2). READMEs updated as mirror (EN/ES heading parity verified). CHANGELOG entry: no-bump directive excluded (per owner: prompts/changelog not for end users). Path-protection justification recorded for the new test file's type-only fix.
 - **Next:** Owner review of branch `feat/env-base-url-all-surfaces` (commit 16764f3c). PR not yet opened. Run `bun test` (865 pass), `bun run typecheck` (clean) to verify. Manual e2e probe confirmed: provider baseUrl, chat model baseUrl, usage URL, media tools all use env value; insecure URL fails at load; unset env defaults everywhere.
 
+## 2026-12-11T15:26:00Z — feat/99-seven-new-models — log-session
+- **Commits:** 2 (`dfd3f82a…b340d5ea`)
+- **Branch:** `feat/99-seven-new-models` (pushed, PR #100)
+- **Files touched:** 19 files (7 source/manifest + 4 README/changelog + 1 LOGS + 5 test suites + 1 generated catalog + 4 unit dir ledgers)
+- **Summary:** Closed issue #99 — catalogued the seven NaN models published in December 2026 (`glm5.4`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6-astra`, `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5`), bumped to package 1.9.4, opened PR #100. The seven already reached sessions via the runtime live overlay, but docs-only capabilities (modalities, reasoning ladder) never did without a catalog entry.
+- **Decisions:** (1) `1.9.4` PATCH, not MINOR — policy reserves MINOR for pi minor releases and new catalog entries shipped as PATCH twice before (1.5.6, 1.8.2). (2) cost stays 0 (credit-pool decision 2026-11-17); NaN's per-token credit rates go in provenance notes + READMEs, including the `cacheWrite` rate the catalog never carried and the GPT/haiku long-prompt tiers (a prompt-length tier has no field in pi's `ModelCost`). (3) GPT tool restrictions become data (`toolCalling: openai-tools-reasoning-only` for terra, `responses-only` for sol/astra) — rejected sanitizer stripping (needs a new allowlist and pi's system prompt still advertises tools). (4) Reasoning maps send the level the gateway **applies**: `glm5.4` exactly `low/high/max` with `off→low`; Claude trio maps `xhigh→max`; GPTs map `off→low` (always-reasoning) or `none` (terra). (5) All seven keep `supportsMidConvoSystemMessages: false` (unmeasured, never probed); issue #59 updated with the seven pending ids plus two probe caveats (sol/astra have no chat-completions tool leg; Claude trio needs explicit `cache_control`).
+- **Verification:** `bun test` → 934 pass / 0 fail / 67 files; typecheck exit 0; generator → 21 models (deterministic apart from `fetchedAt`); base-vs-head differential → 0 of 14 pre-existing models changed, exactly 7 added; README EN/ES heading parity verified (diff empty). The ≤5 s `bun test` budget is host-load-bound on this machine (head 13.9 s, pre-change tree 20.3 s in the same window).
+- **Next:** Owner external verification of PR #100 (https://github.com/gtrabanco/pi-nan-provider/pull/100). Then the #59 probe for the seven (and `hy4`/`hy4-flash`) when credits allow.
+
+
+## 2026-12-11T16:40:00Z — feat/99-seven-new-models — manual
+- **Commits:** 1 (este)
+- **Branch:** `feat/99-seven-new-models` (PR #100, MERGEABLE)
+- **Files touched:** docs/fix/issue-99-seven-new-models/external-verify.md (nuevo), docs/LOGS.md
+- **Summary:** External verify de la unidad #99 persistido y triado: VERIFIED, 0 blockers, 4 advisories (A1 `minimal` sin entrada de mapa — patrón previo a base en 4 modelos, fuera del alcance del cambio; A2 incoherencia de redondeo en la nota heredada de qwen4-max; A3 `GET /v1/models` ya no responde token-free — el runtime envía Bearer, sin impacto; A4 presupuesto ≤5 s ligado a carga del host, divulgación #91). El flujo usó /aw-local-apply y /aw-local-review (sin lane machinery), así que el receipt es la única portadora de findings de la unidad; los advisories quedan triados en el propio receipt con su ruta.
+- **Decisions:** (1) Receipt tracked by direct commit mirroring 4a5e789/#89 — el protocolo read-only de la verificación es lo que lo dejó untracked, no una decisión de mantenerlo fuera. (2) El comentario de hallazgos va a la issue #99 (abierta) como nota fechada; #59 sigue `postponed`, #73 `question` (blocked on NaN), #91 backlog real sin disposition — ninguna etiqueta falsa. (3) Sin merge del PR: dispararía el gate de publicación npm 1.9.4, decisión del owner.
+- **Next:** Owner mergea PR #100 (squash mantiene main lineal); la sonda mid-convo de los siete vive en #59.
+
+## 2026-12-11T17:30:00Z — feat/99-seven-new-models — manual
+- **Commits:** 1 (este)
+- **Branch:** `feat/99-seven-new-models` (PR #100)
+- **Files touched:** scripts/manual-overrides.ts, scripts/models.generated.ts, test/issue-99-advisories-a1-a2.test.ts (nuevo), README.md, README.es.md, AGENTS.md, CHANGELOG.md, docs/fix/issue-99-seven-new-models/{SPEC,decisions,external-verify}.md, docs/LOGS.md
+- **Summary:** Fold de los advisories A1 y A2 del external verify de #99. A1: los siete modelos declaran `minimal: "low"` en `thinkingLevelMap` — sus fichas dicen que la pasarela aplica `minimal` como `low`, y pi-ai resuelve el valor de wire con ese mismo mapa, así que el alias ya no viaja. A2: la nota de `qwen4-max` deja de afirmar que el "131K" de la ficha redondea a 131,072 y declara el 131,000 que el catálogo (y la pasarela) llevan. Corpus RED primero (3 grupos fallando), luego implementación; 940 pass / 0 fail / 68 ficheros, typecheck 0, catálogo determinista.
+- **Decisions:** (1) Alcance = los siete de #99. El mismo hueco existe en entradas previas (`mimo-v2.6-flash` y `hy4` documentan `minimal`→`low`; `qwen3.6`/`gemma4`/`qwen4-35b-a3b` lo documentan como apagar razonamiento) y la ficha de `hy4` se contradice a sí misma, así que se deja a una decisión propia en vez de reescribir modelos de otras unidades. Registrado como path-protection record en `decisions.md` (el corpus se acotó al cambiar de alcance, nada se relajó: era RED antes de implementar). (2) Versión `1.9.4` sin re-bump: sigue sin publicar (npm latest = 1.9.3), así que el requisito del PR se cumple y no se quema un número. (3) A3 (`/v1/models` responde 401 sin credencial) y A4 (presupuesto ≤5 s ligado a carga del host) quedan abiertos por naturaleza, no son defectos del árbol.
+- **Next:** Owner revisa y mergea PR #100 (squash mantiene `main` lineal). La sonda mid-convo de los siete sigue en #59.
+
+## 2026-12-11T17:00:00Z — feat/99-seven-new-models — log-session
+- **Commits:** 2 (`7b63af7a`→`6ff6864c`, 2 commits)
+- **Branch:** `feat/99-seven-new-models` (PR #100, MERGEABLE)
+- **Summary:** External verify de la unidad #99: VERIFIED (0 blockers, 4 advisories). Se foldée A1 (los siete modelos proyectan `minimal`→`low` en el mapa de `thinkingLevelMap`) y A2 (prosa contradictoria heredada de la nota `qwen4-max`). Corpus RED primero (3 grupos fallando en el suite nuevo), verificación gates (940/0, typecheck 0), push, PR #100 verde. Issue #99 cerrado; PR abierto esperando merge del owner.
+- **Decisions:** (1) Alcance A1 = los siete modelos; las mismas entradas preexistentes (`mimo-v2.6-flash`, `hy4`, `qwen3.6`, `gemma4`, `qwen4-35b-a3b`) llevan el mismo gap y se deja a decisión separada — `hy4` es especialmente complicado (ficha contradictoria). (2) A2 solo prosa, nota `qwen4-max` corregida. (3) A3/A4 quedan abiertos por naturaleza: `/v1/models` 401 sin credencial y presupuesto de suite ligado a carga del host. (4) Path-protection record registrado en `decisions.md`: el corpus del test se acotó tras el primer intento, nada se relajó, fue RED antes de implementar.
+- **Next:** Owner mergea PR #100 (squash); la sonda mid-convo de los siete vive en #59 (label `postponed`).
