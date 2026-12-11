@@ -139,7 +139,8 @@ issue explicitly forbids a warn-only middle ground being chosen inside the PR.
 | 2026-12-11 | O8 — correction batch (receipt advisory 1) | the #77 child-process case carries an explicit 60 s timeout (`test/issue-77-agent-dir-isolation.test.ts`, test options object); suite file run 3× at load 12–17 → 5 pass / 0 fail each; full `bun test` → **859 pass / 0 fail** (19.15 s wall, user 3.6 s), timeout artifacts gone — the O7/S11 gate now measures wall time | ok |
 | 2026-12-11 | O10 — quiet-window measurement (finding 1) | foreground best of 6 runs at load 0.4–1.5 → **2.99 / 3.15 / 3.16 / 3.17 / 3.18 / 3.40 s**, 859 pass / 0 fail each, user 3.6 s — the ≤ 5 s budget reproduces under the rule's own condition ("without exceptional load"); O7 flipped to `verified`; the #77 unit's SPEC carries the matching evidence row | ok |
 | 2026-12-11 | O11 — archive-proof #94 (finding 2) | live tree: `bun test ./test/issue-94-typebox-declaration.test.ts` → 4 pass / 0 fail, `bunx tsc --noEmit` exit 0; true-archive scratch (no `node_modules/`): 1 pass / 3 skip / 0 fail; symlinked-deps scratch (realpath escapes `pkgRoot`): 1 pass / 3 skip / 0 fail — the installed-tree tests skip with a visible `(skip)` instead of failing, and the containment assertion stays strict whenever the copy really is inside the tree | ok |
-| 2026-12-11 | O12 — concurrent-session rule (finding 4) | `AGENTS.md` gains `## Concurrent sessions on one checkout` (never revert/delete what you did not write; worktrees for concurrent units; transcript recovery path), `rg -c` → 1; README mirrors untouched (AGENTS.md is single-source) | ok |
+| 2026-12-11 | O13 — informational notice channel (finding 3) | default sink `console.warn` → `console.log` in `src/pi-ai-loader.ts` (the injected seam and the test assertions are untouched, 14/14); live no-anchor probe: the notice lands on **stdout**, stderr stays empty; the S4 never-silent contract holds. Sibling sweep: module header, AGENTS.md #8 bullet, CHANGELOG 1.9.3 entry and both README mirrors updated; `rg "warns once|avisa una vez"` → no match | ok |
+| 2026-12-11 | O12 — concurrent-session rule (finding 4) | superseded by owner S6 mid-batch: the `AGENTS.md` rule shipped in `e7f2c18` and was reverted in the next commit; the incident record above stays as history. The upstream-report question stays with the owner | wontfix (owner decision) |
 | 2026-12-11 | O9 — differential | `git diff 8b971ef..79f4c06 -- test/issue-77-agent-dir-isolation.test.ts` shows only the timeout option (plus its doc block); every assertion, canary and attribution unchanged; `bun run typecheck` → exit 0; recovery note: the correction's first uncommitted application was reverted at 00:33:03 by a concurrent log-session on the same branch (its transcript recorded `git checkout -- test/… SPEC.md && rm -f external-verify.md`), recovered from the session transcript and re-applied byte-identical | ok |
 
 ## Log
@@ -207,14 +208,19 @@ write.
 
 ### Correction batch 2 (post-review, owner instruction verbatim)
 
-- **S5** — `Arregla 1, 2 y 4, ignora 4` — read against the delivered inventory:
-  1 = the O7/S11 suite-wall gate, 2 = the git-archive `#94` scratch artifact,
-  4 = the concurrent-revert incident (the trailing `ignora 4` names the
-  inventory row 4's *issue-check step*, not the fix — the row itself is
-  explicitly ordered fixed; recorded as assumption A3).
+- **S5** — `Arregla 1, 2 y 4, ignora 4` — read against the delivered inventory
+  as assumption A3: 1 = the O7/S11 suite-wall gate, 2 = the git-archive `#94`
+  scratch artifact, 4 = the concurrent-revert incident (the trailing `ignora
+  4` read as naming the inventory row 4's *issue-check step*, not the fix).
+- **S6** — `Quería decir, arregla 1, 2 y 3. Ignora el error 4` — owner
+  amendment, superseding A3: findings 1, 2 AND 3 (the no-anchor stderr
+  `console.warn`) are the fix set; finding 4 (the concurrent-revert incident)
+  is **ignored** — its O12 AGENTS.md rule is reverted and the incident record
+  in this SPEC stays as history, not as a shipped rule.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | O10 | S5 (finding 1), O7 | Invariant: the ≤ 5 s budget is measurable on this host in a quiet window, closing the receipt's "cannot be measured" | P5 | Quiet-window best-of-3 measurement + ledger flips | `docs/fix/issue-90-loader-anchor-failure/SPEC.md`, `docs/fix/issue-77-test-suite-budget/SPEC.md` | three foreground `bun test` runs at load ≤ 2 report walls ≤ 5 s; O7 flips to `verified` | Evidence rows O10 | verified |
 | O11 | S5 (finding 2) | Invariant: the #94 installed-tree tests do not misattribute a scratch/archive checkout (no real `node_modules/`) as a base-vs-head regression | P6 | Guard the two installed-tree tests on `existsSync(node_modules/typebox)` | `test/issue-94-typebox-declaration.test.ts` | suite exits 0 on the live tree; `git archive` scratch tree exits 0 on the #94 file | Evidence rows O11 | verified |
-| O12 | S5 (finding 4), incident record | Invariant: a concurrent session on a shared checkout never reverts files it did not write; concurrent units use worktrees | P7 | AGENTS.md concurrent-session rule | `AGENTS.md` | `rg -c "Concurrent sessions" AGENTS.md` matches `1`; heading-parity untouched (AGENTS.md is not mirrored) | Evidence rows O12 | verified |
+| O13 | S6 (finding 3), receipt advisory 3 | Invariant: the anchor-absent branch still warns exactly once naming the specifier (S4's never-silent contract), but through the informational channel — stdout via `console.log`, never stderr — so a diagnostic notice does not read as an error under pi's TUI | P8 | Default notice sink to `console.log` | `src/pi-ai-loader.ts` | the no-anchor cases of `bun test ./test/issue-8-pi-ai-instance.test.ts` exit 0; a live no-anchor probe prints the notice on stdout and leaves stderr empty | Evidence rows O13 | verified |
+| O12 | S5 (finding 4), incident record | Invariant: a concurrent session on a shared checkout never reverts files it did not write; concurrent units use worktrees | P7 | AGENTS.md concurrent-session rule | `AGENTS.md` | — | — | wontfix (owner S6: finding 4 is ignored; the shipped rule was reverted in the same batch, the incident record above stays as history) |

@@ -102,8 +102,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without `import.meta.resolve` raises `PiAiStreamingApiResolutionError` naming
   the anchor and the specifier, and the stale module is never imported — the
   audit bound a `STALE-0.85-DECOY` copy with zero notices. Without a host
-  entrypoint the loader warns once, naming the specifier, and only then reads
-  the extension tree; `createRequire` stays in that branch, where it is the last
+  entrypoint the loader prints one informational notice (stdout, never
+  stderr), naming the specifier, and only then reads the extension tree; `createRequire` stays in that branch, where it is the last
   resort rather than an anchor (pi-ai publishes only `types`/`import` export
   conditions, so `require.resolve` cannot resolve it). The test pin that froze
   the silent fallback as desired behaviour is reverted, with the reason in

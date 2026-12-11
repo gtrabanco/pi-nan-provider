@@ -49,8 +49,9 @@
  * reproduced `STALE-0.85-DECOY` binding with zero notices). **Anchor absent**
  * (`hostAnchorUrl(process.argv[1])` undefined, e.g. `bun -e` or a compiled
  * binary): no host instance can be named, so the extension tree is the only
- * readable one; the branch warns once naming the specifier and then resolves
- * extension-relative. `createRequire` stays in that branch only — it cannot
+ * readable one; the branch prints one informational notice naming the
+ * specifier and then resolves extension-relative. `createRequire` stays in
+ * that branch only — it cannot
  * anchor this package anyway, since pi-ai publishes only `types`/`import`
  * export conditions and `require.resolve` fails on the bare root.
  *
@@ -175,7 +176,7 @@ export interface PiAiSpecifierResolution {
 	resolve?: (specifier: string, parent?: string) => string;
 	/** Last-resort CJS resolver; only used when no anchor is available. */
 	fallback?: (specifier: string) => string;
-	/** Warning sink for the anchor-absent branch; defaults to `console.warn`. */
+	/** Notice sink for the anchor-absent branch; defaults to `console.log` (informational channel, never stderr). */
 	warn?: (message: string) => void;
 }
 
@@ -249,7 +250,7 @@ export function resolvePiAiSpecifier(
 		throw anchoredResolutionError(specifier, options.anchorUrl, cause);
 	}
 
-	const warn = options.warn ?? ((message: string) => console.warn(message));
+	const warn = options.warn ?? ((message: string) => console.log(message));
 	warn(
 		`[nan-provider] No host entrypoint anchor is available (process.argv[1] is unset or unusable), so "${specifier}" is resolved relative to this extension. If that tree holds a stale copy, pi can crash before a request is sent (issues #8/#90).`,
 	);

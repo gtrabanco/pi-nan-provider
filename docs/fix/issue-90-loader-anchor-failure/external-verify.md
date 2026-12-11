@@ -147,3 +147,10 @@ the owner / `/aw-local-apply`; this session changes nothing.
   them visibly instead of failing (O11); advisory 3 stands as documented
   design (D-90-02), no action; the concurrent-revert incident got the
   `AGENTS.md` `## Concurrent sessions on one checkout` rule (O12).
+↳ re-triaged 2026-12-11 (owner S6: `Quería decir, arregla 1, 2 y 3. Ignora el
+  error 4`): advisory 3 fixed — the anchor-absent notice's default sink moved
+  from `console.warn` to `console.log` (stdout, never stderr; the S4
+  never-silent contract and the injected seam are untouched, 14/14 corpus,
+  live probe confirms stderr empty). The O12 AGENTS.md concurrent-session
+  rule shipped under the misread A3 was reverted; finding 4 stays ignored by
+  owner decision, its incident record remains as history.
