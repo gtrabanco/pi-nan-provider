@@ -55,6 +55,13 @@
  *   assistant turn, so every cell is `unmeasured`.
  * - Cold ceiling: the only measurement is endpoint-wide, so every model carries
  *   `unmeasured` and the number ships as `NAN_ENDPOINT_FACTS`.
+ *
+ * The seven December 2026 models (issue #99) cite their own card through
+ * `docs-99`: it is the same URL, checked a later date, and the only source for
+ * the two shapes the older values could not express — a tool surface restricted
+ * to one endpoint or to reasoning-off (`gpt-6.1-terra`, `gpt-6.1-sol`,
+ * `gpt-6-astra`) and an explicit-opt-in prompt cache (the Claude trio, whose
+ * `cache_control` blocks are what pi's cache rate has to describe).
  */
 
 import type { ModelFactsDeclaration, ModelFactsDeclarations, NanFactSource, NanNewFactCell } from "../src/model-facts-core.ts";
@@ -259,5 +266,102 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			structuredOutput: true,
 		},
 		{ structuredOutput: "docs" },
+	),
+	// ── December 2026: the seven models of issue #99 ──────────────────────────
+	// Every cell cites the model card (`docs-99`, checked 2026-12-11). The two
+	// cells the cards document in a shape the older values could not express are
+	// the GPT tool surface (`openai-tools-reasoning-only` / `responses-only`) and
+	// the Claude cache mode: Anthropic's `cache_control` is an opt-in, while the
+	// GPT prefixes cache on their own.
+	"glm5.4": declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+	),
+	"gpt-6.1-terra": declaration(
+		{
+			toolCalling: "openai-tools-reasoning-only",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+	),
+	"gpt-6.1-sol": declaration(
+		{
+			toolCalling: "responses-only",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+	),
+	"gpt-6-astra": declaration(
+		{
+			toolCalling: "responses-only",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+	),
+	"claude-haiku-5-5": declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "opt-in",
+			billingClass: "credit-standard",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+	),
+	"claude-sonnet-5-5": declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "opt-in",
+			billingClass: "credit-larger",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+	),
+	"claude-opus-5-5": declaration(
+		{
+			toolCalling: "openai-tools",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "opt-in",
+			billingClass: "credit-larger",
+			parallelToolCalls: "unmeasured",
+			structuredOutput: true,
+		},
+		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
 	),
 };

@@ -25,9 +25,34 @@ import type { GeneratedModelEntry } from "./fetch-models.ts";
 
 // ── Documented value sets (membership-pinned) ───────────────────────────────
 
-/** Tool protocol the model's tool calling rides on (docs `capabilities`). */
-export type NanToolCalling = "openai-tools" | "xml" | "unmeasured";
-export const NAN_TOOL_CALLING_VALUES: readonly NanToolCalling[] = ["openai-tools", "xml", "unmeasured"];
+/**
+ * Tool protocol the model's tool calling rides on (docs `capabilities`).
+ *
+ * The three restricted values exist so a model's tool surface is DATA rather
+ * than prose (issue #99): pi drives `/v1/chat/completions` with client-side
+ * tools and reasoning on by default, so
+ * - `openai-tools-reasoning-only` — the model accepts function tools on
+ *   `/v1/chat/completions` only when reasoning is off (`gpt-6.1-terra`);
+ * - `responses-only` — a request carrying function tools on
+ *   `/v1/chat/completions` answers 400 (`gpt-6.1-sol`, `gpt-6-astra`);
+ * - `none` — no client-side tool calling at all.
+ * A consumer can tell at a glance whether a model can run an agent turn in pi.
+ */
+export type NanToolCalling =
+	| "openai-tools"
+	| "xml"
+	| "openai-tools-reasoning-only"
+	| "responses-only"
+	| "none"
+	| "unmeasured";
+export const NAN_TOOL_CALLING_VALUES: readonly NanToolCalling[] = [
+	"openai-tools",
+	"xml",
+	"openai-tools-reasoning-only",
+	"responses-only",
+	"none",
+	"unmeasured",
+];
 
 /** Whether `max_tokens` caps reasoning + answer, or only the visible answer. */
 export type NanMaxTokensSemantics = "bounds-total" | "bounds-visible-answer" | "unmeasured";
@@ -90,6 +115,8 @@ export const NAN_FACT_SOURCES = Object.freeze({
 		"issue #18 cold-prompt probe, 2026-10-01 — endpoint-wide (Cloudflare 120 s proxy read timeout), not a model capability",
 	"measured-36":
 		"issue #36 closing probe, 2026-11-18 — qwen3.8-flash with max_tokens=64 returned completion_tokens=64 (reasoning_tokens=64, empty content), so max_tokens bounds the total again",
+	"docs-99":
+		"https://nan.builders/docs/models (checked 2026-12-11) — the December 2026 cards: reasoning ladders with their alias applications, the tool surface per endpoint, structured output, cache mode and the per-1M-token credit rates",
 	none: "no source: the cell is the \"unmeasured\" sentinel or a field the catalog does not declare; the entry's notes explain why",
 } as const);
 

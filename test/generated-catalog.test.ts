@@ -18,23 +18,32 @@ import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
 
 describe("manual overrides in the generated catalog", () => {
-	test("catalog matches the served NaN chat models (docs/models 2026-11-17 + 2026-12-04)", () => {
+	test("catalog matches the served NaN chat models (docs/models 2026-11-17 + 2026-12-04 + 2026-12-11)", () => {
 		// Official chat models per https://nan.builders/docs/models and the model
 		// param description in https://nan.builders/openapi.json (checked
-		// 2026-11-17; qwen4-35b-a3b checked 2026-12-04): the seven community models
+		// 2026-11-17; qwen4-35b-a3b checked 2026-12-04; the seven December models
+		// checked 2026-12-11): the seven community models
 		// (deepseek-v4-flash, mimo-v2.6-flash, qwen3.8-flash, glm5.3-flash, qwen3.6,
 		// gemma4, glm5.3) plus the six larger models the docs now document
-		// (kimi-k3.1-pro, qwen3.8-max, qwen4-max, deepseek-v4-pro, hy4, hy4-flash)
-		// and the December 2026 qwen4-35b-a3b.
+		// (kimi-k3.1-pro, qwen3.8-max, qwen4-max, deepseek-v4-pro, hy4, hy4-flash),
+		// the December 2026 qwen4-35b-a3b and the seven December 2026 issue #99
+		// models (glm5.4, the three GPT 6.x, the three Claude 5.5).
 		// mimo-v2.5 is gone from every source (removed by NaN). NaN removed
 		// tier-exclusive models on 2026-11-10, so glm5.3 is a general catalog model.
 		expect([...byId.keys()].sort()).toEqual(
 			[
+				"claude-haiku-5-5",
+				"claude-opus-5-5",
+				"claude-sonnet-5-5",
 				"deepseek-v4-flash",
 				"deepseek-v4-pro",
 				"gemma4",
 				"glm5.3",
 				"glm5.3-flash",
+				"glm5.4",
+				"gpt-6-astra",
+				"gpt-6.1-sol",
+				"gpt-6.1-terra",
 				"hy4",
 				"hy4-flash",
 				"kimi-k3.1-pro",
