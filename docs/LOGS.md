@@ -3312,3 +3312,17 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 4. `AGENTS.md`'s verified-facts block corrected — it still claimed no endpoint publishes `supports_vision`/`supports_reasoning`.
 
 **Next:** Owner external verdict on PR #102 (https://github.com/gtrabanco/pi-nan-provider/pull/102). Out-of-scope remainder stays in #73 (`max_tokens_semantics`, the five `null` mid-convo models, docs↔wire authority, stale `openapi.json` schema, cost).
+
+## 2026-12-11 — issue #101 correction batch (advisories A1/A2 folded)
+
+- Goal: apply issue-101 external-verify advisories (2026-12-11): AGENTS.md "no pin
+  exists" contradiction and the README row-2 undersell, EN+ES mirrors.
+- Files: `AGENTS.md`, `README.md`, `README.es.md`,
+  `test/live-model-capabilities.test.ts` (comment only),
+  `docs/fix/issue-101-live-capability-rows/external-verify.md` (new receipt).
+- Decision: both advisories deserve fixing (prose contradictions/undersell, no
+  behavior change); the matching test comment was swept in the sibling pass.
+- Verification: gates green (980/0; typecheck 0; suite 3.4–5.4 s foreground);
+  generators untouched.
+- Next step: next verify on this unit is a delta verdict — only these doc/comment
+  paths changed since `370db01`.

@@ -398,8 +398,9 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   committed snapshot on every read (`applyLiveCapabilities`, fed by a
   module-level map because the #19 overlay rebuilds from the snapshot), and
   classifies non-chat ids by `mode` before falling back to
-  `NON_CHAT_MODEL_IDS`. **The endpoint always wins over the snapshot for those
-  two limits** — no pin exists — because NaN changes them without notice:
+  `NON_CHAT_MODEL_IDS`. **The endpoint wins over the snapshot for those two
+  limits** — the one measured exception being `mimo-v2.6-flash`'s 2^20 clamp
+  (`MEASURED_PINS`, issue #101) — because NaN changes them without notice:
   `deepseek-v4-flash` advertised 393,216 while issue #20 measured a 403 above
   ~256k on 2026-10-02, so the catalog pinned 32,768; re-measured 2026-12-04,
   `max_tokens: 393216` answers HTTP 200 and the pin was withdrawn (it was

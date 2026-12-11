@@ -156,7 +156,8 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 	test("the endpoint's output ceiling is never second-guessed by the snapshot", () => {
 		// deepseek-v4-flash: issue #20 pinned 32,768 on 2026-10-02 because the
 		// gateway 403'd above ~256k. Re-measured 2026-12-04, max_tokens 393,216
-		// answers HTTP 200, so the endpoint's number is the truth and no pin exists.
+		// answers HTTP 200, so the endpoint's number is the truth there (the only
+		// measured pin is mimo-v2.6-flash's 2^20 clamp, issue #101).
 		const merged = mergeLiveWithGenerated(
 			["deepseek-v4-flash"],
 			SOURCE,
