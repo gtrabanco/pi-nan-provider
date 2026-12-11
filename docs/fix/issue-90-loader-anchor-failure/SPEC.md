@@ -136,6 +136,8 @@ issue explicitly forbids a warn-only middle ground being chosen inside the PR.
 | 2026-12-11 | O5 — success control | the two named cases pass unchanged inside the 14: `resolves FROM the host entrypoint, so the extension-tree copy is never selected` and `fails loudly instead of loading a stale copy when no candidate resolves` | ok |
 | 2026-12-11 | O6 — docs surface | `rg -c "#90" AGENTS.md` → `1`; `rg -c "issue-90-loader-anchor-failure" test/decisions.md` → `1`; `rg -c "issues/90" README.md README.es.md` → `1`/`1`; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` → exit 0; badges both read `version-1.9.3` | ok |
 | 2026-12-11 | O7 — release + gates | `bun -e 'console.log(require("./package.json").version)'` → `1.9.3`; `npm view @gtrabanco/pi-nan-provider version` → `1.9.2` (so 1.9.3 is still unpublished, S2 honoured); `bun run typecheck` → exit 0. `bun test` → 858 pass / 1 fail in 26.4 s: the single failure is the #77 child-process case, SIGKILLed by Bun's 5 s per-test timeout under host load ~21 on 6 cores, and it **reproduces on the base archive** (same test, same `status: null`, base tree) — not change-caused, and the suite's 5 s budget cannot be met on this host right now. Disclosed as an environment skip, not counted as checked | partial — version and typecheck ok; `bun test` NOT green (environment) |
+| 2026-12-11 | O8 — correction batch (receipt advisory 1) | the #77 child-process case carries an explicit 60 s timeout (`test/issue-77-agent-dir-isolation.test.ts`, test options object); suite file run 3× at load 12–17 → 5 pass / 0 fail each; full `bun test` → **859 pass / 0 fail** (19.15 s wall, user 3.6 s), timeout artifacts gone — the O7/S11 gate now measures wall time | ok |
+| 2026-12-11 | O9 — differential | `git diff 8b971ef..79f4c06 -- test/issue-77-agent-dir-isolation.test.ts` shows only the timeout option (plus its doc block); every assertion, canary and attribution unchanged; `bun run typecheck` → exit 0; recovery note: the correction's first uncommitted application was reverted at 00:33:03 by a concurrent log-session on the same branch (its transcript recorded `git checkout -- test/… SPEC.md && rm -f external-verify.md`), recovered from the session transcript and re-applied byte-identical | ok |
 
 ## Log
 
@@ -184,5 +186,18 @@ budget is reported to the owner for re-verification either way.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| O8 | S1, S4, receipt advisory 1 | Invariant: the #77 child-process case no longer sits on Bun's 5 s per-test default timeout — its ceiling is an explicit suite-local value sized to the slowest legitimate scheduler (60 s), so the budget gate (O7/S11) measures wall time, not timeout artifacts | P4 | Explicit per-test timeout | `test/issue-77-agent-dir-isolation.test.ts` | `bun test ./test/issue-77-agent-dir-isolation.test.ts` exits 0, and `bun test` exits 0 with 0 fail (wall may exceed 5 s under load; reported) | `## Evidence` row (O8) | planned |
-| O9 | S2, S3, S4 | Compatibility invariant: the isolation contract's assertions are unchanged (same positive/negative halves, same canary attribution) and no other test or surface changed behaviour | P4 | Differential + full suite | — | `git diff 8b971ef..HEAD -- test/issue-77-agent-dir-isolation.test.ts` shows only the timeout option; `bun test` 0 fail; `bun run typecheck` exits 0 | `## Evidence` row (O9) | planned |
+| O8 | S1, S4, receipt advisory 1 | Invariant: the #77 child-process case no longer sits on Bun's 5 s per-test default timeout — its ceiling is an explicit suite-local value sized to the slowest legitimate scheduler (60 s), so the budget gate (O7/S11) measures wall time, not timeout artifacts | P4 | Explicit per-test timeout | `test/issue-77-agent-dir-isolation.test.ts` | `bun test ./test/issue-77-agent-dir-isolation.test.ts` exits 0, and `bun test` exits 0 with 0 fail (wall may exceed 5 s under load; reported) | `## Evidence` row (O8) | verified |
+| O9 | S2, S3, S4 | Compatibility invariant: the isolation contract's assertions are unchanged (same positive/negative halves, same canary attribution) and no other test or surface changed behaviour | P4 | Differential + full suite | — | `git diff 8b971ef..HEAD -- test/issue-77-agent-dir-isolation.test.ts` shows only the timeout option; `bun test` 0 fail; `bun run typecheck` exits 0 | `## Evidence` row (O9) | verified |
+
+### Correction incident (recorded for audit)
+
+The correction's first application (receipt write 00:23:28, SPEC append and
+test edit, suite green at 859/0 9.96 s) was reverted at 00:33:03 by a
+**concurrent log-session on this same branch** (session
+`01a26263-…`, resumed by its owner while the verification session was still
+open): its transcript shows `git checkout -- test/issue-77-agent-dir-isolation.test.ts docs/fix/issue-90-loader-anchor-failure/SPEC.md && rm -f docs/fix/issue-90-loader-anchor-failure/external-verify.md`, run while tidying the tree before its own `session-close` — it read the uncommitted correction as "stray modification". Its two log commits (`49bd87c` →
+`reset --soft` → `cfd9eb9`) are its own `docs/LOGS.md` work and untouched
+here. The receipt was recovered byte-identical from the session transcript
+and the correction re-applied; lesson recorded for the workflow: a
+log-session on a shared branch must not revert uncommitted files it did not
+write.
