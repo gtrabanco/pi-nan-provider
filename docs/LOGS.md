@@ -3282,3 +3282,33 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Summary:** Se aplicó "Apply issue #91" al repo. El trabajo ya estaba completo: PR #93 mergeado (`c647137` writeState temp+rename, `791cb91` semver gate, `ef0b5f5` artifact transport), PR #97 mergeado (S9 no-bump amendment), verificación externa VERIFIED (0 blockers, 2 advisories no-defecto), las 6 obligaciones del ledger `verified`. El flujo resolvió la intención del usuario mediante el contrato `empty`: no phase P<n> incompleto, no bloqueos en el external-verify, issue ya cerrada por el owner. Se cerró #91 en GitHub con comentario citando PR #93 (sin mención a versión 1.9.3, per owner: era verdad en merge pero ya no lo es en HEAD 1.9.4). Queda pendiente un re-pin docs-only de `C5/O6` al baseline `8992730` (el validador literal sigue leyendo `1.9.3` mientras HEAD va en `1.9.4`), decisión del owner.
 - **Decisions:** (1) El contrato de cuatro salidas (`proceed|empty|ambiguous|mismatch`) aplica: `empty` porque no hay row en la que actuar, no `proceed` que inventaría trabajo y no `mismatch` que contradiría la realidad. (2) Issue #91 cerrada sin añadir info sobre versiones — el owner indicó que la mención a 1.9.3 era verdad en merge pero ya no lo es en HEAD (`package.json` 1.9.4 movido por release de #99). (3) Advisory 1 del external-verify ahora tiene condición cumplida pero no se actúa: es docs-only.
 - **Next:** Owner decide si re-apunta `C5/O6` al baseline `8992730` (el validador literal no reproduce en HEAD 1.9.4 pero el invariante sigue firme). PR #100 pendiente de merge del owner.
+
+## 2026-12-11T17:50:00Z — feat/101-live-capability-rows — manual
+
+- **Commits:** 1 (`370db01b` `feat(catalog): consume /v1/models capability rows (#101)`)
+- **Branch:** `feat/101-live-capability-rows` (pushed, PR #102 OPEN)
+- **Files touched:** 19 files (7 source/manifest + 4 README/changelog + 1 LOGS + 5 test suites + 1 generated catalog + 4 unit dir ledgers + 1 wire fixture)
+
+**Summary:** Applied issue #101 (phase A of #73) — the `/v1/models` endpoint now publishes a full capability row per model, so the provider reads it at runtime instead of only the two token limits. An uncatalogued live id reaches a session with its real reasoning, vision and effort ladder, no package release needed.
+
+**What changed:**
+- `src/fetch-models.ts`: `parseLiveRow` now reads `display_name`, `context_window`, `max_tokens_semantics`, `reasoning_effort_levels` and all ten `supports_*` flags with **tri-state** semantics (`true`/`false` measured, `null`/absent/ill-typed → key omitted, **never** coerced to `false`). `context_window` fills the window when `max_input_tokens` is absent (3 chat rows carry only the former). `NON_CHAT_MODES` gains `image_generation`/`video_generation`. `deriveThinkingLevelMap` applies the cited rule; placeholders take the wire's capabilities. `MEASURED_PINS` pins `mimo-v2.6-flash` at 2^20 over the advertised 1,050,000 (4 boundary probes, 2026-12-11).
+- Catalog: `glm5.3-flash` and `mimo-v2.6-flash` declare the full acceptance ladder. `qwen4-35b-a3b`'s ladder confirmed.
+- `NAN_MODEL_FACTS`: new `live-models` provenance id; `parallelToolCalls` (7 models) and `structuredOutput` (11 models) measured.
+- Release: package **1.10.0** (MINOR, D-101-05), both READMEs, CHANGELOG, `AGENTS.md` verified-facts block corrected.
+
+**Gates:** `bun test` → **980 pass / 0 fail / 69 files**, wall **3.62 s** (≤5 s); `bun run typecheck` → exit 0; `bun run generate-models` → 21 models, idempotent apart from `fetchedAt`; base-vs-head differential → exactly 2 ladders + authorized fact cells, nothing added or removed, served surface byte-identical; README EN/ES heading parity `diff` empty; version `1.10.0`.
+
+**RED receipt:** corpus on a `git archive 1f3dfba` tree → **17 fail / 23 pass** (the 23 are the out-of-scope guards); 40 pass after the change.
+
+**Eight pre-existing pins** moved with the data (two ladders in `larger-models-2026-11-17`, six fact cells in `issue-47`), each with a path-protection justification row. None relaxed.
+
+**Reported, not hidden:** (1) `unit-doc` writer refuses this repo (pre-existing); (2) no `.agentic-workflow/journal/` (opt-in absent); (3) no `docs/ROADMAP.md`; (4) D-101-07: one corpus assertion contradicted the frozen payload, corrected to the payload with reason recorded.
+
+**Decisions:**
+1. Tri-state semantics: a `null` on the wire is "unmeasured", not "false". A measurement beats an advertised value (`mimo` pin).
+2. `context_window` fallback prevents sending a new model to the 128K placeholder — one of the core #73 grievances.
+3. Identity entries for `thinkingLevelMap` only appear for opt-in levels the row declares, preventing phantom aliases on the wire.
+4. `AGENTS.md`'s verified-facts block corrected — it still claimed no endpoint publishes `supports_vision`/`supports_reasoning`.
+
+**Next:** Owner external verdict on PR #102 (https://github.com/gtrabanco/pi-nan-provider/pull/102). Out-of-scope remainder stays in #73 (`max_tokens_semantics`, the five `null` mid-convo models, docs↔wire authority, stale `openapi.json` schema, cost).
