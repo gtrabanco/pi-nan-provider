@@ -259,10 +259,10 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		contextWindow: 1_000_000,
 		maxTokens: 64_000,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { ...FULL_THINKING_MAP },
+		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "xhigh", max: "max" },
 		midConvoSystemMessages: false,
 		note:
-			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10)." + LIVE_LIMITS_NOTE + " 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536. contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so `off` maps to 'none' ('To turn reasoning off, send none ... it works on every model except GLM') and the full ladder is declared. supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
+			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10)." + LIVE_LIMITS_NOTE + " 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536. contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so `off` maps to 'none' ('To turn reasoning off, send none ... it works on every model except GLM') and the full ladder is declared. The `minimal` entry forwards to the card's documented application `low` — the level the gateway applies when nothing (nor an alias) is sent — per the resolution rule pi reads every level through (issue #99 advisory A1; the #99 receipt records the same reading). supportsMidConvoSystemMessages false: this model was NOT probed for mid-conversation system messages (the live probe was not run for it — no credits, issue #58 §5), so it keeps the pre-adoption collapse; false here means 'unmeasured', not a gateway recommendation." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 };
@@ -288,12 +288,12 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 	contextWindow: 262_144,
 	maxTokens: 65_536,
 	reasoningEffortValues: [...FULL_EFFORT_LADDER],
-	thinkingLevelMap: { ...FULL_THINKING_MAP },
+	thinkingLevelMap: { off: "none", minimal: "none", xhigh: "xhigh", max: "max" },
 	note:
 		"Qwen4 35B A3B (the Qwen 4 small MoE: 35B total, 3B active per token), documented in https://nan.builders/docs/models#qwen4-35b-a3b (checked 2026-12-04) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-04); models.dev provider nan does not list it, so it enters as a manual-only entry. " +
 		"contextWindow 262,144: the card's Context row says '262K tokens' and its modalities row repeats '262K token context'; the third-party models.dev row nano-gpt qwen/qwen4-35b-a3b reports 262,144 for the same open-weight model, while the vercel/kilo rows claiming 1M describe other deployments and are not used. " +
 		"maxTokens 65,536: the card says 'Max answer 65,536 tokens', the reasoning section says 'The answer is capped at 65,536 tokens, reasoning included', and the output-budget section adds that a budget above the maximum is lowered to 65536 on this model — so the classic max_tokens field bounds the total and no max_completion_tokens override is needed. " +
-		"input text+image per the card ('Vision (image input)'). reasoning true and thinkingLevelMap { off: 'none' }: the card says 'Reasons by default (reasoning_effort: none turns it off)' and the reasoning section repeats 'To turn reasoning off, send reasoning_effort: none (or enable_thinking: false)', so `thinking: off` reaches the gateway as reasoning_effort 'none'. reasoningEffortValues declares the full ladder because the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes exactly it for this model (none, minimal, low, medium, high, xhigh, max) with `supports_none_reasoning_effort: true`; the card's 'not in the table below yet' note only means the docs had not caught up. " +
+		"input text+image per the card ('Vision (image input)'). reasoning true and thinkingLevelMap { off: 'none', minimal: 'none' }: the card says 'Reasons by default (reasoning_effort: none turns it off)' and the reasoning section repeats 'To turn reasoning off, send reasoning_effort: none (or enable_thinking: false)', so `thinking: off` reaches the gateway as reasoning_effort 'none'. The `minimal` entry follows the qwen3.6/gemma4 contract row ('minimal turns it off too') — the same Qwen 4 reasoning family — carried into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `none` instead of the literal alias. reasoningEffortValues declares the full ladder because the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes exactly it for this model (none, minimal, low, medium, high, xhigh, max) with `supports_none_reasoning_effort: true`; the card's 'not in the table below yet' note only means the docs had not caught up. " +
 		"Billing: the card's Billing row reads 'no counter · credits on packs only' and it is 'included in your membership like gemma4', so it is billed like the standard models, not as a larger model. " +
 		"supportsMidConvoSystemMessages stays on the catalog default true: probed live on 2026-12-04 with the issue #58 §2 battery (4 calls on a ~3k-char head and 4 on a ~90k-char head) — the IN-PLACE shape answered 200 with cached prompt tokens 512/624 (small) and 17,152/17,318 (large) against COLLAPSE's 256/624 and 17,152/17,318, so it is accepted and never worse than the collapsed form." +
 		LARGER_MODEL_NOTE_SUFFIX,
@@ -519,12 +519,18 @@ export const MODEL_DETAIL_NOTES: Record<string, string> = {
  *   tokens with a full answer), the rest only steer it (measured 57 / 63 / 109
  *   reasoning tokens for low / omitted / minimal).
  * - mimo-v2.6-flash: `none` off; `minimal` is applied as `low`, `xhigh` as
- *   `max`.
+ *   `max` (both carried in the map).
  * - glm5.3, glm5.3-flash: cannot stop reasoning; `none` is applied as
- *   `minimal`, which is what `off` maps to.
- * - qwen3.8-flash, qwen4-max: `none` off (fully), `minimal`…`max` steer.
+ *   `minimal`, which is what `off` maps to; a `minimal` request forwards to
+ *   `low`, the floor above (issue #99 advisory A1's resolution rule).
+ * - qwen3.8-flash, qwen4-max: `none` off (fully), `minimal`…`max` steer
+ *   (identity — distinct documented levels).
  * - hy4: reasons by default, the gateway applies `low` when no level is sent;
- *   `none` off.
+ *   `none` off; a `minimal` request forwards to `low` the same way.
+ * - hy4-flash: `none` off; the card documents no application for `minimal`, so
+ *   it stays unmapped and the alias reaches the wire verbatim.
+ * - qwen3.6, gemma4, qwen4-35b-a3b: `none` off and `minimal` turns reasoning
+ *   off too (the qwen3.6/gemma4 contract row), so both map to `none`.
  * - hy4-flash: reasons by default with no default level; `none` off.
  * - qwen3.8-max: `none` off.
  * - qwen4-35b-a3b: reasons by default, `none` off; the docs keep it out of the
@@ -597,11 +603,11 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["none", ...STEERING_EFFORT_LADDER],
-		thinkingLevelMap: { off: "minimal", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: { off: "minimal", minimal: "low", xhigh: "xhigh", max: "max" },
 		note:
 			"contextWindow 1,048,576 ('1M token context') and maxTokens 131,072: the docs state that an output budget above this model's maximum is lowered to 131072, so 131,072 is its documented ceiling (https://nan.builders/docs/models, checked 2026-11-17); models.dev lists the rounded 1,000,000 window. " +
 			"reasoningEffortValues none..max: the card's ladder is minimal..max and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list including `none`, which is what pi should be able to select; `none` is accepted and applied as `minimal` (probed 2026-12-11: HTTP 200, 3 reasoning tokens, against `minimal`'s 0 on the same tiny prompt), so the catalog declares every level the gateway accepts while the map below keeps the applied value. " +
-			"thinkingLevelMap { off: \"minimal\" }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' — the gateway never stops reasoning on this model, and the endpoint's own `supports_none_reasoning_effort: false` (2026-12-11) says the same. issue #16 measured the effect on 2026-09-27: 'minimal' yields ~38 reasoning tokens with an answer, while 'none' does not suppress it (13,382 tokens).",
+			"thinkingLevelMap { off: \"minimal\", minimal: \"low\" }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' — the gateway never stops reasoning on this model, and the endpoint's own `supports_none_reasoning_effort: false` (2026-12-11) says the same. The `minimal` entry is an alias forwarding, not a capability claim: pi also reads `minimal` through the same map as every other level (issue #99 advisory A1's resolution rule, `params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`), so an unmapped alias reaches the gateway literally. GLM's shortest reasoning IS `minimal` (issue #16: ~38 tokens), and `low` is where GLM's ladder starts above it, so a `minimal` request forwards to the documented floor `low` the same way `off` forwards to `minimal`. issue #16 measured the effect on 2026-09-27: 'minimal' yields ~38 reasoning tokens with an answer, while 'none' does not suppress it (13,382 tokens).",
 	},
 	"mimo-v2.6-flash": {
 		name: "MiMo-V2.6-Flash",
@@ -610,11 +616,11 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
+		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "xhigh", max: "max" },
 		note:
 			"reasoningEffortValues none..max: the 2026-10-14 card said 'none turns it off · low to max' with 'minimal applied as low and xhigh as max', and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list — none, minimal, low, medium, high, xhigh, max — so the catalog declares every level the gateway accepts and lets the map below record what each one is applied as. " +
 			"contextWindow 1,048,576, not the endpoint's 1,050,000: the wire advertises that window but does not enforce it — four boundary probes on 2026-12-11 (issue #73, second comment) all answered HTTP 200 with `prompt_tokens: 1,048,570` and a truncated tail, so the gateway clamps input at 2^20 = 1,048,576. The measurement wins over the endpoint for this one cell, and src/fetch-models.ts carries the same number as MEASURED_PINS so the runtime cannot serve the advertised figure. " +
-			"thinkingLevelMap { off: \"none\" } (live re-probe 2026-10-14): the docs at the time called the parameter 'accepted, depth not adjustable', but the gateway makes it effective at the off end — `none` gave 0 reasoning tokens / a full answer, while `low` gave 22 reasoning tokens and omitting the parameter gave 17. Measured behavior wins over the docs, so `thinking: off` sends reasoning_effort:\"none\" and actually disables reasoning. Billing is membership-included (credit-standard), and its limits are pinned rather than mirrored because a truncated tail is worse than a compacted context.",
+			"thinkingLevelMap { off: \"none\", minimal: \"low\" } (live re-probe 2026-10-14): the docs at the time called the parameter 'accepted, depth not adjustable', but the gateway makes it effective at the off end — `none` gave 0 reasoning tokens / a full answer, while `low` gave 22 reasoning tokens and omitting the parameter gave 17. Measured behavior wins over the docs, so `thinking: off` sends reasoning_effort:\"none\" and actually disables reasoning. The `minimal` entry carries the card's own application ('minimal is applied as low') into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `low` instead of the literal alias. Billing is membership-included (credit-standard), and its limits are pinned rather than mirrored because a truncated tail is worse than a compacted context.",
 	},
 	"qwen3.6": {
 		name: "Qwen3.6 35B-A3B",
@@ -623,9 +629,9 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 262_144,
 		maxTokens: 65_536,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { ...FULL_THINKING_MAP },
+		thinkingLevelMap: { off: "none", minimal: "none", xhigh: "xhigh", max: "max" },
 		note:
-			"thinkingLevelMap { off: \"none\" } (issue #16): NaN docs state that with no reasoning_effort parameter every model uses its own default and that default is reasoning ON for qwen3.6 (16,384-token budget), while `none` and `minimal` skip the reasoning phase entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17). pi maps reasoning:\"off\" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:\"none\" and actually disables reasoning. " +
+			"thinkingLevelMap { off: \"none\", minimal: \"none\" } (issue #16): NaN docs state that with no reasoning_effort parameter every model uses its own default and that default is reasoning ON for qwen3.6 (16,384-token budget), while `none` and `minimal` skip the reasoning phase entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17; the contract row repeats it: 'minimal turns it off too'). pi maps reasoning:\"off\" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:\"none\" and actually disables reasoning. The `minimal` entry carries 'minimal turns it off too' into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `none` — the same skip — instead of the literal alias. " +
 			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",
 	},
 	"gemma4": {
@@ -635,9 +641,9 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		contextWindow: 262_144,
 		maxTokens: 32_768,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
-		thinkingLevelMap: { ...FULL_THINKING_MAP },
+		thinkingLevelMap: { off: "none", minimal: "none", xhigh: "xhigh", max: "max" },
 		note:
-			"thinkingLevelMap { off: \"none\" } (issue #16): NaN docs state that with no reasoning_effort parameter gemma4 defaults to reasoning ON (16,384-token budget), while `none`/`minimal` skip reasoning entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17). pi maps reasoning:\"off\" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:\"none\" and actually disables reasoning. " +
+			"thinkingLevelMap { off: \"none\", minimal: \"none\" } (issue #16): NaN docs state that with no reasoning_effort parameter gemma4 defaults to reasoning ON (16,384-token budget), while `none`/`minimal` skip reasoning entirely (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17; the contract row repeats it: 'minimal turns it off too'). pi maps reasoning:\"off\" to reasoningEffort:undefined, so without this map `thinking: off` sent no parameter and the model reasoned anyway; the map sends reasoning_effort:\"none\" and actually disables reasoning. The `minimal` entry carries 'minimal turns it off too' into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `none` — the same skip — instead of the literal alias. " +
 			"reasoningEffortValues: the contract table documents the whole ladder (low 2,048, medium 8,192, high 16,384, xhigh and max 32,768 reasoning tokens on Chat Completions).",
 	},
 };

@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.10.0] - 2026-12-11
 
+### Fixed
+
+- **`minimal` now reaches the gateway as the level each card applies it as on the five pre-existing models where the #99 advisory-A1 fold deferred the mapping** ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101) follow-up): `mimo-v2.6-flash` and `hy4` forward `minimal` to `low` (their cards document the application), and `qwen3.6`, `gemma4` and `qwen4-35b-a3b` forward it to `none` ("minimal turns it off too"). `hy4-flash`, `qwen3.8-max`, `qwen4-max` and the out-of-contract models keep the alias verbatim by design.
+
 ### Added
 
 - **The live `/v1/models` row is consumed as a full capability row** ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101),

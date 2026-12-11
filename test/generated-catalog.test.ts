@@ -105,7 +105,10 @@ describe("manual overrides in the generated catalog", () => {
 		expect(entry!.input).toEqual(["text", "image"]);
 		expect(entry!.reasoning).toBe(true);
 		expect(entry!.reasoningEffortValues).toEqual([...FULL_LADDER]);
-		expect(entry!.thinkingLevelMap).toEqual({ off: "none", xhigh: "xhigh", max: "max" });
+		// 2026-12-11 fold: `minimal` joins the map as `none` (the qwen3.6/gemma4
+		// contract row 'minimal turns it off too' carries to the same Qwen 4
+		// reasoning family; issue #99 advisory A1's resolution rule).
+		expect(entry!.thinkingLevelMap).toEqual({ off: "none", minimal: "none", xhigh: "xhigh", max: "max" });
 		expect(entry!.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
 		expect(entry!.compat?.maxTokensField).toBe("max_tokens");
 		expect(entry!.compat?.supportsMidConvoSystemMessages).toBe(true);
