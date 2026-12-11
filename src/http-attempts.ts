@@ -60,6 +60,10 @@ const HEADER_WHITELIST = new Set([
 	"retry-after-ms",
 	"x-request-id",
 	"request-id",
+	// The gateway call id NaN's `POST /v1/feedback` schema names for looking up
+	// a failed call (issue #103); without it the feedback report can never
+	// carry the id NaN asks for.
+	"x-litellm-call-id",
 	"x-should-retry",
 	"openai-processing-ms",
 ]);

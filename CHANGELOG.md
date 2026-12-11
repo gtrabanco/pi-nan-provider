@@ -58,6 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   seven rows that assert `supports_parallel_function_calling`, and
   `structuredOutput` becomes measured on eleven models. Cells whose row stays
   silent (or asserts only half the pair) stay `"unmeasured"`.
+- **`/nan-debug --report <turn-id|last>` sends one call's anonymous report to NaN** ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103)). The report body is `POST`ed to `/v1/feedback` with the same Bearer key the provider uses, and it carries only whitelisted evidence: `type`, a message built from the model, the classified error, the HTTP status, the attempt count and the duration, `client: { name: "pi-nan-provider", version }`, and the gateway call id (`x-litellm-call-id`, else the response id) when one was captured — never prompt, completion, response body, tool content or path. The exact JSON is printed and the send waits for `ctx.ui.confirm`, so a person always authorises it; `--report` never writes a debug artifact.
+- **`403 entitlement_required` is a terminal, visible outcome**: the command says the account needs an active paid subscription and does not retry. `429`/`503` surface the status, `error.code` and `Retry-After`. A bounded local counter (`nan-feedback-sends.jsonl`) refuses past agent 20/h · 100/day or human 10/h · 50/day before spending a request.
+- **`turns.jsonl` exposes the selector and the call id**: `turn_id` (`<session_id>:<turn>`) and `call_id` (`x-litellm-call-id`, else the response id). The HTTP attempt tap's whitelist now captures `x-litellm-call-id`, the header NaN's feedback schema names; its client-minted `request_id` is never sent to NaN, and an uncaptured call id is omitted instead of invented.
 
 ### Changed
 

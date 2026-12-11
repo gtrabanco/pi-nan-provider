@@ -1438,6 +1438,29 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   in `bench/`, which is typechecked like the rest of the tree and is not shipped:
   `bun bench/issue-64-per-turn-serialization/bench.ts` runs it on this head.
 
+- **`POST /v1/feedback` is the feedback surface (issue #103, verified 2026-12-11
+  against `https://nan.builders/openapi.json`).** `/nan-debug --report
+  <turn-id|last>` composes an anonymous body and sends it only after
+  `ctx.ui.confirm`; `--report` never writes an artifact. The schema is
+  `additionalProperties: false` (unknown keys are a 400), requires `type`
+  (`bug|feature|model_quality|docs|billing|other`) and `message` (1–4000 chars),
+  and accepts `reporter` (`human|agent`, default `human`), `client`
+  (`{name?, version?}`, ≤64 each), `model` (≤128) and `request_id` (≤256).
+  `request_id` is **the response id or its `x-litellm-call-id` header** — the
+  HTTP attempt tap's own `request_id` is this client's UUID and is NEVER sent;
+  an uncaptured call id is omitted (C2), not invented. `201` returns
+  `{id, message}`. `403 entitlement_required` means no active paid subscription
+  and is terminal — never retry; `429`/`503` carry `Retry-After`; agent reports
+  are limited to 20/h and 100/day per key (human 10/h, 50/day). Transport is the
+  shared `https:`-only `resolveValidatedBaseUrl()` plus the optional attribution
+  header. `turns.jsonl` gained `turn_id` (`<session_id>:<turn>`) and `call_id`
+  (`x-litellm-call-id`, else the response id); `x-litellm-call-id` joined the
+  attempt tap's header whitelist for this. A bounded local counter,
+  `nan-feedback-sends.jsonl` (via `createBoundedJsonlSink`, 5 000 rows), refuses
+  before spending a request; it is a per-agent-dir guard, not a replica of NaN's
+  cross-key accounting. Regression test:
+  `test/issue-103-nan-report-feedback.test.ts`.
+
 ## README (EN/ES) — mantener sincronizado
 
 `README.md` y `README.es.md` son **espejos**: cada sección del inglés tiene contrapartida exacta

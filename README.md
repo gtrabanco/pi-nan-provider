@@ -100,7 +100,8 @@ The flags the catalog manages (details in the sections below):
 | **Native media tools** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registered through `pi.registerTool()` with TypeBox schemas ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), managed with `/nan-mcp`. Works on every host the package loads on, PI WEB included, where MCP servers cannot connect. `nan_stt` uploads only a regular audio file from inside the session directory, ≤25 MB, and every request requires an `https://` base ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)). |
 | **Credits reporting** | `/nan-usage` shows credits balance with a progress bar, per-model breakdown (input / cached / output in M, credits consumed), and billing period — all from `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Cache-anomaly evidence** | `cf-ray` capture on the repeated `id` + `created` gateway signature ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) plus the deterministic `/nan-debug` collector ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) with per-error evidence, every response's `cf-ray` joined into `turns.jsonl` (S11), flexible `--interval` windows ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) and the HTTP attempt tap ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, whitelisted headers, invisible retries (`attempt_n`), process-scoped concurrency/RPM and `payload_bytes` — the zip carries no prompt or tool content unless you opt in. |
-| **Bounded evidence sidecars** | The three local evidence files (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`) compact with a 10 % watermark instead of rewriting the whole file on every record once they reach their cap, and the test suite owns its own agent dir, so no test writes fake rows into `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
+| **Feedback reporting** | `/nan-debug --report <turn-id\|last>` composes an anonymous `POST /v1/feedback` report from one turn — model, classified error, HTTP status, attempts, duration and the gateway call id, never prompt, completion, body or path — prints the exact JSON and sends it only after your confirmation; a `403 entitlement_required` is reported as a paid-subscription requirement and never retried, and a local send counter refuses past the documented agent/human limits ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103)). |
+| **Bounded evidence sidecars** | The four local sidecars (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`, `nan-feedback-sends.jsonl`) compact with a 10 % watermark instead of rewriting the whole file on every record once they reach their cap, and the test suite owns its own agent dir, so no test writes fake rows into `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
 | **pi integration** | Model refresh driven by pi's Models runtime, per-model `models.json` overrides, and the extension changelog (`pi.changelogPath`) that pi shows after an update. The streaming API is bound to the pi-ai instance the host itself loaded: when a host entrypoint is available it is authoritative, so a failed host-anchored resolve stops the load with a typed error naming it instead of binding a stale copy from the extension's own tree ([#90](https://github.com/gtrabanco/pi-nan-provider/issues/90)); with no entrypoint the extension prints one informational notice (stdout, never stderr) and reads its own tree. |
 
 Commands:
@@ -110,6 +111,7 @@ Commands:
 | `/nan-mcp` | Manage the native media tools (`status` / `enable` / `disable`) |
 | `/nan-usage [1-90]` | Credits balance with usage bar, per-model breakdown (in / cached / out in M · credits cr), and all-time totals |
 | `/nan-debug [topic] [--window N] [--interval FLEX] [--out path] [--emit] [--include-prompts] [--include-tools] [--all]` | Redacted, reproducible evidence package for NaN; content is opt-in |
+| `/nan-debug --report <turn-id\|last> [--type T] [--reporter human\|agent]` | Compose one call's anonymous feedback report and send it to `POST /v1/feedback` after your confirmation |
 
 ---
 
@@ -416,6 +418,8 @@ reproducible evidence package for NaN:
 /nan-debug cache --out ~/evidence --emit
 /nan-debug --interval 5min          # relative spans: 5min, 2h, 3d, 1mes
 /nan-debug --interval "2026-11-10 - 2026-11-11 17:30"  # ranges, open ends, single points too
+/nan-debug --report last            # newest failed turn: print the feedback draft, then POST /v1/feedback on your yes
+/nan-debug --report <turn-id> --type model_quality   # report a turn you pick from turns.jsonl
 ```
 
 - The default directory and zip names carry the **emission** timestamp in UTC
@@ -441,8 +445,9 @@ reproducible evidence package for NaN:
   `--emit` writes anything.
 - The default artifact contains `README.md`, `anonymized_usage.jsonl` (per
   date/session/model totals, stop-reason counts, cache-hit rate), `turns.jsonl`
-  (per-turn usage, stop reason, error class, response id, `cf_ray`, gateway
-  `created`, terminal `status`, `attempt_n` and the request parameters),
+  (per-turn usage, stop reason, error class, response id, `turn_id` and
+  `call_id` for `--report`, `cf_ray`, gateway `created`, terminal `status`,
+  `attempt_n` and the request parameters),
   `errors.jsonl` (class, `status`, `cf_ray`, `attempt_n`, the parsed
   `error_type`/`error_code`/`error_param` (both the raw HTTP envelope and the
   `status: {inner object}` shape pi-ai writes), the gateway's own message capped at
@@ -455,6 +460,18 @@ reproducible evidence package for NaN:
   `error_summary`, `topic_hash`, and `attempt_summary` with status counts, 429
   ratios per model/hour and the longest 429 streak). It carries **no** prompt,
   response or tool content.
+- `--report <turn-id|last>` is a separate mode: it reads the same window, finds
+  one turn (the `turn_id` printed in `turns.jsonl`, a `response_id`, or `last`
+  for the newest failed call), prints the exact anonymous JSON and sends it to
+  `POST /v1/feedback` only after your confirmation — no artifact is written. The
+  body carries only the model, the classified error, the HTTP status, the
+  attempt count, the duration, this package's name/version and the gateway call
+  id (`x-litellm-call-id`, else the response id); never prompt, completion,
+  response body or path. A `403 entitlement_required` reports the paid-
+  subscription requirement and is never retried; `429`/`503` surface
+  `Retry-After`. A local counter in `nan-feedback-sends.jsonl` refuses past
+  agent 20/h · 100/day (human 10/h · 50/day) before spending a request, and
+  `--report` cannot be combined with `--emit`, `--out` or the content flags.
 - The zip is written **only** with `--emit`; the default run writes the local
   report and prints the preview.
 - `--out <path>` writes the report anywhere you name it (and, with `--emit`,

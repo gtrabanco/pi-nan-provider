@@ -3463,3 +3463,82 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 
 - **PR #102 ya fusionado:** el usuario pidió crear un PR de la issue #101 en esta rama. Al verificar (`gh pr list` y `git log`), el PR **ya existe** (PR #102 "catalog: consume /v1/models capability rows (#101)") y su estado es **MERGED** (2026-12-11T17:53:40Z). No se creó duplicado. La rama queda con un commit extra (`acd8d03 docs(log): session entry`) sin tracked files, y un directorio de issue #103 sin tracking.
   → Next: cerrar sesión — el log está escrito.
+
+## 2026-12-11 — issue #103: `/nan-debug --report` → `POST /v1/feedback`
+
+- Goal: aplicar la issue #103 (unidad `docs/fix/issue-103-nan-debug-feedback-report/`),
+  que existía solo como SPEC: reportar una llamada fallida directamente a NaN
+  desde `/nan-debug`.
+- Surface verification: `FeedbackRequest` re-leído hoy de
+  `https://nan.builders/openapi.json` (`additionalProperties: false`; `type` +
+  `message` requeridos; `client`/`model`/`request_id` opcionales; `201 {id,
+  message}`; `403 entitlement_required` terminal; `429`/`503` con
+  `Retry-After`; límites 20/h · 100/día para `agent`, 10/h · 50/día para
+  `human`). `request_id` es el id de la respuesta **o** su cabecera
+  `x-litellm-call-id`; el UUID cliente del tap HTTP nunca se envía.
+- Implementation: `src/nan-feedback.ts` (composición, transporte, mapeo de
+  errores, contador local), `src/debug-command.ts` (`--report` con draft
+  impreso + `ctx.ui.confirm` antes del POST), `src/debug-report.ts`
+  (`turn_id`/`call_id` en `turns.jsonl`, selector, preview, usage line) y
+  `src/http-attempts.ts` (`x-litellm-call-id` en la whitelist). Contador local
+  en `nan-feedback-sends.jsonl` a través de `createBoundedJsonlSink`.
+- Tests first: `test/issue-103-nan-report-feedback.test.ts` (15 casos) falló
+  sobre una copia `git archive c7c6247` con `Cannot find module
+  '../src/nan-feedback.ts'` y quedó verde después. Differential base-vs-change
+  sobre el mismo fixture: filas JSONL y `metadata.json` idénticas tras borrar
+  las dos celdas nuevas declaradas; solo cambian el README del artefacto y la
+  nueva línea de preview.
+- Docs/version: ambos READMEs (fila de feature, fila de comando, ejemplos y
+  bullet de `--report`), CHANGELOG `1.9.6`, badge `version-1.9.6-blue`,
+  `AGENTS.md` (hecho verificado de la API) y `package.json` `1.9.5 → 1.9.6`
+  (PATCH: la línea verificada de pi es 1.9.1).
+- Verification: `bun test` 1011 pass / 0 fail / 71 files (exit 0),
+  `bun run typecheck` exit 0, `diff` de encabezados README EN/ES sin salida,
+  sin stamps de AI. Presupuesto: 3,20–3,35 s en frío-cálido con la máquina
+  descargada; las últimas medidas dieron 6,6–6,8 s **también en el árbol base**
+  con load average 6,9–7,0 en 6 núcleos (CPU de usuario head 3,46 s vs base
+  3,62 s), así que la pared es contención del host, no el cambio.
+- Note: el `unit-doc validate` del pin canary resuelto espera
+  `docs/features/<slug>` y un set de secciones nuevo, así que rechaza cualquier
+  unidad `docs/fix` existente; la unidad conserva la forma del repo (SPEC +
+  `planning-evidence.md` + `planning-obligations.md`, como #101). El carrier de
+  journal (`.agentic-workflow/journal/`) no existe en este repo, por eso la
+  entrada va al `docs/LOGS.md` tracked.
+- **Corrección del owner (2026-12-11):** la release de #103 se queda en **1.9.5** —
+  "No actualices la versión del package.json, que vaya en 1.9.5". `npm view`
+  sigue en 1.9.4 y el tag más nuevo es `v1.9.4`, así que 1.9.5 es la línea en
+  vuelo; `package.json`, los badges de ambos READMEs y la sección del CHANGELOG
+  volvieron a 1.9.5 (D-103-07). Sin cambio de comportamiento; los literales
+  `clientVersion` de los tests también dicen 1.9.5.
+- Next: verificación externa del diff (commits `bce0c80`, `427b33c`, la
+  corrección de versión); sin push.
+### 2026-12-11 — #103 apply + PR creation + owner correction
+
+- **Objetivo:** aplicar Issue #103 (`/nan-debug --report` → `POST /v1/feedback`).
+- **Hecho:** implementación completa, tests RED→GREEN, differential byte-identical, READMEs/CHANGELOG/AGENTS actualizados. PR #104 creado y push (rama `feat/103-nan-debug-feedback-report`, 4 commits, `mergeable_state: clean`).
+- **Decisión crítica:** el owner corrigió la versión a **1.9.5** (no 1.9.6) porque esa línea sigue sin publicar; `npm view` = 1.9.4, tag `v1.9.4`. Commit `d279041` movió `package.json`, badges y CHANGELOG a 1.9.5 (D-103-07).
+- **Estado:** PR #104 abierto, pendiente de merge del owner. No self-approved.
+- **Next:** revisión externa de `d279041` → merge del PR #104.
+
+## 2026-12-11 — issue #103 external verification + advisory drift fix
+
+**Goal**: externally verify the issue #103 change (`feat/debug` → `POST /v1/feedback`), then fix the advisory-level drift findings that the verify produced.
+
+**Verdict (read-only verify)**
+
+- `VERIFIED` — 0 blockers, 2 advisories (prose "three sidecars" → still "three" in two code-side files; usage line documents `--report` without naming `--window`/`--interval` compat).
+- Gates: `bun test` 1011 pass / 0 fail, 71 files; `bun run typecheck` exit 0; README heading parity clean; version `1.9.5`; no AI stamps; no direct file writes in `src/nan-feedback.ts`.
+- RED corpus reproduced on `git archive c7c6247`: 0 pass / 1 fail (`Cannot find module '../src/nan-feedback.ts'`) — matches the unit's recorded expectation.
+- 30 independent probes derived from S#/SPEC wording (own `mktemp` scratch, stub transport, no live network): all PASS — C2 id-omission, exact schema key set, caps, parse refusals, selector order, both rate-limit windows, reporter isolation, content-free sidecar rows, transport error-as-data, single-fetch guarantee.
+- Differential: existing debug suites (issue-35, -44, -49, -88, env-base-url) 102 pass / 0 fail; head archive at 3.85 s unloaded-equivalent (load-bound, not change-caused).
+- Receipt persisted to `docs/fix/issue-103-nan-debug-feedback-report/external-verify.md`.
+
+**Corrections applied (2 advisories)**
+
+- `src/jsonl-sink.ts:5` — "three" → "four local evidence sidecars"; `nan-feedback-sends.jsonl` (#103) listed alongside the original three. `test/issue-77-sidecar-compaction.test.ts:5` — same.
+- `src/debug-report.ts:60` (`DEBUG_USAGE_LINE`) — `--report` usage line now shows `[--window N | --interval FLEXIBLE]` and clarifies that those flags bound the evidence window `--report` looks up in (inside the SPEC's recorded grammar, no contract change).
+
+**Gates after corrections**
+
+- `bun test` 1011 pass / 0 fail, 71 files (5.71 s); `bun run typecheck` exit 0; `rg "three (evidence|bounded) sidecars|three JSONL" src/ test/ README.md README.es.md` → 0 residual (drift fully eliminated).
+- 3 files changed (2 advisories, no behaviour change).

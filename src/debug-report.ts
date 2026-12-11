@@ -57,7 +57,7 @@ export const MAX_DEBUG_WINDOW_DAYS = 90;
 export const NAN_DEBUG_REPORT_PREFIX = "nan-debug-report";
 
 export const DEBUG_USAGE_LINE =
-	"Usage: /nan-debug [topic] [--window N] [--interval FLEXIBLE] [--out file] [--emit] [--include-prompts] [--include-tools] [--all] — collects a redacted NaN evidence report locally; --emit writes the shareable zip.\n\nContent flags: default shares no prompt/response/tool content; --include-prompts embeds raw transcripts; --include-tools also keeps tool calls/results; --all equals both plus usage_window.json.\n\nIntervals: '5min', '2h', '3d', '1mes', '2026-11-10 - 2026-11-11 17:30', '10:30 - 11:00', '2026-11-10 -', max 90 days, mutually exclusive with --window.";
+	"Usage: /nan-debug [topic] [--window N] [--interval FLEXIBLE] [--out file] [--emit] [--include-prompts] [--include-tools] [--all] — collects a redacted NaN evidence report locally; --emit writes the shareable zip.\n\nFeedback: /nan-debug --report <turn-id|last> [--type bug|feature|model_quality|docs|billing|other] [--reporter human|agent] [--window N | --interval FLEXIBLE] — prints an anonymous draft from one turn and sends it to POST /v1/feedback only after your confirmation; --window/--interval bound the evidence window the turn is looked up in.\n\nContent flags: default shares no prompt/response/tool content; --include-prompts embeds raw transcripts; --include-tools also keeps tool calls/results; --all equals both plus usage_window.json.\n\nIntervals: '5min', '2h', '3d', '1mes', '2026-11-10 - 2026-11-11 17:30', '10:30 - 11:00', '2026-11-10 -', max 90 days, mutually exclusive with --window.";
 
 /** A flexible time window with ISO-capable boundaries (YYYY-MM-DD or full ISO 8601). */
 export interface DebugWindow {
@@ -114,6 +114,14 @@ export function debugReportZipName(now: Date): string {
 
 // ── Argument parsing ──────────────────────────────────────────────────────
 
+/** The feedback types NaN's `POST /v1/feedback` schema accepts. */
+export const DEBUG_FEEDBACK_TYPES = ["bug", "feature", "model_quality", "docs", "billing", "other"] as const;
+export type DebugFeedbackType = (typeof DEBUG_FEEDBACK_TYPES)[number];
+
+/** Who is filing the report; `agent` has its own documented limits. */
+export const DEBUG_FEEDBACK_REPORTERS = ["human", "agent"] as const;
+export type DebugFeedbackReporter = (typeof DEBUG_FEEDBACK_REPORTERS)[number];
+
 export interface DebugArgs {
 	topic?: string;
 	/** Day count for --window (1-90). Not used when interval is provided. */
@@ -130,6 +138,12 @@ export interface DebugArgs {
 	includeTools: boolean;
 	/** `--include-prompts --include-tools`, plus `usage_window.json` in the zip. */
 	all: boolean;
+	/** `--report <turn-id|last>`: compose a feedback report instead of writing artifacts. */
+	report?: string;
+	/** Feedback `type`; defaults to `bug` at composition time. */
+	feedbackType?: DebugFeedbackType;
+	/** Feedback `reporter`; defaults to `agent` at composition time. */
+	reporter?: DebugFeedbackReporter;
 }
 
 export type ParseDebugArgsResult = { ok: true; args: DebugArgs } | { ok: false; error: string };
@@ -168,6 +182,33 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
 			args.all = true;
 			args.includePrompts = true;
 			args.includeTools = true;
+			continue;
+		}
+		if (token === "--report") {
+			const value = tokens[i + 1];
+			if (value === undefined || value.startsWith("--")) {
+				return { ok: false, error: `--report needs a turn id (as printed in turns.jsonl) or "last". ${DEBUG_USAGE_LINE}` };
+			}
+			i += 1;
+			args.report = value;
+			continue;
+		}
+		if (token === "--type") {
+			const value = tokens[i + 1];
+			if (value === undefined || value.startsWith("--") || !(DEBUG_FEEDBACK_TYPES as readonly string[]).includes(value)) {
+				return { ok: false, error: `Invalid --type "${value ?? ""}" (one of: ${DEBUG_FEEDBACK_TYPES.join(", ")}). ${DEBUG_USAGE_LINE}` };
+			}
+			i += 1;
+			args.feedbackType = value as DebugFeedbackType;
+			continue;
+		}
+		if (token === "--reporter") {
+			const value = tokens[i + 1];
+			if (value === undefined || value.startsWith("--") || !(DEBUG_FEEDBACK_REPORTERS as readonly string[]).includes(value)) {
+				return { ok: false, error: `Invalid --reporter "${value ?? ""}" (one of: ${DEBUG_FEEDBACK_REPORTERS.join(", ")}). ${DEBUG_USAGE_LINE}` };
+			}
+			i += 1;
+			args.reporter = value as DebugFeedbackReporter;
 			continue;
 		}
 		if (token === "--window") {
@@ -228,6 +269,17 @@ export function parseDebugArgs(input: string): ParseDebugArgsResult {
 	// --window and --interval are mutually exclusive
 	if (args.windowProvided && args.interval) {
 		return { ok: false, error: `Cannot use --window and --interval together. --window expects a day count; --interval accepts flexible time descriptions. ${DEBUG_USAGE_LINE}` };
+	}
+
+	// Feedback selection is its own mode: it composes a POST, it does not write
+	// an artifact, so the two flag families are contradictory (issue #103).
+	if (args.feedbackType !== undefined || args.reporter !== undefined) {
+		if (args.report === undefined) {
+			return { ok: false, error: `--type and --reporter are only valid with --report. ${DEBUG_USAGE_LINE}` };
+		}
+	}
+	if (args.report !== undefined && (args.emit || args.out !== undefined || args.includePrompts || args.includeTools || args.all)) {
+		return { ok: false, error: `--report cannot be combined with --emit, --out or the content flags. ${DEBUG_USAGE_LINE}` };
 	}
 
 	return { ok: true, args };
@@ -515,11 +567,19 @@ export interface DebugTurn {
 	session_id: string;
 	worktree_label: string;
 	turn: number;
+	/** Stable selector for `--report`: `<session_id>:<turn>` as printed in turns.jsonl. */
+	turn_id: string;
 	timestamp: string;
 	model: string;
 	stop_reason: string;
 	error: DebugErrorClass | null;
 	response_id: string | null;
+	/**
+	 * Gateway call id for `POST /v1/feedback`: the terminal attempt's
+	 * `x-litellm-call-id`, else the response `id`; null when neither was
+	 * captured (the tap's client-minted UUID is never exposed as this).
+	 */
+	call_id: string | null;
 	/** Cloudflare trace id joined from the response-ray sidecar; null when uncaptured. */
 	cf_ray: string | null;
 	/** Gateway `created` joined from the attempt tap; null when not observed. */
@@ -660,7 +720,7 @@ function round1(value: number): number {
 	return Math.round(value * 10) / 10;
 }
 
-function packageVersion(): string {
+export function packageVersion(): string {
 	try {
 		const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version?: unknown };
 		return typeof pkg.version === "string" ? pkg.version : "unknown";
@@ -1037,6 +1097,18 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 				responseRow !== null
 					? (terminalAttemptByRequest.get(`${responseRow.request_id}\u0000${responseRow.attempts}`) ?? null)
 					: null;
+			// A failed logical request has no response row, so its terminal attempt is
+			// correlated by model and the turn's own span. One lookup feeds both the
+			// error row and the feedback call id (issue #103).
+			const terminalForError =
+				errorClass !== null && responseRow === null
+					? findTerminalAttempt(attemptsOnly, model, Date.parse(timestamp), durationMs)
+					: null;
+			const terminalAttempt = responseRow !== null ? terminalForResponse : terminalForError;
+			// NaN's feedback schema names the response id or `x-litellm-call-id`;
+			// the attempt's own `request_id` is this client's UUID and means
+			// nothing on their side.
+			const callId = terminalAttempt?.headers["x-litellm-call-id"] ?? responseId;
 
 			models.add(model);
 			turns.push({
@@ -1044,11 +1116,13 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 				session_id: sessionId,
 				worktree_label: worktreeLabel,
 				turn: index + 1,
+				turn_id: `${sessionId}:${index + 1}`,
 				timestamp,
 				model,
 				stop_reason: stopReason,
 				error: errorClass,
 				response_id: responseId,
+				call_id: callId,
 				cf_ray:
 					responseId !== null
 						? (rayByResponseId.get(responseId) ?? terminalForResponse?.headers["cf-ray"] ?? null)
@@ -1070,7 +1144,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 			// has no response id, so the terminal attempt is correlated by model
 			// and the turn's own span; no match leaves the cells null.
 			if (errorClass) {
-				const terminal = findTerminalAttempt(attemptsOnly, model, Date.parse(timestamp), durationMs);
+				const terminal = terminalForError;
 				const gatewayError = parseGatewayError(errorMessage);
 				const serverMessage = gatewayError?.message ? scrubHome(gatewayError.message) : null;
 				errors.push({
@@ -1247,7 +1321,7 @@ function renderReadme(report: DebugReport, versions: Record<string, string>): st
 		"## What is collected",
 		"",
 		"- `anonymized_usage.jsonl` — one aggregated row per date/session/model: token counters, turn count, stop-reason counts, cache-hit rate, anomaly signatures.",
-		"- `turns.jsonl` — one row per assistant turn: model, usage counters, stop reason, classified error, response id, `cf_ray` (Cloudflare trace id, null when uncaptured), gateway `created`, terminal `status`, `attempt_n`, and the request parameters (`reasoning_effort`, `max_tokens`, the field actually sent, `stream`).",
+		"- `turns.jsonl` — one row per assistant turn: model, usage counters, stop reason, classified error, response id, `turn_id` (`<session_id>:<turn>`, the selector `--report` accepts), `call_id` (the gateway `x-litellm-call-id`, else the response id — what the feedback API accepts), `cf_ray` (Cloudflare trace id, null when uncaptured), gateway `created`, terminal `status`, `attempt_n`, and the request parameters (`reasoning_effort`, `max_tokens`, the field actually sent, `stream`).",
 		"- `errors.jsonl` — one row per errored turn: class, `status`, `cf_ray`, `attempt_n`, the parsed gateway body (`error_type`, `error_code`, `error_param`), its message (200 chars max) and the MD5 hash of the full message. Transport errors carry no message, hash or path. A failed request has no response id, so those three attempt cells are correlated by model and the turn's own span; with concurrent requests to the same model treat them as best-effort — `http_attempts.jsonl` is the authoritative per-attempt record.",
 		"- `http_attempts.jsonl` — one `kind: \"attempt\"` row per HTTP attempt: `status`, the gateway `error_type`/`error_code` parsed from a non-2xx body, whitelisted response headers, `started_at`/`ended_at`/`time_to_header_ms` (start → headers: the early-rejection signal, not the body read), `attempt_n`, `payload_bytes`, request parameters and the process-scoped inflight/60 s counters. `transport_error` is the fetch-rejection class (`TypeError`, `AbortError`, …), never its message. One `kind: \"response\"` row per completed request carries the gateway `response_id`/`created`, the terminal `status`, the attempt count, `duration_ms` (first attempt start → completion, retries included), the token `usage` (`prompt_tokens`/`completion_tokens`/`reasoning_tokens`/`cache_read_tokens`) and the raw `finish_reason`. Retries pi-ai hides from the transcript are rows here.",
 		"- `anomalies.jsonl` — duplicate `id`/`created` pairs captured by the provider, with both `cf-ray` values (see issue #35).",
@@ -1260,6 +1334,10 @@ function renderReadme(report: DebugReport, versions: Record<string, string>): st
 		"- Request or response bodies: the tap stores `payload_bytes`, never the payload.",
 		"- Local absolute paths and pi-side exception text — outside the opt-in `sessions/` transcripts, raw by request: their `cwd` header is still MD5-hashed. Session ids and worktree labels are MD5-truncated to 16 chars (no per-report salt, so the same session links across reports); a surviving server message has the home directory scrubbed to `~`.",
 		"- Raw error text: `errors.jsonl` keeps only the fields of a gateway error body, never a local exception message.",
+		"",
+		"## Sending one call's report to NaN",
+		"",
+		"`/nan-debug --report <turn-id|last>` composes an anonymous `POST /v1/feedback` report from one turn instead of writing artifacts: `type`, a message built only from the model, the classified error, the HTTP status, the attempt count and the duration, the `client` name/version, and the gateway call id when one was captured. The exact JSON is printed before anything is sent and the send needs your confirmation; a `403 entitlement_required` is reported as a paid-subscription requirement and is never retried. The tap's client-side UUID is never sent as `request_id` — an uncaptured call id is omitted, not invented.",
 		"",
 		"## Mapping to the reference attempt CSV",
 		"",
@@ -1404,6 +1482,14 @@ export function renderDebugReport(
 			? `http attempts: ${attemptSummary.total} (429: ${attempt429} · 5xx: ${attempt5xx})`
 			: "http attempts: 0";
 
+	// The selectors `--report` accepts, so the user can copy one instead of
+	// guessing (issue #103). Newest first, bounded to keep the preview short.
+	const reportableIds = report.turns
+		.filter((turn) => turn.error !== null)
+		.slice(-3)
+		.reverse()
+		.map((turn) => turn.turn_id);
+
 	const preview = [
 		`nan-debug report — ${report.window.start} → ${report.window.end} (window: ${report.window.days}d)`,
 		`sessions: ${report.counts.sessions} · turns: ${report.counts.turns} · models: ${report.counts.models.length}`,
@@ -1415,6 +1501,7 @@ export function renderDebugReport(
 		"sharing: shared by default = usage, turns, errors, http attempts, anomalies, metadata — no prompts, no tool calls",
 		"→ --include-prompts embeds raw transcripts · --include-tools adds tool calls/results · --all adds both plus usage_window.json",
 		`→ nothing shared yet. Run with --emit to write ${NAN_DEBUG_REPORT_PREFIX}-<timestamp>.zip`,
+		`→ feedback: /nan-debug --report <turn-id|last> sends one failed call to NaN (failed ids: ${reportableIds.length > 0 ? reportableIds.join(", ") : "none in this window"})`,
 	].join("\n");
 
 	return { files, preview };
