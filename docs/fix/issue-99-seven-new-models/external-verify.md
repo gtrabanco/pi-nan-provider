@@ -48,3 +48,23 @@ re-fetched 2026-12-11 and every documented cell cross-checked. Read-only limits 
 live-tree mutation was the verification's own artifact regeneration loop (`bun run generate-models`
 twice, catalog header timestamp), restored via `git checkout` after each; no commit, push, branch
 or forge write; issue reads (`gh issue view 59/99`, `gh pr list`) were read-only.
+
+## Correction batch — advisories A1 and A2 folded (2026-12-11)
+
+| id | status | change | proof |
+| :--- | :--- | :--- | :--- |
+| A1 | **folded** | `thinkingLevelMap` for the seven now carries `minimal: "low"` — the level each card says the gateway applies it as. pi-ai resolves the wire value through that same map (`params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`), so `minimal` no longer reaches the gateway as an alias it translates. Notes for the seven state the projection; both READMEs and AGENTS.md record it. | `test/issue-99-advisories-a1-a2.test.ts` (RED first: 3 groups failed — wire, map data, note prose) → 6 pass / 0 fail; full suite 940 pass / 0 fail / 68 files; typecheck 0 |
+| A2 | **folded** | The `qwen4-max` note no longer claims the card's "131K" "rounds to 131,072": it states the gateway's 131,000 in both clauses, which is the value the entry carries. | same corpus (`qwen4-max` group), green |
+
+Scope decision (recorded in `decisions.md` as a path-protection record): the fold
+covers only the seven models this unit catalogued. The same `minimal` gap exists on
+pre-existing entries — `mimo-v2.6-flash` and `hy4` document it as applied `low`,
+while `qwen3.6`, `gemma4` and `qwen4-35b-a3b` document it as turning reasoning off —
+and those belong to their own units' provenance (`hy4`'s card is self-contradictory),
+so they are left to a separate decision rather than silently rewritten here.
+
+Advisories A3 (`/v1/models` now answers 401 token-free) and A4 (the ≤5 s suite
+budget is host-load bound) remain open by nature: neither is a defect in this tree.
+
+Version: `1.9.4` stays. It is unpublished (`npm` latest = `1.9.3`), so this PR's
+bump requirement is satisfied and no number is burned inside an unreleased PR.

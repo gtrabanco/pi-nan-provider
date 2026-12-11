@@ -47,8 +47,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   exactly `low`/`high`/`max` (the card applies `none`/`minimal` as `low` and
   `medium` as `high`) and maps `off` → `low`; `gpt-6.1-sol`/`gpt-6-astra` map
   `off` → `low` because they cannot stop reasoning; the Claude trio maps `xhigh`
-  → `max` and the GPTs map `max` → `xhigh`. Every entry still exposes
-  `off`…`max`, so no selection level disappeared.
+  → `max` and the GPTs map `max` → `xhigh`. All seven also map `minimal` → `low`,
+  the level their cards apply it as — pi-ai resolves the wire value through that
+  same map, so `minimal` never reaches the gateway as a level it translates.
+  Every entry still exposes `off`…`max`, so no selection level disappeared.
 - **NaN's per-token credit rates are recorded in the provenance notes and both
   READMEs** — including the `cacheWrite` rate the catalog never carried and the
   long-prompt multipliers (GPT over 272,000 tokens; `claude-haiku-5-5` over

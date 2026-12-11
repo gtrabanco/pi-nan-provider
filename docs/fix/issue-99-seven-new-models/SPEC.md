@@ -171,3 +171,19 @@ before this run).
   `.gitignore`, tracked exceptions are `docs/LOGS.md`, `docs/fix/`, `docs/features/`).
   The session entry is appended to `docs/LOGS.md` directly because
   `.agentic-workflow/journal/` does not exist in this clone.
+
+## Correction batch — EXTERNAL VERIFY advisories A1 + A2 (2026-12-11)
+
+- **A1 folded.** The seven write `minimal: "low"` in `thinkingLevelMap`: their
+  cards state the gateway applies `minimal` as `low`, and pi-ai resolves the wire
+  value through that same map, so the alias no longer travels. RED corpus first
+  (`test/issue-99-advisories-a1-a2.test.ts`, 3 failing groups), then the data.
+  Scope is the seven; the pre-existing gap (`mimo-v2.6-flash`, `hy4`,
+  `qwen3.6`, `gemma4`, `qwen4-35b-a3b`) is named and left to its own decision.
+- **A2 folded.** The `qwen4-max` note states the gateway's 131,000 in both
+  clauses instead of claiming the card's "131K" rounds to 131,072.
+- **Evidence:** 940 pass / 0 fail / 68 files; `bun run typecheck` exit 0;
+  `bun run generate-models` deterministic apart from its timestamp; README EN/ES
+  heading parity holds; badge and `package.json` both `1.9.4`.
+- **A3/A4 unchanged:** the token-free `/v1/models` 401 and the host-load-bound
+  suite budget are not defects of this tree.
