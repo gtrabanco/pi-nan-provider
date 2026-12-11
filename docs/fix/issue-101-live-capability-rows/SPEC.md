@@ -197,3 +197,11 @@ resumable from the diff.
 - 2026-12-11 — P5 docs, version `1.10.0`, and the `AGENTS.md` verified-facts
   block corrected: it still claimed no endpoint publishes `supports_vision` /
   `supports_reasoning`.
+- 2026-12-11 — P7 (owner-directed): the #99 advisory-A1 scope remainder folded
+  into this unit — the pre-existing `minimal` gap. Cards re-fetched
+  (https://nan.builders/docs/models, 2026-12-11): `mimo-v2.6-flash`/`hy4`
+  forward `minimal` to `low`; `qwen3.6`/`gemma4`/`qwen4-35b-a3b` forward it to
+  `none` ("minimal turns it off too" carries to the same Qwen 4 family);
+  `hy4-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`, `deepseek-v4-pro`
+  stay unmapped by design. RED first (`test/issue-101-minimal-map-fold.test.ts`
+  2 fail → 5 pass), snapshot regenerated, gates green.

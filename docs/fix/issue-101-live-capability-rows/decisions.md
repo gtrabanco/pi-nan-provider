@@ -24,6 +24,9 @@ justification | test/larger-models-2026-11-17.test.ts | P3 | 2026-12-11 | execut
 justification | AGENTS.md | P5 | 2026-12-11 | execute-phase | The repo's verified-facts block asserted "No reachable endpoint publishes `supports_vision` / `supports_reasoning`" and that an uncatalogued id stays `reasoning: false`; both statements are now false and the block is the next session's source of truth, so it records the published capability row, the tri-state rule, the measured mimo pin and the still-open `openapi.json` ask.
 ```
 
+justification | test/issue-101-minimal-map-fold.test.ts | P7 | 2026-12-11 | execute-phase | Owner-directed fold of the #99 advisory-A1 scope-decision remainder (the `minimal` gap on the pre-existing entries) into this unit: the new suite pins the applied wire value for mimo-v2.6-flash/hy4 (`low`) and qwen3.6/gemma4/qwen4-35b-a3b (`none`), and the stay-unmapped set (hy4-flash, qwen3.8-max, qwen4-max, identity models, out-of-contract kimi/deepseek-v4-pro). No pre-existing test changed.
+justification | test/issue-101-minimal-map-fold.test.ts | P7 | 2026-12-11 | execute-phase | Harness fix within the same P7 fold: the first draft reached pi-ai through speculative internals; replaced with the exact provider/streamSimple harness the frozen #99 A1 suite uses (capturingGateway + runTurn). Test subject unchanged.
+
 ### D-101-07 — the corpus asserted a fact the frozen payload contradicts
 
 The first draft of the `false`-survival case asserted
