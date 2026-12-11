@@ -455,7 +455,7 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   without a release. A `false` or an absent key adds nothing: the flag never
   overturns a probe-backed value, so a model the endpoint says nothing about
   stays at its recorded value (after the 2026-12-11 probe, only
-  `deepseek-v4-pro` and the seven December models still declare `false`).
+  `deepseek-v4-pro` still declares `false`, by upstream decision).
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
   behind a signed-in session: an `sk-` key answers
@@ -956,13 +956,22 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
     `providers/data/deepseek.json` (`chat:deepseek-v4-pro` true → absent,
     `chat:deepseek-flash` absent → true). **The flag is now ADOPTED by issue
     #58** (the gate #56 §4 named — a maintainer-approved live probe — was met on
-    2026-12-03): every catalog chat model declares it, `true` for the thirteen
-    ON ids (the ten approved in issue #58 §1, `qwen4-35b-a3b`, and — probed on
-    2026-12-11 under the #101 verify's advisory 3 — `hy4`/`hy4-flash`; eight
-    probed live in total: five on 2026-12-03, `qwen4-35b-a3b` on 2026-12-04,
-    `hy4`/`hy4-flash` on 2026-12-11) and `false` for `deepseek-v4-pro` (upstream
-    #12658 collapses it on purpose) plus the seven December models the endpoint
-    publishes no flag for. The `hy4` probe also measured its `off` map:
+    2026-12-03): every catalog chat model declares it, `true` for the twenty ON
+    ids (the ten approved in issue #58 §1, `qwen4-35b-a3b`, `hy4`/`hy4-flash`
+    probed on 2026-12-11 under the #101 verify's advisory 3, and the seven
+    December models probed the same day for the issue #59 closure) and `false`
+    only for `deepseek-v4-pro` (upstream #12658 collapses it on purpose).
+    Probed live in total: five on 2026-12-03, `qwen4-35b-a3b` on 2026-12-04, and
+    every other ON id on 2026-12-11 — the five that had only family/upstream
+    provenance re-verified, the seven December models measured for the first
+    time. **Issue #59 is closed by that run**, and its §3 growth rule is what
+    decided the cost: a backend that reports no cache at ~470 tokens must be
+    re-measured at ~5.6–7.3k before its delta is called neutral, which is where
+    `gpt-6.1-terra`/`gpt-6.1-sol` (0 collapsed → 5,619 in place), `claude-haiku-5-5`
+    (0 → 6,932) and `glm5.4` (0 → 448) showed their real gain while
+    `claude-sonnet-5-5`/`claude-opus-5-5` stayed 0/0 with the warm-up proving the
+    metric works, and `gpt-6-astra` reported no cache on any shape — unmeasured
+    rather than neutral. The `hy4` probe also measured its `off` map:
     `reasoning_effort: none` returned 0 reasoning tokens against 45 for
     `minimal` and 48 omitted, so the endpoint's absent
     `supports_none_reasoning_effort` is silence, not a negative. The mechanism is

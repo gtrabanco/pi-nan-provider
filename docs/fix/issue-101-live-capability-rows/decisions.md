@@ -35,6 +35,12 @@ justification | test/issue-58-mid-convo-system.test.ts | P9 | 2026-12-11 | execu
 justification | test/pi-ai-1-8-0-contract.test.ts | P9 | 2026-12-11 | execute-phase | The OFF set loses `hy4`/`hy4-flash`; the pin still holds the recorded exceptions plus the seven unmeasured December models.
 justification | README.md, README.es.md | P9 | 2026-12-11 | execute-phase | Mirrors: the mid-convo table row for `hy4`/`hy4-flash` moves ❌→✅ with the probe numbers.
 
+justification | scripts/manual-overrides.ts | P10 | 2026-12-11 | execute-phase | Issue #59 closure fold (owner-authorized live run): the seven December models move `midConvoSystemMessages` false → true with their measured numbers in the notes at the §3 growth scale, and the five ids that had only family/upstream provenance gain the 2026-12-11 re-verification through a shared `MID_CONVO_PROBE_2026_12_11` constant. `deepseek-v4-pro` stays false (upstream #12658).
+justification | test/issue-58-mid-convo-system.test.ts | P10 | 2026-12-11 | execute-phase | The seven move to the ON list with their probe dates (the suite's provenance check then demands the citation); the OFF list shrinks to `deepseek-v4-pro`.
+justification | test/pi-ai-1-8-0-contract.test.ts | P10 | 2026-12-11 | execute-phase | The OFF set is now the single upstream exception; the pin still holds it.
+justification | test/issue-99-seven-new-models.test.ts | P10 | 2026-12-11 | execute-phase | The "unmeasured mid-conversation flag" case becomes a measured one for the same seven ids — the subject (the flag exists and is now a measurement) is unchanged.
+justification | README.md, README.es.md | P10 | 2026-12-11 | execute-phase | Mirrors: the seven's mid-convo row moves ❌→✅ with the measured gains and the two neutral/unmeasured cases stated.
+
 ### D-101-07 — the corpus asserted a fact the frozen payload contradicts
 
 The first draft of the `false`-survival case asserted
@@ -77,3 +83,13 @@ propia o dato NaN". The 2026-12-11 probe is that measurement, so the move is
 inside S11's own terms, not an exception to it. The owner authorized the run
 explicitly (cost stated first: ≈8,000 input tokens, <200 output, ≈1 credit);
 the results live in the entries' notes and the receipt below.
+
+### D-101-11 — issue #59 closes on measurement, not on policy
+
+Every row of #59 is resolved: fourteen ids carry their own 2026-12-11 probe and
+`deepseek-v4-pro` is resolved by decision (upstream #12658 collapses it on
+purpose, and the repo's rule is to respect upstream for a known backend match).
+The §3 growth rule drove the cost: eight models reported no cache at ~470
+tokens, so their delta needed the ~5.6–7.3k re-run before it could be called
+neutral — the run is what turned `gpt-6.1-terra`, `gpt-6.1-sol`, `claude-haiku-5-5`
+and `glm5.4` into measured gains instead of assumed neutrality.

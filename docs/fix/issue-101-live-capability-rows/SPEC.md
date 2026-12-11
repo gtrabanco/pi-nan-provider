@@ -185,6 +185,8 @@ resumable from the diff.
 
 | 2026-12-11 | O16 — probe closes advisory 3 | 12 live calls (≈8k input / <200 output): `hy4` warm1/warm2 200, COLLAPSE 200 cached 1,408/1,507, IN-PLACE 200 cached 1,408/1,507, IN-PLACE replay 1,408; `hy4-flash` warm2 1,024/1,173, COLLAPSE cached 0/1,507, IN-PLACE 1,024/1,507; `hy4` effort none/minimal/omitted → reasoning 0 / 45 / 48. Both ids moved to ON, `hy4`'s off map confirmed | ok |
 
+| 2026-12-11 | O17 — issue #59 closure probe | 12 models across three stages (≈400k prompt tokens total, ~35 credits): all 200 on IN-PLACE. `glm5.4` 448 vs 0; `gpt-6.1-terra`/`gpt-6.1-sol` 5,619 vs 0; `claude-haiku-5-5` 6,932 vs 0; `claude-sonnet-5-5`/`claude-opus-5-5` 0/0 with warm-up 6,895 (metric proven); `gpt-6-astra` 0 on every shape (metric silent); `glm5.3` 384/384, `qwen4-max` 256/256, `kimi-k3.1-pro` 512/512, `qwen3.8-flash`/`qwen3.8-max` 3,328/3,328 and 5,120/5,120 at scale. `hy4`/`hy4-flash` coherence 4/4 each with `reasoning_effort: none`, and the tools leg accepted on both | ok |
+
 ## Log
 
 - 2026-12-11 — Intent resolved from state: no unit dir for #101, issue `OPEN`
@@ -230,3 +232,8 @@ resumable from the diff.
   numbers in their notes; `hy4`'s `off: "none"` confirmed (0 reasoning tokens vs
   45/48). `deepseek-v4-pro` stays `false` (upstream #12658). S11's escape clause
   ("hasta medición propia") is the authority for the move — recorded as D-101-10.
+- 2026-12-11 — P10: issue #59 closed. Twelve models probed (five re-verified,
+  seven first-time), `deepseek-v4-pro` resolved by upstream decision. The §3
+  growth rule forced a scale re-run on eight of them, which turned four into
+  measured cache gains. Total ≈400k prompt tokens; the estimate at ask time
+  (~205k) was low because it assumed the 4-call battery per model.

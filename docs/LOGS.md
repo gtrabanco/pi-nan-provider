@@ -3398,3 +3398,26 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - Decision: S11 ("sin cambios hasta medición propia o dato NaN") authorizes the
   move; `deepseek-v4-pro` keeps `false` (upstream #12658).
 - Verification: full suite 996/0, typecheck clean, heading parity empty.
+
+## 2026-12-11 — issue #59 closed: full mid-convo probe across the catalog
+
+- Goal: owner authorized the complete probe batch (A + B + C) to close #59.
+- Stages: A = reduced battery on the five family/upstream ON ids; B = §4.2
+  expanded battery (6.4k head) + double-session coherence + tools leg on
+  `hy4`/`hy4-flash` plus the scale re-run the §3 rule demanded for the two
+  `qwen3.8-*`; C = the seven December models, Claude with an explicit
+  `cache_control` block; D = the §3 growth re-run for the six that reported no
+  cache at ~470 tokens.
+- Results: all 12 accepted IN-PLACE (200). Measured gains — `glm5.4` 448 vs 0,
+  `gpt-6.1-terra`/`gpt-6.1-sol` 5,619 vs 0, `claude-haiku-5-5` 6,932 vs 0,
+  `hy4`/`hy4-flash` 5,568/5,632 vs 0 at 6.4k. Neutral (never worse) —
+  `glm5.3`, `qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`, `kimi-k3.1-pro`,
+  `claude-sonnet-5-5`, `claude-opus-5-5`. Unmeasured cache — `gpt-6-astra`
+  (no report on any shape). Coherence 4/4 on both hy4 ids; tools leg accepted.
+- Files: `scripts/manual-overrides.ts` (+ regenerated snapshot), #58 /
+  pi-ai-1.8.0 / #99 / #101 suites, both READMEs, `AGENTS.md`, `CHANGELOG.md`,
+  unit ledgers (O17, D-101-11, evidence).
+- Cost: ≈400k prompt tokens (~35 credits, ≈0,9 €) against the ~205k estimate at
+  authorization; the overrun is the §3 scale rule (8 models) plus three
+  duplicate stage-A runs from a harness mistake. Disclosed.
+- Verification: 996 pass / 0 fail, typecheck clean, heading parity empty.

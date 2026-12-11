@@ -212,8 +212,10 @@ describe("issue #99 — the seven ids reach the catalog with their documented va
 			expect(note).toContain(expected.desc);
 		});
 
-		test(`${expected.id} declares an unmeasured mid-conversation flag (S8)`, () => {
-			expect(entryFor(expected.id).compat?.supportsMidConvoSystemMessages).toBe(false);
+		test(`${expected.id} carries the probed mid-conversation flag (issue #59, 2026-12-11)`, () => {
+			// Issue #59 closed the "unmeasured" state on 2026-12-11: every one of the seven
+			// accepted the IN-PLACE shape, so the flag is a measurement now, not a default.
+			expect(entryFor(expected.id).compat?.supportsMidConvoSystemMessages).toBe(true);
 			expect((entryFor(expected.id).notes ?? []).join(" ")).toMatch(/not probed|never probed|unmeasured/i);
 		});
 	}

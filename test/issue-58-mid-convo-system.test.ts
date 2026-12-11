@@ -72,6 +72,14 @@ const ON_MODEL_IDS = [
 	// Probed live 2026-12-11 (issue #101 verify advisory 3; #58 §2 battery).
 	"hy4",
 	"hy4-flash",
+	// Issue #59 closure, same battery (2026-12-11), at the §3 growth scale.
+	"glm5.4",
+	"gpt-6.1-terra",
+	"gpt-6.1-sol",
+	"gpt-6-astra",
+	"claude-haiku-5-5",
+	"claude-sonnet-5-5",
+	"claude-opus-5-5",
 ] as const;
 
 /** ON ids whose own live probe ran on a different date than the 2026-12-03 batch. */
@@ -79,6 +87,20 @@ const MID_CONVO_PROBE_DATES: Record<string, string> = {
 	"qwen4-35b-a3b": "2026-12-04",
 	hy4: "2026-12-11",
 	"hy4-flash": "2026-12-11",
+	// Issue #59 closure: the five already-ON ids carry the re-verification, and the
+	// seven December models carry their first (and only) probe, on the same date.
+	"glm5.3": "2026-12-11",
+	"qwen3.8-flash": "2026-12-11",
+	"qwen3.8-max": "2026-12-11",
+	"qwen4-max": "2026-12-11",
+	"kimi-k3.1-pro": "2026-12-11",
+	"glm5.4": "2026-12-11",
+	"gpt-6.1-terra": "2026-12-11",
+	"gpt-6.1-sol": "2026-12-11",
+	"gpt-6-astra": "2026-12-11",
+	"claude-haiku-5-5": "2026-12-11",
+	"claude-sonnet-5-5": "2026-12-11",
+	"claude-opus-5-5": "2026-12-11",
 };
 
 /**
@@ -88,13 +110,6 @@ const MID_CONVO_PROBE_DATES: Record<string, string> = {
  */
 const OFF_MODEL_IDS = [
 	"deepseek-v4-pro",
-	"glm5.4",
-	"gpt-6.1-terra",
-	"gpt-6.1-sol",
-	"gpt-6-astra",
-	"claude-haiku-5-5",
-	"claude-sonnet-5-5",
-	"claude-opus-5-5",
 ] as const;
 
 /** The seven ids added by issue #99, all OFF and all unmeasured for this flag. */
