@@ -188,6 +188,27 @@ Regenerate the catalog after touching `scripts/generate-models.ts`:
 bun run generate-models
 ```
 
+## Concurrent sessions on one checkout
+
+Several agent sessions may work in this repository at the same time; treat the
+working tree as shared state. Two rules, both learned the hard way (issue #90
+correction incident, 2026-12-11: a `/log-session` tidying pass ran
+`git checkout --` + `rm` over another session's uncommitted correction and
+erased it):
+
+- **Never revert or delete what you did not write.** A session that needs a
+  clean tree to commit its own log entry (`git checkout -- <path>`, `git
+  restore`, `rm` of untracked files) may only touch paths it authored in this
+  session; anything else modified or untracked belongs to a concurrent session
+  and is left exactly as found. `git stash` on someone else's WIP has the same
+  hazard — prefer worktrees over touching a shared tree at all.
+- **Concurrent units on one repo get their own worktree**, under
+  `.git/worktrees/` or any git-ignored folder, so two sessions never share one
+  working tree. Same-branch collisions (two sessions appending to
+  `docs/LOGS.md`, both committing to the branch) are the failure this rule
+  exists to prevent; if one already happened, recover lost file content from
+  the other session's transcript before assuming it is gone.
+
 ## Live NaN API during diagnosis
 
 Diagnostic calls against the real gateway are allowed — they spend the

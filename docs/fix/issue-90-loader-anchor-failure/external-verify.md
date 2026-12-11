@@ -136,3 +136,14 @@ decides whether to accept the environment disclosure (as the prior #77
 unit already recorded the same flake class), re-measure on a quieter
 host, or re-baseline the budget. Corrections and that decision belong to
 the owner / `/aw-local-apply`; this session changes nothing.
+
+---
+↳ triaged 2026-12-11 (correction batch 2, owner `Arregla 1, 2 y 4, ignora 4`):
+  advisory 1 fixed — the O8 timeout correction plus a quiet-window measurement
+  close O7/S11 (best of 6 runs 2.99–3.40 s at load ≤ 1.5, 859 pass / 0 fail;
+  O7 → `verified`, evidence in both the #90 and #77 SPECs); advisory 2 fixed —
+  the #94 installed-tree tests now guard on `node_modules/typebox` being a
+  real, in-tree copy (realpath check), so archive/symlinked scratch trees skip
+  them visibly instead of failing (O11); advisory 3 stands as documented
+  design (D-90-02), no action; the concurrent-revert incident got the
+  `AGENTS.md` `## Concurrent sessions on one checkout` rule (O12).
