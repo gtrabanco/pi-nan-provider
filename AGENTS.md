@@ -637,7 +637,8 @@ loader diagnostics and the nine-check skill screen.
   `isContextOverflow()` does NOT match — so pi never compacts and the session
   wedges (upstream `earendil-works/pi#9409`). `src/context-overflow-classifier.ts`
   re-checks the request size at the provider boundary and rewrites that error
-  into a pi-recognizable overflow message (chars/3.47 estimate; conservative:
+  into a pi-recognizable overflow message (bytes/3.47 estimate, the UTF-8 byte
+  metric `payload_bytes` records since #105; conservative:
   only when estimated over the window). Wired in `src/provider-factory.ts` after
   the sanitizer. Regression tests: `test/issue-3-model-switch-overflow.test.ts`,
   `test/context-overflow-classifier.test.ts`; issue #3.
