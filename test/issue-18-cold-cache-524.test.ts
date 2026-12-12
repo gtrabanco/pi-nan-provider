@@ -30,7 +30,7 @@ import {
 	classifyContextOverflowError,
 	classifyStreamContextOverflow,
 	estimateRequestTokens,
-	ESTIMATED_CHARS_PER_TOKEN,
+	ESTIMATED_BYTES_PER_TOKEN,
 	isGenericNanBadRequest,
 	NAN_COLD_CACHE_CEILING_TOKENS,
 	withContextOverflowClassification,

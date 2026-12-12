@@ -54,11 +54,13 @@ const SOURCE = { providerId: "nan", baseUrl: NAN_PROVIDER.baseUrl } as const;
 const GENERIC_NAN_400 = "Invalid request. Check your request parameters.";
 
 /**
- * Char→token ratio the maintainer used for the offline session measurements in
- * the issue (chars/3.47 + tools + system). The mock gateway uses the same ratio
- * to decide overflow, so the test mirrors the real gateway's behavior.
+ * Byte→token ratio the maintainer used for the offline session measurements in
+ * the issue (bytes/3.47 + tools + system; the estimator measures UTF-8 bytes
+ * since #105, and these fixtures are ASCII, where byte length equals char
+ * length). The mock gateway uses the same ratio to decide overflow, so the
+ * test mirrors the real gateway's behavior.
  */
-const CHARS_PER_TOKEN = 3.47;
+const BYTES_PER_TOKEN = 3.47;
 
 const SYSTEM_PROMPT = "You are a coding assistant.";
 
@@ -213,7 +215,7 @@ function createGateway(model: ReturnType<typeof baselineModels>[number], options
 		const raw = init?.body as string;
 		bodyChars = raw.length;
 		body = JSON.parse(raw) as Record<string, unknown>;
-		const overWindow = raw.length / CHARS_PER_TOKEN > model.contextWindow;
+		const overWindow = raw.length / BYTES_PER_TOKEN > model.contextWindow;
 		if (options.alwaysFail || overWindow) return generic400();
 		return okSse("done");
 	}) as unknown as typeof fetch;
@@ -258,7 +260,7 @@ describe("issue #3 — an over-window replay must not wedge the session on NaN's
 
 		// pi-ai dropped the cross-model thinking before serializing: the gateway
 		// saw a body that fits qwen3.6's window and the turn completes.
-		expect(gateway.lastBodyChars() / CHARS_PER_TOKEN).toBeLessThan(TARGET.contextWindow);
+		expect(gateway.lastBodyChars() / BYTES_PER_TOKEN).toBeLessThan(TARGET.contextWindow);
 		expect(final.stopReason).toBe("stop");
 		expect((final.content ?? []).map((block) => block.text).join("")).toContain("done");
 	});
@@ -273,7 +275,7 @@ describe("issue #3 — an over-window replay must not wedge the session on NaN's
 		const gateway = createGateway(TARGET);
 		const { final } = await runTurn(messages as never, gateway);
 
-		expect(gateway.lastBodyChars() / CHARS_PER_TOKEN).toBeGreaterThan(TARGET.contextWindow);
+		expect(gateway.lastBodyChars() / BYTES_PER_TOKEN).toBeGreaterThan(TARGET.contextWindow);
 		expect(final.stopReason).toBe("error");
 		expect(final.errorMessage ?? "").toContain(GENERIC_NAN_400);
 
@@ -288,7 +290,7 @@ describe("issue #3 — reclassification is conservative", () => {
 		const gateway = createGateway(TARGET, { alwaysFail: true });
 		const { final } = await runTurn(WITHIN_WINDOW_SESSION, gateway);
 
-		expect(gateway.lastBodyChars() / CHARS_PER_TOKEN).toBeLessThan(TARGET.contextWindow);
+		expect(gateway.lastBodyChars() / BYTES_PER_TOKEN).toBeLessThan(TARGET.contextWindow);
 		expect(final.stopReason).toBe("error");
 		expect(final.errorMessage ?? "").toContain(GENERIC_NAN_400);
 		expect(isContextOverflow(final as never, TARGET.contextWindow)).toBe(false);

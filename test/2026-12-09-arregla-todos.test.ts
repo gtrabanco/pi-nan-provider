@@ -50,7 +50,7 @@ describe("C4 — the #64 token-estimate memo invalidates on structure, not only 
 	test("a same-count structural mutation re-estimates instead of serving the stale number", () => {
 		const context = {
 			messages: [
-				{ role: "user", content: "x".repeat(3_470), timestamp: 1 }, // ~1000 tokens by chars/3.47
+				{ role: "user", content: "x".repeat(3_470), timestamp: 1 }, // ~1000 tokens by bytes/3.47 (ASCII: chars == bytes)
 			],
 		} as NonNullable<Parameters<typeof memoizedRequestTokens>[0]>;
 		expect(memoizedRequestTokens(context)).toBe(estimateRequestTokens(context));

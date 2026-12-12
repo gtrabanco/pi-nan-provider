@@ -16,7 +16,11 @@
  * matters for NaN:
  *
  *  1. The verified baseline is at least 1.9.0 (`PI_AI_VERSION`, and the
- *     pi-coding-agent `VERSION` that carries attribution).
+ *     pi-coding-agent `VERSION` that carries attribution). Both are floors, not
+ *     ranges: issue #105 re-pinned the pi-coding-agent case from the
+ *     `[1.9.0, 2.0.0)` range to a plain `>= 1.9.0` floor so this suite records
+ *     the baseline it protects instead of claiming an upper line it cannot
+ *     verify (the 1.10.0 floor lives in `test/pi-ai-1-10-0-contract.test.ts`).
  *  2. NaN's retry invariants hold: the deterministic NaN 400 stays
  *     non-retryable, issue #2's truncated-stream error stays retryable, and
  *     #12605's SSE-drop wording stays retryable.
@@ -67,13 +71,15 @@ describe("pi-ai 1.9.0 contract — the pinned runtime is at least the verified b
 	// Floor checks, not equality pins (issue #84's pattern): the suite verifies
 	// the invariants, not that the host cannot be newer. Pinned exactly on
 	// 1.9.0; 1.9.1 re-verified 2026-12-10 by tarball diff — only PI_AI_VERSION
-	// and the third-party catalogs moved.
+	// and the third-party catalogs moved. Issue #105 re-pinned the
+	// pi-coding-agent case from a range to a floor (its 1.10.0 counterpart is
+	// `test/pi-ai-1-10-0-contract.test.ts`).
 	test("PI_AI_VERSION is at least 1.9.0", () => {
 		expect(compare(PI_AI_VERSION, "1.9.0") >= 0).toBe(true);
 	});
 
-	test("pi-coding-agent VERSION is within the verified 1.9.x line", () => {
-		expect(compare(PI_CODING_AGENT_VERSION, "1.9.0") >= 0 && compare(PI_CODING_AGENT_VERSION, "2.0.0") < 0).toBe(true);
+	test("pi-coding-agent VERSION is at least 1.9.0", () => {
+		expect(compare(PI_CODING_AGENT_VERSION, "1.9.0") >= 0).toBe(true);
 	});
 });
 

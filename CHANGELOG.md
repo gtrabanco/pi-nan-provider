@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.0] - 2026-12-12
+
+### Changed
+
+- **Adopted pi 1.10.0 / pi-ai 1.10.0** ([#105](https://github.com/gtrabanco/pi-nan-provider/issues/105)).
+  `devDependencies` move from 1.9.1 to 1.10.0, the package version takes
+  `1.10.0` because pi shipped a minor, and the peer range stays `^1.4.0`.
+  Tarball diff (`npm pack` + `cmp`) over the consumed surface: every pi-ai file
+  this package reads is byte-identical to 1.9.1; the only pi-ai type change is
+  the additive `AnthropicMessagesSettings` re-export. pi-coding-agent changes
+  the extension loader (pending namespaces, resource-path dedup) and adds the
+  `PendingNamespace` type; the BREAKING `codemode` `reachesTools` change does
+  not apply because every tool here registers synchronously inside the awaited
+  factory. The #58 mid-conversation re-verification trigger does not fire
+  (`utils/transcript.js` and `api/openai-completions.js` are byte-identical),
+  so no live probe was run and no quota was spent. Empirical gate with the bump
+  and no `src/` edit: the suite and `bun run typecheck` pass. New
+  `test/pi-ai-1-10-0-contract.test.ts` (RED on 1.9.1 by construction);
+  `test/pi-ai-1-9-0-contract.test.ts`'s pi-coding-agent case became a plain
+  `>= 1.9.0` floor.
+- **The overflow estimate now measures UTF-8 bytes** ([#105](https://github.com/gtrabanco/pi-nan-provider/issues/105),
+  Part C.2.1). `estimateRequestTokens` divided UTF-16 code units (`.length`)
+  while the HTTP attempt tap records `payload_bytes` with `Buffer.byteLength`.
+  It now measures bytes with the same byte-derived 3.47 divisor, exported as
+  `ESTIMATED_BYTES_PER_TOKEN`: ASCII transcripts are unchanged and a CJK/emoji
+  transcript is counted by its wire size, which is the safe direction for an
+  overflow rewrite. The 3.47 calibration is the #52 measurement (3.867
+  bytes/token, an 11.4 % over-estimate), not a new guess.
+- **The version-policy example moved with the release** ([#105](https://github.com/gtrabanco/pi-nan-provider/issues/105)).
+  `AGENTS.md` said `1.10.x` would claim a pi 1.10 "that does not exist"; pi
+  1.10.0 now does, so the example names 1.10.0 and 1.11.x as the next number
+  that would be premature.
+
+### Added
+
+- **`pi-sdk-reverify`, the third repo-local skill** ([#105](https://github.com/gtrabanco/pi-nan-provider/issues/105)).
+  It codifies the per-release pass this package has run by hand
+  (#45/#54/#56/#84/#105): resolve the release from npm first, diff the consumed
+  tarball surface named in its `references/`, decide the #58 probe trigger by
+  file identity, check the #8 loader contract and the extension symbols, run the
+  empirical gate with no `src/` edit, and emit adopt-now / adopt-later /
+  not-applicable lists plus the NaN capability sweep. Repo-local and unshipped,
+  like the other two; `EXPECTED_SKILLS` grows to three.
+
 ### Changed (part of the 1.9.3 release)
 
 - **`NAN_BASE_URL` now applies to every NaN surface, not just the media tools.**

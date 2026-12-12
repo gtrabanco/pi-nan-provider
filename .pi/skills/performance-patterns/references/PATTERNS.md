@@ -87,6 +87,13 @@ Buffer.byteLength(JSON.stringify(payload) ?? "", "utf8");
 `node:buffer` is already a hard dependency here (`src/zip.ts`), so this adds
 nothing to the tree.
 
+The overflow estimator adopted this in issue #105: `estimateRequestTokens` in
+`src/context-overflow-classifier.ts` now measures UTF-8 bytes with
+`Buffer.byteLength`, so it speaks the same unit as the HTTP tap's `payload_bytes`.
+ASCII estimates are unchanged (byte length equals code-unit length there) and a
+non-ASCII transcript stops under-counting. The byte-derived 3.47 divisor stayed
+put (P12).
+
 ### P4 — Native base64 decode, native validator
 
 ```ts
