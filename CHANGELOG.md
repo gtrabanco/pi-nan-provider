@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.2] - 2026-12-12
+
+### Fixed
+
+- **The base64 embed summary no longer reports a character count as
+  "dimensions"** (known-1 from
+  [#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)). With
+  `encoding_format: "base64"` the summary now reads `base64 payload (N chars)`
+  instead of printing the blob's character length as a dimension count. The
+  payload shape is still unmeasured against the live gateway, so the summary
+  names the payload rather than decoding or guessing dimensions; the float-mode
+  summary literal is byte-identical, and the tool description and both README
+  tool rows say the same now.
+
 ## [1.10.1] - 2026-12-12
 
 ### Added

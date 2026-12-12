@@ -502,12 +502,18 @@ export async function nanEmbed({
 	// The wire is data: a missing array must degrade to "0 item(s)", never to a
 	// TypeError inside a tool.
 	const n = (json.data ?? []).length;
-	const dims = json.data?.[0]?.embedding?.length ?? 0;
+	// With `encoding_format: "base64"` the embedding is a base64 string, so its
+	// `.length` counts CHARS of the blob, not dimensions — never print that count
+	// as dimensions (known-1, docs/fix/base64-embed-summary-label). The live
+	// base64 payload shape is unmeasured (PE-012), so the label names the payload
+	// instead of decoding or guessing a dimension count.
+	const first = json.data?.[0]?.embedding;
+	const dims = typeof first === "string" ? `base64 payload (${first.length} chars)` : `${first?.length ?? 0} dimensions`;
 	const inputTokens = json.usage?.prompt_tokens ?? "?";
 
 	return {
 		content: TEXT_CONTENT(
-			`Embedded ${n} item(s), ${dims} dimensions, ${inputTokens} input tokens. Use a dedicated tool to inspect or store the vectors (truncated here for context).`,
+			`Embedded ${n} item(s), ${dims}, ${inputTokens} input tokens. Use a dedicated tool to inspect or store the vectors (truncated here for context).`,
 		),
 	};
 }
