@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.1] - 2026-12-12
+
+### Added
+
+- **The media endpoints are a typed, programmatic API**
+  ([#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)).
+  `nanEmbedRaw` and `nanRerankRaw` are exported from the package root and return
+  the parsed gateway payload — `data[].embedding` plus `usage`, and
+  `results[].index`/`relevance_score` — instead of the conversation summary a
+  tool must return. `nanEmbed`/`nanRerank` are now built on them, so there is one
+  POST and one `nanRequest` transport (auth, validated base URL, timeout, abort
+  signal) with no second way to get a NaN credential wrong. Per-request by
+  design: no batching, no pacing, no retry — the consumer owns those, and
+  `fetchImpl` is where a paced transport plugs in. The media gate keeps
+  governing only the tool surface: `NAN_MEDIA_MCP=0` / `/nan-mcp disable` hides
+  the five tools and leaves the export callable. `encoding_format` decides the
+  vector type at compile time (`number[]` for `float`, `string` for `base64`).
+  Tool output, wire bodies and error strings are byte-identical: a differential
+  against 1.10.0 over every untouched behaviour (both request bodies, the Bearer
+  header, the embed summary including its base64 quirk, the rerank lines, the
+  `No results` fallback, the no-key error and a 401) differs in zero lines.
+
 ## [1.10.0] - 2026-12-12
 
 ### Changed

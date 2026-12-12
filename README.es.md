@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.10.0-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.1-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) proveedor de modelos + herramientas de media nativas para [pi](https://github.com/earendil-works/pi).
@@ -98,6 +98,7 @@ Los flags que gestiona el catálogo (detalles en las secciones de abajo):
 | **Cabecera de atribución** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` en cada petición, eliminada con `NAN_NO_ATTRIBUTION` (y con el opt-out de telemetría de instalación de pi ≤ 1.6). |
 | **Modelos de imagen nativos** | `flux-2-klein` y `qwen-image-2.1` registrados como modelos de pi `type: "image"`, accesibles desde codemode y extensiones, con las opciones canónicas `{ size, aspectRatio }` de pi 1.7. |
 | **Herramientas de media nativas** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registradas con `pi.registerTool()` y schemas TypeBox ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), gestionadas con `/nan-mcp`. Funcionan en cualquier host donde el paquete cargue, PI WEB incluido, donde los servidores MCP no pueden conectarse. `nan_stt` solo sube un fichero de audio regular que esté dentro del directorio de sesión, de ≤25 MB, y toda petición exige una base `https://` ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)). |
+| **API de media programática** | `nanEmbedRaw` / `nanRerankRaw` exportadas desde la raíz del paquete devuelven el payload tipado — vectores, scores y usage — a un consumidor que no es una tool call del modelo, sobre el mismo transporte `nanRequest` y fuera del gate de media, con una petición por llamada ([#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)). |
 | **Informe de créditos** | `/nan-usage` muestra saldo de créditos con barra de progreso, desglose por modelo (input / cached / output en M, créditos consumidos) y periodo de facturación — todo desde `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Evidencia de anomalías de caché** | Captura de `cf-ray` sobre la firma repetida `id` + `created` del gateway ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) más el recolector determinista `/nan-debug` ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) con evidencia de errores por turno, el `cf-ray` de cada respuesta unido a `turns.jsonl` (S11), ventanas flexibles `--interval` ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) y el tap de intentos HTTP ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, cabeceras de la whitelist, reintentos invisibles (`attempt_n`), concurrencia/RPM del proceso y `payload_bytes` — el zip no lleva prompt ni tool content salvo que lo pidas. |
 | **Reporte de feedback** | `/nan-debug --report <turn-id\|last>` compone un reporte anónimo para `POST /v1/feedback` a partir de un turno — modelo, error clasificado, status HTTP, intentos, duración y el id de llamada del gateway, nunca prompt, completion, cuerpo ni path —, imprime el JSON exacto y solo lo envía tras tu confirmación; un `403 entitlement_required` se reporta como requisito de suscripción de pago y nunca se reintenta, y un contador local de envíos se niega a pasar de los límites documentados de agente/humano ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103)). |
@@ -214,6 +215,26 @@ Exposición: `nan_tts` y `nan_voices` se declaran al modelo (`direct`); las herr
 Las cinco herramientas declaran además sus `ToolAnnotations`: `nan_stt`, `nan_embed`, `nan_rerank` y `nan_voices` son `readOnlyHint: true`; `nan_tts` es `destructiveHint: false`, porque solo añade un fichero y nunca sobrescribe uno existente.
 
 **Controles de lectura y transporte ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)).** `nan_stt` ya no lee lo que el modelo le nombre: la ruta debe ser absoluta y quedarse dentro del directorio de trabajo de la sesión una vez resueltos `..` y los symlinks, la entrada debe ser un fichero regular, el tope de tamaño (25 MB) se aplica antes de leer un solo byte y los primeros bytes deben corresponder a un contenedor de audio. Aparte, cada petición valida `NAN_BASE_URL` (solo https, con http loopback como única excepción — el mismo resolver compartido que ahora alimenta también chat, modelos, imágenes y usage), propaga la señal de aborto de pi junto al timeout de la petición y recorta cualquier texto remoto —cuerpos de error y resultados de herramienta por igual— a 8 KiB antes de que llegue a la conversación.
+
+### 🧩 API de media programática: `nanEmbedRaw` / `nanRerankRaw`
+
+Esos mismos dos endpoints son también código exportado normal, para un **consumidor del paquete** en vez de una tool call del modelo ([#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)). Los wrappers de las herramientas tienen que devolver un resumen — seis vectores de 4096 dimensiones inundarían una ventana de contexto —, así que el payload crudo sale de su propia primitiva:
+
+```ts
+import { nanEmbedRaw, nanRerankRaw } from "@gtrabanco/pi-nan-provider";
+
+const { data, usage } = await nanEmbedRaw({ input: ["primer texto", "segundo texto"] });
+const vectors: number[][] = data.map((row) => row.embedding);   // float es el formato por defecto
+usage?.prompt_tokens;
+
+const { results } = await nanRerankRaw({ query: "…", documents: texts, top_n: 10 });
+results.map((row) => [row.index, row.relevance_score]);         // en el orden del gateway
+```
+
+- **Una petición, nada más.** Un POST por llamada: sin batching, sin pacing, sin retry, así que el consumidor es dueño de sus límites — envuelve `fetchImpl` si necesitas pacing.
+- **Un solo transporte.** `NAN_API_KEY`, la `NAN_BASE_URL` validada, el timeout y la señal de aborto vienen todos de `nanRequest`, el mismo camino que usan las herramientas.
+- **Sin gate.** `NAN_MEDIA_MCP` / `/nan-mcp` gobiernan las *herramientas* que el modelo puede llamar; un consumidor que importa el módulo ya ha elegido usarlo.
+- **Tipado por formato.** `encoding_format: "base64"` devuelve vectores `string`; el `float` por defecto devuelve `number[]`.
 
 ### 🛠️ Comando de Gestión: `/nan-mcp`
 
