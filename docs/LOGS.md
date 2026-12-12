@@ -3966,3 +3966,41 @@ same audit family are issues #65–#70; the single-pass sanitizer refactor and t
   the branch but not committed (`.gitignore` ignores `docs/`); say the word
   and I force-add them.
 
+## 2026-12-08T22:39:39Z — perf/77-test-suite-budget — correction batch, budget met, full handoff
+
+**Summary**
+
+Two sequential runs on issue #77 (test-suite budget ≤ 5 s + log-only pre-push gate).
+First run: external verify (read-only) against `origin/main` from base `33ef131` → **NEEDS-DECISION**, 4 blockers + 6 advisories, receipt at `docs/fix/issue-77-test-suite-budget/external-verify.md`.
+Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the non-ceremony findings). All four closed. All 12 obligation rows verified. PR #78 merged in the meantime; the branch stays clean and pushed.
+
+**Decisions**
+
+1. **Attribute, never timestamp (blocker 1).** The isolation test's size/mtime comparison raced a live pi session's appends (~20 % failure rate). Replaced with a canary: the wire fixture announces a stable response id (`child-response`) and reports the rows and dir it wrote; the test scans the real sidecars for that canary. Foreign rows never carry it → deterministic assertion.
+2. **Supersede frozen ledgers in place (blocker 4).** Stale claims stay at their surfaces; the supersession annotation is a new row beside them, never a rewrite. The P1 protection row and O6 byte-size half stay as dated records.
+3. **TTY guard design (advisory A3).** The hook's `[ -t 0 ]` path avoids blocking in `cat` by writing to a held-open pty probe: base `33ef131` exits 0.04 s, HEAD `a41b170` BLOCKED in `cat`, working tree exits 0.02 s. The probe is the guard; the empty-ref case proves the gate still runs.
+4. **≤ 5 s budget root cause (blocker 3 / finding 1).** The overrun was not the suite's shape but the host's global `commit.gpgsign=true`: every fixture commit in the hook corpus cost **424 ms** against **13 ms** with `--no-gpg-sign` at the same load ~1.0, so seven commits burned ~2.9 s on signatures no assertion reads. One flag in `commit()` → hook corpus 4.61 s → **0.44 s**; `bun test` → **767 pass / 0 fail in 2.99 / 2.99 / 3.14 s** (best of 3, foreground, load ~1.7). The ≤ 5 s rule is met with margin.
+5. **Leaving ceremonies open.** The TTY branch has no automated test (`script` is util-linux-only, `python3` is not a declared dependency); O6's byte-size validator half stays as written (unfixable by design without a canary). Both assessed as ceremony per owner's list.
+6. **Ledgers versioned (finding 3).** The unit's five ledgers plus the receipt are force-tracked (`git add -f docs/fix/issue-77-test-suite-budget/`) so a fresh clone can audit them; `.gitignore` records the escape hatch (issue-35 precedent).
+7. **Stale literals fixed (finding 4).** O2's invariant + validator and SPEC's C1 are count-independent now (“the count only grows”, 746 → 767), so a literal re-run reproduces them.
+
+**Files**
+
+22 changed across 4 categories: test corpus (4 new files + 1 modification), `.githooks` (2 new: `pre-push`, `log-only-push.sh`), src (2 files: `jsonl-sink.ts`, `mid-convo-system.ts`), docs (7 files: AGENTS.md, CONTRIBUTING.md, README.md, README.es.md, CHANGELOG.md, docs/LOGS.md, .gitignore), unit ledgers (6 files under `docs/fix/issue-77-test-suite-budget/`), plus `bunfig.toml` and `test/agent-dir-isolation.ts`, `test/fixtures/nan-wire-turn.ts`.
+
+**Checks (foreground, second batch)**
+
+- `bun test` → **767 pass / 0 fail** (3.01 s, load 0.43); `bun run typecheck` → exit 0
+- Corpora: isolation 5 / 0 · pre-push 8 / 0 · sidecar 8 / 0
+- Frozen guard diff vs base: 0 lines (O12)
+- README heading levels EN ↔ ES: aligned
+- All commits pushed through the gate; tree clean (`.pi/` is the only untracked)
+
+**Commits (15 total: 8b5591f → 61eff98)**
+
+`8b5591f` feat(sidecars) · `7df2b26` test(suite) · `07b01e3` feat(hooks) · `f8ef09e` docs · `80dd2b3` docs(log) · `a41b170` docs(log) · `5aac886` docs(log) · `0780aa9` fix(test) · `f61a661` fix(hooks) · `1e5c5fd` docs · `94e07ac` docs(log) · `1428175` docs(changelog) · `d638b48` fix(test) · `85ff31a` docs · `61eff98` docs(log)
+
+**Next**
+
+- Issue #77 unit complete: all 12 obligation rows verified, PR #78 merged, all findings from the second correction batch closed. No pending action on this unit.
+- If a new issue is picked up, run `EXTERNAL VERIFY` against `origin/main` as the read-only gate, then follow the same correction-batch loop.
