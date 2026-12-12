@@ -3542,3 +3542,9 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 
 - `bun test` 1011 pass / 0 fail, 71 files (5.71 s); `bun run typecheck` exit 0; `rg "three (evidence|bounded) sidecars|three JSONL" src/ test/ README.md README.es.md` → 0 residual (drift fully eliminated).
 - 3 files changed (2 advisories, no behaviour change).
+## 2026-12-12T00:17:33Z — main — manual
+- **Commits:** 0
+- **Files:** —
+- **Summary:** pi 1.10.0 verificado contra el paquete (diff de tarballs 1.9.1→1.10.0 + gate empírico devDeps temporal, todo byte-idéntico en lo consumido, sin trigger #58 ni probes live); auditoría de rendimiento P1–P12 contra performance-patterns (sin regresiones; bench re-run 7.77 ms/turno a 562k tokens); creada la issue única #105 con la adopción MINOR 1.10.0, la skill interna pi-sdk-reverify (10 capas + postura proactiva) y los hallazgos menores del sweep (chars-vs-bytes en estimateRequestTokens, memoSignature, ruido de host en P11)
+- **Decisions:** La versión real es 1.10.0 — 'pi.dev/changelog/releases/1.10.1' da 404 y npm no publica ese número; lección incorporada a la skill (resolver release por npm primero). Adopción como MINOR según política de versiones (paquete → 1.10.0, peer ^1.4.0 intacto), checklist estilo #84. Los 3 hallazgos de rendimiento van DENTRO de #105, no como issues separados, por instrucción del owner. Orden propuesto: skill primero, luego adopción usándola, chars-vs-bytes en la misma pasada, un solo PR.
+- **Next:** Aplicar issue #105: crear .pi/skills/pi-sdk-reverify/ (EXPECTED_SKILLS 2→3 en test/issue-70-repo-skills.test.ts con justificación registrada, screen SL-01…SL-09 PASS vía bun bench/issue-70-skills-perf-ts/probe.ts), contrato RED-first test/pi-ai-1-10-0-contract.test.ts, bump devDeps+versión a 1.10.0, READMEs EN/ES badge+verified line, CHANGELOG, AGENTS.md bullet de compat; gates bun test ≤5s + typecheck antes de push
