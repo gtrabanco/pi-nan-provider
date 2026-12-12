@@ -333,6 +333,11 @@ export const VOICES: Record<string, string[]> = {
  */
 export interface NanToolResult { content: { type: "text"; text: string }[]; isError?: boolean; details?: unknown }
 
+/**
+ * Transport controls shared by the media tool runtimes and the raw programmatic
+ * primitives (issue #107): the injected transport and the caller's abort
+ * signal. Everything else (auth, base URL, timeout) belongs to `nanRequest`.
+ */
 export interface NanToolOptions {
 	fetchImpl?: typeof fetch;
 	/** pi's tool abort signal, forwarded to the request core. */
@@ -419,38 +424,141 @@ export async function nanStt({
 	return { content: TEXT_CONTENT(text) };
 }
 
-/** nan_embed: POST /embeddings (qwen3-embedding), single string or array. */
-export async function nanEmbed({
+// ── programmatic media primitives (issue #107) ─────────────────────────────
+//
+// The two conversation tools below return summaries because their payloads are
+// far too large for a context window. A package consumer (another extension,
+// not a model tool call) cannot go through `pi.registerTool`, so the same POST
+// plus parse is exported as a typed primitive and the tool is rebuilt on top of
+// it: one transport, one auth path, two surfaces.
+
+/** Token accounting both media endpoints report (`Usage` in the published schema). */
+export interface NanTokenUsage {
+	prompt_tokens?: number;
+	total_tokens?: number;
+}
+
+/** Encoding formats `/embeddings` accepts; the value decides the vector type. */
+export type NanEncodingFormat = "float" | "base64";
+
+/** One embedding vector: floats for `float`, base64 text for `base64`. */
+export type NanEmbeddingVector<F extends NanEncodingFormat> = F extends "base64" ? string : number[];
+
+/** One row of an embeddings response (`Embedding` in the published schema). */
+export interface NanEmbeddingRow<F extends NanEncodingFormat = "float"> {
+	object?: "embedding";
+	index?: number;
+	embedding: NanEmbeddingVector<F>;
+}
+
+/** Parsed `POST /embeddings` body (`EmbeddingList` in the published schema). */
+export interface NanEmbedRawResponse<F extends NanEncodingFormat = "float"> {
+	object?: "list";
+	model?: string;
+	data: NanEmbeddingRow<F>[];
+	usage?: NanTokenUsage;
+}
+
+export interface NanEmbedParams<F extends NanEncodingFormat = "float"> {
+	input: string | string[];
+	encoding_format?: F;
+}
+
+/**
+ * `POST /embeddings` (qwen3-embedding) returning the parsed payload. One POST
+ * per call: the caller owns batching, pacing and retries (issue #107 S7), and
+ * `fetchImpl` is where a paced transport plugs in. Auth, base-URL validation,
+ * timeout and the abort signal are `nanRequest`'s, unchanged.
+ */
+export async function nanEmbedRaw<F extends NanEncodingFormat = "float">({
 	input,
 	encoding_format,
 	fetchImpl,
 	signal,
-}: {
-	input: string | string[];
-	encoding_format?: "float" | "base64";
-} & NanToolOptions): Promise<{ content: ReturnType<typeof TEXT_CONTENT> }> {
+}: NanEmbedParams<F> & NanToolOptions): Promise<NanEmbedRawResponse<F>> {
 	const body = {
 		model: "qwen3-embedding",
 		input,
 		...(encoding_format ? { encoding_format: encoding_format } : {}),
 	};
 
-	const json = (await nanRequest("/embeddings", {
+	return (await nanRequest("/embeddings", {
 		method: "POST",
 		body: JSON.stringify(body),
 		fetchImpl,
 		signal,
-	})) as { data?: Array<{ embedding?: unknown[] }>; usage?: { prompt_tokens?: number } };
+	})) as NanEmbedRawResponse<F>;
+}
 
+/** nan_embed: POST /embeddings (qwen3-embedding), single string or array. */
+export async function nanEmbed({
+	input,
+	encoding_format,
+	fetchImpl,
+	signal,
+}: NanEmbedParams<NanEncodingFormat> & NanToolOptions): Promise<{ content: ReturnType<typeof TEXT_CONTENT> }> {
+	const json = await nanEmbedRaw<NanEncodingFormat>({ input, encoding_format, fetchImpl, signal });
+
+	// The wire is data: a missing array must degrade to "0 item(s)", never to a
+	// TypeError inside a tool.
 	const n = (json.data ?? []).length;
-	const dims = json.data?.[0]?.embedding?.length ?? 0;
+	// With `encoding_format: "base64"` the embedding is a base64 string, so its
+	// `.length` counts CHARS of the blob, not dimensions — never print that count
+	// as dimensions (known-1, docs/fix/base64-embed-summary-label). The live
+	// base64 payload shape is unmeasured (PE-012), so the label names the payload
+	// instead of decoding or guessing a dimension count.
+	const first = json.data?.[0]?.embedding;
+	const dims = typeof first === "string" ? `base64 payload (${first.length} chars)` : `${first?.length ?? 0} dimensions`;
 	const inputTokens = json.usage?.prompt_tokens ?? "?";
 
 	return {
 		content: TEXT_CONTENT(
-			`Embedded ${n} item(s), ${dims} dimensions, ${inputTokens} input tokens. Use a dedicated tool to inspect or store the vectors (truncated here for context).`,
+			`Embedded ${n} item(s), ${dims}, ${inputTokens} input tokens. Use a dedicated tool to inspect or store the vectors (truncated here for context).`,
 		),
 	};
+}
+
+/** One reranked document (`RerankResult` in the published schema). */
+export interface NanRerankRow {
+	index: number;
+	relevance_score: number;
+	document?: { text?: string };
+}
+
+/** Parsed `POST /rerank` body (`RerankResponse` in the published schema). */
+export interface NanRerankRawResponse {
+	id?: string;
+	results: NanRerankRow[];
+	meta?: { billed_units?: { total_tokens?: number }; tokens?: { input_tokens?: number } };
+}
+
+export interface NanRerankParams {
+	query: string;
+	documents: string[];
+	top_n?: number;
+}
+
+/** `POST /rerank` (Qwen3-Reranker-8B) returning the typed rows, most relevant first. */
+export async function nanRerankRaw({
+	query,
+	documents,
+	top_n,
+	fetchImpl,
+	signal,
+}: NanRerankParams & NanToolOptions): Promise<NanRerankRawResponse> {
+	const body = {
+		model: "rerank",
+		query,
+		documents,
+		...(top_n ? { top_n: top_n } : {}),
+	};
+
+	return (await nanRequest("/rerank", {
+		method: "POST",
+		body: JSON.stringify(body),
+		fetchImpl,
+		signal,
+	})) as NanRerankRawResponse;
 }
 
 /** nan_rerank: POST /rerank (Qwen3-Reranker-8B). */
@@ -460,24 +568,8 @@ export async function nanRerank({
 	top_n,
 	fetchImpl,
 	signal,
-}: {
-	query: string;
-	documents: string[];
-	top_n?: number;
-} & NanToolOptions): Promise<{ content: ReturnType<typeof TEXT_CONTENT> }> {
-	const body = {
-		model: "rerank",
-		query,
-		documents,
-		...(top_n ? { top_n: top_n } : {}),
-	};
-
-	const json = (await nanRequest("/rerank", {
-		method: "POST",
-		body: JSON.stringify(body),
-		fetchImpl,
-		signal,
-	})) as { results?: Array<{ index: number; relevance_score: number; document?: { text?: string } }> };
+}: NanRerankParams & NanToolOptions): Promise<{ content: ReturnType<typeof TEXT_CONTENT> }> {
+	const json = await nanRerankRaw({ query, documents, top_n, fetchImpl, signal });
 
 	const lines = (json.results ?? []).map(
 		(r) => `[${r.relevance_score.toFixed(4)}] (orig index ${r.index}) ${r.document?.text ?? ""}`,

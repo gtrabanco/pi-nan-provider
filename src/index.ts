@@ -159,3 +159,23 @@ export {
 /** Exposed for advanced consumers that want the typed provider factory directly. */
 export { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
 export { PROVIDERS, NAN_PROVIDER } from "./providers.ts";
+
+/**
+ * The programmatic media primitives (issue #107): the same POST and parse the
+ * `nan_embed`/`nan_rerank` tools use, returning the gateway's typed payload
+ * instead of a conversation summary. Plain exported code — a consumer that
+ * imports it has already chosen to use it, so the media gate does not apply.
+ */
+export {
+	nanEmbedRaw,
+	nanRerankRaw,
+	type NanEmbeddingRow,
+	type NanEmbeddingVector,
+	type NanEmbedParams,
+	type NanEmbedRawResponse,
+	type NanEncodingFormat,
+	type NanRerankParams,
+	type NanRerankRawResponse,
+	type NanRerankRow,
+	type NanTokenUsage,
+} from "./nan-tools.ts";

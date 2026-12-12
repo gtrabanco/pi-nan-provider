@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.10.0-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.2-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + native media tools for [pi](https://github.com/earendil-works/pi).
@@ -98,6 +98,7 @@ The flags the catalog manages (details in the sections below):
 | **Attribution header** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` on every request, removed by `NAN_NO_ATTRIBUTION` (and by pi's install-telemetry opt-out on pi ≤ 1.6). |
 | **Native image models** | `flux-2-klein` and `qwen-image-2.1` registered as pi `type: "image"` models, reachable from codemode and extensions, with pi 1.7's canonical `{ size, aspectRatio }` options. |
 | **Native media tools** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registered through `pi.registerTool()` with TypeBox schemas ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), managed with `/nan-mcp`. Works on every host the package loads on, PI WEB included, where MCP servers cannot connect. `nan_stt` uploads only a regular audio file from inside the session directory, ≤25 MB, and every request requires an `https://` base ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)). |
+| **Programmatic media API** | `nanEmbedRaw` / `nanRerankRaw` exported from the package root return the typed payload — vectors, scores and usage — to a consumer that is not a model tool call, on the same `nanRequest` transport and outside the media gate, one request per call ([#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)). |
 | **Credits reporting** | `/nan-usage` shows credits balance with a progress bar, per-model breakdown (input / cached / output in M, credits consumed), and billing period — all from `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Cache-anomaly evidence** | `cf-ray` capture on the repeated `id` + `created` gateway signature ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) plus the deterministic `/nan-debug` collector ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) with per-error evidence, every response's `cf-ray` joined into `turns.jsonl` (S11), flexible `--interval` windows ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) and the HTTP attempt tap ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, whitelisted headers, invisible retries (`attempt_n`), process-scoped concurrency/RPM and `payload_bytes` — the zip carries no prompt or tool content unless you opt in. |
 | **Feedback reporting** | `/nan-debug --report <turn-id\|last>` composes an anonymous `POST /v1/feedback` report from one turn — model, classified error, HTTP status, attempts, duration and the gateway call id, never prompt, completion, body or path — prints the exact JSON and sends it only after your confirmation; a `403 entitlement_required` is reported as a paid-subscription requirement and never retried, and a local send counter refuses past the documented agent/human limits ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103)). |
@@ -205,7 +206,7 @@ The media tools are **enabled by default**. Use `/nan-mcp` (or `NAN_MEDIA_MCP=0`
 | :--- | :--- | :--- |
 | `nan_tts` | `POST /v1/audio/speech` (kokoro) | Audio synthesis from text; the file lands in `~/nan-mcp-output/` (`NAN_OUTPUT_DIR`) with mode `0640`, named from a short hash of the text unless `outputName` is given, and never overwriting an existing name (`-2`, `-3`, …). |
 | `nan_stt` | `POST /v1/audio/transcriptions` (whisper) | Transcribe a local audio file (≤ 25 MB / ~2 min); plain text or verbose JSON with per-segment timings. The path must be **absolute, inside the session working directory**, a regular file, and a recognised audio container (`wav`, `mp3`, `m4a`, `ogg`, `flac`, `webm`, `aiff`, `caf`, `amr`, `au`) — anything else is refused before a request is made. |
-| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | 4096-dimension vectors for RAG/semantic search; batched input supported. Returns a summary (items, dims, input tokens). |
+| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | 4096-dimension vectors for RAG/semantic search; batched input supported. Returns a summary (items, dims or base64 payload size, input tokens). |
 | `nan_rerank` | `POST /v1/rerank` (Qwen3-Reranker) | Order documents by relevance to a query; returns score + original index per document. |
 | `nan_voices` | — (static catalog) | The kokoro voice ids `nan_tts` accepts, grouped by language. No API call, no arguments. |
 
@@ -214,6 +215,26 @@ Exposure: `nan_tts` and `nan_voices` are declared to the model (`direct`); the o
 The five tools also declare their `ToolAnnotations`: `nan_stt`, `nan_embed`, `nan_rerank` and `nan_voices` are `readOnlyHint: true`; `nan_tts` is `destructiveHint: false`, because it only adds a file and never overwrites one.
 
 **Read and transport controls ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)).** `nan_stt` no longer reads whatever the model names: the path must be absolute and stay inside the session working directory once `..` and symlinks are resolved, the entry must be a regular file, the size gate (25 MB) runs before a byte is read, and the leading bytes must match an audio container. Separately, every request validates `NAN_BASE_URL` (https-only, loopback http the only exception — the same shared resolver that now also feeds chat, models, images and usage), forwards pi's abort signal together with the request timeout, and caps any remote text — error bodies and tool results alike — at 8 KiB before it reaches the conversation.
+
+### 🧩 Programmatic media API: `nanEmbedRaw` / `nanRerankRaw`
+
+The same two endpoints are also plain exported code, for a **package consumer** rather than a model tool call ([#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)). The tool wrappers must return a summary — six 4096-dimension vectors would flood a context window — so the raw payload comes back from its own primitive:
+
+```ts
+import { nanEmbedRaw, nanRerankRaw } from "@gtrabanco/pi-nan-provider";
+
+const { data, usage } = await nanEmbedRaw({ input: ["first text", "second text"] });
+const vectors: number[][] = data.map((row) => row.embedding);   // float is the default
+usage?.prompt_tokens;
+
+const { results } = await nanRerankRaw({ query: "…", documents: texts, top_n: 10 });
+results.map((row) => [row.index, row.relevance_score]);         // the gateway's order
+```
+
+- **Per request, nothing more.** One POST per call: no batching, no pacing, no retry, so the caller owns its limits — wrap `fetchImpl` if you need pacing.
+- **One transport.** `NAN_API_KEY`, the validated `NAN_BASE_URL`, the timeout and the abort signal all come from `nanRequest`, the same path the tools use.
+- **Not gated.** `NAN_MEDIA_MCP` / `/nan-mcp` govern the *tools* a model can call; a consumer that imports the module has already chosen to use it.
+- **Typed by format.** `encoding_format: "base64"` returns `string` vectors; the default `float` returns `number[]`.
 
 ### 🛠️ Management Command: `/nan-mcp`
 

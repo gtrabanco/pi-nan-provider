@@ -801,6 +801,29 @@ loader diagnostics and the nine-check skill screen.
   so its STT fixtures are inside the read root, `"RIFFfake"` became a real WAV
   header, and the TTS case passes `outputName`), each recorded in
   `test/decisions.md`.
+- **The media primitives are exported for consumers (issue #107, package
+  1.10.1).** `nanEmbedRaw`/`nanRerankRaw` live in `src/nan-tools.ts` and are
+  re-exported from `src/index.ts`, because `package.json` `main` is
+  `./src/index.ts` and the bare-root import is the documented consumer surface
+  (the `NAN_MODEL_FACTS` precedent). No `exports` map is added: it would change
+  how pi's loader resolves the entrypoint. `nanEmbed`/`nanRerank` delegate to
+  the raw pair, so the POST, the `nanRequest` transport (auth, validated base
+  URL, timeout, abort, capped error text) and the `encoding_format` → vector
+  type mapping exist once. `NanEncodingFormat` is the closed union
+  `"float" | "base64"` and `NanEmbeddingVector<F>` maps it to
+  `number[]`/`string`; the published `/embeddings` **response** schema types
+  `embedding` as an array only, so the base64 payload shape is the request
+  schema's claim plus OpenAI-compatible convention, not a measured fact — no
+  live probe was run, because a pass-through does not justify quota. The raw
+  pair sits outside `mediaToolsEnabled()` on purpose (S8): the gate governs the
+  tools a model can call, and an importer has already chosen to use the module.
+  Tool output is unchanged for the float path: the summary literal and the
+  rerank line format are pinned in `test/issue-107-raw-media-api.test.ts` and
+  the differential against 1.10.0 is byte-identical. The base64 embed summary
+  reported a string length as "dimensions" there (known-1); the follow-up unit
+  `docs/fix/base64-embed-summary-label` (package 1.10.2) relabels it as
+  `base64 payload (N chars)` — the payload shape stays unmeasured (PE-012), so
+  the summary names the payload instead of decoding or guessing dimensions.
 - **pi reports unhandled MCP registrations right after `session_start`** (verified
   on pi 0.99.1): `AgentSession.bindExtensions()` emits `session_start` and then
   calls `ExtensionRunner.reportUnhandledMcpServers()`, which raises
