@@ -224,9 +224,10 @@ The `factory is shared` test in `test/provider-factory.test.ts` guards this cont
 > fixes, docs, catalog work) and re-verification against pi PATCH releases —
 > either because a pi patch broke something or because a dependency pin (pi-ai,
 > pi-coding-agent) moved within the same pi minor line. A MINOR bump happens
-> only when pi ships a minor. Concretely: pi 1.9.1 verified → package `1.9.5`
-> is a valid internal release; package `1.10.x` would claim verification
-> against a pi 1.10 that does not exist. Recorded here after D-101-05 read the
+> only when pi ships a minor. Concretely: pi 1.10.0 verified → package `1.10.0`
+> is the MINOR realign (pi shipped a minor); package `1.10.x` is a valid internal
+> PATCH line inside it; `1.11.x` would claim verification against a pi 1.11 that
+> does not exist. Recorded here after D-101-05 read the
 > old PATCH wording as permitting MINOR for internal features — it does not.
 
 Every PR that changes code MUST bump `package.json` version in the same PR; CI publishes only when the version differs from npm.
@@ -239,13 +240,13 @@ Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release lin
 - Never reuse a published version; never publish with failing tests (CI gates publish on tests + typecheck).
 - The npm registry is the source of truth for "published"; `.github/workflows/publish.yml` compares `package.json` against `npm view` and publishes only on difference.
 
-## Repo skills (issue #70)
+## Repo skills (issue #70, third skill in #105)
 
-Two repo-local skills live in `.pi/skills/` — the only project location pi 1.8.0
+Three repo-local skills live in `.pi/skills/` — the only project location pi 1.8.0
 loads from (`loadSkills()` resolves `<cwd>/.pi/skills`; a root `skills/`
 directory is package layout and is not loaded for a workspace). They are
 **not** shipped: `.pi/` is outside `package.json` `files` and there is no
-`pi.skills` manifest entry, because both skills name one language and one
+`pi.skills` manifest entry, because each skill names one language or one
 runtime — the same reason upstream keeps them `metadata.internal: true`.
 
 - `.pi/skills/performance-patterns` — the measured catalogue for this
@@ -259,13 +260,21 @@ runtime — the same reason upstream keeps them `metadata.internal: true`.
   sets, tuple-derived unions, exhaustive provenance maps, the required-note
   override table, bounded recursion, and why the runtime validator stays the
   gate for data the compile did not see.
+- `.pi/skills/pi-sdk-reverify` — the per-release re-verification procedure
+  (issue #105): resolve the release from npm first, diff the consumed tarball
+  surface named in `references/CONSUMED_SURFACE.md`, decide the #58 probe
+  trigger by file identity, check the #8 loader contract and the `ExtensionAPI`
+  symbols, run the empirical gate with no `src/` edit, and emit the three
+  proposal lists (adopt now / later / not applicable) plus the NaN capability
+  sweep. The worked 1.10.0 receipt is in the skill.
 
-Rules for both: a new row carries its measurement (a figure from this repo, not
-from memory) and lands in the catalogue in the same commit; the ported
-web-centric material stays out (no pooling, no `WeakRef`/`FinalizationRegistry`,
-no Core Web Vitals); a skill never instructs a command this repo does not have.
-Validate with `bun bench/issue-70-skills-perf-ts/probe.ts` — it prints the
-skills pi loads, the loader diagnostics and the eight-check skill screen.
+Rules for all three: a new row carries its measurement or its command (a figure
+from this repo, not from memory) and lands in the catalogue in the same commit;
+the ported web-centric material stays out (no pooling, no
+`WeakRef`/`FinalizationRegistry`, no Core Web Vitals); a skill never instructs a
+command this repo does not have. Validate with
+`bun bench/issue-70-skills-perf-ts/probe.ts` — it prints the skills pi loads, the
+loader diagnostics and the nine-check skill screen.
 
 ## Verified API facts (do not re-derive from stale docs)
 
@@ -848,8 +857,37 @@ skills pi loads, the loader diagnostics and the eight-check skill screen.
   pi-ai's status-code branch and silently re-arm the retry loop
   (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
   non-retryability through pi-ai's own `isRetryableAssistantError`).
-- **pi 1.9.1 / pi-ai 1.9.1 compat** (verified 2026-12-10, re-verification on
-  top of the 1.9.0 baseline; devDependencies 1.9.0 → 1.9.1, **package version
+- **pi 1.10.0 / pi-ai 1.10.0 compat** (verified 2026-12-12; devDependencies
+  1.9.1 → 1.10.0, package 1.9.5 → **1.10.0** because pi shipped a minor, peer
+  range unchanged at `^1.4.0` because nothing this package consumes needs
+  1.10.0). **No `src/` change comes from the release:** the tarball diff
+  (`npm pack`, 1.9.1 vs 1.10.0, `cmp` per file) shows every pi-ai file this
+  package consumes byte-identical — `dist/compat.js`, `dist/index.js`,
+  `dist/models.js`, `dist/models.d.ts`, `dist/api/openai-completions.js`,
+  `dist/api/simple-options.js`, `dist/utils/transcript.js`,
+  `dist/utils/overflow.js`, `dist/utils/retry.js`, `dist/utils/identity.js`,
+  `dist/env-api-keys.js`, `dist/types.d.ts`, `dist/compat.d.ts`,
+  `dist/providers/compat-schema.js` — so the #58 re-verification trigger does
+  NOT fire and no live probe was run (zero quota). What moved is inert for NaN:
+  pi-ai `dist/index.d.ts` adds the `AnthropicMessagesSettings` type re-export
+  (Anthropic route only); pi-coding-agent changes `core/extensions/loader.js`
+  (`registerPendingNamespace`/`getPendingNamespaces` plus a `getResourcePathKey`
+  dedup), `core/extensions/types.d.ts` (the new `PendingNamespace` interface and
+  the `reachesTools` doc note) and `dist/index.d.ts` (that type export), while
+  `core/provider-composer.js`, `core/model-resolver.js` and `dist/config.js` are
+  byte-identical. **The BREAKING `codemode` `reachesTools` change does not
+  apply:** every tool here registers synchronously inside the awaited factory,
+  so `pi.registerPendingNamespace` has nothing to wait for and is deliberately
+  not adopted. Empirically the gate passed with the bump and no `src/` edit:
+  `bun install` + the pre-change suite (1,011 pass in 71 files) + `bun run
+  typecheck` exit 0. The pre-change floor pins in
+  `test/pi-ai-1-9-0-contract.test.ts` now also pass (they were already floors);
+  its pi-coding-agent case lost its `< 2.0.0` upper bound in the same change,
+  leaving the NaN-facing invariant pins byte-unchanged. The new floors live in
+  `test/pi-ai-1-10-0-contract.test.ts` (RED on 1.9.1 by construction). Issue
+  #105; the release procedure is codified in `.pi/skills/pi-sdk-reverify`.
+- **pi 1.9.1 / pi-ai 1.9.1 compat** (verified 2026-12-10, the baseline before 1.10.0;
+  re-verification on top of the 1.9.0 baseline; devDependencies 1.9.0 → 1.9.1, **package version
   stays 1.9.3** — no src/ or scripts/ change, so there is nothing to release;
   peer range unchanged at `^1.4.0` because nothing here needs 1.9.1). **No `src/` change,
   no `scripts/` change:** the tarball diff (`npm pack`, 1.9.0 vs 1.9.1,

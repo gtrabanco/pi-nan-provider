@@ -30,7 +30,7 @@ import { describe, expect, test } from "bun:test";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import {
 	classifyContextOverflowError,
-	ESTIMATED_CHARS_PER_TOKEN,
+	ESTIMATED_BYTES_PER_TOKEN,
 	estimateRequestTokens,
 	NAN_GENERIC_BAD_REQUEST,
 } from "../src/context-overflow-classifier.ts";
@@ -263,7 +263,7 @@ describe("issue #52 — empty tool-call ids are repaired before the gateway sees
 
 describe("issue #52 — the measurement that forbids loosening the threshold", () => {
 	test("the archived payload is estimated ABOVE the model-reported token count", () => {
-		const estimated = Math.ceil(ARCHIVED_PAYLOAD_BYTES / ESTIMATED_CHARS_PER_TOKEN);
+		const estimated = Math.ceil(ARCHIVED_PAYLOAD_BYTES / ESTIMATED_BYTES_PER_TOKEN);
 		// 625,484 estimated vs 561,307 real: 3.867 bytes/token, so 3.47 is conservative,
 		// not optimistic. A larger divisor would let a real overflow escape.
 		expect(estimated).toBeGreaterThanOrEqual(ARCHIVED_PROMPT_TOKENS);
@@ -271,7 +271,7 @@ describe("issue #52 — the measurement that forbids loosening the threshold", (
 	});
 
 	test("the archived request is far below the window, so it was never a context overflow", () => {
-		const estimated = Math.ceil(ARCHIVED_PAYLOAD_BYTES / ESTIMATED_CHARS_PER_TOKEN);
+		const estimated = Math.ceil(ARCHIVED_PAYLOAD_BYTES / ESTIMATED_BYTES_PER_TOKEN);
 		expect(ARCHIVED_PROMPT_TOKENS / MIMO_CONTEXT_WINDOW).toBeLessThan(0.6);
 		expect(estimated).toBeLessThan(MIMO_CONTEXT_WINDOW);
 
@@ -304,9 +304,11 @@ describe("issue #52 — the measurement that forbids loosening the threshold", (
 		const tools = [{ type: "function", function: { name: "bash", description: "run", parameters: {} } }];
 		const messages = PHANTOM_TURN;
 		const expected =
-			systemPrompt.length + JSON.stringify(tools).length + JSON.stringify(messages).length;
+			Buffer.byteLength(systemPrompt, "utf8") +
+			Buffer.byteLength(JSON.stringify(tools) ?? "", "utf8") +
+			Buffer.byteLength(JSON.stringify(messages) ?? "", "utf8");
 		expect(estimateRequestTokens({ systemPrompt, tools, messages } as never)).toBe(
-			Math.ceil(expected / ESTIMATED_CHARS_PER_TOKEN),
+			Math.ceil(expected / ESTIMATED_BYTES_PER_TOKEN),
 		);
 	});
 });

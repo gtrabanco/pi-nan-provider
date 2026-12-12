@@ -60,11 +60,18 @@
  * provider text is preserved. A 524 on a small request (under the ceiling) is
  * left untouched — it is a genuine transient timeout.
  *
- * Estimation ratio: the same chars/3.47 the issue's offline session measurements
- * use (`chars/3.47 + ~31K tools + ~12K system`). The system prompt and tool
- * schemas are counted explicitly, so the constant is only applied to the
- * message/character budget. This is a heuristic for deciding whether a generic
- * 400 / 524 is plausibly an overflow — it never fabricates model metadata.
+ * Estimation ratio: the 3.47 divisor the issue's offline session measurements
+ * derived from real wire bytes (`bytes/3.47 + ~31K tools + ~12K system`). On the
+ * issue #52 payload the measured ratio is 3.867 bytes/token, so 3.47
+ * over-estimates by ~11.4 % — the direction that rewrites a genuine overflow
+ * instead of letting it wedge. The size is measured in UTF-8 bytes
+ * (`Buffer.byteLength`), the same metric `src/http-attempts.ts` records as
+ * `payload_bytes` (issue #105): ASCII transcripts are unchanged (UTF-8 byte
+ * length equals UTF-16 code-unit length there) and non-ASCII is counted by what
+ * it costs on the wire. The system prompt and tool schemas are counted
+ * explicitly, so the constant is only applied to the message budget. This is a
+ * heuristic for deciding whether a generic 400 / 524 is plausibly an overflow —
+ * it never fabricates model metadata.
  */
 
 import type {
@@ -92,33 +99,35 @@ export const NAN_GENERIC_BAD_REQUEST = "Invalid request. Check your request para
 export const NAN_COLD_CACHE_CEILING_TOKENS = 200_000;
 
 /**
- * Characters per token used for the request-size estimate. Same ratio as the
- * issue's offline measurements (chars/3.47); a conservative, provider-agnostic
- * heuristic, never a capability claim.
+ * Bytes per token used for the request-size estimate. The #52 measurement
+ * derived it from real wire bytes (2,170,428 bytes / 561,307 tokens = 3.867)
+ * and 3.47 intentionally over-estimates by ~11.4 %, so an overflow is rewritten
+ * before it can wedge. A byte-derived divisor, never a capability claim.
  */
-export const ESTIMATED_CHARS_PER_TOKEN = 3.47;
+export const ESTIMATED_BYTES_PER_TOKEN = 3.47;
 
 /**
- * Estimate the input tokens of an outgoing request from its character size.
+ * Estimate the input tokens of an outgoing request from its UTF-8 byte size.
  * Returns 0 when the context cannot be serialized (nothing is reclassified).
  */
 export function estimateRequestTokens(
 	context: Pick<Context, "systemPrompt" | "messages" | "tools"> | undefined,
 ): number {
 	if (!context) return 0;
-	const systemChars = typeof context.systemPrompt === "string" ? context.systemPrompt.length : 0;
-	const toolsChars = safeJsonLength(context.tools);
-	const messagesChars = safeJsonLength(context.messages);
-	const total = systemChars + toolsChars + messagesChars;
+	const systemBytes = typeof context.systemPrompt === "string" ? Buffer.byteLength(context.systemPrompt, "utf8") : 0;
+	const toolsBytes = safeJsonBytes(context.tools);
+	const messagesBytes = safeJsonBytes(context.messages);
+	const total = systemBytes + toolsBytes + messagesBytes;
 	if (!Number.isFinite(total) || total <= 0) return 0;
-	return Math.ceil(total / ESTIMATED_CHARS_PER_TOKEN);
+	return Math.ceil(total / ESTIMATED_BYTES_PER_TOKEN);
 }
 
-function safeJsonLength(value: unknown): number {
+function safeJsonBytes(value: unknown): number {
 	if (value === undefined || value === null) return 0;
 	if (Array.isArray(value) && value.length === 0) return 0;
 	try {
-		return JSON.stringify(value)?.length ?? 0;
+		const json = JSON.stringify(value);
+		return json === undefined ? 0 : Buffer.byteLength(json, "utf8");
 	} catch {
 		return 0;
 	}

@@ -4,7 +4,7 @@ import {
 	classifyContextOverflowError,
 	classifyStreamContextOverflow,
 	estimateRequestTokens,
-	ESTIMATED_CHARS_PER_TOKEN,
+	ESTIMATED_BYTES_PER_TOKEN,
 	isGenericNanBadRequest,
 	NAN_GENERIC_BAD_REQUEST,
 	withContextOverflowClassification,
@@ -61,12 +61,37 @@ describe("estimateRequestTokens", () => {
 		const systemPrompt = "s".repeat(3_470);
 		const messages = [{ role: "user", content: "m".repeat(3_470) }];
 		const tools = [{ name: "bash", description: "t".repeat(3_470) }];
-		const chars =
-			systemPrompt.length + JSON.stringify(messages).length + JSON.stringify(tools).length;
+		const bytes =
+			Buffer.byteLength(systemPrompt, "utf8") +
+			Buffer.byteLength(JSON.stringify(messages) ?? "", "utf8") +
+			Buffer.byteLength(JSON.stringify(tools) ?? "", "utf8");
 		expect(estimateRequestTokens({ systemPrompt, messages, tools } as never)).toBe(
-			Math.ceil(chars / ESTIMATED_CHARS_PER_TOKEN),
+			Math.ceil(bytes / ESTIMATED_BYTES_PER_TOKEN),
 		);
-		expect(ESTIMATED_CHARS_PER_TOKEN).toBe(3.47);
+		expect(ESTIMATED_BYTES_PER_TOKEN).toBe(3.47);
+	});
+
+	test("measures UTF-8 bytes, not UTF-16 code units (issue #105)", () => {
+		// ASCII is the unchanged case: byte length equals code-unit length, so the
+		// switch is invisible to every ASCII transcript.
+		const ascii = { messages: [{ role: "user", content: "plain ascii" }] };
+		const asciiJson = JSON.stringify(ascii.messages) ?? "";
+		const asciiBytes = Buffer.byteLength(asciiJson, "utf8");
+		expect(asciiBytes).toBe(asciiJson.length);
+		expect(estimateRequestTokens(ascii as never)).toBe(Math.ceil(asciiBytes / ESTIMATED_BYTES_PER_TOKEN));
+
+		// Non-ASCII is the case `.length` under-counted: a CJK body is three UTF-8
+		// bytes per character, so the byte estimate is strictly larger than the old
+		// char estimate and matches the `payload_bytes` metric the HTTP tap records.
+		const cjk = { messages: [{ role: "user", content: "模型上下文溢出测试" }] };
+		const cjkJson = JSON.stringify(cjk.messages) ?? "";
+		const cjkBytes = Buffer.byteLength(cjkJson, "utf8");
+		const cjkChars = cjkJson.length;
+		expect(cjkBytes).toBeGreaterThan(cjkChars);
+		expect(estimateRequestTokens(cjk as never)).toBe(Math.ceil(cjkBytes / ESTIMATED_BYTES_PER_TOKEN));
+		expect(estimateRequestTokens(cjk as never)).toBeGreaterThan(
+			Math.ceil(cjkChars / ESTIMATED_BYTES_PER_TOKEN),
+		);
 	});
 
 	test("returns 0 for an empty or unserializable context instead of over-claiming", () => {
