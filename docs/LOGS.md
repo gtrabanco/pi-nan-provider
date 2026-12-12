@@ -4004,3 +4004,9 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - Issue #77 unit complete: all 12 obligation rows verified, PR #78 merged, all findings from the second correction batch closed. No pending action on this unit.
 - If a new issue is picked up, run `EXTERNAL VERIFY` against `origin/main` as the read-only gate, then follow the same correction-batch loop.
+## 2026-12-10T21:44:16Z — fix/88-media-tool-read-controls — auto
+- **Commits:** 6 (`5fa3ef98…304a8b6c`)
+- **Files:** 12 files
+- **Summary:** Issue #88 (audit run-1 HIGH `media-nanstt-arbitrary-file-read-exfil`) applied end-to-end: test-first RED corpus, implementation in `src/nan-tools.ts` and `src/nan-tool-defs.ts`, two READMEs mirrored, CHANGELOG 1.9.3, version bump, unit ledgers, and PR #92 pushed against `main`. A branch-base correction caught `main@` having a single unpublished commit (`8e1dac4`, the audit's session log) that the pre-push push had inadvertently pulled in; rebased the PR branch to `origin/main`'s `8992730` with a force-with-lease on the own branch so the PR is exactly the unit with no extraneous work.
+- **Decisions:** D-88-09 the read root is `process.cwd()` with `realpath` on both sides (no new env var, PATCH scope); D-88-02 the size cap precedes the read while the sniff follows it; D-88-03 the 8 KiB cap lives at the two transcript-boundary helpers, not inside every runtime; D-88-11 the read gate is path-based and the residual TOCTOU race is documented, not hidden. PR body in Spanish with `Automatically generated using AI` sign-off.
+- **Next:** Owner review of PR #92 (https://github.com/gtrabanco/pi-nan-provider/pull/92); merge and the 1.9.3 publish stay the owner's. `main` local still carries `8e1dac4 docs(log): Auditoría de seguridad full …` — the audit's own session log — waiting for its own PR or direct merge.
