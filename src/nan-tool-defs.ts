@@ -131,7 +131,7 @@ export function nanMediaTools(): ToolDefinition[] {
 			name: "nan_embed",
 			label: "NaN Embed Text",
 			description:
-				"Turn text into 4096-dimension vectors with qwen3-embedding (NaN API) for RAG or semantic search; nan_rerank then orders whatever a search over those vectors brings back. Returns only a summary — item count, dimensions and input tokens — because the vectors are far too large to put in the conversation, so use this to populate a store rather than to read values.",
+				"Turn text into 4096-dimension vectors with qwen3-embedding (NaN API) for RAG or semantic search; nan_rerank then orders whatever a search over those vectors brings back. Returns only a summary — item count, dimensions (or the base64 payload size in chars) and input tokens — because the vectors are far too large to put in the conversation, so use this to populate a store rather than to read values.",
 			parameters: EMBED_PARAMS,
 			exposure: "deferred",
 			annotations: { readOnlyHint: true },

@@ -217,6 +217,30 @@ describe("issue #107 nanEmbed previous behaviour holds", () => {
 		expect(result.content).toHaveLength(1);
 	});
 
+	describe("base64 payloads are labelled as a payload, not as dimensions", () => {
+		const ENCODED = "3QAAAAAAAIA/AAAAQA=="; // 20 chars, NOT 20 dimensions
+
+		test("the summary names the base64 payload and its character length", async () => {
+			const { impl } = fetchSpy({ body: { data: [{ embedding: ENCODED }, { embedding: ENCODED }], usage: { prompt_tokens: 42 } } });
+
+			const result = await nanEmbed({ input: "solo", encoding_format: "base64", fetchImpl: impl });
+
+			expect(textOf(result)).toBe(
+				"Embedded 2 item(s), base64 payload (20 chars), 42 input tokens. Use a dedicated tool to inspect or store the vectors (truncated here for context).",
+			);
+			// The blob's character count must never masquerade as a dimension count.
+			expect(textOf(result)).not.toContain("20 dimensions");
+		});
+
+		test("an empty base64 string reports 0 chars, never a phantom dimension count", async () => {
+			const { impl } = fetchSpy({ body: { data: [{ embedding: "" }], usage: { prompt_tokens: 1 } } });
+
+			const result = await nanEmbed({ input: "solo", encoding_format: "base64", fetchImpl: impl });
+
+			expect(textOf(result)).toContain("base64 payload (0 chars)");
+		});
+	});
+
 	test("a 4096-dimension vector reports its length as today", async () => {
 		const vec = Array.from({ length: 4096 }, () => 0.1);
 		const { impl } = fetchSpy({ body: { data: [{ embedding: vec }, { embedding: vec }], usage: { prompt_tokens: 42 } } });

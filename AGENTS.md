@@ -817,10 +817,13 @@ loader diagnostics and the nine-check skill screen.
   live probe was run, because a pass-through does not justify quota. The raw
   pair sits outside `mediaToolsEnabled()` on purpose (S8): the gate governs the
   tools a model can call, and an importer has already chosen to use the module.
-  Tool output is unchanged: the summary literal and the rerank line format are
-  pinned in `test/issue-107-raw-media-api.test.ts` and the differential against
-  1.10.0 is byte-identical, including the pre-existing quirk that a base64
-  embed summary reports a string length as "dimensions".
+  Tool output is unchanged for the float path: the summary literal and the
+  rerank line format are pinned in `test/issue-107-raw-media-api.test.ts` and
+  the differential against 1.10.0 is byte-identical. The base64 embed summary
+  reported a string length as "dimensions" there (known-1); the follow-up unit
+  `docs/fix/base64-embed-summary-label` (package 1.10.2) relabels it as
+  `base64 payload (N chars)` — the payload shape stays unmeasured (PE-012), so
+  the summary names the payload instead of decoding or guessing dimensions.
 - **pi reports unhandled MCP registrations right after `session_start`** (verified
   on pi 0.99.1): `AgentSession.bindExtensions()` emits `session_start` and then
   calls `ExtensionRunner.reportUnhandledMcpServers()`, which raises

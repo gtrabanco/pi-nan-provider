@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.10.1-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.2-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) proveedor de modelos + herramientas de media nativas para [pi](https://github.com/earendil-works/pi).
@@ -206,7 +206,7 @@ Las herramientas de media están **activadas por defecto**. Usa `/nan-mcp` (o `N
 | :--- | :--- | :--- |
 | `nan_tts` | `POST /v1/audio/speech` (kokoro) | Síntesis de audio desde texto; el fichero se guarda en `~/nan-mcp-output/` (`NAN_OUTPUT_DIR`) con modo `0640`, con un nombre derivado de un hash corto del texto salvo que se pase `outputName`, y nunca sobrescribiendo un nombre existente (`-2`, `-3`, …). |
 | `nan_stt` | `POST /v1/audio/transcriptions` (whisper) | Transcribir un fichero de audio local (≤ 25 MB / ~2 min); texto plano o JSON verboso con tiempos por segmento. La ruta debe ser **absoluta, dentro del directorio de trabajo de la sesión**, un fichero regular y un contenedor de audio reconocido (`wav`, `mp3`, `m4a`, `ogg`, `flac`, `webm`, `aiff`, `caf`, `amr`, `au`) — cualquier otra cosa se rechaza antes de hacer la petición. |
-| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | Vectores de 4096 dimensiones para RAG/búsqueda semántica; entrada batched soportada. Devuelve un resumen (items, dims, tokens de entrada). |
+| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | Vectores de 4096 dimensiones para RAG/búsqueda semántica; entrada batched soportada. Devuelve un resumen (items, dims o tamaño del payload base64, tokens de entrada). |
 | `nan_rerank` | `POST /v1/rerank` (Qwen3-Reranker) | Ordenar documentos por relevancia a una query; devuelve score + índice original por documento. |
 | `nan_voices` | — (catálogo estático) | Los ids de voz kokoro que acepta `nan_tts`, agrupados por idioma. Sin llamada a la API, sin argumentos. |
 

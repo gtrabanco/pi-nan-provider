@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.10.1-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.2-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + native media tools for [pi](https://github.com/earendil-works/pi).
@@ -206,7 +206,7 @@ The media tools are **enabled by default**. Use `/nan-mcp` (or `NAN_MEDIA_MCP=0`
 | :--- | :--- | :--- |
 | `nan_tts` | `POST /v1/audio/speech` (kokoro) | Audio synthesis from text; the file lands in `~/nan-mcp-output/` (`NAN_OUTPUT_DIR`) with mode `0640`, named from a short hash of the text unless `outputName` is given, and never overwriting an existing name (`-2`, `-3`, …). |
 | `nan_stt` | `POST /v1/audio/transcriptions` (whisper) | Transcribe a local audio file (≤ 25 MB / ~2 min); plain text or verbose JSON with per-segment timings. The path must be **absolute, inside the session working directory**, a regular file, and a recognised audio container (`wav`, `mp3`, `m4a`, `ogg`, `flac`, `webm`, `aiff`, `caf`, `amr`, `au`) — anything else is refused before a request is made. |
-| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | 4096-dimension vectors for RAG/semantic search; batched input supported. Returns a summary (items, dims, input tokens). |
+| `nan_embed` | `POST /v1/embeddings` (qwen3-embedding) | 4096-dimension vectors for RAG/semantic search; batched input supported. Returns a summary (items, dims or base64 payload size, input tokens). |
 | `nan_rerank` | `POST /v1/rerank` (Qwen3-Reranker) | Order documents by relevance to a query; returns score + original index per document. |
 | `nan_voices` | — (static catalog) | The kokoro voice ids `nan_tts` accepts, grouped by language. No API call, no arguments. |
 
