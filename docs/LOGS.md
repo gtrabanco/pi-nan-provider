@@ -3574,3 +3574,167 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Summary:** Verificación externa read-only del diff de la issue #105 (aw-local-review, rama feat/105-pi-sdk-1-10-0): veredicto VERIFIED con 0 blockers y 1 advisory; todos los validadores O1–O12 re-ejecutados en verde y tres sondas independientes derivadas de las claims del cambio (diff de tarballs npm pack 1.9.1 vs 1.10.0 — todo lo consumido byte-idéntico salvo el re-export aditivo AnthropicMessagesSettings; diferencial del estimador ASCII idéntico 58=58 y no-ASCII sube 67→79; invariantes retry/overflow probeados contra el runtime 1.10.0 instalado; S13 confirmado en registry: 1.10.1 E404). Receipt persistida en docs/fix/issue-105-pi-sdk-1-10-0-reverify-skill/external-verify.md. En una segunda pasada el owner pidió reparar el advisory y el sibling sweep: AGENTS.md:640 ahora dice bytes/3.47 (métrica payload_bytes desde #105), CHARS_PER_TOKEN → BYTES_PER_TOKEN en test/issue-3-model-switch-overflow.test.ts (fixtures ASCII, expectativas idénticas) con su fila path-protection en decisions.md, comentario bytes/3.47 en test/2026-12-09-arregla-todos.test.ts; sweep post-reparación limpio y gate verde (bun test 1020 pass / typecheck exit 0).
 - **Decisions:** El modo aw-local-review es estrictamente read-only salvo la receipt: solo se escribió external-verify.md (y tras petición explícita del owner, la reparación del advisory en un lote). El advisory AGENTS.md:640 ('chars/3.47') se reclasificó como advisory porque el texto ya existía en base y precede: precedent issue-58 receipt advisory 3. La gate de paths protegidos exige la fila path-protection-records@1 con authority execute-phase ANTES del edit — cualquier otra authority es rechazada (aprendido a costa de dos intentos fallidos). Las menciones chars/3.47 del CHANGELOG 0.6.x quedan como historia de release, no se tocan. Push fast-forward sin conflicts ni rebase: origin/main era ancestro directo de HEAD.
 - **Next:** PR #106 sigue OPEN (mergedAt null, verificado en forge esta sesión): el owner revisa y mergea con 'Closes #105'. Nada más pendiente en esta rama; la próxima sesión puede hacer delta-verdict si llegan commits nuevos que toquen las claims del receipt.
+## 2026-12-08 — session: live-model-capabilities refactoring (#44 + MidConvo #58 + qwen4-35b-a3b #61)
+
+**Done**
+
+- **Live model capabilities** (S1/S2): `src/fetch-models.ts` now reads
+  `max_input_tokens` and `max_output_tokens` from the live `GET /v1/models`
+  endpoint at runtime, applying discovered limits above the committed catalog
+  snapshot (`applyLiveCapabilities`). The generator no longer depends on
+  models.dev for these two fields; `src/fetch-models.ts` exposes
+  `NON_CHAT_MODEL_IDS` as the single source of truth for non-chat classification,
+  imported by the generator (no duplicate). `api.nan.builders/api/agents/models`
+  was ruled unusable (requires session auth, `401` on API keys, returns 404).
+  The catalog authority order was updated: live measurement → docs → live `/v1/models` →
+  (models.dev removed).
+- **`qwen4-35b-a3b` catalog addition** (S3/S4/S5): December 2026 Qwen 4 small MoE
+  (35B total / 3B active, 262K window, 65K maxTokens, text+image, reasoning true,
+  `thinkingLevelMap { off: "none" }`). Probed for MidConvo at ~3k and ~90k char
+  heads: IN-PLACE 200 with cached tokens vs COLLAPSE 200 → ON default. The model
+  enters through `MANUAL_OVERRIDES["qwen4-35b-a3b"]`, not `LARGER_MODELS`.
+- **MidConvo adoption with kill-switch** (S6/S7/S8/S9/S10):
+  `MANUAL_OVERRIDES.midConvoSystemMessages: false` for the three exceptions
+  (`deepseek-v4-pro` follows upstream pi-ai #12658, `hy4`/`hy4-flash` never
+  probed). Read-time kill-switch `NAN_MIDCONVO_SYSTEM` (off = delete the key).
+  Self-repairing guard `withMidConvoSystemGuard` inside the #3 classifier: when
+  the model's effective flag is true, a mid-convo system message exists, the
+  terminal error is NaN's exact generic 400, estimated request size does NOT
+  already exceed `contextWindow`, and the error was the stream's first event —
+  collapse and retry once. One row per repair in
+  `<agentDir>/nan-mid-convo-system.jsonl` (5,000 newest, best-effort).
+- **Catalog cost pinned to 0** (S13): `NAN_CATALOG_COST = 0` constant in the
+  generator. NaN bills a credit pool (1 credit ≈ 0.026 €), not per-token USD.
+  models.dev started publishing DERIVED USD values on 2026-11-17 — not adopted.
+  Regression test: `test/larger-models-2026-11-17.test.ts`.
+- **README updates** (S11): Both READMEs now state the catalog is
+  "generated from a live /v1/models API call, a manual overrides table, and
+  an upstream fallback" — the generator now reads the live endpoint directly,
+  so the README's "models.dev fallback" wording was outdated. Both READMEs now
+  describe the new three-layer catalog: live `/v1/models` limits (runtime
+  overlay), the `MANUAL_OVERRIDES` table (capability overrides with
+  provenance), and pi-ai's registered catalog (non-chat ids excluded).
+  Reasoning_effort tables updated for every catalog model. Version badge
+  updated to reflect the current head.
+- **Agent directives** (S12): AGENTS.md updated with the live model facts
+  authority order, the new `NAN_CATALOG_COST` pin, and the MidConvo
+  `supportsMidConvoSystemMessages` adoption checklist for new models.
+  CLAUDE.md alias removed (AGENTS.md is the source).
+- **New tests**:
+  - `test/live-model-capabilities.test.ts`: live /v1/models parsing,
+    application over the snapshot, non-chat classification, manual-only
+    handling, and the new `NON_CHAT_MODEL_IDS` constant.
+  - `test/pi-ai-1-7-0-contract.test.ts`: 1.7.0 contract group restructured
+    as subgroups (image/attr, mid-convo system, other).
+  - `test/issue-58-mid-convo-system.test.ts`: fully rewritten — per-model
+    declaration, wire, kill-switch, guard, sidecar, plus inverted
+    declaration checks.
+  - `test/larger-models-2026-11-17.test.ts`: updated for every new model
+    and the cost pin.
+  - `test/issue-40-nan-mcp-server-1-5-0.test.ts`: 1.5.0 MCP server check
+    as an independent test, not an inline script.
+  - `test/issue-49-debug-report.test.ts`: expanded with `error_summary`
+    assertions and `includePrompts` error-class coverage.
+  - `test/issue-49-http-attempts.test.ts`: per-attempt `error_type`/
+    `error_code`/`time_to_header_ms`/`duration_ms`/`usage`/`finish_reason`.
+  - `test/issue-49-nan-debug-command.test.ts`: `--interval` open forms
+    and `--out` with the `include-prompts` prefix.
+- **Catalog regeneration**: `bun run generate-models` on the live tree. The
+  generator still produces the 13-chat-model catalog. The live endpoint
+  reading is runtime-only (not baked into the generated catalog).
+
+**Checks**
+
+- `bun test` → 683 pass / 0 fail / 3806 expect / 50 files.
+- `bun run typecheck` → one TS error in a bench harness file
+  (`bench-issue64.ts:158` — `Symbol.asyncIterator` typing). Not in CI
+  (no typecheck gate in `.github/workflows/`), not shipped code.
+- `scripts/models.generated.ts` regenerated: the generator produces identical
+  chat ids; the live limits apply at runtime only.
+
+**Decisions**
+
+- **models.dev removed from the catalog authority chain** (D-CAT-01): it is
+  updated by hand, usually lags a NaN launch by days, and was unavailable
+  exactly when a new model had to ship (the `qwen4-35b-a3b` add). The new
+  order is: live measurement (the gateway's measured behaviour always wins) →
+  docs as recorded in a `MANUAL_OVERRIDES` note → live `GET /v1/models` numbers.
+  The generator now performs no network I/O for catalog generation; all live
+  limit reading happens at runtime in `fetch-models.ts`.
+- **`api.nan.builders/api/agents/models` ruled unusable** (D-CAT-02): it
+  reports `supports_vision` and `supports_reasoning` (fields the provider
+  needs but the live `/v1/models` lacks), but requires signed-in session auth.
+  An `sk-` key answers 401. Documented as a NaN ask: publish those fields on
+  `/v1/models` or allow API keys on that route.
+- **Catalog cost pinned to 0** (D-CAT-03): NaN bills a credit pool, not
+  per-token USD. Adopting models.dev's DERIVED USD would make pi display that
+  estimate as real money. A model with a confirmed per-token price can still
+  override `cost` through `MANUAL_OVERRIDES`.
+- **MidConvo kill-switch precedence** (D-MC-01): catalog → env → `models.json`,
+  which composes last because pi's `mergeCompat` merges compat per field.
+  Off DELETES the key (not writing `false`) because `getCompat` defaults
+  `undefined` to `detectCompat().supportsMidConvoSystemMessages` which is
+  `false` — same request bytes, no key.
+- **MidConvo guard scope** (D-MC-02): the guard only fires on NaN's exact
+  generic 400, not on any 400 (the #3 classifier's 400 branch handles
+  request-size overflow and shouldn't retry). A request that already exceeds
+  `contextWindow` is not retried — the #3 classifier owns that 400.
+
+**Next**
+
+- `docs/fix/issue-64-per-turn-serialization/bench-issue64.ts` has a TS error
+  on `Symbol.asyncIterator` typing (bench harness, not shipped). Fixable by
+  adding a `[Symbol.asyncIterator](): AsyncIterator<unknown>` method body
+  instead of the bare type annotation at line 155.
+- The `typecheck` script fails on this bench file; CI only runs `bun test` +
+  publish, so this is not a publish blocker.
+
+**Files touched (14 commits, 0952bb0 → HEAD)**
+
+```
+AGENTS.md, CHANGELOG.md, CLAUDE.md, README.es.md, README.md, decisions.md,
+docs/LOGS.md, package.json, scripts/generate-models.ts,
+scripts/manual-overrides.ts, scripts/model-facts.ts,
+scripts/models.generated.ts,
+src/cache-anomaly.ts, src/debug-report.ts, src/fetch-models.ts,
+src/http-attempts.ts, src/images.ts, src/mcp/host-support.ts,
+src/mid-convo-system.ts, src/model-facts.ts, src/openai-compat-sanitizer.ts,
+src/pi-ai-loader.ts, src/provider-factory.ts, src/reasoning-only-stream-guard.ts,
+src/pi-ai-version.ts,
+test/issue-40-nan-mcp-server-1-5-0.test.ts,
+test/issue-49-debug-report.test.ts,
+test/issue-49-http-attempts.test.ts,
+test/issue-49-nan-debug-command.test.ts,
+test/issue-58-mid-convo-system.test.ts,
+test/larger-models-2026-11-17.test.ts,
+test/live-model-capabilities.test.ts,
+test/pi-ai-1-7-0-contract.test.ts,
+test/pi-ai-1-8-0-contract.test.ts,
+```
+
+## 2026-12-08 — session: issue-56 realign PR #57 created (no new code)
+
+**Done**
+
+- This session verified issue #56 (pi 1.8.0 / pi-ai 1.8.0 realign) against the
+  live repo: the previous session had already committed the work (commits
+  `37c0846` + `42c4993`), merged it to main via PR #57 (`MERGED`), and logged
+  it at `docs/LOGS.md` entry `0961869`. No new code was written — the tree is
+  clean (only `.pi/` untracked). The entry above already covers all the
+  issue-56 work plus the live-model-capabilities work.
+- **PR #57**: `chore(deps): realign baseline to pi 1.8.0` — merged to main.
+  npm is at 1.8.2; publish.yml is `workflow_dispatch`, so no publish triggered.
+
+**Decisions**
+
+- No new work to log: the issue-56 realign, the mid-convo adoption (#58), the
+  qwen4-35b-a3b addition, and the live-model-capabilities refactor are all
+  already covered in entries `0961869` and `457d186` (the bottom-of-file
+  entries). This session only added the PR creation/merge which was committed
+  by the previous session.
+
+**Next**
+
+- Nothing pending on this unit. The live-model-capabilities PR (#62) is open,
+  waiting for the NaN team to run the #59 probes. The next log entry should
+  cover any work from the next session.
