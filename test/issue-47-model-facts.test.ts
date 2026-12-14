@@ -175,7 +175,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 	},
 	"qwen3.8-max": {
 		toolCalling: "openai-tools",
-		maxTokensSemantics: "bounds-visible-answer",
+		maxTokensSemantics: "bounds-total",
 		thinkingBudget: "ignored",
 		cacheMode: "automatic",
 		billingClass: "credit-larger",
@@ -198,10 +198,11 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		structuredOutput: true,
 	},
 	// ── Issue #99: the seven December 2026 models ──────────────────────────
-	// Every cell is documented on the model card (checked 2026-12-11). The tool
-	// cells are the ones that matter in pi: it drives /v1/chat/completions with
-	// client-side tools, so `responses-only` models cannot run an agent turn and
-	// `openai-tools-reasoning-only` needs reasoning off.
+	// The cards (checked 2026-12-11) document the reasoning ladders, cache mode and
+	// prices; the 2026-12-14 wire measures the tool surface and structured output,
+	// and it supersedes two card claims: gpt-6.1-terra has no tools on
+	// /v1/chat/completions (`responses-only`, like the other two GPT ids) and the
+	// Claude trio publishes no response schema (D-101-15).
 	"glm5.4": {
 		toolCalling: "openai-tools",
 		maxTokensSemantics: "bounds-total",
@@ -211,7 +212,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		structuredOutput: true,
 	},
 	"gpt-6.1-terra": {
-		toolCalling: "openai-tools-reasoning-only",
+		toolCalling: "responses-only",
 		maxTokensSemantics: "bounds-total",
 		thinkingBudget: "unmeasured",
 		cacheMode: "automatic",
@@ -240,7 +241,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "unmeasured",
 		cacheMode: "opt-in",
 		billingClass: "credit-standard",
-		structuredOutput: true,
+		structuredOutput: false,
 	},
 	"claude-sonnet-5-5": {
 		toolCalling: "openai-tools",
@@ -248,7 +249,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "unmeasured",
 		cacheMode: "opt-in",
 		billingClass: "credit-larger",
-		structuredOutput: true,
+		structuredOutput: false,
 	},
 	"claude-opus-5-5": {
 		toolCalling: "openai-tools",
@@ -256,7 +257,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		thinkingBudget: "unmeasured",
 		cacheMode: "opt-in",
 		billingClass: "credit-larger",
-		structuredOutput: true,
+		structuredOutput: false,
 	},
 };
 
@@ -353,21 +354,33 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 	});
 
 	test("parallelToolCalls follows the endpoint: measured where the wire asserts it, unmeasured where it is silent", () => {
-		// Issue #101 S8: `supports_parallel_function_calling` is published per row
-		// on `GET /v1/models` (2026-12-11). The eight rows that assert `true` are
-		// measured facts; every other model's row says nothing, so its cell stays
-		// `unmeasured` — never `false`.
+		// Issue #101 S8 and the 2026-12-14 addendum: `supports_parallel_function_calling`
+		// is published per row on `GET /v1/models`. The rows that assert a value are
+		// measured facts — `true` or `false` alike, since a measured `false` is a
+		// measurement and not a synonym for silence; every other model's row says
+		// nothing, so its cell stays `unmeasured`.
 		const measured = CATALOG_IDS.filter((id) => factsById[id]!.parallelToolCalls !== "unmeasured");
 		expect(measured).toEqual([
+			"claude-haiku-5-5",
+			"claude-opus-5-5",
+			"claude-sonnet-5-5",
 			"deepseek-v4-flash",
 			"gemma4",
 			"glm5.3-flash",
+			"glm5.4",
+			"gpt-6-astra",
+			"gpt-6.1-sol",
+			"gpt-6.1-terra",
 			"mimo-v2.6-flash",
 			"qwen3.6",
 			"qwen3.8-flash",
 			"qwen4-35b-a3b",
 		]);
-		for (const id of measured) {
+		for (const id of ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra"]) {
+			expect(factsById[id]!.parallelToolCalls, id).toBe(false);
+			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("live-models");
+		}
+		for (const id of measured.filter((entry) => !entry.startsWith("gpt-6"))) {
 			expect(factsById[id]!.parallelToolCalls, id).toBe(true);
 			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("live-models");
 		}
@@ -457,7 +470,7 @@ describe("provenance per cell (S5)", () => {
 	test("the documented matrix cites the docs and the measurement, not a guess", () => {
 		expect(factsById["qwen3.8-flash"]!.provenance.toolCalling).toBe("docs");
 		expect(factsById["qwen3.8-flash"]!.provenance.maxTokensSemantics).toBe("measured-36");
-		expect(factsById["qwen3.8-max"]!.provenance.maxTokensSemantics).toBe("docs-reasoning");
+		expect(factsById["qwen3.8-max"]!.provenance.maxTokensSemantics).toBe("nan-73-answers");
 		expect(factsById["qwen3.8-max"]!.provenance.thinkingBudget).toBe("docs-reasoning");
 		expect(factsById["mimo-v2.6-flash"]!.provenance.cacheMode).toBe("model-guide");
 		expect(factsById["gemma4"]!.provenance.cacheMode).toBe("none");
@@ -483,7 +496,9 @@ describe("provenance per cell (S5)", () => {
 		expect(factsById["gemma4"]!.provenance.contextWindow).toBe("override");
 		// compat is the shared NAN_COMPAT constant unless the model overrides the field.
 		expect(factsById["gemma4"]!.provenance.compat).toBe("compat");
-		expect(factsById["qwen3.8-max"]!.provenance.compat).toBe("override");
+		// qwen3.8-max retired its maxTokensField override (issue #101 S16), so its
+		// compat is the shared constant again like every other model's.
+		expect(factsById["qwen3.8-max"]!.provenance.compat).toBe("compat");
 		// cost is the pinned-zero shared decision unless the model overrides it.
 		expect(factsById["gemma4"]!.provenance.cost).toBe("catalog-cost");
 	});

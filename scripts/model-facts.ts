@@ -245,7 +245,10 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 	"qwen3.8-max": declaration(
 		{
 			toolCalling: "openai-tools",
-			maxTokensSemantics: "bounds-visible-answer",
+			// NaN's own answer (issue #73, 2026-12-14): their `visible_answer` value
+			// for this model was not measured by them, and they direct treating it as
+			// `total` until they re-measure — which our 32/32 probe already showed.
+			maxTokensSemantics: "bounds-total",
 			thinkingBudget: "ignored",
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
@@ -253,7 +256,7 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			parallelToolCalls: "unmeasured",
 			structuredOutput: true,
 		},
-		{ maxTokensSemantics: "docs-reasoning", thinkingBudget: "docs-reasoning", structuredOutput: "live-models" },
+		{ maxTokensSemantics: "nan-73-answers", thinkingBudget: "docs-reasoning", structuredOutput: "live-models" },
 	),
 	// The December 2026 model: its card prices cached input (0.17 credits per 1M)
 	// and documents no opt-in, so the cache engages automatically. The community
@@ -285,11 +288,12 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 		{ structuredOutput: "live-models" },
 	),
 	// ── December 2026: the seven models of issue #99 ──────────────────────────
-	// Every cell cites the model card (`docs-99`, checked 2026-12-11). The two
-	// cells the cards document in a shape the older values could not express are
-	// the GPT tool surface (`openai-tools-reasoning-only` / `responses-only`) and
-	// the Claude cache mode: Anthropic's `cache_control` is an opt-in, while the
-	// GPT prefixes cache on their own.
+	// The card citations (`docs-99`, checked 2026-12-11) cover the cells the wire
+	// does not define: the reasoning ladders, the prices, the cache mode. The tool
+	// surface, `parallelToolCalls` and `structuredOutput` are measured by
+	// `GET /v1/models` (2026-12-14) and cite `live-models`; the wire supersedes two
+	// card claims there (terra's chat-completions tools, the Claude trio's
+	// structured output — D-101-15).
 	"glm5.4": declaration(
 		{
 			toolCalling: "openai-tools",
@@ -298,23 +302,40 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-larger",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+		{
+			toolCalling: "live-models",
+			maxTokensSemantics: "docs-99",
+			cacheMode: "docs-99",
+			billingClass: "docs-99",
+			parallelToolCalls: "live-models",
+			structuredOutput: "live-models",
+		},
 	),
 	"gpt-6.1-terra": declaration(
 		{
-			toolCalling: "openai-tools-reasoning-only",
+			// 2026-12-14 wire: `function_calling_endpoints: ["/v1/responses"]` with
+			// `supports_function_calling: false` — the 2026-12-11 card's
+			// "tools on chat completions with reasoning off" is superseded (D-101-15).
+			toolCalling: "responses-only",
 			maxTokensSemantics: "bounds-total",
 			thinkingBudget: "unmeasured",
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-larger",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: false,
 			structuredOutput: true,
 		},
-		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+		{
+			toolCalling: "live-models",
+			maxTokensSemantics: "docs-99",
+			cacheMode: "docs-99",
+			billingClass: "docs-99",
+			parallelToolCalls: "live-models",
+			structuredOutput: "live-models",
+		},
 	),
 	"gpt-6.1-sol": declaration(
 		{
@@ -324,10 +345,17 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-larger",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: false,
 			structuredOutput: true,
 		},
-		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+		{
+			toolCalling: "live-models",
+			maxTokensSemantics: "docs-99",
+			cacheMode: "docs-99",
+			billingClass: "docs-99",
+			parallelToolCalls: "live-models",
+			structuredOutput: "live-models",
+		},
 	),
 	"gpt-6-astra": declaration(
 		{
@@ -337,10 +365,17 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "automatic",
 			billingClass: "credit-larger",
-			parallelToolCalls: "unmeasured",
+			parallelToolCalls: false,
 			structuredOutput: true,
 		},
-		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+		{
+			toolCalling: "live-models",
+			maxTokensSemantics: "docs-99",
+			cacheMode: "docs-99",
+			billingClass: "docs-99",
+			parallelToolCalls: "live-models",
+			structuredOutput: "live-models",
+		},
 	),
 	"claude-haiku-5-5": declaration(
 		{
@@ -350,10 +385,19 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "opt-in",
 			billingClass: "credit-standard",
-			parallelToolCalls: "unmeasured",
-			structuredOutput: true,
+			parallelToolCalls: true,
+			// 2026-12-14 wire: `supports_response_schema: false` with
+			// `supports_json_object: false` on the Claude trio (D-101-15).
+			structuredOutput: false,
 		},
-		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+		{
+			toolCalling: "live-models",
+			maxTokensSemantics: "docs-99",
+			cacheMode: "docs-99",
+			billingClass: "docs-99",
+			parallelToolCalls: "live-models",
+			structuredOutput: "live-models",
+		},
 	),
 	"claude-sonnet-5-5": declaration(
 		{
@@ -363,10 +407,17 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "opt-in",
 			billingClass: "credit-larger",
-			parallelToolCalls: "unmeasured",
-			structuredOutput: true,
+			parallelToolCalls: true,
+			structuredOutput: false,
 		},
-		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+		{
+			toolCalling: "live-models",
+			maxTokensSemantics: "docs-99",
+			cacheMode: "docs-99",
+			billingClass: "docs-99",
+			parallelToolCalls: "live-models",
+			structuredOutput: "live-models",
+		},
 	),
 	"claude-opus-5-5": declaration(
 		{
@@ -376,9 +427,16 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			coldCeilingTokens: "unmeasured",
 			cacheMode: "opt-in",
 			billingClass: "credit-larger",
-			parallelToolCalls: "unmeasured",
-			structuredOutput: true,
+			parallelToolCalls: true,
+			structuredOutput: false,
 		},
-		{ toolCalling: "docs-99", maxTokensSemantics: "docs-99", cacheMode: "docs-99", billingClass: "docs-99", structuredOutput: "docs-99" },
+		{
+			toolCalling: "live-models",
+			maxTokensSemantics: "docs-99",
+			cacheMode: "docs-99",
+			billingClass: "docs-99",
+			parallelToolCalls: "live-models",
+			structuredOutput: "live-models",
+		},
 	),
 };

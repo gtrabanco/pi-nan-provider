@@ -105,22 +105,20 @@ describe("issue #36 — qwen3.8-flash is back on max_tokens", () => {
 		expect(/max_tokens/i.test(note)).toBe(true);
 	});
 
-	// `qwen3.8-max` keeps the field on docs evidence (docs/models 2026-11-17);
-	// its contract is independent of the #34 interim bound.
-	test("qwen3.8-max keeps maxTokensField 'max_completion_tokens'", () => {
+	// `qwen3.8-max` carried the field from 2026-11-17 on the card sentence; NaN's
+	// 2026-12-14 answer (issue #73 item 4) directs treating it as `total`, and
+	// issue #101's addendum retires the override (S16). The mechanism stays: a
+	// `models.json` override of `compat.maxTokensField` still preserves the field.
+	test("qwen3.8-max sends the classic max_tokens field", () => {
 		const entry = NAN_GENERATED_MODELS.find((e) => e.id === "qwen3.8-max");
 		expect(entry).toBeDefined();
-		expect(entry!.compat?.maxTokensField).toBe("max_completion_tokens");
+		expect(entry!.compat?.maxTokensField).not.toBe("max_completion_tokens");
 	});
 
-	test("every other catalog model keeps maxTokensField 'max_tokens'", () => {
+	test("no catalog model opts out of 'max_tokens'", () => {
 		expect(NAN_GENERATED_MODELS.length).toBeGreaterThan(1);
 		for (const entry of NAN_GENERATED_MODELS) {
-			if (entry.id === "qwen3.8-max") {
-				expect(entry.compat?.maxTokensField, entry.id).toBe("max_completion_tokens");
-				continue;
-			}
-			expect(entry.compat?.maxTokensField, entry.id).toBe("max_tokens");
+			expect(entry.compat?.maxTokensField, entry.id).not.toBe("max_completion_tokens");
 		}
 	});
 
@@ -135,10 +133,21 @@ describe("issue #36 — qwen3.8-flash is back on max_tokens", () => {
 		expect("max_completion_tokens" in gateway.lastBody()).toBe(false);
 	});
 
-	test("qwen3.8-max wire request still sends max_completion_tokens", async () => {
+	test("qwen3.8-max wire request sends max_tokens (not max_completion_tokens)", async () => {
 		const model = modelFor("qwen3.8-max");
-		expect(model.compat?.maxTokensField).toBe("max_completion_tokens");
+		expect(model.compat?.maxTokensField).not.toBe("max_completion_tokens");
 
+		const gateway = capturingGateway();
+		await runTurn(model, gateway);
+
+		expect(gateway.lastBody().max_tokens).toBe(32_768);
+		expect("max_completion_tokens" in gateway.lastBody()).toBe(false);
+	});
+
+	// The per-model mechanism itself is still honoured for a user opt-in: a
+	// `models.json` override of compat.maxTokensField keeps the field.
+	test("a models.json opt-in still preserves max_completion_tokens", async () => {
+		const model = { ...modelFor("qwen3.8-max"), compat: { ...modelFor("qwen3.8-max").compat, maxTokensField: "max_completion_tokens" as const } };
 		const gateway = capturingGateway();
 		await runTurn(model, gateway);
 

@@ -240,6 +240,18 @@ export interface LiveModelCapabilities {
 	maxTokensSemantics?: string;
 	/** The effort ladder the gateway ACCEPTS, applied-as aliases included. */
 	reasoningEffortLevels?: string[];
+	/**
+	 * The request routes that accept function tools on this model (addendum
+	 * 2026-12-14, `function_calling_endpoints`), e.g.
+	 * `["/v1/chat/completions", "/v1/responses"]` or `["/v1/responses"]`.
+	 *
+	 * This distinguishes "the model supports tools" from "this endpoint accepts
+	 * tools": pi-ai's `openai-completions` speaks `/v1/chat/completions` only, so
+	 * a chat model whose list omits it has to be served tools-less. Absent means
+	 * *unmeasured* — the row asserted nothing, so nothing is concluded (the same
+	 * tri-state rule the `supports_*` flags follow).
+	 */
+	functionCallingEndpoints?: string[];
 	supportsVision?: boolean;
 	supportsReasoning?: boolean;
 	supportsNoneReasoningEffort?: boolean;
@@ -314,11 +326,16 @@ function nonEmptyString(value: unknown): string | undefined {
 	return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
 }
 
-/** A level list keeps only its string members; an empty result is no list. */
-function effortLevels(value: unknown): string[] | undefined {
+/**
+ * A wire string list keeps only its non-empty string members; an empty result
+ * is no list (tri-state: absent/ill-typed are *unmeasured*, not `[]`).
+ */
+function stringList(value: unknown): string[] | undefined {
 	if (!Array.isArray(value)) return undefined;
-	const levels = value.filter((level): level is string => typeof level === "string" && level.trim().length > 0).map((level) => level.trim());
-	return levels.length > 0 ? levels : undefined;
+	const items = value
+		.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+		.map((item) => item.trim());
+	return items.length > 0 ? items : undefined;
 }
 
 function parseLiveRow(row: unknown): LiveModelCapabilities | undefined {
@@ -337,7 +354,8 @@ function parseLiveRow(row: unknown): LiveModelCapabilities | undefined {
 	const contextWindow = positiveTokenCount(record.max_input_tokens) ?? positiveTokenCount(record.context_window);
 	const maxTokens = positiveTokenCount(record.max_output_tokens);
 	const maxTokensSemantics = nonEmptyString(record.max_tokens_semantics);
-	const levels = effortLevels(record.reasoning_effort_levels);
+	const levels = stringList(record.reasoning_effort_levels);
+	const endpoints = stringList(record.function_calling_endpoints);
 	const vision = triStateFlag(record.supports_vision);
 	const reasoning = triStateFlag(record.supports_reasoning);
 	const noneEffort = triStateFlag(record.supports_none_reasoning_effort);
@@ -356,6 +374,7 @@ function parseLiveRow(row: unknown): LiveModelCapabilities | undefined {
 		...(maxTokens ? { maxTokens } : {}),
 		...(maxTokensSemantics ? { maxTokensSemantics } : {}),
 		...(levels ? { reasoningEffortLevels: levels } : {}),
+		...(endpoints ? { functionCallingEndpoints: endpoints } : {}),
 		...(vision !== undefined ? { supportsVision: vision } : {}),
 		...(reasoning !== undefined ? { supportsReasoning: reasoning } : {}),
 		...(noneEffort !== undefined ? { supportsNoneReasoningEffort: noneEffort } : {}),
@@ -479,39 +498,138 @@ export function resetLiveCapabilities(): void {
 }
 
 /**
- * Apply the endpoint-reported limits to a chat model. Everything else on the
- * model is left untouched: `reasoning`, `input`, `thinkingLevelMap` and
- * `compat` are capabilities `/models` does not report, so they keep coming
- * from the catalog. A pinned max-tokens ceiling is never raised (issue #20).
+ * The model fields a present wire value may override (S15's third rung).
+ * Everything here is a field `/v1/models` measures; a cell the row omits is
+ * *unmeasured* and must leave the catalog value alone.
+ */
+interface WireCapableModel {
+	contextWindow?: number;
+	maxTokens?: number;
+	reasoning?: boolean;
+	input?: readonly ("text" | "image")[];
+	thinkingLevelMap?: ThinkingLevelMap;
+	compat?: Record<string, unknown>;
+}
+
+function sameInput(current: readonly string[] | undefined, wanted: readonly string[]): boolean {
+	if (!current || current.length !== wanted.length) return false;
+	return current.every((value, index) => value === wanted[index]);
+}
+
+/**
+ * The thinking-level map a live row implies for a model that already has one.
  *
- * Each limit is applied on its own (issue #101 verify advisory 1): requiring
- * both fields meant a model declaring only one of them received neither the
- * endpoint's number nor the measured pin. The non-chat guard is the wire's own
- * `mode`, not the shape of the model — an embedding or image row carries
- * numbers too, and none of them may ever land on a chat model.
+ * The wire's `reasoning_effort_levels` is the list the gateway *accepts*, so it
+ * decides which opt-in levels (`xhigh`, `max`) pi can offer — pi-ai lists those
+ * two only when the map names them. The applied value a level already carries
+ * stays: D-101-08 records that the map encodes meaning (`mimo` `minimal` is
+ * applied as `low`) while the wire only says the alias is accepted. The off
+ * entry follows `supports_none_reasoning_effort` when the row asserts it.
+ */
+function wireThinkingLevelMap(current: ThinkingLevelMap | undefined, live: LiveModelCapabilities): ThinkingLevelMap | undefined {
+	const levels = live.reasoningEffortLevels;
+	if (!levels || levels.length === 0) return current;
+	const map: ThinkingLevelMap = { ...(current ?? {}) };
+	if (live.supportsNoneReasoningEffort !== undefined) {
+		map.off = live.supportsNoneReasoningEffort ? "none" : "minimal";
+	}
+	for (const level of ["xhigh", "max"] as const) {
+		if (levels.includes(level) && map[level] === undefined) map[level] = level;
+	}
+	return map;
+}
+
+function sameLevelMap(a: ThinkingLevelMap | undefined, b: ThinkingLevelMap | undefined): boolean {
+	if (a === b) return true;
+	if (!a || !b) return false;
+	const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+	for (const key of keys) {
+		if ((a as Record<string, unknown>)[key] !== (b as Record<string, unknown>)[key]) return false;
+	}
+	return true;
+}
+
+/**
+ * Apply every value the live row measures over a chat model (issue #101
+ * addendum 2026-12-14, the precedence contract).
+ *
+ * A present, well-typed wire value wins over the catalog: `context_window` /
+ * `max_output_tokens`, `supports_reasoning` → `reasoning`, `supports_vision` →
+ * `input`, the accepted effort ladder → the opt-in levels the map offers, and
+ * `supports_mid_conversation_system` → the compat flag (both directions, so a
+ * measured `false` also wins). A `null`/absent cell changes nothing: absence is
+ * *unmeasured*, and falling through to the catalog is the only safe reading.
+ *
+ * The caller's object is returned untouched when nothing differs — the healthy
+ * path keeps its identity allocation-free (issue #65).
+ */
+function applyWireCapabilities<T extends { id: string }>(model: T, live: LiveModelCapabilities): T {
+	const current = model as unknown as WireCapableModel;
+	let next: WireCapableModel | undefined;
+	const writable = (): WireCapableModel => (next ??= { ...current });
+
+	if (typeof current.contextWindow === "number" && live.contextWindow !== undefined && current.contextWindow !== live.contextWindow) {
+		writable().contextWindow = live.contextWindow;
+	}
+	if (typeof current.maxTokens === "number" && live.maxTokens !== undefined && current.maxTokens !== live.maxTokens) {
+		writable().maxTokens = live.maxTokens;
+	}
+	if (live.supportsReasoning !== undefined && current.reasoning !== live.supportsReasoning) {
+		writable().reasoning = live.supportsReasoning;
+	}
+	if (live.supportsVision !== undefined) {
+		const wanted: ("text" | "image")[] = live.supportsVision ? ["text", "image"] : ["text"];
+		if (!sameInput(current.input, wanted)) writable().input = wanted;
+	}
+	if (live.supportsMidConversationSystem !== undefined) {
+		const compat = current.compat ?? {};
+		if (compat.supportsMidConvoSystemMessages !== live.supportsMidConversationSystem) {
+			writable().compat = { ...compat, supportsMidConvoSystemMessages: live.supportsMidConversationSystem };
+		}
+	}
+	const map = wireThinkingLevelMap(current.thinkingLevelMap, live);
+	if (map !== current.thinkingLevelMap && !sameLevelMap(current.thinkingLevelMap, map)) {
+		writable().thinkingLevelMap = map;
+	}
+	return ((next as T | undefined) ?? model) as T;
+}
+
+/**
+ * Answer whether the live row says `/v1/chat/completions` accepts function
+ * tools (issue #101 addendum 2026-12-14).
+ *
+ * `undefined` means the row published no endpoint list — unmeasured — so the
+ * caller must keep its tools. pi-ai's `openai-completions` speaks that route
+ * only, which is why a row that lists `/v1/responses` alone has to be served
+ * tools-less instead of answering the gateway's 400 `param=tools`.
+ */
+export function chatCompletionsToolsFor(modelId: string): boolean | undefined {
+	const endpoints = liveCapabilities.get(modelId)?.functionCallingEndpoints;
+	if (!endpoints) return undefined;
+	return endpoints.includes("/v1/chat/completions");
+}
+
+/**
+ * Apply the endpoint's measured values to a chat model (the precedence
+ * contract, issue #101 addendum 2026-12-14).
+ *
+ * Order, highest first: user configuration (`models.json`, the mid-convo
+ * kill-switch — both compose outside this function), `MEASURED_PINS` (applied
+ * last here), the present wire values this function writes, then the catalog
+ * the model already carries. A pinned max-tokens ceiling is never raised
+ * (issue #20); each limit is applied on its own (issue #101 verify advisory 1),
+ * and the non-chat guard is the wire's own `mode`, not the shape of the model —
+ * an embedding or image row carries numbers too, and none of them may ever land
+ * on a chat model.
  */
 export function applyLiveCapabilities<T extends { id: string; api?: string }>(model: T): T {
 	if (model.api !== undefined && model.api !== NAN_COMPAT_API) return model;
 	const live = liveCapabilities.get(model.id);
 	if (!live) return model;
 	if (live.mode !== undefined && live.mode !== "chat") return model;
-	const chat = model as T & {
-		contextWindow?: number;
-		maxTokens?: number;
-	};
-	const applyWindow = typeof chat.contextWindow === "number" && live.contextWindow !== undefined;
-	const applyMax = typeof chat.maxTokens === "number" && live.maxTokens !== undefined;
-	if (!applyWindow && !applyMax && MEASURED_PINS[model.id] === undefined) {
-		// Nothing to apply: keep the caller's object so the served-set composer
-		// stays allocation-free on the healthy path (issue #65).
-		return model;
-	}
-	const next = { ...chat };
-	if (applyWindow) next.contextWindow = live.contextWindow as number;
-	if (applyMax) next.maxTokens = live.maxTokens as number;
 	// A measured pin wins over the advertised number, and only for the model it
 	// describes (issue #101 S6: mimo-v2.6-flash clamps at 2^20, not 1,050,000).
-	return applyMeasuredPin(next as T & { id: string }) as T;
+	return applyMeasuredPin(applyWireCapabilities(model, live)) as T;
 }
 
 export interface MergedCatalog {
@@ -766,10 +884,11 @@ export function overlayGeneratedCapabilities(
 }
 
 /**
- * Overlay the endpoint's limits on a catalog-built model without touching any
- * other capability. The endpoint always wins: it is the gateway answering for
- * the model it is serving right now, while the snapshot only records what was
- * true the day it was generated.
+ * Overlay the endpoint's measured values on a catalog-built model. The
+ * endpoint always wins when it publishes a present value: it is the gateway
+ * answering for the model it is serving right now, while the snapshot only
+ * records what was true the day it was generated (issue #101 addendum, the
+ * precedence contract). A cell the row omits keeps the catalog value.
  */
 function withLiveCaps(
 	model: Model<"openai-completions">,
@@ -778,18 +897,7 @@ function withLiveCaps(
 ): Model<"openai-completions"> {
 	const live = caps ?? liveCapabilities.get(model.id);
 	if (!live) return model;
-	const next = { ...model };
-	if (live.contextWindow) next.contextWindow = live.contextWindow;
-	if (live.maxTokens) next.maxTokens = live.maxTokens;
-	// `supports_mid_conversation_system` is the vendor measuring exactly what the
-	// issue #58 battery probes for, so a `true` is adopted here instead of being
-	// parsed and dropped (issue #101 verify advisory 3). Only `true` — a `false`
-	// or an absent key adds nothing, so the flag can never overturn a
-	// probe-backed value and a contradiction stays visible.
-	if (live.supportsMidConversationSystem === true && next.compat?.supportsMidConvoSystemMessages !== true) {
-		next.compat = { ...next.compat, supportsMidConvoSystemMessages: true };
-	}
-	return markCatalogBuilt(applyMeasuredPin(next));
+	return markCatalogBuilt(applyMeasuredPin(applyWireCapabilities(model, live)) as Model<"openai-completions">);
 }
 
 // ── Combined overlay for chat + image models (GAP 1: getAllModels wrapping) ─

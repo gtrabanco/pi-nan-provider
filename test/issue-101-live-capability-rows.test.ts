@@ -45,6 +45,16 @@ const WIRE = JSON.parse(
 const WIRE_ROWS = WIRE.data;
 const WIRE_BY_ID = new Map(WIRE_ROWS.map((row) => [row.id as string, row]));
 
+/**
+ * The 2026-12-14 capture, read by the cases whose subject is what the wire says
+ * *now*. The dated 2026-12-11 payload above stays the phase-A record (D-101-16);
+ * the addendum's own corpus is `test/issue-101-tool-endpoints-precedence.test.ts`.
+ */
+const LATEST_WIRE = JSON.parse(
+	readFileSync(new URL("./fixtures/nan-models-wire-2026-12-14.json", import.meta.url), "utf8"),
+) as { object: string; data: Record<string, unknown>[] };
+const LATEST_BY_ID = new Map(LATEST_WIRE.data.map((row) => [row.id as string, row]));
+
 function jsonFetch(body: unknown, status = 200): typeof fetch {
 	return (async () =>
 		new Response(JSON.stringify(body), {
@@ -541,8 +551,11 @@ describe("issue #101 — NAN_MODEL_FACTS takes the wire's measurements", () => {
 	});
 
 	test("a model the wire says nothing about keeps `unmeasured`, not `false`", () => {
-		for (const id of ["gpt-6.1-terra", "claude-opus-5-5", "glm5.3"]) {
-			expect(WIRE_BY_ID.get(id)!.supports_parallel_function_calling, id).toBeUndefined();
+		// The 2026-12-14 capture populated the seven December ids, so the silence
+		// set is the ids it still omits. The rule is unchanged: no assertion, no
+		// value (and no `false`).
+		for (const id of ["qwen4-max", "hy4-flash", "deepseek-v4-pro", "glm5.3", "kimi-k3.1-pro", "hy4"]) {
+			expect(LATEST_BY_ID.get(id)!.supports_parallel_function_calling, id).toBeUndefined();
 			expect(NAN_MODEL_FACTS[id]!.parallelToolCalls, id).toBe("unmeasured");
 			expect(NAN_MODEL_FACTS[id]!.provenance.parallelToolCalls, id).toBe("none");
 		}
@@ -587,9 +600,12 @@ describe("issue #101 — NAN_MODEL_FACTS takes the wire's measurements", () => {
 // ── Out of scope, frozen: nothing else may move ────────────────────────────
 
 describe("issue #101 — the frozen out-of-scope surface did not move", () => {
-	test("qwen3.8-max keeps the max_completion_tokens override (S10)", () => {
+	test("qwen3.8-max leaves the max_completion_tokens override (S10 met by S16)", () => {
+		// S10 froze the override "hasta respuesta"; the answer arrived on
+		// 2026-12-14 (issue #73 item 4: treat it as `total`), so the classic field
+		// is the correct one and the addendum retires the override (O21).
 		const entry = NAN_GENERATED_MODELS.find((model) => model.id === "qwen3.8-max")!;
-		expect(entry.compat?.maxTokensField).toBe("max_completion_tokens");
+		expect(entry.compat?.maxTokensField).toBe("max_tokens");
 	});
 
 	test("the five wire-null mid-convo models keep their current value (S11)", () => {
@@ -731,9 +747,19 @@ describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches th
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(true);
 	});
 
-	test("the wire's `false` never overturns a probe-backed `true`", () => {
+	test("a measured wire `false` now wins over a probe-backed `true` (S15, D-101-13)", () => {
+		// Superseded rule: advisory 3 kept the probe-backed value against a wire
+		// `false`. The owner's 2026-12-14 contract retires that exception — no
+		// manual pin survives a measured wire value — so the false is adopted.
 		const merged = mergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "qwen4-35b-a3b", mode: "chat", contextWindow: 262_144, supportsMidConversationSystem: false },
+		]);
+		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(false);
+	});
+
+	test("an absent mid-conversation cell still keeps the probe-backed `true`", () => {
+		const merged = mergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "qwen4-35b-a3b", mode: "chat", contextWindow: 262_144 },
 		]);
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(true);
 	});
