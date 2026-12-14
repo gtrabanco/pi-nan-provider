@@ -4039,3 +4039,16 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Summary:** External-verify of PR #108 (issue #107, programmatic media API): full verdict VERIFIED (0 blockers, 3 advisories) with gates re-run, RED corpus reproduced in scratch and an independent byte-identical differential; receipt persisted to docs/fix/107-raw-media-api/external-verify.md. Then the known-1 fix: the nan_embed base64 summary no longer prints the blob's char length as dimensions (now 'base64 payload (N chars)'), red-first corpus, sibling sweep, 1.10.2 — committed on fix/base64-embed-summary stacked on feat/107-raw-media-api and pushed. Also sent the NaN docs report for the /embeddings schema contradiction via POST /v1/feedback (fb_01m9mbkt2m61bb7w2j92m2fzhj).
 - **Decisions:** D-107-K1-01 honest label over decoding or dropping the segment (PE-012 stays unknown; the label is correct under every wire answer); D-107-K1-02 separate PATCH unit instead of folding into PR #108 (the #107 unit froze no-tool-change and its receipt pins the old text); D-107-K1-03 presentation-only scope. Verify protocol stayed read-only: provenance op reverted, all scratch removed.
 - **Next:** Owner review + PR for fix/base64-embed-summary (pushed, not yet opened); when NaN answers fb_01m9mbkt2m61bb7w2j92m2fzhj, add the measured base64 shape note if it contradicts the request schema.
+## 2026-12-14T02:00:25Z — feat/101-function-calling-endpoints — narrative
+- **Commits:** 2 (`2aafe721…a9272c25`)
+- **Files:** 23 files
+
+## 2026-12-14T02:00:19Z — feat/101-function-calling-endpoints — narrative
+- **Commits:** 2 (`2aafe721…a9272c25`)
+- **Files:** 23 files
+- **Summary:** External verify (delta) of the issue #101 addendum on feat/101-function-calling-endpoints: re-ran every gate and validator myself (bun test 1063 pass / 0 fail / 74 files, typecheck clean, generate-models idempotent, heading parity, badges 1.10.2), reproduced C10-C14 with writer-independence probes from /tmp scratch (S15 null/false precedence hook verbatim, tools-less serving over a tool history, D-101-17 off-map movement), spot check matched the receipt (62 pass). Verdict VERIFIED, persisted as the delta receipt in docs/fix/issue-101-live-capability-rows/external-verify.md; then folded the one advisory (AGENTS.md:575 stale max_completion_tokens clause).
+- **Decisions:** Delta verdict scope: corrections since the 2026-12-11 phase-A receipt landed inside this branch's addendum, so the receipt covers the full unit as extended rather than only the S14-S16 diff. Advisory folded by editing AGENTS.md's Larger-models bullet to past tense + retired marker pointing at the #101 addendum bullet; Known 1 (the 2026-12-04 bullet) deliberately left to its owning surface per the already-recorded defect filter. Receipt appended to the unit's external-verify.md (the only tree write during verification, per the mode's contract); no commit/push/branch — the implementer owns corrections.
+- **Next:** Commit the two uncommitted files (AGENTS.md advisory fold + the delta receipt in docs/fix/issue-101-live-capability-rows/external-verify.md) as part of the 1.10.2 release line, then open/refresh PR for feat/101-function-calling-endpoints against main.
+## 2026-12-14T02:00:58Z — feat/101-function-calling-endpoints — narrative
+- **Commits:** 4 (`2aafe721…f0a72148`)
+- **Files:** 25 files

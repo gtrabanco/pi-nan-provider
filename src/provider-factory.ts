@@ -63,6 +63,7 @@ import {
 	type OverlayEntry,
 	NAN_GENERATED_MODELS,
 	NON_CHAT_MODEL_IDS,
+	chatCompletionsToolsFor,
 } from "./fetch-models.ts";
 import { resolveOpenAICompletionsApi } from "./pi-ai-loader.ts";
 import { sanitizeOpenAICompatPayload } from "./openai-compat-sanitizer.ts";
@@ -147,15 +148,28 @@ function modelSendsMaxCompletionTokens(model: unknown): boolean {
 	return isObject(compat) && compat.maxTokensField === "max_completion_tokens";
 }
 
+/**
+ * Whether the model's live `/v1/models` row says the request has to leave
+ * without function tools (issue #101 addendum 2026-12-14): pi-ai's
+ * `openai-completions` speaks `/v1/chat/completions` only, and a row whose
+ * `function_calling_endpoints` omits it answers 400 `param=tools` there. A row
+ * that published no list is unmeasured, so tools stay.
+ */
+function modelMustDropTools(model: unknown): boolean {
+	if (!isObject(model) || typeof model.id !== "string") return false;
+	return chatCompletionsToolsFor(model.id) === false;
+}
+
 export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStreams {
-	const withSanitizer = <TOptions extends object | undefined>(options: TOptions): TOptions => {
+	const withSanitizer = <TOptions extends object | undefined>(options: TOptions, model: unknown): TOptions => {
 		const userOnPayload = isObject(options) ? (options.onPayload as unknown) : undefined;
 		return {
 			...((options ?? {}) as Record<string, unknown>),
-			onPayload: async (payload: unknown, model: unknown) => {
+			onPayload: async (payload: unknown) => {
 				const sanitized = sanitizeOpenAICompatPayload(payload, {
 					preserveStreamOptions: modelSupportsUsageInStreaming(model),
 					preserveMaxCompletionTokens: modelSendsMaxCompletionTokens(model),
+					dropTools: modelMustDropTools(model),
 				});
 				if (typeof userOnPayload === "function") {
 					const userResult = await (userOnPayload as (p: unknown, m: unknown) => unknown)(sanitized, model);
@@ -168,8 +182,8 @@ export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStre
 
 	return {
 		...api,
-		stream: (model, context, options) => api.stream(model, context, withSanitizer(options)),
-		streamSimple: (model, context, options) => api.streamSimple(model, context, withSanitizer(options)),
+		stream: (model, context, options) => api.stream(model, context, withSanitizer(options, model)),
+		streamSimple: (model, context, options) => api.streamSimple(model, context, withSanitizer(options, model)),
 	};
 }
 

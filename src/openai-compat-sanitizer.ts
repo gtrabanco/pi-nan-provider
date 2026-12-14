@@ -440,6 +440,15 @@ export interface SanitizerOptions {
 	 * payloads and non-overridden models stay on the strict shape.
 	 */
 	preserveMaxCompletionTokens?: boolean;
+	/**
+	 * Drop `tools` and `tool_choice` from the payload. Set when the model's live
+	 * `/v1/models` row lists `function_calling_endpoints` without
+	 * `/v1/chat/completions`: the gateway answers 400 `param=tools` on that route
+	 * for such a model (issue #101 addendum 2026-12-14), and pi-ai's
+	 * `openai-completions` speaks no other. `tool_choice` goes with it because a
+	 * choice without a tool list is not a valid request.
+	 */
+	dropTools?: boolean;
 }
 
 /**
@@ -481,6 +490,10 @@ export function sanitizeOpenAICompatPayload(payload: unknown, options: Sanitizer
 	) {
 		out.max_tokens = out.max_completion_tokens;
 		delete out.max_completion_tokens;
+	}
+	if (options.dropTools === true) {
+		delete out.tools;
+		delete out.tool_choice;
 	}
 	// NaN rejects an EMPTY `tools` array with HTTP 400 `Invalid request. Check
 	// your request parameters.` (verified against the live gateway 2026-09-09:

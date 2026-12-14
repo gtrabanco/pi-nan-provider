@@ -118,7 +118,9 @@ export const NAN_FACT_SOURCES = Object.freeze({
 	"docs-99":
 		"https://nan.builders/docs/models (checked 2026-12-11) — the December 2026 cards: reasoning ladders with their alias applications, the tool surface per endpoint, structured output, cache mode and the per-1M-token credit rates",
 	"live-models":
-		"GET https://api.nan.builders/v1/models (checked 2026-12-11, 28 rows) — the endpoint's own per-model capability flags: supports_vision, supports_reasoning, supports_tool_choice, supports_function_calling, supports_parallel_function_calling, supports_response_schema, supports_json_object. A value the row omits or sends as null is unmeasured, never false (issue #101); the captured payload ships as test/fixtures/nan-models-wire-2026-12-11.json",
+		"GET https://api.nan.builders/v1/models (checked 2026-12-14, 28 rows) — the endpoint's own per-model capability row: supports_vision, supports_reasoning, supports_none_reasoning_effort, supports_mid_conversation_system, supports_tool_choice, supports_function_calling, supports_parallel_function_calling, supports_response_schema, supports_json_object, supports_audio_input, reasoning_effort_levels and function_calling_endpoints. A value the row omits or sends as null is unmeasured, never false (issue #101; NaN's own answer, issue #73 2026-12-14: the field is omitted rather than faked). Captured payloads ship as test/fixtures/nan-models-wire-2026-12-11.json (phase A) and test/fixtures/nan-models-wire-2026-12-14.json (the addendum: 21 rows carrying function_calling_endpoints)",
+	"nan-73-answers":
+		"issue #73 comment 2026-12-14, NaN support's answers relayed by the maintainer: null in supports_* means unmeasured, never unsupported; max_tokens_semantics visible_answer bounds only the visible answer, but qwen3.8-max's value was not measured by NaN themselves, so they direct treating it as total (the classic max_tokens field) — which our own 32/32 probe of 2026-12-11 supports",
 	none: "no source: the cell is the \"unmeasured\" sentinel or a field the catalog does not declare; the entry's notes explain why",
 } as const);
 

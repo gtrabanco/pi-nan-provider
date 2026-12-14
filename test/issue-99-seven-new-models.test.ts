@@ -371,22 +371,26 @@ describe("issue #99 — model facts describe the seven (S2)", () => {
 	});
 
 	test("the GPT tool surface is expressible in data", () => {
-		expect(factsById["gpt-6.1-terra"]!.toolCalling).toBe("openai-tools-reasoning-only");
-		expect(factsById["gpt-6.1-sol"]!.toolCalling).toBe("responses-only");
-		expect(factsById["gpt-6-astra"]!.toolCalling).toBe("responses-only");
+		// The 2026-12-14 wire measures all three GPT ids on `/v1/responses` only,
+		// terra included — the card's "chat completions with reasoning off" claim is
+		// superseded (issue #101 addendum, D-101-15).
+		for (const id of ["gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"]) {
+			expect(factsById[id]!.toolCalling, `${id} tools`).toBe("responses-only");
+		}
 		for (const id of ["glm5.4", "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]) {
 			expect(factsById[id]!.toolCalling, `${id} tools`).toBe("openai-tools");
 		}
 	});
 
-	test("structured output follows the cards", () => {
-		// glm5.4 and the GPTs document json_object + json_schema; the Claude trio
-		// guarantees json_schema only (json_object can come back as prose).
+	test("structured output follows the wire", () => {
+		// glm5.4 and the GPTs publish `supports_response_schema` / `supports_json_object`;
+		// the Claude trio publishes both false on the 2026-12-14 wire, which supersedes
+		// the card's json_schema claim (issue #101 addendum, D-101-15).
 		for (const id of ["glm5.4", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"]) {
 			expect(factsById[id]!.structuredOutput, `${id} structured`).toBe(true);
 		}
 		for (const id of ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]) {
-			expect(factsById[id]!.structuredOutput, `${id} structured`).toBe(true);
+			expect(factsById[id]!.structuredOutput, `${id} structured`).toBe(false);
 		}
 	});
 

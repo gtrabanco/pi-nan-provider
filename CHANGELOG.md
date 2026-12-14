@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.2] - 2026-12-14
+
+### Added
+
+- **The live capability row now gates the tool surface per endpoint**
+  ([#101](https://github.com/gtrabanco/pi-nan-provider/issues/101) addendum,
+  2026-12-14). `GET /v1/models` publishes `function_calling_endpoints` on 21 of
+  its 28 rows, which separates "the model supports tools" from "this endpoint
+  accepts tools". A chat model whose list omits `/v1/chat/completions` —
+  `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.1-terra` today — is served without a
+  `tools` payload instead of provoking the gateway's `400 param=tools`; a row
+  that publishes no list is *unmeasured* and keeps its tools. pi-ai exposes no
+  "tools unsupported" flag, so the drop happens at the payload boundary the
+  sanitizer already owns, and `NAN_MODEL_FACTS[id].toolCalling` records the
+  distinction instead of a silent `false`.
+- **Wire-measured values beat the snapshot at serve time** (the 2026-12-14
+  precedence contract). `applyWireCapabilities` — shared by the live merge and
+  the read-time overlay — moves `reasoning`, `input`, the mid-conversation
+  compat flag, the offered effort levels and the limits when the row publishes
+  a present, well-typed value, so a model stays current without a release. The
+  measured `mimo-v2.6-flash` pin still applies last, and `models.json` /
+  `NAN_MIDCONVO_SYSTEM` still compose above the provider. A `null`/absent cell
+  never overwrites the catalog: absence is unmeasured, never `false`.
+
+### Changed
+
+- **`qwen3.8-max` sends the classic `max_tokens` again.** It carried
+  `max_completion_tokens` from 2026-11-17 on the card's "bounds the visible
+  answer only" sentence; a 32/32 probe (2026-12-11) showed reasoning cut at the
+  ceiling, and NaN answered on 2026-12-14 that their `visible_answer` value for
+  this model was not measured by them and that it must be treated as `total`
+  until they re-measure. No catalog entry opts out of the classic field any
+  more; the per-model sanitizer exemption stays for a `models.json` opt-in.
+- **`gpt-6.1-terra` becomes `responses-only` and the Claude trio records no
+  structured output**, both from the 2026-12-14 wire and the same precedence
+  rule. The cards had said terra accepts function tools on
+  `/v1/chat/completions` with reasoning off, and that Claude supports
+  `json_schema`; the wire publishes `/v1/responses` only (with
+  `supports_function_calling: false`) for terra and no response schema for the
+  Claude models. A measured `false` now wins over a manual value, so the facts
+  and the served behaviour follow the wire; the card claims stay in the entry
+  notes with their dates. `parallelToolCalls` is measured (not
+  `"unmeasured"`) on the seven December ids.
+
 ## [1.10.1] - 2026-12-12
 
 ### Added

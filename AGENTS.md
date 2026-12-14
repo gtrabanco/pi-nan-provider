@@ -437,7 +437,8 @@ loader diagnostics and the nine-check skill screen.
   (including `image_generation` / `video_generation`), `reasoning_effort_levels`
   and the `supports_*` flags (`vision`, `reasoning`, `none_reasoning_effort`,
   `mid_conversation_system`, `tool_choice`, `function_calling`,
-  `parallel_function_calling`, `response_schema`, `json_object`, `audio_input`).
+  `parallel_function_calling`, `response_schema`, `json_object`, `audio_input`,
+  plus `function_calling_endpoints` since the 2026-12-14 capture).
   `src/fetch-models.ts` reads all of them with TRI-STATE semantics: `true` and
   `false` are measurements, `null`/absent/ill-typed is *unmeasured* and the key
   is simply omitted — never coerced to `false`. The measured counterexamples:
@@ -461,10 +462,38 @@ loader diagnostics and the nine-check skill screen.
   **adopted when the row asserts `true`** — the vendor measuring exactly what
   the issue #58 battery probes for — on catalogue entries and placeholders
   alike, so a model NaN launches keeps its mid-conversation system messages
-  without a release. A `false` or an absent key adds nothing: the flag never
-  overturns a probe-backed value, so a model the endpoint says nothing about
-  stays at its recorded value (after the 2026-12-11 probe, only
-  `deepseek-v4-pro` still declares `false`, by upstream decision).
+  without a release. The `true`-only half of that advisory is **SUPERSEDED on
+  2026-12-14** by the owner's precedence contract below: a measured `false` now
+  wins too. The `null`/absent half stands — a model the endpoint says nothing
+  about keeps its recorded value, which is why `deepseek-v4-pro` still declares
+  `false` (upstream decision; its row publishes no mid-conversation flag).
+  **The 2026-12-14 addendum (package 1.10.2) is the precedence contract.** The
+  live wire beats `MANUAL_OVERRIDES` for anything it *measures* — limits,
+  `supports_*`, `reasoning_effort_levels`, `function_calling_endpoints`,
+  `max_tokens_semantics` — applied at serve time by `applyWireCapabilities`
+  (shared by the merge and the read-time overlay), which moves `reasoning`,
+  `input`, the compat flag and the offered ladder only when the row publishes a
+  present, well-typed value that differs; `MEASURED_PINS` still applies last and
+  user configuration (`models.json`, `NAN_MIDCONVO_SYSTEM`) still composes above
+  everything. `supports_mid_conversation_system: true` **and `false`** are both
+  adopted; a `null`/absent cell never competes. Consequences recorded in the
+  facts: `gpt-6.1-terra` is `responses-only` (the wire lists `/v1/responses` as
+  its only tool endpoint — the 2026-12-11 card claim that tools work on chat
+  completions with reasoning off is superseded), and the Claude trio records
+  `structuredOutput: false` (no response schema on the wire). A chat model whose
+  `function_calling_endpoints` omits `/v1/chat/completions` is **served
+  tools-less**: pi-ai has no "tools unsupported" model flag, so
+  `SanitizerOptions.dropTools` deletes `tools`/`tool_choice` in the payload
+  boundary for that model, which prevents the gateway's `400 param=tools`; a row
+  that publishes no list is unmeasured and keeps its tools. The same addendum
+  **retired `qwen3.8-max`'s `maxTokensField: "max_completion_tokens"`** on NaN's
+  own 2026-12-14 answer (their `visible_answer` value for that model was not
+  measured by them; treat it as `total`, which our 32/32 probe already showed),
+  so no catalog entry opts out of the classic field any more while the
+  per-model sanitizer mechanism stays for a `models.json` opt-in. Captures:
+  `test/fixtures/nan-models-wire-2026-12-11.json` is the phase-A record and
+  `test/fixtures/nan-models-wire-2026-12-14.json` is the addendum's (28 rows, 21
+  with `function_calling_endpoints`, the seven December ids carrying full rows).
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
   behind a signed-in session: an `sk-` key answers
@@ -543,9 +572,13 @@ loader diagnostics and the nine-check skill screen.
   the overrides. Reasoning: the docs keep `kimi-k3.1-pro` and
   `deepseek-v4-pro` out of the contract and state their `none` aliases are NOT
   mapped, so they declare no effort values and no `thinkingLevelMap`;
-  `qwen3.8-max` gets `maxTokensField: "max_completion_tokens"` because its
+  `qwen3.8-max` carried `maxTokensField: "max_completion_tokens"` because its
   `max_tokens` bounds only the visible answer (issue #34's quota failure
-  mode); `qwen3.8-flash` used the same interim field from #34 until NaN support
+  mode) — **retired in package 1.10.2** on NaN's 2026-12-14 answer that the
+  card's value was not measured by them and the model must be treated as
+  `total` until they re-measure (issue #101 addendum, S16; see the 2026-12-14
+  addendum bullet above): no catalog entry opts out of the classic field any
+  more; `qwen3.8-flash` used the same interim field from #34 until NaN support
   confirmed the deployed `max_tokens` fix on 2026-11-17, when #36 reverted it
   (package 1.5.7) — do not reintroduce it without a new measurement;
   `qwen4-max`, `qwen3.8-flash`, `hy4`, `hy4-flash` and `qwen3.8-max`
@@ -598,7 +631,7 @@ loader diagnostics and the nine-check skill screen.
   `test/issue-2-truncated-stream.test.ts`, `test/issue-4-token-usage.test.ts`,
   `test/issue-7-streaming-usage-default.test.ts`;
   issues #2, #4 and #7.
-- **The catalog declares `thinkingLevelMap` for reasoning suppression** (issue #16, measured 2026-09-27 against live gateway, repro script in the issue; extended 2026-11-17 from the docs for every model they now document). `deepseek-v4-flash` → `{ off: "none" }` (0 reasoning tokens, reproducible); `glm5.3-flash` and `glm5.3` → `{ off: "minimal" }` (38 reasoning tokens + answer; `none` does NOT work on glm5.3-flash — 13,382 tokens — and the docs state GLM always reasons, so `none` is applied as `minimal`); `qwen3.6`, `gemma4`, `qwen3.8-flash`, `qwen4-max`, `qwen4-35b-a3b`, `qwen3.8-max`, `hy4`, `hy4-flash` → `{ off: "none" }` (the NaN docs state that with no parameter these models reason by default and that `none` turns reasoning off — https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17 and 2026-12-04 for `qwen4-35b-a3b` — so `off` must send `none` explicitly). `kimi-k3.1-pro` and `deepseek-v4-pro` declare NO map: the docs keep them out of the reasoning contract and state their `none` aliases are not mapped, so `off` sends nothing and the model decides. pi-ai's `buildRequest` maps `reasoning: "off"` → `reasoningEffort: undefined` → fires the off-branch that checks `model.thinkingLevelMap?.off` (verified in pi-ai 1.5.1, `api/openai-completions.js` ~line 715). `reasoningEffortValues` is catalog documentation only — pi and pi-ai never read it (`rg reasoningEffortValues node_modules/@earendil-works` → no match on 1.5.1) — and it now lives in ONE place, each model's `MANUAL_OVERRIDES` entry, with no fallback map in the generator. Ladders follow the docs: `deepseek-v4-flash` `none`+minimal…max (the measured fact that only `none` *suppresses* is unchanged and still drives its off map), `mimo-v2.6-flash` `none`/low…max (`minimal` is applied as `low`, `xhigh` as `max`), GLM and the two new models include `xhigh`. `xhigh` and `max` are opt-in in pi-ai: `getSupportedThinkingLevels` only lists them when the map carries a non-null entry for that level, and `clampThinkingLevel` silently degrades a request for either one to `high` otherwise (pi-ai 1.5.1 `dist/models.js:701-713`; its README says both "are opt-in and require a non-null map entry"). NaN accepts both, so every model whose docs declare a ladder up to `max` now carries identity entries `{ xhigh: "xhigh", max: "max" }` — `deepseek-v4-flash`, `gemma4`, `qwen3.6`, `glm5.3`, `glm5.3-flash`, `qwen3.8-flash`, `qwen4-max`, `mimo-v2.6-flash` (the gateway applies `xhigh` as `max` there) — while `hy4`, `hy4-flash`, `qwen3.8-max` and `qwen4-35b-a3b` (docs document only the off switch) and `kimi-k3.1-pro`/`deepseek-v4-pro` (outside the contract) keep `off` alone and stay at `off`…`high`. Verified end to end: before the entries a `max` request reached the gateway as `reasoning_effort: "high"`; now it reaches it as `"max"`. **The December 2026 seven project every level the card says the gateway translates** (issue #99, external-verify advisory A1, folded): their cards state which value each alias is applied as, and pi-ai resolves the wire value through that same map (`params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`, `api/openai-completions.js` ~line 655, verified on 1.9.1), so each entry sends the applied value instead of the requested alias — `glm5.4` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "max" }`, `gpt-6.1-terra` `{ off: "none", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, `gpt-6.1-sol`/`gpt-6-astra` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, the Claude trio `{ off: "none", minimal: "low", xhigh: "max", max: "max" }`. `minimal` is selectable on every reasoning model (`getSupportedThinkingLevels` only filters `xhigh`/`max`), so leaving it unmapped sent the literal alias. That gap is now closed everywhere the cards state an application (issue #99 advisory A1 + the #101 follow-up fold, 2026-12-11): `mimo-v2.6-flash` and `hy4` map `minimal: "low"` (their cards document the application), and `qwen3.6`, `gemma4` and `qwen4-35b-a3b` map `minimal: "none"` (the qwen3.6/gemma4 contract row says "minimal turns it off too"; the same Qwen 4 reasoning family). `hy4-flash` (card documents only the off switch), `qwen3.8-max`/`qwen4-max` ("minimal to max" — a distinct documented level, identity) and the out-of-contract `kimi-k3.1-pro`/`deepseek-v4-pro` keep the alias verbatim by design. The README limits table records which models' `maxTokens` DOES bound reasoning plus answer (`qwen4-max`, `qwen4-35b-a3b`, `hy4`, `hy4-flash`, `mimo-v2.6-flash` per the 2026-11-17 docs plus the 2026-12-04 qwen4-35b-a3b card) versus the measured case where it does not (max_tokens=512 on deepseek-v4-flash still yielded 13,376 reasoning tokens).
+- **The catalog declares `thinkingLevelMap` for reasoning suppression** (issue #16, measured 2026-09-27 against live gateway, repro script in the issue; extended 2026-11-17 from the docs for every model they now document). `deepseek-v4-flash` → `{ off: "none" }` (0 reasoning tokens, reproducible); `glm5.3-flash` and `glm5.3` → `{ off: "minimal" }` (38 reasoning tokens + answer; `none` does NOT work on glm5.3-flash — 13,382 tokens — and the docs state GLM always reasons, so `none` is applied as `minimal`); `qwen3.6`, `gemma4`, `qwen3.8-flash`, `qwen4-max`, `qwen4-35b-a3b`, `qwen3.8-max`, `hy4`, `hy4-flash` → `{ off: "none" }` (the NaN docs state that with no parameter these models reason by default and that `none` turns reasoning off — https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17 and 2026-12-04 for `qwen4-35b-a3b` — so `off` must send `none` explicitly). `kimi-k3.1-pro` and `deepseek-v4-pro` declare NO map: the docs keep them out of the reasoning contract and state their `none` aliases are not mapped, so `off` sends nothing and the model decides. pi-ai's `buildRequest` maps `reasoning: "off"` → `reasoningEffort: undefined` → fires the off-branch that checks `model.thinkingLevelMap?.off` (verified in pi-ai 1.5.1, `api/openai-completions.js` ~line 715). `reasoningEffortValues` is catalog documentation only — pi and pi-ai never read it (`rg reasoningEffortValues node_modules/@earendil-works` → no match on 1.5.1) — and it now lives in ONE place, each model's `MANUAL_OVERRIDES` entry, with no fallback map in the generator. Ladders follow the docs: `deepseek-v4-flash` `none`+minimal…max (the measured fact that only `none` *suppresses* is unchanged and still drives its off map), `mimo-v2.6-flash` `none`/low…max (`minimal` is applied as `low`, `xhigh` as `max`), GLM and the two new models include `xhigh`. `xhigh` and `max` are opt-in in pi-ai: `getSupportedThinkingLevels` only lists them when the map carries a non-null entry for that level, and `clampThinkingLevel` silently degrades a request for either one to `high` otherwise (pi-ai 1.5.1 `dist/models.js:701-713`; its README says both "are opt-in and require a non-null map entry"). NaN accepts both, so every model whose docs declare a ladder up to `max` now carries identity entries `{ xhigh: "xhigh", max: "max" }` — `deepseek-v4-flash`, `gemma4`, `qwen3.6`, `glm5.3`, `glm5.3-flash`, `qwen3.8-flash`, `qwen4-max`, `mimo-v2.6-flash` (the gateway applies `xhigh` as `max` there) — while `hy4`, `hy4-flash`, `qwen3.8-max` and `qwen4-35b-a3b` (docs document only the off switch) keep `off` alone in the SNAPSHOT and `kimi-k3.1-pro`/`deepseek-v4-pro` (outside the contract) declare no `off` at all. Since the 2026-12-14 precedence contract the served model widens to whatever the wire publishes: those four rows publish the full ladder, so `applyWireCapabilities` adds the `xhigh`/`max` identity entries at serve time (the snapshot keeps its narrower map as the offline fallback), and `kimi-k3.1-pro`/`deepseek-v4-pro` keep sending no parameter because their rows publish no ladder. Verified end to end: before the entries a `max` request reached the gateway as `reasoning_effort: "high"`; now it reaches it as `"max"`. **The December 2026 seven project every level the card says the gateway translates** (issue #99, external-verify advisory A1, folded): their cards state which value each alias is applied as, and pi-ai resolves the wire value through that same map (`params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`, `api/openai-completions.js` ~line 655, verified on 1.9.1), so each entry sends the applied value instead of the requested alias — `glm5.4` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "max" }`, `gpt-6.1-terra` `{ off: "none", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, `gpt-6.1-sol`/`gpt-6-astra` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, the Claude trio `{ off: "none", minimal: "low", xhigh: "max", max: "max" }`. `minimal` is selectable on every reasoning model (`getSupportedThinkingLevels` only filters `xhigh`/`max`), so leaving it unmapped sent the literal alias. That gap is now closed everywhere the cards state an application (issue #99 advisory A1 + the #101 follow-up fold, 2026-12-11): `mimo-v2.6-flash` and `hy4` map `minimal: "low"` (their cards document the application), and `qwen3.6`, `gemma4` and `qwen4-35b-a3b` map `minimal: "none"` (the qwen3.6/gemma4 contract row says "minimal turns it off too"; the same Qwen 4 reasoning family). `hy4-flash` (card documents only the off switch), `qwen3.8-max`/`qwen4-max` ("minimal to max" — a distinct documented level, identity) and the out-of-contract `kimi-k3.1-pro`/`deepseek-v4-pro` keep the alias verbatim by design. The README limits table records which models' `maxTokens` DOES bound reasoning plus answer (`qwen4-max`, `qwen4-35b-a3b`, `hy4`, `hy4-flash`, `mimo-v2.6-flash` per the 2026-11-17 docs plus the 2026-12-04 qwen4-35b-a3b card) versus the measured case where it does not (max_tokens=512 on deepseek-v4-flash still yielded 13,376 reasoning tokens).
 - **Catalog cost is pinned to 0** (generator constant `NAN_CATALOG_COST`, recorded
   in `GENERATED_CATALOG_META.notes`). NaN bills a credit pool (1 credit ≈ 0.026 €),
   not per-token USD, so pi's per-token cost estimate has nothing to report. models.dev

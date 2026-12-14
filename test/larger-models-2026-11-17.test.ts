@@ -173,7 +173,7 @@ describe("2026-11-17 — documented limits replace the stale 32,768 default", ()
 		{ id: "hy4", contextWindow: 1_000_000, maxTokens: 64_000, input: ["text", "image"], field: "max_tokens" },
 		{ id: "kimi-k3.1-pro", contextWindow: 1_048_576, maxTokens: 1_048_576, input: ["text", "image"], field: "max_tokens" },
 		{ id: "deepseek-v4-pro", contextWindow: 1_048_576, maxTokens: 393_216, input: ["text"], field: "max_tokens" },
-		{ id: "qwen3.8-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], field: "max_completion_tokens" },
+		{ id: "qwen3.8-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], field: "max_tokens" },
 		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_000, input: ["text", "image"], field: "max_tokens" },
 	] as const;
 
@@ -395,18 +395,19 @@ describe("2026-11-17 — xhigh and max are selectable where the docs document th
 	});
 });
 
-describe("2026-11-17 — qwen3.8-max bounds the client budget", () => {
-	// The docs: `max_tokens` "only bounds the visible answer: the reasoning comes
-	// on top of it. To cap the total ... use max_completion_tokens" — the same
-	// quota failure mode #34 addressed for qwen3.8-flash. #36 reverted that
-	// model once NaN fixed its gateway; this one keeps the override on the
-	// 2026-11-17 docs evidence.
-	test("qwen3.8-max sends max_completion_tokens, never max_tokens", async () => {
+describe("2026-11-17 — qwen3.8-max bounds the client budget with the classic field", () => {
+	// The card said `max_tokens` "only bounds the visible answer: the reasoning comes
+	// on top of it. To cap the total ... use max_completion_tokens" — the same quota
+	// failure mode #34 addressed for qwen3.8-flash. A 32/32 probe (2026-12-11) showed
+	// reasoning cut at the ceiling, and NaN's 2026-12-14 answer (issue #73 item 4)
+	// directs treating the model as `total`, so the override retired (issue #101
+	// S16) and the classic field caps reasoning plus answer again.
+	test("qwen3.8-max sends max_tokens, never max_completion_tokens", async () => {
 		const gateway = capturingGateway();
 		await runTurn(modelFor("qwen3.8-max"), gateway, { maxTokens: 16_384 });
 
-		expect(gateway.lastBody().max_completion_tokens).toBe(16_384);
-		expect("max_tokens" in gateway.lastBody()).toBe(false);
+		expect(gateway.lastBody().max_tokens).toBe(16_384);
+		expect("max_completion_tokens" in gateway.lastBody()).toBe(false);
 	});
 
 	test("the new models keep the classic max_tokens field", async () => {

@@ -187,6 +187,14 @@ resumable from the diff.
 
 | 2026-12-11 | O17 — issue #59 closure probe | 12 models across three stages (≈400k prompt tokens total, ~35 credits): all 200 on IN-PLACE. `glm5.4` 448 vs 0; `gpt-6.1-terra`/`gpt-6.1-sol` 5,619 vs 0; `claude-haiku-5-5` 6,932 vs 0; `claude-sonnet-5-5`/`claude-opus-5-5` 0/0 with warm-up 6,895 (metric proven); `gpt-6-astra` 0 on every shape (metric silent); `glm5.3` 384/384, `qwen4-max` 256/256, `kimi-k3.1-pro` 512/512, `qwen3.8-flash`/`qwen3.8-max` 3,328/3,328 and 5,120/5,120 at scale. `hy4`/`hy4-flash` coherence 4/4 each with `reasoning_effort: none`, and the tools leg accepted on both | ok |
 
+| 2026-12-14 | O18 — `function_calling_endpoints` tri-state | endpoints group passes: the 2026-12-14 capture carries the field on 21 of 28 rows; the three GPT ids parse `["/v1/responses"]`, the Claude trio `["/v1/chat/completions","/v1/messages"]`, a veteran both routes; absent/empty/ill-typed carry no key; a mixed list keeps its string members | ok |
+| 2026-12-14 | O19 — tools-less serving | tools-less group passes: the live lookup answers `false` for the three GPT ids, `true` for a chat-completions row and `undefined` for an unknown id; the sanitizer deletes `tools`/`tool_choice` only under `dropTools`; the wrapper drops them for `gpt-6.1-terra` and keeps them for `deepseek-v4-flash`; a stale cache and a placeholder id follow their own row; the merge and the read path agree | ok |
+| 2026-12-14 | O20 — the precedence ladder | precedence group passes: a `null`/absent cell leaves the catalog object identical (identity), a present `false` flips `reasoning`/`input`/mid-convo, a `true` adds image input, the wire widens the offered ladder without changing a mapped value, the mimo pin still wins, and the merge path behaves like the read path; `test/issue-58-mid-convo-system.test.ts` 21 pass / 0 fail (the `false`-wins case updated under D-101-13) | ok |
+| 2026-12-14 | O21 — `qwen3.8-max` retirement | `bun test ./test/issue-34-max-completion-tokens.test.ts ./test/larger-models-2026-11-17.test.ts` → 70 pass / 0 fail; the facts cell is `bounds-total` citing `nan-73-answers`; the new case proves a `models.json` opt-in still preserves the field | ok |
+| 2026-12-14 | O22 — facts from the 2026-12-14 wire | `bun run generate-models` exits 0 twice (`model-facts catalog validated`), the two runs differ only in `fetchedAt`; the facts group asserts the three GPT ids `responses-only`, `parallelToolCalls` measured on the seven December ids (false on the GPT trio, true on the rest) and `structuredOutput: false` on the Claude trio | ok |
+| 2026-12-14 | O23 — two dated captures | `git diff --stat test/fixtures/nan-models-wire-2026-12-11.json` → no output; the addendum corpus parses the 2026-12-14 capture (28 rows, 21 with the field) | ok |
+| 2026-12-14 | O24 — gates, docs and differential | `bun test` → **1063 pass / 0 fail / 74 files**, wall **12.11 s** at load 14.06 on 6 cores (the ≤5 s budget is host-load bound, issue-99 advisory A4); `bun run typecheck` exit 0; heading-parity `diff` empty; `rg -c "version-1.10.2-blue" README.md README.es.md` → `1` and `1`; differential against `37319d9` with the same fixture: ids/`liveIds`/`nonChat` identical, only the authorized movements (qwen3.8-max compat field, the seven facts cells, the four `off` maps D-101-17) | ok |
+
 ## Log
 
 - 2026-12-11 — Intent resolved from state: no unit dir for #101, issue `OPEN`
@@ -237,3 +245,197 @@ resumable from the diff.
   growth rule forced a scale re-run on eight of them, which turned four into
   measured cache gains. Total ≈400k prompt tokens; the estimate at ask time
   (~205k) was low because it assumed the 4-call battery per model.
+
+---
+
+# Addendum 2026-12-14 — post-delivery scope (frozen)
+
+Issue #101 was closed with PR #102 merged, then the owner appended two
+comments that extend the unit and one tracking comment (#73, 2026-12-14) that
+names #101 actions. The ledgers are amended here, before the first line of the
+addendum's code, instead of being retrofitted afterwards.
+
+Baseline for the addendum: `main` @ `37319d9`, package **1.10.1** (tree clean,
+`main` == `origin/main`), pi / pi-ai **1.10.0**.
+
+## Verbatim request (addendum)
+
+Quoted from the issue comments, unedited.
+
+- **S14** — the 2026-12-11 (evening) addendum, re-verified against the live
+  gateway after NaN's deployment:
+  - "**New wire field `function_calling_endpoints`** (string[]): add to
+    `parseLiveRow`/`LiveModelCapabilities` with the same tri-state tolerance.
+    Values observed: `["/v1/responses"]` (gpt-6-astra, gpt-6.1-sol,
+    gpt-6.1-terra — `supports_function_calling: false` on chat completions),
+    `["/v1/chat/completions","/v1/messages"]` (Claude trio),
+    `["/v1/chat/completions","/v1/responses"]` (glm5.4 + all veterans)."
+  - "**Consume it in the merge**: a chat model whose `function_calling_endpoints`
+    lacks `/v1/chat/completions` must be served tools-less (pi-ai
+    `openai-completions` only speaks that route). Capability is "not reachable
+    by this client", never invented as false silently — record the distinction
+    so `NAN_MODEL_FACTS`/placeholders can carry it."
+  - "**Checklist item 1 fixtures**: refresh from tonight's capture — the 7 new
+    ids (claude-haiku/sonnet/opus-5-5, gpt-6-astra, gpt-6.1-sol, gpt-6.1-terra,
+    glm5.4) now publish full rows; they are the live proof that
+    placeholders-from-wire works (28 ids total, 21 chat)."
+  - "**`null` population progressed** on the new ids (mid-convo, parallel fn,
+    etc. concrete values) — keep the tri-state corpus asserting `null` stays
+    unmeasured, never false."
+- **S15** — the 2026-12-14 precedence contract:
+  - "Owner directive: the live wire must have precedence over `MANUAL_OVERRIDES`
+    for anything it *measures*, so a model stays current without a package
+    release — when a `null` on the wire becomes `true`/`false`/a number
+    tomorrow, the wire value must win over any persisted manual value."
+  - Ladder, item 1: "**User configuration** — `models.json` overrides and the
+    `NAN_MIDCONVO_SYSTEM` kill-switch / env vars. User intent always beats
+    provider truth (this is what composes last today via pi's `mergeCompat`)."
+  - Item 2: "**`MEASURED_PINS`** — our own live *behavior* measurements (mimo
+    2^20). These beat the wire because a measured failure mode outranks an
+    advertised number".
+  - Item 3: "**Wire-measured values** — `GET /v1/models` fields that are
+    `true`/`false`/a number. These beat the generated catalog:
+    `context_window`/`max_output_tokens` (already the case via
+    `applyLiveCapabilities`), and after #101 also `supports_*` flags,
+    `reasoning_effort_levels`, `function_calling_endpoints`,
+    `max_tokens_semantics`-derived semantics."
+  - "**a `null`/absent wire value must NOT overwrite the manual override** —
+    step 3 only fires on a present, well-typed value. Absence = fall through to
+    step 4."
+  - "Validation hook for tests: assert the merge ignores a `null` wire cell
+    while adopting a `false` wire cell for the same field, without touching the
+    catalog value."
+- **S16** — the #73 2026-12-14 answers that name #101 actions:
+  - "**Until then, treat qwen3.8-max as `total`.**"
+  - "**New item: retire `qwen3.8-max`'s `maxTokensField:
+    "max_completion_tokens"`** — replace with `total` semantics (classic
+    `max_tokens`). NaN's answer + our 32/32 probe both point the same way. This
+    also removes the sanitizer exemption for that model (preserved by the
+    retired `maxTokensField` only)."
+  - "Item 2 provenance upgraded: tri-state `null` = unmeasured, by NaN policy,
+    not just our inference. Fixture may cite the answer."
+  - "Item 5/mimo stays: the pin is temporary — when NaN corrects
+    `context_window` to 1,048,576, `MEASURED_PINS` retires with a dated note."
+
+### Assumptions (marked, not requirements)
+
+- **A3** — S15's "`reasoning_effort_levels` beat the generated catalog" is read
+  as *which levels the served model offers* (the wire's acceptance list), not as
+  replacing the applied value a level maps to. D-101-08 (the catalog's map
+  records the applied value, e.g. `mimo` `minimal` → `low`) stays in force: the
+  wire widens the offered set, the map keeps each level's meaning.
+- **A4** — `function_calling_endpoints` absent on a row is *unmeasured*, exactly
+  like a `null` `supports_*`; only a present list that omits
+  `/v1/chat/completions` may drop tools (S15's null rule applied to a list).
+  `supports_function_calling: false` alone does not drop tools, because NaN's
+  answer (#73 Q3, 2026-12-14) distinguishes "the model supports tools" from
+  "this endpoint accepts tools".
+
+## Decisions (addendum)
+
+- **D-101-12 — the wire's precedence over the catalog is applied at serve time,
+  not by rewriting the snapshot (S15).** `applyLiveCapabilities` (the read path)
+  and `withLiveCaps` (the merge path) apply the same `applyWireCapabilities`
+  helper: limits, `reasoning`, `input`, the offered thinking levels and
+  `compat.supportsMidConvoSystemMessages` move only when the wire publishes a
+  present, well-typed value that differs from the catalog; a `null`/absent cell
+  changes nothing. `MEASURED_PINS` still applies last (S15 item 2), and
+  `models.json` still composes above the provider (S15 item 1).
+- **D-101-13 — a wire `false` now beats a probe-backed `true` (S15), reversing
+  the advisory-3 rule.** The old rule ("`true` only; a `false` or absent key adds
+  nothing") is superseded by the owner's contract: "no manual pin survives a
+  measured wire value either way". The pinned advisory-3 case changes its
+  expectation for that reason, not to make a failure pass; the null half of the
+  rule is unchanged and still pinned.
+- **D-101-14 — tools are dropped at the payload boundary, because pi-ai has no
+  "tools unsupported" model flag (S14).** `wrapApiForStrictSanitization` reads
+  the live row for the streaming model and asks the sanitizer to delete `tools`
+  and `tool_choice` when the row's `function_calling_endpoints` excludes
+  `/v1/chat/completions`. The model itself still carries the wire's facts; pi
+  keeps its system prompt, and a mixed-history model switch is not rewritten —
+  the distinction the addendum demands is recorded in `NAN_MODEL_FACTS`
+  (`toolCalling`), not invented as a silent `false`.
+- **D-101-15 — `gpt-6.1-terra` becomes `responses-only` and the three Claude
+  models become `structuredOutput: false` (S15, S16).** The 2026-12-11 cards said
+  terra accepts function tools on `/v1/chat/completions` when reasoning is off
+  (`openai-tools-reasoning-only`) and that the Claude trio supports structured
+  output. The 2026-12-14 wire measures the opposite for the route pi drives:
+  terra publishes `function_calling_endpoints: ["/v1/responses"]` and
+  `supports_function_calling: false`, and the Claude trio publishes
+  `supports_response_schema: false` with `supports_json_object: false`. The wire
+  wins for a measured cell; both divergences carry their dates in the entry
+  notes and in this record.
+- **D-101-16 — the historical capture stays; the addendum adds a second dated
+  fixture (S14).** `test/fixtures/nan-models-wire-2026-12-11.json` is the
+  phase-A record its facts cite; the addendum's corpus parses
+  `test/fixtures/nan-models-wire-2026-12-14.json`, the capture whose 21 rows
+  carry `function_calling_endpoints` and whose seven December ids carry full
+  rows. Two dated captures, each cited, instead of rewriting a dated file.
+
+## Acceptance criteria (addendum)
+
+| id | S# | Criterion | Check |
+| :--- | :--- | :--- | :--- |
+| C10 | S14, S15 | `parseLiveRow` carries `functionCallingEndpoints` when the row publishes a well-typed non-empty string list, and omits the key for absent/empty/ill-typed values | endpoints tri-state group of `test/issue-101-tool-endpoints-precedence.test.ts` exits 0 |
+| C11 | S14 | A served chat model whose row excludes `/v1/chat/completions` sends no `tools`/`tool_choice`; a row that includes it, or publishes nothing, keeps them; the facts record the distinction | tools-less + facts groups exit 0 |
+| C12 | S15 | A present wire `true`/`false` overrides the catalog on `reasoning`, `input`, mid-conversation compat and the offered ladder; a `null`/absent cell leaves the catalog value untouched; `models.json` and `MEASURED_PINS` keep their precedence | precedence group exits 0 |
+| C13 | S16 | `qwen3.8-max` sends the classic `max_tokens` (no catalog entry opts out), and its `NAN_MODEL_FACTS.maxTokensSemantics` is `bounds-total` with the answer cited | `bun test ./test/issue-34-max-completion-tokens.test.ts ./test/issue-99-seven-new-models.test.ts` exits 0; facts group exits 0 |
+| C14 | S14, S15, S16 | Gates clean, READMEs in parity, version bumped under the pi-aligned policy, no AI stamp in code, no out-of-scope movement | `bun test` exits 0 in budget; `bun run typecheck` exits 0; heading diff empty; `rg "version-1.10.2-blue" README.md README.es.md` → 1 and 1 |
+
+## Tasks (addendum)
+
+- **P11** — RED: `test/issue-101-tool-endpoints-precedence.test.ts` against the
+  2026-12-14 fixture (endpoints tri-state, tools-less serving, wire precedence,
+  null never competing).
+- **P12** — `src/fetch-models.ts` (parse + `applyWireCapabilities`), the
+  sanitizer option, the wrapper wiring, the facts layer and the `qwen3.8-max`
+  retirement; regenerate.
+- **P13** — READMEs EN/ES, AGENTS.md, CHANGELOG, version `1.10.2`; gates and the
+  base-vs-change differential; hand-off.
+
+## Risk tier (addendum)
+
+```
+$ ceremony tier classify --paths src/fetch-models.ts src/openai-compat-sanitizer.ts \
+    src/provider-factory.ts src/model-facts-core.ts scripts/model-facts.ts \
+    scripts/manual-overrides.ts test/issue-101-tool-endpoints-precedence.test.ts \
+    README.md README.es.md AGENTS.md package.json CHANGELOG.md
+{ "contract": "risk-tier-verdict@1", "tier": "standard",
+  "reason": "1 path(s) carry executable content: src/fetch-models.ts",
+  "task_size": { "ceremony": "unit-doc", "verification": "gates" } }
+```
+
+Computed, not chosen: `standard`.
+
+## Scope notes (addendum)
+
+- In scope: S14, S15, and the S16 items that name #101 (`qwen3.8-max`'s
+  `maxTokensField`, the tri-state provenance wording, the mimo pin's temporary
+  status). S16's other consequences are #73's triggers and stay there.
+- Out of scope, unchanged: S10–S12's remaining cells (`max_input_tokens`
+  population policy, the `null` policy itself, docs↔wire schema authority,
+  cost) and the two "no field yet" asks (mid-conversation tools, cost on the
+  wire).
+- The live read used to capture the fixture is a token-free `GET /v1/models`
+  (HTTP 200, 28 rows); no chat completion was called for this addendum.
+
+- 2026-12-14 — Addendum resolved from state: issue #101 was closed and PR #102
+  merged, then two owner comments (2026-12-11 evening, 2026-12-14) and one #73
+  answer extended the unit. S14/S15/S16 frozen, obligations O18–O24 cut
+  `planned`, risk tier recomputed `standard`, before the first line of code.
+- 2026-12-14 — P11: the 2026-12-14 wire captured once (token-free `GET
+  /v1/models`, HTTP 200, 28 rows, 21 with `function_calling_endpoints`) and the
+  addendum corpus written RED first. The phase-A corpus showed three expected
+  failures (the populated `parallelToolCalls` cells, the retired override, the
+  reversed advisory-3 rule), each updated with its justification row.
+- 2026-12-14 — P12: `applyWireCapabilities` shared by the merge and the read
+  path, `dropTools` at the payload boundary, the facts cells moved to
+  `live-models`/`nan-73-answers`, `qwen3.8-max`'s `max_completion_tokens`
+  retired. `bun run generate-models` reproducible.
+- 2026-12-14 — P13: READMEs EN/ES (endpoint-scoped tools row, the three-GPT
+  correction, the qwen3.8-max retirement, the facts precedence), AGENTS.md
+  verified-facts block, CHANGELOG `1.10.2`, version `1.10.2` (the badges already
+  said so — the previous downgrade left them ahead of `package.json`).
+- 2026-12-14 — differential base `37319d9` vs head over the same fixture: no id,
+  limit, `input` or `reasoning` movement; the four `off` maps D-101-17 records
+  are the only capability surface that moved beyond the requested cells.
