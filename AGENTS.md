@@ -572,9 +572,13 @@ loader diagnostics and the nine-check skill screen.
   the overrides. Reasoning: the docs keep `kimi-k3.1-pro` and
   `deepseek-v4-pro` out of the contract and state their `none` aliases are NOT
   mapped, so they declare no effort values and no `thinkingLevelMap`;
-  `qwen3.8-max` gets `maxTokensField: "max_completion_tokens"` because its
+  `qwen3.8-max` carried `maxTokensField: "max_completion_tokens"` because its
   `max_tokens` bounds only the visible answer (issue #34's quota failure
-  mode); `qwen3.8-flash` used the same interim field from #34 until NaN support
+  mode) — **retired in package 1.10.2** on NaN's 2026-12-14 answer that the
+  card's value was not measured by them and the model must be treated as
+  `total` until they re-measure (issue #101 addendum, S16; see the 2026-12-14
+  addendum bullet above): no catalog entry opts out of the classic field any
+  more; `qwen3.8-flash` used the same interim field from #34 until NaN support
   confirmed the deployed `max_tokens` fix on 2026-11-17, when #36 reverted it
   (package 1.5.7) — do not reintroduce it without a new measurement;
   `qwen4-max`, `qwen3.8-flash`, `hy4`, `hy4-flash` and `qwen3.8-max`
