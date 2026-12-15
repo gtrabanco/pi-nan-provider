@@ -460,9 +460,9 @@ export async function createNanCompatibleProvider(
 			// stream through openai-completions exactly as before; the `-responses`
 			// twins (api `openai-responses`) stream through pi-ai's Responses API,
 			// so the closed GPT trio and glm5.4 carry tools with reasoning on. Both
-			// entries sit behind the SAME wrapper chain (the chat-completions
-			// sanitizer is a structural no-op on a responses-shaped payload, which
-			// has no `messages` array).
+			// entries sit behind the SAME wrapper chain; the shared sanitizer
+			// rewrites chat `messages` payloads and strips `status` from replayed
+			// `reasoning` items in responses `input` payloads (issue #112).
 			// The map literal needs the union key; see the type note on `toModel`.
 			api: {
 				"openai-completions": withHttpAttemptCapture(

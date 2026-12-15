@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.4] - 2026-12-15
+
+### Fixed
+
+- **`/v1/responses` reasoning items lose `status` before replay**
+  ([#112](https://github.com/gtrabanco/pi-nan-provider/issues/112)).
+  NaN emits `type: "reasoning"` items with `status: "completed"` and rejects
+  that field when the client resends the item inside `input`
+  (`400 Unknown parameter: 'input[N].status'`), while `message` and
+  `function_call` items accept it. pi-ai stores the reasoning item in the
+  thinking block's signature and replays it verbatim, so multi-turn sessions on
+  the `-responses` twins wedged on the second turn. The shared payload
+  sanitizer now processes responses-shaped payloads (`input` array, no
+  `messages`) and strips `status` from `type: "reasoning"` input items only,
+  keeping `encrypted_content`, `id`, `summary` and every other field; the chat
+  sanitizer path is unchanged.
+
 ## [1.10.3] - 2026-12-15
 
 ### Fixed
