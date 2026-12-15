@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.6] - 2026-12-15
+
+### Changed
+
+- **Typechecking runs through `bun check --incremental` instead of
+  `bunx tsc --noEmit`.** The `typecheck` script name is unchanged — the
+  pre-push hook, CI and every doc/citation keep invoking
+  `bun run typecheck` — only the command moved. A warm check of the tree
+  takes ~40 ms instead of tsc's full pass; cold checks use all CPU cores.
+  The incremental cache lives in Bun's global state, not the git tree.
+- **Formatter: `bun fmt`** (`scripts.fmt`) plus a `fmt:check` counterpart
+  (`bun fmt --check`) for gates. The 2026-12-15 tree currently has ~250
+  already non-conforming files (mostly `docs/` ledgers and historical
+  session logs), so `bun fmt` is NOT wired into the pre-push gate yet — run
+  it deliberately; a gate wiring after a normalization pass would be a
+  separate change.
+
 ## [1.10.5] - 2026-12-15
 
 ### Fixed

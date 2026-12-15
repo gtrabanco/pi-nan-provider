@@ -1,7 +1,8 @@
 #!/bin/sh
 # Pre-push gate: the deterministic CI checks, run locally before every push.
-# Mirrors .github/workflows/publish.yml (catalog regen + tests + typecheck);
-# the registry/publish steps stay CI-only. Suite runtime: issue #77.
+# Mirrors .github/workflows/publish.yml (catalog regen + tests + typecheck via
+# `bun check --incremental`); the registry/publish steps stay CI-only. Suite
+# runtime: issue #77.
 # A push that only touches the session log skips the gate (issue #77): no code
 # changed, so there is nothing to regenerate or verify.
 # Escape hatch (never to ship failing tests): git push --no-verify
@@ -51,7 +52,7 @@ fi
 echo "pre-push: bun test"
 bun test
 
-echo "pre-push: bun run typecheck"
+echo "pre-push: bun run typecheck (bun check --incremental)"
 bun run typecheck
 
 echo "pre-push: OK — gates green"

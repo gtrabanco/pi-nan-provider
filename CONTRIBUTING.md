@@ -16,7 +16,8 @@ Full policy is in [`AGENTS.md`](AGENTS.md) under *AI-generated content must be s
 ```bash
 bun install
 bun test          # all tests must pass
-bun run typecheck # typecheck must be clean (bunx-resolved tsc)
+bun run typecheck # typecheck must be clean (bun check --incremental)
+bun run fmt       # formatter must be applied before commit (bun fmt)
 ```
 
 The upstream contracts this package must follow live in pi's own docs (`docs/custom-provider.md`, `docs/packages.md` shipped with `@earendil-works/pi-coding-agent`) and in NaN's OpenAPI spec (`https://nan.builders/openapi.json`). Verify API surfaces against the installed `@earendil-works/pi-ai`/`pi-coding-agent` versions — doc snippets can be stale (see `AGENTS.md` for known corrections).
@@ -53,7 +54,7 @@ git config core.hooksPath .githooks
 1. `bun run generate-models` — fails the push if `scripts/models.generated.ts`
    comes out stale (commit the regenerated catalog);
 2. `bun test` — must exit 0;
-3. `bun run typecheck` — must exit 0.
+3. `bun run typecheck` — must exit 0 (bun check --incremental under the hood).
 
 A push whose changed paths are all session-log paths (`docs/LOGS.md`,
 `.agentic-workflow/journal/**`) skips all three: no code changed, so there is

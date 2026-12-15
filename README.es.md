@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.10.5-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.6-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) proveedor de modelos + herramientas de media nativas para [pi](https://github.com/earendil-works/pi).
@@ -706,7 +706,8 @@ El parámetro `reasoning_effort` de NaN controla cuánto piensa el modelo antes 
 bun install
 bun run generate-models   # Regenerar catálogo de fallback
 bun test                  # Ejecutar todos los tests
-bun run typecheck         # Ejecutar typechecking
+bun run typecheck         # Typechecking (bun check --incremental)
+bun run fmt               # Formatear el árbol (bun fmt); fmt:check solo verifica
 bun run check-pi-sdk-versions           # ¿Hay una versión nueva de pi / pi-ai?
 bun bench/issue-69-sanitizer-single-pass/bench.ts   # Benchmarks y diferenciales (ver `bench/`)
 ```

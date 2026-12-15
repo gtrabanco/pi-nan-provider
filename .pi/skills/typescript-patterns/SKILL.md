@@ -20,7 +20,7 @@ Two rules bound the page:
 
 - **Measured, never remembered.** Every claim about the compiler was compiled on
   the pinned one: `typescript` 7.0.2 in `devDependencies`, run as
-  `bun run typecheck` (that is `bunx tsc --noEmit`).
+  `bun run typecheck` (that is `bun check --incremental`).
 - **The type is not the gate for data the build did not see.** A manual table can
   claim a type it does not honour; the runtime validator decides, and a
   type-level trick never replaces it (T8).
@@ -35,7 +35,8 @@ Two rules bound the page:
    not have.
 2. `typescript` in `devDependencies` and `bunx tsc --version`: a version floor in
    a pattern below is compared against *that* number, not against a release you
-   remember.
+   remember. (The gate command is `bun check --incremental`; `bunx tsc` stays
+   valid here because it only reads the version.)
 3. The tree's own budget: `src/model-facts-core.ts` and `scripts/manual-overrides.ts`
    are the fixtures that matter here. A new type-level shape belongs beside them,
    not in a separate experiment.

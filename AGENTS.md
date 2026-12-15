@@ -155,7 +155,8 @@ Run both before considering any task done:
 
 ```bash
 bun test        # all tests must pass
-bun run typecheck  # typecheck must be clean (bunx resolves tsc; bun publish lifecycle lacks node_modules/.bin on PATH)
+bun run typecheck  # typecheck must be clean (bun check --incremental; falls back to all-core cold checks)
+bun run fmt     # formatter is bun fmt; run it before committing
 ```
 
 The same gate is enforced before every `git push` by `.githooks/pre-push`

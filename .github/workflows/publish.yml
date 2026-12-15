@@ -28,7 +28,7 @@ jobs:
         run: bun test
 
       - name: Typecheck
-        run: bun run typecheck
+        run: bun run typecheck # bun check --incremental
 
       - name: Publish if version changed
         run: |
