@@ -57,15 +57,16 @@ import {
 	DEFAULT_MODELS_TIMEOUT_MS,
 	resolveCatalog,
 	type CatalogSource,
+	type NanChatApi,
 	overlayGeneratedCapabilities,
 	buildOverlayMap,
 	applyOverlay,
 	type OverlayEntry,
 	NAN_GENERATED_MODELS,
 	NON_CHAT_MODEL_IDS,
-	chatCompletionsToolsFor,
+	chatCompletionsToolPolicyFor,
 } from "./fetch-models.ts";
-import { resolveOpenAICompletionsApi } from "./pi-ai-loader.ts";
+import { resolveOpenAICompletionsApi, resolveOpenAIResponsesApi } from "./pi-ai-loader.ts";
 import { sanitizeOpenAICompatPayload } from "./openai-compat-sanitizer.ts";
 
 export interface OpenAICompatibleProviderConfig {
@@ -149,15 +150,21 @@ function modelSendsMaxCompletionTokens(model: unknown): boolean {
 }
 
 /**
- * Whether the model's live `/v1/models` row says the request has to leave
- * without function tools (issue #101 addendum 2026-12-14): pi-ai's
- * `openai-completions` speaks `/v1/chat/completions` only, and a row whose
- * `function_calling_endpoints` omits it answers 400 `param=tools` there. A row
- * that published no list is unmeasured, so tools stay.
+ * The chat tool policy the model's live `/v1/models` row and catalog pin ask
+ * for (issues #101 addendum and #110): pi-ai's `openai-completions` speaks
+ * `/v1/chat/completions` only, and a row whose `function_calling_endpoints`
+ * omits it answers 400 `param=tools` there — unless the model documents chat
+ * tools exactly at `reasoning_effort: "none"` (`gpt-6.1-terra`), in which case
+ * the payload's own field decides at sanitize time. A row that published no
+ * list is unmeasured, so tools stay.
  */
-function modelMustDropTools(model: unknown): boolean {
-	if (!isObject(model) || typeof model.id !== "string") return false;
-	return chatCompletionsToolsFor(model.id) === false;
+function modelToolDropOptions(model: unknown): { dropTools: boolean; dropToolsUnlessEffortNone: boolean } {
+	if (!isObject(model) || typeof model.id !== "string") return { dropTools: false, dropToolsUnlessEffortNone: false };
+	const policy = chatCompletionsToolPolicyFor(model.id);
+	return {
+		dropTools: policy === "drop",
+		dropToolsUnlessEffortNone: policy === "drop-unless-effort-none",
+	};
 }
 
 export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStreams {
@@ -169,7 +176,7 @@ export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStre
 				const sanitized = sanitizeOpenAICompatPayload(payload, {
 					preserveStreamOptions: modelSupportsUsageInStreaming(model),
 					preserveMaxCompletionTokens: modelSendsMaxCompletionTokens(model),
-					dropTools: modelMustDropTools(model),
+					...modelToolDropOptions(model),
 				});
 				if (typeof userOnPayload === "function") {
 					const userResult = await (userOnPayload as (p: unknown, m: unknown) => unknown)(sanitized, model);
@@ -369,6 +376,7 @@ export async function createNanCompatibleProvider(
 	options: NanCompatibleProviderOptions = {},
 ): Promise<Provider<"openai-completions">> {
 	const apiFactory = await resolveOpenAICompletionsApi();
+	const responsesFactory = await resolveOpenAIResponsesApi();
 	const source: CatalogSource = { providerId: config.id, baseUrl: config.baseUrl };
 
 	// Last successful live /models result, shared between fetchModels (writes)
@@ -380,12 +388,26 @@ export async function createNanCompatibleProvider(
 	// filter stays as the generic availability guard.
 	let liveIds: Set<string> | undefined;
 
+	/**
+	 * Issue #110: whether `id` is a catalog twin (`<base>-responses`, api
+	 * `openai-responses`) whose base chat id is in the live set.
+	 */
+	const isResponsesTwinOfLiveId = (id: string, current: Set<string>): boolean => {
+		if (!id.endsWith("-responses")) return false;
+		const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === id);
+		return entry?.api === "openai-responses" && current.has(id.slice(0, -"-responses".length));
+	};
+
 	const imageModels = baselineImageModels(source);
 	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
 	const midConvoSink = options.midConvoSink ?? createMidConvoCollapseFileSink();
 
 	return withStaleCatalogOverlay(
-		piAi.createProvider({
+		// The cast is the toModel seam in reverse: the runtime Model objects are
+		// completions-typed, while the api map legitimately carries both keys
+		// (issue #110). withStaleCatalogOverlay only rewraps the read accessors.
+		(piAi.createProvider<"openai-completions" | "openai-responses">({
+			// …
 			id: config.id,
 			name: config.name,
 			baseUrl: config.baseUrl,
@@ -405,7 +427,12 @@ export async function createNanCompatibleProvider(
 			filterModels: (models) => {
 				// Snapshot: TS can't prove `liveIds` unchanged across the closure boundary.
 				const current = liveIds;
-				return current ? models.filter((model) => current.has(model.id)) : models;
+				if (!current) return models;
+				// Issue #110: a `-responses` twin is available exactly when its base
+				// chat model is a live id — NaN's /models row describes the upstream
+				// model, so one switch retires (or enables) both. Chat models keep
+				// the exact-match rule.
+				return models.filter((model) => current.has(model.id) || isResponsesTwinOfLiveId(model.id, current));
 			},
 			// Sanitize the payload for NaN's strict schema, then wrap a guard that
 			// detects NaN's reasoning-only stream closure marker and rewrites the
@@ -429,22 +456,48 @@ export async function createNanCompatibleProvider(
 			// The repair sits INSIDE the classifier: it must read the gateway's raw
 			// 400 text before the classifier rewrites it, and a retried terminal error
 			// still flows out through the classifier and the marker guard above.
-			api: withHttpAttemptCapture(
-				withCacheAnomalyCapture(
-					withContextOverflowClassification(
-						withMidConvoSystemGuard(
-							withReasoningOnlyStreamGuard(wrapApiForStrictSanitization(apiFactory())),
-							{ sink: midConvoSink },
+			//
+			// Issue #110: the api is a MAP keyed by pi-ai's api ids. Chat models
+			// stream through openai-completions exactly as before; the `-responses`
+			// twins (api `openai-responses`) stream through pi-ai's Responses API,
+			// so the closed GPT trio and glm5.4 carry tools with reasoning on. Both
+			// entries sit behind the SAME wrapper chain (the chat-completions
+			// sanitizer is a structural no-op on a responses-shaped payload, which
+			// has no `messages` array).
+			// The map literal needs the union key; see the type note on `toModel`.
+			api: {
+				"openai-completions": withHttpAttemptCapture(
+					withCacheAnomalyCapture(
+						withContextOverflowClassification(
+							withMidConvoSystemGuard(
+								withReasoningOnlyStreamGuard(wrapApiForStrictSanitization(apiFactory())),
+								{ sink: midConvoSink },
+							),
 						),
+						{
+							sink: options.cacheAnomalySink ?? createCacheAnomalyFileSink(),
+							raySink: options.responseRaySink ?? createResponseRayFileSink(),
+						},
 					),
-					{
-						sink: options.cacheAnomalySink ?? createCacheAnomalyFileSink(),
-						raySink: options.responseRaySink ?? createResponseRayFileSink(),
-					},
+					{ sink: options.httpAttemptSink ?? createHttpAttemptFileSink() },
 				),
-				{ sink: options.httpAttemptSink ?? createHttpAttemptFileSink() },
-			),
-		}),
+				"openai-responses": withHttpAttemptCapture(
+					withCacheAnomalyCapture(
+						withContextOverflowClassification(
+							withMidConvoSystemGuard(
+								withReasoningOnlyStreamGuard(wrapApiForStrictSanitization(responsesFactory())),
+								{ sink: midConvoSink },
+							),
+						),
+						{
+							sink: options.cacheAnomalySink ?? createCacheAnomalyFileSink(),
+							raySink: options.responseRaySink ?? createResponseRayFileSink(),
+						},
+					),
+					{ sink: options.httpAttemptSink ?? createHttpAttemptFileSink() },
+				),
+			},
+		}) as unknown as Provider<"openai-completions">),
 		overlayMap,
 	);
 }

@@ -189,6 +189,10 @@ function buildEntry(modelId: string, override: ManualModelOverride): GeneratedMo
 			? { reasoningEffortValues: [...override.reasoningEffortValues] }
 			: {}),
 		...(override.thinkingLevelMap ? { thinkingLevelMap: { ...override.thinkingLevelMap } } : {}),
+		...(override.api !== undefined ? { api: override.api } : {}),
+		...(override.toolsRequireEffortNone !== undefined
+			? { toolsRequireEffortNone: override.toolsRequireEffortNone }
+			: {}),
 		compat: buildCompat(override),
 		notes: [
 			NAN_COMPAT_NOTE,

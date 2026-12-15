@@ -243,7 +243,16 @@ describe("issue #99 — the snapshot agrees with the live endpoint (S12)", () =>
 
 		expect(merged.unknown).toEqual([]);
 		expect(merged.nonChat).toEqual([]);
-		expect(merged.matched.sort()).toEqual([...NEW_MODEL_IDS].sort());
+		// Issue #110: the merge appends each live base id's `-responses` twin.
+		expect(merged.matched.sort()).toEqual(
+			[
+				...NEW_MODEL_IDS,
+				"gpt-6.1-terra-responses",
+				"gpt-6.1-sol-responses",
+				"gpt-6-astra-responses",
+				"glm5.4-responses",
+			].sort(),
+		);
 
 		for (const row of LIVE_ROWS) {
 			const model = merged.models.find((candidate) => candidate.id === row.id)!;
@@ -371,11 +380,24 @@ describe("issue #99 — model facts describe the seven (S2)", () => {
 	});
 
 	test("the GPT tool surface is expressible in data", () => {
-		// The 2026-12-14 wire measures all three GPT ids on `/v1/responses` only,
-		// terra included — the card's "chat completions with reasoning off" claim is
-		// superseded (issue #101 addendum, D-101-15).
-		for (const id of ["gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"]) {
+		// Issue #110 (2026-12-15) re-measured the terra card's claim: chat function
+		// tools work exactly at reasoning_effort none (`openai-tools-reasoning-only`)
+		// — superseding the 2026-12-14 wire-only reading D-101-15 recorded. sol and
+		// astra stay 400 in every mode (`responses-only`); every twin is
+		// `openai-responses`.
+		expect(factsById["gpt-6.1-terra"]!.toolCalling, "gpt-6.1-terra tools").toBe(
+			"openai-tools-reasoning-only",
+		);
+		for (const id of ["gpt-6.1-sol", "gpt-6-astra"]) {
 			expect(factsById[id]!.toolCalling, `${id} tools`).toBe("responses-only");
+		}
+		for (const id of [
+			"gpt-6.1-terra-responses",
+			"gpt-6.1-sol-responses",
+			"gpt-6-astra-responses",
+			"glm5.4-responses",
+		]) {
+			expect(factsById[id]!.toolCalling, `${id} tools`).toBe("openai-responses");
 		}
 		for (const id of ["glm5.4", "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]) {
 			expect(factsById[id]!.toolCalling, `${id} tools`).toBe("openai-tools");
@@ -446,7 +468,7 @@ describe("issue #99 — the catalog did not lose or move anything (S3)", () => {
 		}
 	});
 
-	test("the catalog ships exactly 21 chat models", () => {
-		expect(NAN_GENERATED_MODELS).toHaveLength(21);
+	test("the catalog ships exactly 21 chat models plus the four issue-#110 twins", () => {
+		expect(NAN_GENERATED_MODELS).toHaveLength(25);
 	});
 });

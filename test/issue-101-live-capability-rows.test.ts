@@ -491,6 +491,9 @@ describe("issue #101 — the snapshot records the wire's acceptance ladders", ()
 		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
 		const served = new Map(resolved.models.map((model) => [model.id, model]));
 		for (const id of CATALOGUED_CHAT_IDS) {
+			// Issue #110: a `-responses` twin has no /models row of its own — the
+			// base id carries the wire numbers (the twin keeps its catalog limits).
+			if (!WIRE_BY_ID.has(id)) continue;
 			const row = WIRE_BY_ID.get(id);
 			const model = served.get(id);
 			expect(model, `${id} must be served`).toBeDefined();
@@ -590,7 +593,9 @@ describe("issue #101 — NAN_MODEL_FACTS takes the wire's measurements", () => {
 				if (value === "unmeasured") {
 					expect(source, `${id}.${cell}`).toBe("none");
 				} else {
-					expect(source === "live-models" || source === "docs" || source === "docs-99" || source === "docs-cross-model", `${id}.${cell} → ${source}`).toBe(true);
+					// `catalog` covers the issue-#110 twins, whose cells are copied
+					// from their base entries at generation time (D-110-03).
+					expect(source === "live-models" || source === "docs" || source === "docs-99" || source === "docs-cross-model" || source === "catalog", `${id}.${cell} → ${source}`).toBe(true);
 				}
 			}
 		}

@@ -30,7 +30,9 @@ describe("createNanCompatibleProvider (registration shape)", () => {
 		expect(provider.baseUrl).toBe("https://api.nan.builders/v1");
 		expect(provider.getModels().length).toBe(NAN_GENERATED_MODELS.length);
 		for (const model of provider.getModels()) {
-			expect(model.api).toBe("openai-completions");
+			// Issue #110: the four twins expose the openai-responses api.
+			const api = (model as unknown as { api: string }).api;
+			expect(api).toBe(model.id.endsWith("-responses") ? "openai-responses" : "openai-completions");
 			expect(model.provider).toBe("nan");
 		}
 		// The openai-completions streaming implementation must be resolved and

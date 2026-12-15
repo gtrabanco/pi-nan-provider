@@ -106,7 +106,15 @@ describe("pi-ai 1.5.1 contract — empty tools array is never sent to NaN (#1184
 			const body = gateway.lastBody();
 			// pi-ai <= 1.5.0 sent "tools": [] here; vLLM 0.20+ (behind LiteLLM) rejects it with a 400.
 			expect(body).not.toHaveProperty("tools");
-			expect(body.messages).toBeDefined();
+			// Issue #110: the four `-responses` twins ride pi-ai's openai-responses
+			// api, whose prompt rides `input` instead of `messages` — the same
+			// empty-tools contract holds there (pi-ai omits the key when empty).
+			const api = (model as unknown as { api: string }).api;
+			if (api === "openai-responses") {
+				expect(body.input).toBeDefined();
+			} else {
+				expect(body.messages).toBeDefined();
+			}
 		});
 	}
 

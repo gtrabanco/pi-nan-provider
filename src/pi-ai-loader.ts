@@ -279,12 +279,12 @@ const defaultPiAiLoaderHost: PiAiLoaderHost = {
 let defaultHostCache: OpenAICompletionsApiFactory | undefined;
 
 /** Build the candidate file URLs from the host-resolved package root. */
-function candidateUrlsFor(rootUrl: string): { rootDir: URL; candidates: string[] } {
+function candidateUrlsFor(rootUrl: string, lazyEntry: string = OPENAI_COMPLETIONS_LAZY_ENTRY): { rootDir: URL; candidates: string[] } {
 	const rootDir = new URL("./", new URL(rootUrl));
 	return {
 		rootDir,
 		candidates: [
-			new URL(OPENAI_COMPLETIONS_LAZY_ENTRY, rootDir).href,
+			new URL(lazyEntry, rootDir).href,
 			new URL(PI_AI_COMPAT_ENTRY, rootDir).href,
 		],
 	};
@@ -369,6 +369,100 @@ export async function resolveOpenAICompletionsApi(
 				return factory;
 			}
 			lastError = new Error(`"${OPENAI_COMPLETIONS_FACTORY_EXPORT}" is not exported by ${candidate}`);
+		} catch (error) {
+			lastError = error instanceof Error ? error : new Error(String(error));
+		}
+	}
+
+	throw loudError(rootUrl, attemptedUrls, lastError);
+}
+
+// ── openai-responses resolution (issue #110) ────────────────────────────────
+//
+// The `-responses` twins stream through pi-ai's OpenAI Responses API. The
+// resolution is the SAME contract as the completions factory above — one
+// host-resolved package instance, root export first, host-anchored file-URL
+// fallback, loud failure, never a bare subpath specifier (issues #8/#90). It
+// differs only in the export name and the lazy entrypoint file.
+
+/** Export name of the openai-responses lazy factory on compat/lazy entrypoints. */
+export const OPENAI_RESPONSES_FACTORY_EXPORT = "openAIResponsesApi";
+
+/** Package-relative path of the lazy openai-responses entrypoint. */
+export const OPENAI_RESPONSES_LAZY_ENTRY = "api/openai-responses.lazy.js";
+
+/** Extract the openai-responses factory from a module namespace, if present. */
+export function openAIResponsesApiFrom(namespace: unknown): OpenAICompletionsApiFactory | undefined {
+	if (namespace === null || typeof namespace !== "object") return undefined;
+	const candidate = (namespace as ModuleNamespace)[OPENAI_RESPONSES_FACTORY_EXPORT];
+	return typeof candidate === "function" ? (candidate as OpenAICompletionsApiFactory) : undefined;
+}
+
+/** Cached result of the default-host responses resolution; injected hosts bypass it. */
+let defaultHostResponsesCache: OpenAICompletionsApiFactory | undefined;
+
+/**
+ * Resolve the `openai-responses` streaming API factory from the same
+ * `@earendil-works/pi-ai` package instance the host resolved (issue #110).
+ *
+ * Same anchor contract as {@link resolveOpenAICompletionsApi}: the bare root
+ * wins when it re-exports the factory (bundled CLI / Node aliases / compiled
+ * binary); otherwise the loader resolves the package root FROM the host
+ * entrypoint anchor, derives a file URL for `api/openai-responses.lazy.js`
+ * (then `compat.js`), and imports that URL — never a bare subpath specifier.
+ * Failure is loud (`PiAiStreamingApiResolutionError`).
+ *
+ * @param host Resolution seam; omit in production.
+ * @throws PiAiStreamingApiResolutionError when no candidate can be bound.
+ */
+export async function resolveOpenAIResponsesApi(host?: PiAiLoaderHost): Promise<OpenAICompletionsApiFactory> {
+	const usesDefaultHost = host === undefined;
+	if (usesDefaultHost && defaultHostResponsesCache) return defaultHostResponsesCache;
+	const activeHost = host ?? defaultPiAiLoaderHost;
+
+	// 1. Compat root (bundled CLI / Node aliases / compiled binary).
+	const fromRoot = openAIResponsesApiFrom(activeHost.namespace);
+	if (fromRoot) {
+		if (usesDefaultHost) defaultHostResponsesCache = fromRoot;
+		return fromRoot;
+	}
+
+	// 2. Core root (pi-web on Bun): anchor to the host-resolved package root.
+	if (typeof activeHost.resolveSpecifier !== "function") {
+		throw loudError(undefined, [], undefined);
+	}
+
+	let rootUrl: string | undefined;
+	try {
+		rootUrl = activeHost.resolveSpecifier(PI_AI_PACKAGE_SPECIFIER);
+	} catch (error) {
+		if (error instanceof PiAiStreamingApiResolutionError) throw error;
+		throw loudError(undefined, [], error instanceof Error ? error : new Error(String(error)));
+	}
+	if (!rootUrl) throw loudError(undefined, [], undefined);
+
+	// 3. Derive file URLs from the resolved root, candidates first the
+	//    responses lazy entry then compat, all inside the package directory
+	//    prefix (the same-package-instance assertion).
+	const { rootDir, candidates } = candidateUrlsFor(rootUrl, OPENAI_RESPONSES_LAZY_ENTRY);
+	const attemptedUrls: string[] = [];
+	let lastError: Error | undefined;
+	for (const candidate of candidates) {
+		if (!candidate.startsWith(rootDir.href)) {
+			throw loudError(
+				rootUrl,
+				attemptedUrls,
+				new Error(`candidate "${candidate}" escapes the resolved package root "${rootDir.href}"`),
+			);
+		}
+		attemptedUrls.push(candidate);
+		try {
+			const factory = openAIResponsesApiFrom(await activeHost.importModule(candidate));
+			if (factory) {
+				if (usesDefaultHost) defaultHostResponsesCache = factory;
+				return factory;
+			}
+			lastError = new Error(`"${OPENAI_RESPONSES_FACTORY_EXPORT}" is not exported by ${candidate}`);
 		} catch (error) {
 			lastError = error instanceof Error ? error : new Error(String(error));
 		}

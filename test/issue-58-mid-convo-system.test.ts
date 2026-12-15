@@ -251,7 +251,8 @@ describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
 		for (const entry of NAN_GENERATED_MODELS) {
 			declared.set(entry.id, (entry.compat ?? {}).supportsMidConvoSystemMessages);
 		}
-		expect(NAN_GENERATED_MODELS).toHaveLength(21);
+		// 21 chat models + the four issue-#110 twins (they copy their base's flag).
+		expect(NAN_GENERATED_MODELS).toHaveLength(25);
 		for (const id of ON_MODEL_IDS) {
 			expect(declared.get(id), `${id} must be ON`).toBe(true);
 		}
@@ -260,7 +261,8 @@ describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
 		}
 		const declaredTrue = [...declared.values()].filter((value) => value === true).length;
 		const declaredFalse = [...declared.values()].filter((value) => value === false).length;
-		expect(declaredTrue).toBe(ON_MODEL_IDS.length);
+		// The four twins copy their base's flag (all ON), hence ON + 4 true.
+		expect(declaredTrue).toBe(ON_MODEL_IDS.length + 4);
 		expect(declaredFalse).toBe(OFF_MODEL_IDS.length);
 	});
 
