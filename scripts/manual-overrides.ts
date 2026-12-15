@@ -79,6 +79,21 @@ export interface ManualModelOverride {
 	 */
 	toolsRequireEffortNone?: boolean;
 	/**
+	 * Chat function tools are rejected by the gateway on `/v1/chat/completions`
+	 * for EVERY effort (`gpt-6.1-sol`, `gpt-6-astra`, measured 2026-12-15 in
+	 * issue #110): the provider drops `tools` unconditionally, and the pin keeps
+	 * that drop alive when the session serves the catalog from cache and no live
+	 * `/v1/models` row is loaded (issue #114).
+	 */
+	toolsNeverOnChat?: boolean;
+	/**
+	 * Base chat id of a `-responses` twin: the outgoing `/v1/responses` payload's
+	 * `model` is rewritten to this id before the request leaves (issue #114).
+	 * NaN's upstream only knows the base id; sending the suffixed twin id answers
+	 * HTTP 403 `This API key does not have access to the requested model`.
+	 */
+	twinBaseId?: string;
+	/**
 	 * Per-model `compat.supportsMidConvoSystemMessages` pin, applied over
 	 * NAN_COMPAT (issue #58). The catalog default is `true` — a mid-conversation
 	 * system message is sent in place instead of being folded into the leading
@@ -409,6 +424,7 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
 		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" },
 		midConvoSystemMessages: true,
+		toolsNeverOnChat: true,
 		note:
 			"GPT 6.1 Sol, OpenAI's GPT 6.1 for hard reasoning, agents and coding; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -432,6 +448,7 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
 		thinkingLevelMap: { off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" },
 		midConvoSystemMessages: true,
+		toolsNeverOnChat: true,
 		note:
 			"GPT 6 Astra, OpenAI's largest GPT 6 model, for the hardest reasoning tasks and the model that draws the most credits per token of any on NaN; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -577,6 +594,7 @@ for (const [twinId, baseId] of Object.entries(TWIN_BASES)) {
 	if (!base) throw new Error(`responses twin "${twinId}" names unknown base "${baseId}"`);
 	const twin = RESPONSES_TWINS[twinId];
 	if (!twin) throw new Error(`responses twin "${twinId}" has no override block`);
+	twin.twinBaseId = baseId;
 	twin.reasoning = base.reasoning;
 	twin.input = base.input ? [...base.input] : undefined;
 	twin.cost = base.cost ? { ...base.cost } : undefined;

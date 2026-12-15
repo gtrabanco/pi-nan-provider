@@ -65,6 +65,7 @@ import {
 	NAN_GENERATED_MODELS,
 	NON_CHAT_MODEL_IDS,
 	chatCompletionsToolPolicyFor,
+	responsesTwinBaseId,
 } from "./fetch-models.ts";
 import { resolveOpenAICompletionsApi, resolveOpenAIResponsesApi } from "./pi-ai-loader.ts";
 import { sanitizeOpenAICompatPayload } from "./openai-compat-sanitizer.ts";
@@ -173,11 +174,21 @@ export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStre
 		return {
 			...((options ?? {}) as Record<string, unknown>),
 			onPayload: async (payload: unknown) => {
-				const sanitized = sanitizeOpenAICompatPayload(payload, {
+				let sanitized = sanitizeOpenAICompatPayload(payload, {
 					preserveStreamOptions: modelSupportsUsageInStreaming(model),
 					preserveMaxCompletionTokens: modelSendsMaxCompletionTokens(model),
 					...modelToolDropOptions(model),
 				});
+				// Issue #114: a `-responses` twin is a local alias — NaN upstream only
+				// knows the base id, and answering the suffixed one is HTTP 403. Rewrite
+				// the outgoing `model` before the request (and before the caller's
+				// onPayload) sees it.
+				if (isObject(sanitized) && typeof sanitized.model === "string") {
+					const base = responsesTwinBaseId(sanitized.model);
+					if (base && base !== sanitized.model) {
+						sanitized = { ...sanitized, model: base };
+					}
+				}
 				if (typeof userOnPayload === "function") {
 					const userResult = await (userOnPayload as (p: unknown, m: unknown) => unknown)(sanitized, model);
 					return userResult ?? sanitized;

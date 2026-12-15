@@ -176,7 +176,9 @@ describe("issue #101 addendum — a chat model without `/v1/chat/completions` is
 
 	test("a stale cache without a row keeps tools, and a placeholder id follows its own row", async () => {
 		resetLiveCapabilities();
-		const noCaps = await payloadThroughWrapper({ id: "gpt-6.1-terra" }, toolPayload());
+		// Unpinned id: with no wire row the #101 fallback still keeps tools (the
+		// catalog pins of issue #114 only answer for the ids NaN measured).
+		const noCaps = await payloadThroughWrapper({ id: "deepseek-v4-flash" }, toolPayload());
 		expect(Array.isArray(noCaps.tools)).toBe(true);
 
 		// An uncatalogued id still gets the tool decision from its own row, which is
