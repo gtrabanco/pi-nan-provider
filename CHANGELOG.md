@@ -28,6 +28,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   so live `/v1/models` limits and flags never reached the twin. The overlay now
   includes `openai-responses`, and twins resolve their base id's live row when
   they have none of their own (own row wins; measured pins follow the base id).
+- **Reasoning-only stream guard covers the `/v1/responses` route**
+  ([#114](https://github.com/gtrabanco/pi-nan-provider/pull/114)). A live probe
+  of the route on 2026-12-15 measured the reasoning-only cut as
+  `response.incomplete` with `incomplete_details.reason: "max_output_tokens"`
+  and the marker nested at `response.nan_truncation.reason:
+  "reasoning_only_stream"`. The guard only read top-level chunk fields, so the
+  `-responses` twins could hit the #21/#63 wedge without the rewrite; nested
+  detection is now checked alongside the chat top-level marker (the #21/#63
+  breaker and the chat path are unchanged).
 
 ## [1.10.4] - 2026-12-15
 

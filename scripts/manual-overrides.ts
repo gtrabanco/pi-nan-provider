@@ -541,38 +541,40 @@ const SEVEN_NEW_MODEL_DETAIL =
  * copied from the base entry at generation time, and the note says so instead
  * of restating the cards. The base chat entries are untouched.
  *
- * Unmeasured surface, recorded honestly: the reporter's real-session workaround
- * (issuecomment-7746331303, 2026-12-15) is the end-to-end evidence that tools +
- * reasoning + streaming work on all four through pi-ai's responses shape
- * against the same base URL and key; the gateway's mid-conversation system
- * behaviour, stream-cut marker, usage reporting, prompt-cache fields and error
- * shapes on /v1/responses are UNMEASURED by this package (no probe was run;
- * a #59-style battery would settle them).
+ * Measured on the NaN gateway's /v1/responses route (live probe 2026-12-15,
+ * PE-007, owner-approved) and recorded per twin: mid-conversation system
+ * messages are accepted in place with the prefix cache kept, usage/cached
+ * tokens are reported, prompt_cache_key/retention/options are accepted, error
+ * bodies use NaN's JSON envelope, and the reasoning-only cut arrives as
+ * response.incomplete with response.nan_truncation.reason = reasoning_only_stream
+ * (the guard reads the nested marker). The reporter's real-session workaround
+ * (issuecomment-7746331303, 2026-12-15) remains the end-to-end tools+reasoning
+ * evidence on all four twins.
  */
 const RESPONSES_TWINS: Record<string, ManualModelOverride> = {
 	"gpt-6.1-terra-responses": {
 		name: "GPT 6.1 Terra (Responses)",
 		api: "openai-responses",
 		note:
-			"The /v1/responses twin of gpt-6.1-terra (issue #110): every capability value is copied from the base entry's block — limits, input, reasoning ladder and thinkingLevelMap — because the upstream model is the same and its card/resource rows do not differ by endpoint. Transport only: streams through pi-ai's openai-responses api so function tools work WITH reasoning on (the base chat entry keeps them at effort none only). End-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran this model through pi-ai's responses shape with tools and thinking high against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+			"The /v1/responses twin of gpt-6.1-terra (issue #110): every capability value is copied from the base entry's block — limits, input, reasoning ladder and thinkingLevelMap — because the upstream model is the same and its card/resource rows do not differ by endpoint. Transport only: streams through pi-ai's openai-responses api so function tools work WITH reasoning on (the base chat entry keeps them at effort none only). End-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran this model through pi-ai's responses shape with tools and thinking high against the same base URL and NAN_API_KEY. Measured live on /v1/responses (2026-12-15, PE-007): mid-conversation system accepted in place with the prefix cache kept; usage/cached_tokens reported; prompt_cache_key/retention/options accepted; error bodies use NaN's JSON envelope; the reasoning-only cut is response.incomplete with response.nan_truncation.reason=reasoning_only_stream (guard reads the nested marker). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
 	},
 	"gpt-6.1-sol-responses": {
 		name: "GPT 6.1 Sol (Responses)",
 		api: "openai-responses",
 		note:
-			"The /v1/responses twin of gpt-6.1-sol (issue #110): every capability value is copied from the base entry's block. Transport only: the base chat entry answers 400 to any request carrying function tools on /v1/chat/completions (card + the reporter's 2026-12-15 probes), so this twin is the ONLY tool path for the model — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+			"The /v1/responses twin of gpt-6.1-sol (issue #110): every capability value is copied from the base entry's block. Transport only: the base chat entry answers 400 to any request carrying function tools on /v1/chat/completions (card + the reporter's 2026-12-15 probes), so this twin is the ONLY tool path for the model — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Measured live on /v1/responses (2026-12-15, PE-007): mid-conversation system accepted in place with the prefix cache kept; usage/cached_tokens reported; prompt_cache_key/retention/options accepted; error bodies use NaN's JSON envelope; the reasoning-only cut is response.incomplete with response.nan_truncation.reason=reasoning_only_stream (guard reads the nested marker). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
 	},
 	"gpt-6-astra-responses": {
 		name: "GPT 6 Astra (Responses)",
 		api: "openai-responses",
 		note:
-			"The /v1/responses twin of gpt-6-astra (issue #110): every capability value is copied from the base entry's block. Transport only: the base chat entry answers 400 to any request carrying function tools on /v1/chat/completions (card + the reporter's 2026-12-15 probes), so this twin is the ONLY tool path for the model — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+			"The /v1/responses twin of gpt-6-astra (issue #110): every capability value is copied from the base entry's block. Transport only: the base chat entry answers 400 to any request carrying function tools on /v1/chat/completions (card + the reporter's 2026-12-15 probes), so this twin is the ONLY tool path for the model — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Measured live on /v1/responses (2026-12-15, PE-007): mid-conversation system accepted in place with the prefix cache kept; usage/cached_tokens reported; prompt_cache_key/retention/options accepted; error bodies use NaN's JSON envelope; the reasoning-only cut is response.incomplete with response.nan_truncation.reason=reasoning_only_stream (guard reads the nested marker). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
 	},
 	"glm5.4-responses": {
 		name: "GLM 5.4 (Responses)",
 		api: "openai-responses",
 		note:
-			"The /v1/responses twin of glm5.4 (issue #110, requested explicitly for parity with the reporter's workaround): every capability value is copied from the base entry's block. The base chat entry ALREADY carries function tools (its wire row lists both endpoints), so this twin is a transport choice, not a repair — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+			"The /v1/responses twin of glm5.4 (issue #110, requested explicitly for parity with the reporter's workaround): every capability value is copied from the base entry's block. The base chat entry ALREADY carries function tools (its wire row lists both endpoints), so this twin is a transport choice, not a repair — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Measured live on /v1/responses (2026-12-15, PE-007): mid-conversation system accepted in place with the prefix cache kept; usage/cached_tokens reported; prompt_cache_key/retention/options accepted; error bodies use NaN's JSON envelope; the reasoning-only cut is response.incomplete with response.nan_truncation.reason=reasoning_only_stream (guard reads the nested marker). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
 	},
 };
 

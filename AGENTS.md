@@ -537,12 +537,20 @@ loader diagnostics and the nine-check skill screen.
   generated catalog (correction batch 4, D-110-07). Facts: terra's
   `toolCalling` moves to `openai-tools-reasoning-only` (source `issue-110`, the
   new citation id), the four twins declare `openai-responses`, and `catalog` is
-  their provenance for the copied cells. **The `/v1/responses` route's
-  mid-conversation system handling, stream-cut marker, usage reporting, cache
-  fields and error shapes are UNMEASURED** (no probe was run; the reporter's
-  real-session workaround, issue comment 7746331303, is the end-to-end evidence
-  that tools + reasoning + streaming work on all four against the same base URL
-  and key) — a #59-style battery would settle them. Unit:
+  their provenance for the copied cells. **The `/v1/responses` route was measured
+  live on 2026-12-15 (PE-007, owner-approved):** mid-conversation system is
+  accepted in place and keeps the prefix cache (7,078/7,081 cached vs 0
+  collapsed), usage/`cached_tokens` is reported (7,026/7,049 warm2),
+  `prompt_cache_key`/`prompt_cache_retention`/`prompt_cache_options` are
+  accepted, error bodies use the NaN JSON envelope (400
+  `invalid_request_error` / 403 `auth_error`), and the reasoning-only cut
+  arrives as `response.incomplete` with `incomplete_details.reason:
+  "max_output_tokens"` and the marker nested at
+  `response.nan_truncation.reason: "reasoning_only_stream"` (no usage object) —
+  `isReasoningOnlyStreamChunk` now reads the nested marker too (D-110-08/O16).
+  The reporter's real-session workaround (issue comment 7746331303) remains the
+  end-to-end tools+reasoning evidence; the probe ran Fase A on
+  `gpt-6.1-terra` and the marker/error checks on unlimited `qwen3.6`. Unit:
   `docs/fix/110-gpt-responses-tools/`; regression corpus:
   `test/issue-110-gpt-tools-responses.test.ts`.
 - **Issue #112 (package 1.10.4, 2026-12-15): `/v1/responses` reasoning items
@@ -563,7 +571,8 @@ loader diagnostics and the nine-check skill screen.
   sanitizer wrapper, so the `-responses` twins get the strip through
   `onPayload`. No live probe was run (0 credits); regression corpus:
   `test/issue-112-responses-reasoning-status.test.ts`. The rest of the
-  `/v1/responses` surface from issue #110's PE-007 stays unmeasured. Unit:
+  `/v1/responses` surface from issue #110's PE-007 was measured live on
+  2026-12-15 (see the #110 bullet above). Unit:
   `docs/fix/112-responses-reasoning-status/`.
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
