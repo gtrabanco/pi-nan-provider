@@ -529,7 +529,7 @@ loader diagnostics and the nine-check skill screen.
   real-session workaround, issue comment 7746331303, is the end-to-end evidence
   that tools + reasoning + streaming work on all four against the same base URL
   and key) — a #59-style battery would settle them. Unit:
-  `docs/fix/issue-110-gpt-responses-tools/`; regression corpus:
+  `docs/fix/110-gpt-responses-tools/`; regression corpus:
   `test/issue-110-gpt-tools-responses.test.ts`.
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`

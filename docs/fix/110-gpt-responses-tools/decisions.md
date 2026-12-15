@@ -1,4 +1,4 @@
-# Decisions — fix/issue-110-gpt-responses-tools
+# Decisions — fix/110-gpt-responses-tools
 
 The unit doc (`SPEC.md`) carries the frozen intent and the verbatim request; this file
 carries the path-protection records the checkpoint gate reads when a protected path

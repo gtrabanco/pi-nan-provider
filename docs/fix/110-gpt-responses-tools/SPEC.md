@@ -4,7 +4,7 @@ Source: https://github.com/gtrabanco/pi-nan-provider/issues/110
 (plus its comment https://github.com/gtrabanco/pi-nan-provider/issues/110#issuecomment-7746331303,
 both by socramreysa, 2026-12-15). Baseline: `main` @ `7b6e8b9`, `package.json` 1.10.2,
 resolved CLI pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261215.1`. This unit
-works locally on `main` (`docs/fix/issue-110-gpt-responses-tools/`, aw-local-apply
+works locally on `main` (`docs/fix/110-gpt-responses-tools/`, aw-local-apply
 portable projection — the owner skill's routing targets do not exist in this
 repository).
 
@@ -75,7 +75,7 @@ and key.
   source id + declarations.
 - `test/issue-110-gpt-tools-responses.test.ts` (new), `test/decisions.md` row, the
   protected test files whose count/api/wire pins moved with the new reality (all
-  recorded in `docs/fix/issue-110-gpt-responses-tools/decisions.md`).
+  recorded in `docs/fix/110-gpt-responses-tools/decisions.md`).
 - `README.md` / `README.es.md` (mirrored), `CHANGELOG.md`, `package.json` (1.10.3),
   `AGENTS.md`, this unit.
 
