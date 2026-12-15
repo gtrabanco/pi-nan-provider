@@ -185,7 +185,7 @@ jobs:
           set -euo pipefail
           bun install
           bun test
-          bun run typecheck
+          bun run typecheck # bun check --incremental
 
       - name: Type-surface diff (previous → new)
         if: steps.guard.outputs.exists == 'false'

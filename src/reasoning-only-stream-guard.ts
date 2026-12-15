@@ -14,10 +14,11 @@
  * from a real output-limit cut, never retried, and the turn is silently wasted.
  *
  * Solution: intercept the raw stream chunks via the `onProviderStreamEvent`
- * hook (pi-ai's openai-completions calls `options?.onProviderStreamEvent?.(chunk,
- * model)` for every raw chunk — including the final usage-only chunk, which is
- * where NaN attaches `nan_truncation`) and detect the
- * `nan_truncation.reason === "reasoning_only_stream"` marker. When seen,
+ * hook (pi-ai calls `options?.onProviderStreamEvent?.(chunk, model)` for every
+ * raw chunk in both transports — the final usage-only chat chunk carries
+ * `nan_truncation` at the top level, while the Responses route nests it under
+ * `response.nan_truncation` on the terminal `response.incomplete` event) and
+ * detect the `nan_truncation.reason === "reasoning_only_stream"` marker. When seen,
  * rewrite the terminal message (both the async-iterator `done`/`error` events and
  * `result()`) to `stopReason: "error"` with an errorMessage pi-ai's
  * `RETRYABLE_PROVIDER_ERROR_PATTERN` classifies as retryable for the first
@@ -82,9 +83,19 @@ export const REASONING_ONLY_STREAM_REASON = "reasoning_only_stream";
 export function isReasoningOnlyStreamChunk(chunk: unknown): boolean {
 	if (typeof chunk !== "object" || chunk === null) return false;
 	const obj = chunk as Record<string, unknown>;
-	const truncation = obj[NAN_TRUNCATION_MARKER];
-	if (typeof truncation !== "object" || truncation === null) return false;
-	return (truncation as Record<string, unknown>)?.reason === REASONING_ONLY_STREAM_REASON;
+	const response = obj.response;
+	const candidates = [
+		obj[NAN_TRUNCATION_MARKER],
+		...(typeof response === "object" && response !== null
+			? [(response as Record<string, unknown>)[NAN_TRUNCATION_MARKER]]
+			: []),
+	];
+	return candidates.some(
+		(truncation) =>
+			typeof truncation === "object" &&
+			truncation !== null &&
+			(truncation as Record<string, unknown>)?.reason === REASONING_ONLY_STREAM_REASON,
+	);
 }
 
 /**

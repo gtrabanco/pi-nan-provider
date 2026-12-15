@@ -24,7 +24,9 @@ import type { GeneratedModelEntry } from "../src/fetch-models.ts";
 import {
 	NAN_COMPAT_API,
 	applyLiveCapabilities,
+	applyOverlay,
 	baselineModels,
+	buildOverlayMap,
 } from "../src/fetch-models.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
@@ -67,6 +69,16 @@ function wireRows(): Record<string, unknown>[] {
 /** Parsed live caps, the shape `setLiveCapabilities` consumes (issue #101). */
 async function strikeWire(): Promise<void> {
 	const models = await listLiveModels({ baseUrl: SOURCE.baseUrl, fetchImpl: jsonFetch(wireData()) });
+	if (!models) throw new Error("fixture parse failed");
+	setLiveCapabilities(models);
+}
+
+/** Strike the wire with one extra row patched over the fixture (hypotheticals). */
+async function strikeWireWithRow(row: Record<string, unknown>): Promise<void> {
+	const models = await listLiveModels({
+		baseUrl: SOURCE.baseUrl,
+		fetchImpl: jsonFetch({ data: [...wireRows(), row] }),
+	});
 	if (!models) throw new Error("fixture parse failed");
 	setLiveCapabilities(models);
 }
@@ -176,7 +188,7 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		}
 	});
 
-	test("glm5.4 chat keeps tools; a silent row keeps tools; a chat-tools id keeps tools", async () => {
+	test("glm5.4 chat keeps tools and a chat-tools id keeps tools", async () => {
 		await strikeWire();
 		expect(chatCompletionsToolPolicyFor("glm5.4")).toBe("keep");
 		const kept = await payloadThroughWrapper(
@@ -222,6 +234,36 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 			expect("tools" in dropped).toBe(false);
 		}
 	});
+
+	test("a silent live row falls back to the catalog pins for pinned ids (issue #114)", async () => {
+		// A row that publishes no `function_calling_endpoints` is unmeasured by the
+		// wire, so the catalog pin answers where one exists (precedence: an absent
+		// wire cell never competes); unmeasured ids still keep tools.
+		setLiveCapabilities([
+			{ id: "gpt-6.1-terra", mode: "chat" },
+			{ id: "gpt-6.1-sol", mode: "chat" },
+			{ id: "gpt-6-astra", mode: "chat" },
+			{ id: "glm5.4", mode: "chat" },
+			{ id: "deepseek-v4-flash", mode: "chat" },
+			{ id: "brand-new-model", mode: "chat" },
+		]);
+		expect(chatCompletionsToolPolicyFor("gpt-6.1-terra")).toBe("drop-unless-effort-none");
+		expect(chatCompletionsToolPolicyFor("gpt-6.1-sol")).toBe("drop");
+		expect(chatCompletionsToolPolicyFor("gpt-6-astra")).toBe("drop");
+		expect(chatCompletionsToolPolicyFor("glm5.4")).toBe("keep");
+		expect(chatCompletionsToolPolicyFor("deepseek-v4-flash")).toBe("keep");
+		expect(chatCompletionsToolPolicyFor("brand-new-model")).toBe("keep");
+		const kept = await payloadThroughWrapper(
+			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
+			{ ...chatToolPayload("none"), model: "gpt-6.1-terra" },
+		);
+		expect(Array.isArray(kept.tools)).toBe(true);
+		const dropped = await payloadThroughWrapper(
+			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
+			{ ...chatToolPayload("high"), model: "gpt-6.1-terra" },
+		);
+		expect("tools" in dropped).toBe(false);
+	});
 });
 
 // ── S2/S5: the four twins ────────────────────────────────────────────────────
@@ -248,6 +290,31 @@ describe("issue #110 — the four /v1/responses twins", () => {
 			{ model: "gpt-6.1-sol", input: [], stream: true },
 		);
 		expect(untouched.model).toBe("gpt-6.1-sol");
+	});
+
+	test("a responses api model never takes the chat tools policy, even with a live row and a wire patch (issue #114 follow-up)", async () => {
+		// The hypothetical that would produce a #114-like report: NaN lists a
+		// `*-responses` id whose row omits `/v1/chat/completions` from its
+		// `function_calling_endpoints`. The chat policy would answer `drop` — but
+		// this payload travels by `/v1/responses`, where tools are legal.
+		await strikeWireWithRow({
+			id: "gpt-6.1-terra-responses",
+			mode: "chat",
+			function_calling_endpoints: ["/v1/responses"],
+		});
+		// The model object carries api openai-responses, like the catalog twin entry.
+		const seen = await payloadThroughWrapper(
+			{ id: "gpt-6.1-terra-responses", api: "openai-responses" },
+			{
+				model: "gpt-6.1-terra-responses",
+				input: [],
+				stream: true,
+				tools: [{ type: "function", name: "read", parameters: { type: "object" } }],
+			},
+		);
+		expect(Array.isArray(seen.tools)).toBe(true);
+		// The rewrite still applies: the alias goes out as the base id.
+		expect(seen.model).toBe("gpt-6.1-terra");
 	});
 
 	test("the generated catalog carries exactly the four twins with api openai-responses", () => {
@@ -315,10 +382,8 @@ describe("issue #110 — the four /v1/responses twins", () => {
 		expect(withoutTerra.matched).not.toContain("gpt-6.1-terra");
 	});
 
-	test("twins never take a live numeric cap wired for their base id", async () => {
+	test("twins inherit their base id's live capabilities", async () => {
 		await strikeWire();
-		// terra chat keeps its live caps (`applyLiveCapabilities` reads its row);
-		// the twin has no row of its own, so its catalog numbers stand.
 		const chat = applyLiveCapabilities({
 			id: "gpt-6.1-terra",
 			api: NAN_COMPAT_API,
@@ -332,8 +397,53 @@ describe("issue #110 — the four /v1/responses twins", () => {
 			contextWindow: 1,
 			maxTokens: 1,
 		});
-		// The twin's own row never exists, so the live merge leaves catalog numbers in place.
-		expect(twin.contextWindow).toBe(1);
+		// The twin has no /models row of its own: its base id's row answers for the
+		// shared upstream model (issue #110/#114 correction).
+		expect(twin.contextWindow).toBe(chat.contextWindow);
+		expect(twin.maxTokens).toBe(chat.maxTokens);
+	});
+
+	test("twins inherit the base row's live capabilities through the merge", () => {
+		const merged = mergeLiveWithGenerated(["gpt-6.1-terra"], SOURCE, NAN_GENERATED_MODELS, [
+			{
+				id: "gpt-6.1-terra",
+				mode: "chat",
+				contextWindow: 2_000_000,
+				maxTokens: 64_000,
+				supportsReasoning: true,
+				supportsVision: true,
+				supportsMidConversationSystem: false,
+			},
+		]);
+		const twin = merged.models.find((model) => model.id === "gpt-6.1-terra-responses");
+		expect(twin).toBeDefined();
+		expect(twin!.contextWindow).toBe(2_000_000);
+		expect(twin!.maxTokens).toBe(64_000);
+		expect(twin!.input).toEqual(["text", "image"]);
+		expect(twin!.compat?.supportsMidConvoSystemMessages).toBe(false);
+	});
+
+	test("a stale persisted twin is overlaid from the generated catalog", () => {
+		const overlay = buildOverlayMap(SOURCE);
+		const staleTwin = {
+			id: "gpt-6.1-terra-responses",
+			name: "old",
+			api: "openai-responses",
+			provider: "nan",
+			baseUrl: SOURCE.baseUrl,
+			reasoning: false,
+			input: ["text"],
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+			contextWindow: 1,
+			maxTokens: 1,
+		};
+		const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === "gpt-6.1-terra-responses")!;
+		const overlaid = applyOverlay(staleTwin as never, overlay) as unknown as Record<string, unknown>;
+		expect(overlaid).not.toBe(staleTwin);
+		expect(overlaid.api).toBe("openai-responses");
+		expect(overlaid.contextWindow).toBe(entry.contextWindow);
+		expect(overlaid.maxTokens).toBe(entry.maxTokens);
+		expect(overlaid.thinkingLevelMap).toEqual(entry.thinkingLevelMap);
 	});
 });
 

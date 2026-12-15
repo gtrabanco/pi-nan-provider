@@ -80,3 +80,78 @@ Dated note for the next run: the #59-style battery on the NaN gateway's `/v1/res
 route (mid-convo system, stream-cut marker, usage/cache reporting, error shapes) remains
 the standing owned gap (PE-007, maintainer); it bites nobody until the twins' compat is
 refined, so it advances nothing in this unit today.
+
+---
+
+# Delta external verify — issue #110 correction batch (PR #114 + follow-up)
+
+- date: 2026-12-15 (UTC), strictly read-only against the live tree; no commit, push,
+  branch or forge mutation. The only live-tree write is this receipt append; the
+  pre-existing untracked `docs/fix/112-responses-reasoning-status/external-verify.md`
+  was left untouched. Generator idempotence was checked on a `git archive HEAD` copy
+  in `mktemp -d` (scratch removed).
+- base: `b206376` (`origin/main`, post-#112) · head: `74d62d5` (branch
+  `fix/110-twin-model-id-and-cached-tool-pins`; code delta identical to `0dc20fc`,
+  `74d62d5` is a log-only `docs/LOGS.md` commit that landed during the run)
+- scope: delta verdict — corrections landed since the prior VERIFIED receipt
+  (head `86416d2`), so the correction batch (commits `ecdbabc`, `797cd3f`, `0dc20fc`:
+  `twinBaseId` rewrite, cached-catalog tool pins, openai-responses api guard,
+  O11–O14 / PE-012) was re-verified against base/head and its ledgers; no prior
+  blockers existed to re-check.
+
+```
+EXTERNAL VERIFY — base: b206376 · head: 74d62d5
+Blockers: 2
+  1. docs/fix/110-gpt-responses-tools/planning-obligations.md:12 (O3, status `verified`) +
+     src/fetch-models.ts:707 — O3's stated outcome "a row silent on endpoints keeps tools"
+     no longer reproduces. Reproducer: `resetLiveCapabilities()`, then
+     `setLiveCapabilities([{ id: "gpt-6.1-terra", mode: "chat" }, { id: "gpt-6.1-sol", mode: "chat" },
+     { id: "gpt-6-astra", mode: "chat" }])`, then `chatCompletionsToolPolicyFor(id)` →
+     head: `drop-unless-effort-none` / `drop` / `drop`; base `b206376` (same probe on a
+     `git archive origin/main` copy in mktemp): `keep` / `keep` / `keep`. Realistic input:
+     the committed `test/fixtures/nan-models-wire-2026-12-11.json` carries those rows with
+     no `function_calling_endpoints`; `chatCompletionsToolPolicyFor` now routes every
+     `!endpoints` case (no row AND present-but-silent row) through
+     `catalogFallbackToolPolicy`, while O12 scopes the fallback to "no live `/v1/models`
+     row loaded". Smallest action: either scope the fallback to `!liveCapabilities.has(modelId)`
+     (keep O3's silent-row contract) or, if the broader fallback is intended, record a dated
+     supersession of O3 and flip its status/evidence.
+  2. Sibling sweep old truth after the same fallback rewrite (all were true at base, false at
+     head for the pinned ids): src/fetch-models.ts:648-649 (`keep — the row lists
+     /v1/chat/completions, or publishes no list at all (unmeasured, the #101 fallback):
+     tools go out untouched`); src/provider-factory.ts:159-160 (`A row that published no
+     list is unmeasured, so tools stay.`); AGENTS.md:489 (`a row that publishes no list is
+     unmeasured and keeps its tools`); test/issue-110-gpt-tools-responses.test.ts:189
+     (title says `a silent row keeps tools` but the body probes only glm5.4/deepseek-v4-flash
+     full rows, never a silent row). Smallest action: update those surfaces after deciding
+     blocker 1 (and add a real silent-row assertion).
+Advisories: 1
+  1. docs/fix/110-gpt-responses-tools/decisions.md:21-42 — the correction batch changes the
+     protected test file test/issue-101-tool-endpoints-precedence.test.ts (stale-cache probe
+     moved to the unpinned deepseek-v4-flash) and test/issue-110-gpt-tools-responses.test.ts
+     without adding a dated path-protection record for that move; only the SPEC evidence row
+     mentions it. Why advisory: record/process gap, no runtime defect; `unit-doc validate`
+     exits 0. Smallest action: append the dated path-protection row.
+Known: 0 — PE-007 (unmeasured `/v1/responses` surface) stays recorded/owned (maintainer),
+  not recounted; no new defect is owned by an existing receipt, issue, allowlist or fix row.
+Sibling sweep: not clean — src/fetch-models.ts:648-649, src/provider-factory.ts:159-160,
+  AGENTS.md:489, test/issue-110-gpt-tools-responses.test.ts:189 still assert the pre-#114
+  "publishes no list → keeps tools" truth for pinned ids (blocker 2). Everything else clean:
+  no surviving `modelMustDropTools`; CHANGELOG 1.10.2 entry is historical release text; README
+  #101/#110 rows agree with the pinned policy (they are silent on the twin-id rewrite, not
+  contradictory); twin notes/catalog carry twinBaseId for all four twins.
+Completeness: S1–S5 resolved; O1–O2 and O4–O14 reproduce/none pending; O3 is `verified` but
+  its stated silent-row outcome no longer reproduces (blocker 1). `unit-doc 110-gpt-responses-tools
+  validate --json` → {"ok": true, "violations": []}.
+Spot check: `bun test` → 1108 pass / 0 fail / 7316 expect / 76 files in 4.31 s (receipt's
+  1108/0/7316/76) → match; `bun run typecheck` → exit 0 → match; `bun run generate-models`
+  twice in a `mktemp -d` archive copy → exit 0 both, differs from committed file and from
+  itself only in the generated/fetchedAt timestamp lines → match. Independent probes from
+  O11/O12/O14 wording (rewrite before caller onPayload, no input mutation, non-twins
+  byte-identical; cached pins terra/sol/astra + unmeasured keep; openai-responses guard on a
+  patched live row) all passed except the O3 silent-row clause above.
+Verdict: NEEDS-DECISION (2 open blockers)
+```
+
+2026-12-15 — delta verdict after PR #114 correction batch; next run re-checks only the
+blockers above (O3 silent-row scope + the stale old-truth surfaces) and the delta diff.

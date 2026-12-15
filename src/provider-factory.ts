@@ -156,11 +156,18 @@ function modelSendsMaxCompletionTokens(model: unknown): boolean {
  * `/v1/chat/completions` only, and a row whose `function_calling_endpoints`
  * omits it answers 400 `param=tools` there — unless the model documents chat
  * tools exactly at `reasoning_effort: "none"` (`gpt-6.1-terra`), in which case
- * the payload's own field decides at sanitize time. A row that published no
- * list is unmeasured, so tools stay.
+ * the payload's own field decides at sanitize time. When the row publishes no
+ * list (or no wire row is loaded), the catalog pins answer for the ids NaN
+ * measured and unmeasured ids keep their tools (issue #114). A model that
+ * travels by openai-responses never takes the chat policy — tools are legal
+ * on that route (issue #114 follow-up: even if a live row for the id omitted
+ * the chat endpoint).
  */
+const RESPONSES_API = "openai-responses";
+
 function modelToolDropOptions(model: unknown): { dropTools: boolean; dropToolsUnlessEffortNone: boolean } {
 	if (!isObject(model) || typeof model.id !== "string") return { dropTools: false, dropToolsUnlessEffortNone: false };
+	if (model.api === RESPONSES_API) return { dropTools: false, dropToolsUnlessEffortNone: false };
 	const policy = chatCompletionsToolPolicyFor(model.id);
 	return {
 		dropTools: policy === "drop",

@@ -5,6 +5,56 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.6] - 2026-12-15
+
+### Changed
+
+- **Typechecking runs through `bun check --incremental` instead of
+  `bunx tsc --noEmit`.** The `typecheck` script name is unchanged — the
+  pre-push hook, CI and every doc/citation keep invoking
+  `bun run typecheck` — only the command moved. A warm check of the tree
+  takes ~40 ms instead of tsc's full pass; cold checks use all CPU cores.
+  The incremental cache lives in Bun's global state, not the git tree.
+- **Formatter: `bun fmt`** (`scripts.fmt`) plus a `fmt:check` counterpart
+  (`bun fmt --check`) for gates. The 2026-12-15 tree currently has ~250
+  already non-conforming files (mostly `docs/` ledgers and historical
+  session logs), so `bun fmt` is NOT wired into the pre-push gate yet — run
+  it deliberately; a gate wiring after a normalization pass would be a
+  separate change.
+
+## [1.10.5] - 2026-12-15
+
+### Fixed
+
+- **`-responses` twins answer 403 and the cached catalog ignored the tool
+  pins** ([#114](https://github.com/gtrabanco/pi-nan-provider/pull/114)).
+  NaN upstream only knows the base model id, so a payload carrying
+  `gpt-6.1-sol-responses` answered HTTP 403 `This API key does not have access
+  to the requested model`; the shared wrapper now rewrites a twin's outgoing
+  `model` to its catalog `twinBaseId` before any caller `onPayload` sees it
+  (non-twin payloads stay byte-identical). A second repair pins sol/astra with
+  `toolsNeverOnChat` and applies the catalog tool pins whenever the wire
+  publishes no `function_calling_endpoints` (cached catalog or silent row):
+  terra `drop-unless-effort-none`, sol/astra `drop`, unmeasured ids `keep`.
+  Models travelling by `openai-responses` never take the chat tool policy.
+- **Responses twins now inherit the base row's live capabilities and are
+  overlaid when stale** ([#114](https://github.com/gtrabanco/pi-nan-provider/pull/114)).
+  `applyOverlay` skipped every `openai-responses` entry, so a persisted stale
+  twin kept old limits/`thinkingLevelMap`/`compat` after an upgrade; and
+  `applyLiveCapabilities`/`mergeLiveWithGenerated` stopped at the chat entry,
+  so live `/v1/models` limits and flags never reached the twin. The overlay now
+  includes `openai-responses`, and twins resolve their base id's live row when
+  they have none of their own (own row wins; measured pins follow the base id).
+- **Reasoning-only stream guard covers the `/v1/responses` route**
+  ([#114](https://github.com/gtrabanco/pi-nan-provider/pull/114)). A live probe
+  of the route on 2026-12-15 measured the reasoning-only cut as
+  `response.incomplete` with `incomplete_details.reason: "max_output_tokens"`
+  and the marker nested at `response.nan_truncation.reason:
+  "reasoning_only_stream"`. The guard only read top-level chunk fields, so the
+  `-responses` twins could hit the #21/#63 wedge without the rewrite; nested
+  detection is now checked alongside the chat top-level marker (the #21/#63
+  breaker and the chat path are unchanged).
+
 ## [1.10.4] - 2026-12-15
 
 ### Fixed

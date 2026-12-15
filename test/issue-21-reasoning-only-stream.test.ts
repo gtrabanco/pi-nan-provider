@@ -67,6 +67,21 @@ describe("isReasoningOnlyStreamChunk", () => {
 		).toBe(false);
 	});
 
+	test("returns true when the responses route nests the marker under response", () => {
+		expect(
+			isReasoningOnlyStreamChunk({
+				type: "response.incomplete",
+				response: { status: "incomplete", nan_truncation: { reason: "reasoning_only_stream" } },
+			}),
+		).toBe(true);
+		expect(
+			isReasoningOnlyStreamChunk({
+				type: "response.incomplete",
+				response: { status: "incomplete", nan_truncation: { reason: "some_other_reason" } },
+			}),
+		).toBe(false);
+	});
+
 	test("returns false when nan_truncation is absent", () => {
 		expect(isReasoningOnlyStreamChunk({ content: "hello" })).toBe(false);
 		expect(isReasoningOnlyStreamChunk({ finish_reason: "length" })).toBe(false);
@@ -134,6 +149,48 @@ describe("withReasoningOnlyStreamGuard — rewritten path", () => {
 		// The marker was seen -> rewrite should have occurred.
 		expect(message.stopReason).toBe("error");
 		expect(message.errorMessage).toContain("timed out");
+		expect(message.errorMessage).toContain("reasoning-only stream guard");
+	});
+
+	test("rewrites the responses-route nested marker event (issue #114 follow-up)", async () => {
+		const message = makeMessage({
+			model: "gpt-6.1-terra-responses",
+			api: "openai-responses",
+			stopReason: "length" as AssistantMessage["stopReason"],
+		} as never);
+
+		const nestedMarkerEvent = {
+			type: "response.incomplete",
+			response: {
+				status: "incomplete",
+				incomplete_details: { reason: "max_output_tokens" },
+				nan_truncation: { reason: "reasoning_only_stream" },
+			},
+		};
+
+		const fakeStream = {
+			[Symbol.asyncIterator]: async function* () {
+				yield { type: "done" as const, reason: "length", message };
+			},
+			result: async () => message,
+		} as unknown as AssistantMessageEventStream;
+
+		const fakeApi: ProviderStreams = {
+			stream: (_model, _context, options) => {
+				const userOnPayload = options?.onProviderStreamEvent as ((payload: unknown) => unknown) | undefined;
+				userOnPayload?.(nestedMarkerEvent);
+				return fakeStream;
+			},
+			streamSimple: () => fakeStream,
+		};
+
+		const wrapped = withReasoningOnlyStreamGuard(fakeApi);
+		const model = makeModel({ id: "gpt-6.1-terra-responses" });
+		const context = { messages: [], systemPrompt: "", tools: [] } as never;
+
+		await wrapped.stream(model as never, context, {});
+
+		expect(message.stopReason).toBe("error");
 		expect(message.errorMessage).toContain("reasoning-only stream guard");
 	});
 

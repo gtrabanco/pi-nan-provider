@@ -1,6 +1,6 @@
 {
 	"name": "@gtrabanco/pi-nan-provider",
-	"version": "1.10.4",
+	"version": "1.10.6",
 	"description": "NaN Builders (api.nan.builders) model provider for pi - OpenAI-compatible registration with a models.dev-generated fallback, tier-aware live catalog, and native media tools",
 	"keywords": [
 		"pi",
@@ -37,7 +37,9 @@
 		"generate-models": "bun run scripts/generate-models.ts",
 		"prepublishOnly": "bun run generate-models && bun test && bun run typecheck",
 		"test": "bun test",
-		"typecheck": "bunx tsc --noEmit",
+		"typecheck": "bun check --incremental",
+		"fmt": "bun fmt",
+		"fmt:check": "bun fmt --check",
 		"check-pi-sdk-versions": "node scripts/check-pi-sdk-versions.mjs --report"
 	},
 	"peerDependencies": {
