@@ -69,6 +69,14 @@
  *    randomness (a counter would invalidate the prefix cache on every
  *    replay); on a transcript without a planted collision nothing is
  *    renamed, so the output is byte-identical to the pre-#89 sanitizer.
+ * 8. A `/v1/responses` payload (`input` array, no `messages`) replaying
+ *    `type: "reasoning"` items with `status` (issue #112): NaN emits those
+ *    items with `status: "completed"` and rejects that field when the client
+ *    resends them (`400 Unknown parameter: 'input[N].status'`), while
+ *    `message` and `function_call` items accept `status`. The reasoning
+ *    items lose `status` and keep every other field (`encrypted_content`,
+ *    `id`, `summary`, …); every other item and top-level field stays
+ *    byte-identical.
  *
  * This is applied by wrapping the provider's api `stream`/`streamSimple`
  * with an `onPayload` hook in src/provider-factory.ts, so every provider
@@ -466,12 +474,51 @@ export interface SanitizerOptions {
 }
 
 /**
+ * Strip `status` from one replayed `/v1/responses` reasoning item (issue #112).
+ * NaN rejects `status` on `type: "reasoning"` input items but accepts it on
+ * `message`/`function_call`, so only reasoning items are touched; the rest of
+ * the item (`encrypted_content`, `id`, `summary`, …) is preserved.
+ */
+function sanitizeResponsesInputItem(item: unknown): unknown {
+	if (!isPlainObject(item) || item.type !== "reasoning" || !("status" in item)) return item;
+	const out = { ...item };
+	delete out.status;
+	return out;
+}
+
+/**
+ * Sanitize a `/v1/responses` payload: strip `status` from replayed reasoning
+ * items inside `input`. Copy-on-change: a payload with no such item is handed
+ * back untouched, matching the pre-existing no-op contract the responses
+ * wrapper test pins.
+ */
+function sanitizeResponsesPayload(payload: Record<string, unknown>): unknown {
+	if (!Array.isArray(payload.input)) return payload;
+	const inputItems = payload.input;
+	let sanitizedInput: unknown[] | undefined;
+	for (let index = 0; index < inputItems.length; index += 1) {
+		const item = inputItems[index];
+		const sanitized = sanitizeResponsesInputItem(item);
+		if (sanitizedInput) sanitizedInput.push(sanitized);
+		else if (sanitized !== item) {
+			sanitizedInput = inputItems.slice(0, index);
+			sanitizedInput.push(sanitized);
+		}
+	}
+	if (!sanitizedInput) return payload;
+	return { ...payload, input: sanitizedInput };
+}
+
+/**
  * Rewrite an OpenAI-compatible `/chat/completions` payload so every field
- * conforms to NaN's published schema. Returns the updated payload; if the
- * payload has no `messages` array it is returned unchanged.
+ * conforms to NaN's published schema, or sanitize a `/v1/responses` payload's
+ * replayed reasoning items (issue #112). Returns the updated payload; an
+ * unrecognized payload (no `messages` and no `input` array) is returned
+ * unchanged.
  */
 export function sanitizeOpenAICompatPayload(payload: unknown, options: SanitizerOptions = {}): unknown {
-	if (!isPlainObject(payload) || !Array.isArray(payload.messages)) return payload;
+	if (!isPlainObject(payload)) return payload;
+	if (!Array.isArray(payload.messages)) return sanitizeResponsesPayload(payload);
 
 	const messages = payload.messages.map(sanitizeMessage);
 	const out: Record<string, unknown> = { ...payload, messages };
