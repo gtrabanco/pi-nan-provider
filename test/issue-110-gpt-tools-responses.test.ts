@@ -71,6 +71,16 @@ async function strikeWire(): Promise<void> {
 	setLiveCapabilities(models);
 }
 
+/** Strike the wire with one extra row patched over the fixture (hypotheticals). */
+async function strikeWireWithRow(row: Record<string, unknown>): Promise<void> {
+	const models = await listLiveModels({
+		baseUrl: SOURCE.baseUrl,
+		fetchImpl: jsonFetch({ data: [...wireRows(), row] }),
+	});
+	if (!models) throw new Error("fixture parse failed");
+	setLiveCapabilities(models);
+}
+
 /** A payload shaped like the one pi-ai hands the sanitizer for a chat tool turn. */
 function chatToolPayload(effort?: string): Record<string, unknown> {
 	return {
@@ -248,6 +258,31 @@ describe("issue #110 — the four /v1/responses twins", () => {
 			{ model: "gpt-6.1-sol", input: [], stream: true },
 		);
 		expect(untouched.model).toBe("gpt-6.1-sol");
+	});
+
+	test("a responses api model never takes the chat tools policy, even with a live row and a wire patch (issue #114 follow-up)", async () => {
+		// The hypothetical that would produce a #114-like report: NaN lists a
+		// `*-responses` id whose row omits `/v1/chat/completions` from its
+		// `function_calling_endpoints`. The chat policy would answer `drop` — but
+		// this payload travels by `/v1/responses`, where tools are legal.
+		await strikeWireWithRow({
+			id: "gpt-6.1-terra-responses",
+			mode: "chat",
+			function_calling_endpoints: ["/v1/responses"],
+		});
+		// The model object carries api openai-responses, like the catalog twin entry.
+		const seen = await payloadThroughWrapper(
+			{ id: "gpt-6.1-terra-responses", api: "openai-responses" },
+			{
+				model: "gpt-6.1-terra-responses",
+				input: [],
+				stream: true,
+				tools: [{ type: "function", name: "read", parameters: { type: "object" } }],
+			},
+		);
+		expect(Array.isArray(seen.tools)).toBe(true);
+		// The rewrite still applies: the alias goes out as the base id.
+		expect(seen.model).toBe("gpt-6.1-terra");
 	});
 
 	test("the generated catalog carries exactly the four twins with api openai-responses", () => {
