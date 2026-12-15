@@ -114,9 +114,13 @@ shapes) the twins' compat can be refined without touching the chat entries.
   the only end-to-end evidence that tools + reasoning + streaming work on the four
   models. The twins' notes and `test/decisions.md` cite it; the unmeasured cells are
   recorded in `planning-evidence.md` (PE-007) with the maintainer as owner.
-- Twins' live `/v1/models` caps: the endpoint lists the base ids only, so twins keep
-  their catalog limits and do not take live numbers. Documented; base chat entries
-  keep the full live precedence.
+- **Twins' live `/v1/models` caps — SUPERSEDED 2026-12-15 (correction batch 4, D-110-07):**
+  the endpoint lists the base ids only, and twins now inherit that base row's live
+  capabilities (limits, reasoning/input, mid-convo compat, thinking ladder) through
+  `applyLiveCapabilities`/`mergeLiveWithGenerated`/`withLiveCaps`; a stale persisted
+  twin is also overlaid from the generated catalog (`applyOverlay` accepts
+  `openai-responses`). Pre-fix history: the twin kept its catalog limits and skipped
+  the #19 overlay.
 - `filterModels` keeps a twin when its base id is a live id; if NaN removes a base
   model the twin disappears with it (one switch, not two).
 
@@ -236,6 +240,7 @@ produced by the resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261215.
 | 2026-12-15 | follow-up — responses models never take the chat tools policy | Owner asked to preclude a #114-like report. Latent route found: if NaN ever listed a `*-responses` id whose row omitted `/v1/chat/completions`, `chatCompletionsToolPolicyFor` would answer `drop` and the sanitizer would strip tools from a responses payload. Test-first reproduction (patched wire row + twin payload, tools must survive and the alias must still rewrite), then the api guard in `modelToolDropOptions` (`model.api === "openai-responses"` → keep, issue #114 follow-up). Gates: `bun test` 1108 pass / 0 fail / 7316 expect / 76 files, `bun run typecheck` exit 0. Ledger: O14 added and verified | ok |
 | 2026-12-15 | correction batch 2 — external verify blockers | O3's silent-row clause superseded in part and O12 amended to cover the present-but-silent row (D-110-06); silent-row pin test added and stale title renamed in `test/issue-110-gpt-tools-responses.test.ts`; old-truth surfaces synced (`src/fetch-models.ts` policy docstring, `src/provider-factory.ts` comment, `AGENTS.md` 2026-12-14 sentence + #114 facts); path-protection records appended for both moved tests. Gates: `bun test` 1109 pass / 0 fail / 7326 expect / 76 files, `bun run typecheck` exit 0, `unit-doc 110-gpt-responses-tools validate --json` → ok, `generate-models` idempotent modulo timestamps in a scratch copy | ok |
 | 2026-12-15 | correction batch 3 — release 1.10.5 + docs | PATCH 1.10.5 documented per the repo README/CHANGELOG/version policy: both README badges and mirrored rows record the #114 twin-id rewrite and catalog-pin fallback; CHANGELOG `## [1.10.5] - 2026-12-15`; `package.json` 1.10.5; `AGENTS.md` #114 paragraph names the release. Gates: `bun test` 1109 pass / 0 fail / 7326 expect / 76 files, `bun run typecheck` exit 0, README heading-parity diff exits 0, badges match `package.json` | ok |
+| 2026-12-15 | correction batch 4 — project findings #1/#3 | RED first in `test/issue-110-gpt-tools-responses.test.ts` (3 new/updated assertions failed before the fix): stale persisted twin skipped by `applyOverlay`; twin live caps not inherited via `applyLiveCapabilities`/`mergeLiveWithGenerated`. Fix: `applyOverlay` accepts `openai-responses`; `applyLiveCapabilities`/`withLiveCaps`/merge resolve the base row (own row wins) and the measured pin by base id. Gates: `bun test` 1111 pass / 0 fail / 7337 expect / 76 files, `bun run typecheck` exit 0, `unit-doc validate` ok | ok |
 
 ## Progress log
 
@@ -250,6 +255,8 @@ Correction batch (PR #114, applied 2026-12-15 21:20Z): O11–O13 verified (full 
 Correction batch 2 (2026-12-15, after the delta EXTERNAL VERIFY): the two blockers (O3 silent-row outcome vs the broader catalog-pin fallback; stale old-truth surfaces) were triaged with the precedence contract — an absent wire cell leaves the catalog value intact — so the broader fallback is kept, O3's silent-row clause is superseded in part (D-110-06), O12 is amended, the silent-row pin test and stale-surface syncs landed, and the advisory path-protection rows were appended.
 
 Correction batch 3 (2026-12-15): release/docs compliance for the open #114 PR — `package.json` 1.10.5 (npm 1.10.4 already published), CHANGELOG entry, both README mirrors and badges, and the AGENTS release note; the delta EXTERNAL VERIFY blocker recheck remains the next external step.
+
+Correction batch 4 (2026-12-15, project findings #1/#3): repaired twin stale-store overlay and live base-row capability inheritance (D-110-07 / O15); 3 RED assertions became green and the full gate is green. Project finding #2 (PE-007 live `/v1/responses` surface) remains permission-gated: no live probe was run.
 
 ## References
 

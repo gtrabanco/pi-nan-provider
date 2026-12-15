@@ -24,7 +24,9 @@ import type { GeneratedModelEntry } from "../src/fetch-models.ts";
 import {
 	NAN_COMPAT_API,
 	applyLiveCapabilities,
+	applyOverlay,
 	baselineModels,
+	buildOverlayMap,
 } from "../src/fetch-models.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
@@ -380,10 +382,8 @@ describe("issue #110 — the four /v1/responses twins", () => {
 		expect(withoutTerra.matched).not.toContain("gpt-6.1-terra");
 	});
 
-	test("twins never take a live numeric cap wired for their base id", async () => {
+	test("twins inherit their base id's live capabilities", async () => {
 		await strikeWire();
-		// terra chat keeps its live caps (`applyLiveCapabilities` reads its row);
-		// the twin has no row of its own, so its catalog numbers stand.
 		const chat = applyLiveCapabilities({
 			id: "gpt-6.1-terra",
 			api: NAN_COMPAT_API,
@@ -397,8 +397,53 @@ describe("issue #110 — the four /v1/responses twins", () => {
 			contextWindow: 1,
 			maxTokens: 1,
 		});
-		// The twin's own row never exists, so the live merge leaves catalog numbers in place.
-		expect(twin.contextWindow).toBe(1);
+		// The twin has no /models row of its own: its base id's row answers for the
+		// shared upstream model (issue #110/#114 correction).
+		expect(twin.contextWindow).toBe(chat.contextWindow);
+		expect(twin.maxTokens).toBe(chat.maxTokens);
+	});
+
+	test("twins inherit the base row's live capabilities through the merge", () => {
+		const merged = mergeLiveWithGenerated(["gpt-6.1-terra"], SOURCE, NAN_GENERATED_MODELS, [
+			{
+				id: "gpt-6.1-terra",
+				mode: "chat",
+				contextWindow: 2_000_000,
+				maxTokens: 64_000,
+				supportsReasoning: true,
+				supportsVision: true,
+				supportsMidConversationSystem: false,
+			},
+		]);
+		const twin = merged.models.find((model) => model.id === "gpt-6.1-terra-responses");
+		expect(twin).toBeDefined();
+		expect(twin!.contextWindow).toBe(2_000_000);
+		expect(twin!.maxTokens).toBe(64_000);
+		expect(twin!.input).toEqual(["text", "image"]);
+		expect(twin!.compat?.supportsMidConvoSystemMessages).toBe(false);
+	});
+
+	test("a stale persisted twin is overlaid from the generated catalog", () => {
+		const overlay = buildOverlayMap(SOURCE);
+		const staleTwin = {
+			id: "gpt-6.1-terra-responses",
+			name: "old",
+			api: "openai-responses",
+			provider: "nan",
+			baseUrl: SOURCE.baseUrl,
+			reasoning: false,
+			input: ["text"],
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+			contextWindow: 1,
+			maxTokens: 1,
+		};
+		const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === "gpt-6.1-terra-responses")!;
+		const overlaid = applyOverlay(staleTwin as never, overlay) as unknown as Record<string, unknown>;
+		expect(overlaid).not.toBe(staleTwin);
+		expect(overlaid.api).toBe("openai-responses");
+		expect(overlaid.contextWindow).toBe(entry.contextWindow);
+		expect(overlaid.maxTokens).toBe(entry.maxTokens);
+		expect(overlaid.thinkingLevelMap).toEqual(entry.thinkingLevelMap);
 	});
 });
 

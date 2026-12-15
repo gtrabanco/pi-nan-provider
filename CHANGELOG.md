@@ -20,6 +20,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   publishes no `function_calling_endpoints` (cached catalog or silent row):
   terra `drop-unless-effort-none`, sol/astra `drop`, unmeasured ids `keep`.
   Models travelling by `openai-responses` never take the chat tool policy.
+- **Responses twins now inherit the base row's live capabilities and are
+  overlaid when stale** ([#114](https://github.com/gtrabanco/pi-nan-provider/pull/114)).
+  `applyOverlay` skipped every `openai-responses` entry, so a persisted stale
+  twin kept old limits/`thinkingLevelMap`/`compat` after an upgrade; and
+  `applyLiveCapabilities`/`mergeLiveWithGenerated` stopped at the chat entry,
+  so live `/v1/models` limits and flags never reached the twin. The overlay now
+  includes `openai-responses`, and twins resolve their base id's live row when
+  they have none of their own (own row wins; measured pins follow the base id).
 
 ## [1.10.4] - 2026-12-15
 

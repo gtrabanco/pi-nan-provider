@@ -531,7 +531,10 @@ loader diagnostics and the nine-check skill screen.
   then `compat.js`, loud failure; a second loader seam, issue #8/#90 rules
   unchanged). Twins surface while their base id is a live `/models` id
   (`mergeLiveWithGenerated` appends them; `filterModels` keeps them through the
-  base id) and never take a live numeric cap of their own. Facts: terra's
+  base id) and inherit the base row's live capabilities (limits, ladder, input,
+  mid-convo flag) through the base id; a twin's own row still wins if NaN ever
+  publishes one, and `applyOverlay` refreshes a stale persisted twin from the
+  generated catalog (correction batch 4, D-110-07). Facts: terra's
   `toolCalling` moves to `openai-tools-reasoning-only` (source `issue-110`, the
   new citation id), the four twins declare `openai-responses`, and `catalog` is
   their provenance for the copied cells. **The `/v1/responses` route's
