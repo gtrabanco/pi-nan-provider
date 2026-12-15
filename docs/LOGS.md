@@ -4052,3 +4052,10 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 ## 2026-12-14T02:00:58Z — feat/101-function-calling-endpoints — narrative
 - **Commits:** 4 (`2aafe721…f0a72148`)
 - **Files:** 25 files
+
+## 2026-12-15T20:09:41Z — feat/110-gpt-tools-responses — manual
+- **Commits:** 7 (`5e6b88ce…9cd9874a`)
+- **Files:** 31 files
+- **Summary:** External-verified the issue #110 unit (terra effort-conditional chat tools + the four /v1/responses twins, release 1.10.3): full VERIFIED receipt at docs/fix/110-gpt-responses-tools/external-verify.md with writer-independent probes from /tmp (effort grid, policy tri-state, twin catalog/merge/loader contract). Applied the receipt's single advisory — the stray '// …' comment in the provider api map (commit 9cd9874) — with a clean sibling sweep, full gate green (1099 pass, typecheck 0). Classified the unmeasured /v1/responses surface as PE-007 (owner: maintainer, recorded), no unfixed code findings; valued against agentic-workflow issue history and the typed-receipts contract. Committed and pushed the branch (linear history, no rebase, no conflicts with origin/main).
+- **Decisions:** Ledger write went through the portable aw-local projections (/aw-local-apply, /aw-local-review) in place of the lane skills, as the repo intends; the full verdict ran once (no prior receipt) and the correction batch was bounded to the single advisory. Proceed
+- **Next:** Open a PR from feat/110-gpt-tools-responses to main (owner's call; branch is pushed at 9cd9874). The one standing work item is PE-007: a #59-style probe battery over the NaN gateway's /v1/responses route, permission-gated; owner may also want it as a tracked issue.
