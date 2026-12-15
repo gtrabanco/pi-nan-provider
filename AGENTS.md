@@ -531,6 +531,26 @@ loader diagnostics and the nine-check skill screen.
   and key) — a #59-style battery would settle them. Unit:
   `docs/fix/110-gpt-responses-tools/`; regression corpus:
   `test/issue-110-gpt-tools-responses.test.ts`.
+- **Issue #112 (package 1.10.4, 2026-12-15): `/v1/responses` reasoning items
+  lose `status` before replay.** NaN emits `type: "reasoning"` items with
+  `status: "completed"` and rejects that field when the client resends the
+  item inside `input` (`400 Unknown parameter: 'input[N].status'`); `message`
+  and `function_call` items accept `status` (HTTP 200), and a reasoning item
+  without `status` is accepted with or without `encrypted_content` (isolation
+  probes in issue #112, 2026-12-15). pi-ai's `openai-responses` replays each
+  thinking block's `thinkingSignature` verbatim into `input`
+  (`dist/api/openai-responses-shared.js:254-256`), so
+  `sanitizeOpenAICompatPayload` now handles responses-shaped payloads (no
+  `messages`, `input` array) and strips `status` from `type: "reasoning"` items
+  only, preserving every other field and leaving non-reasoning items
+  byte-identical (D-112-01). The responses branch is copy-on-change and returns
+  a payload with no strip target unchanged; the chat `messages` path is
+  untouched. Both api entries in `src/provider-factory.ts` already share the
+  sanitizer wrapper, so the `-responses` twins get the strip through
+  `onPayload`. No live probe was run (0 credits); regression corpus:
+  `test/issue-112-responses-reasoning-status.test.ts`. The rest of the
+  `/v1/responses` surface from issue #110's PE-007 stays unmeasured. Unit:
+  `docs/fix/112-responses-reasoning-status/`.
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
   behind a signed-in session: an `sk-` key answers

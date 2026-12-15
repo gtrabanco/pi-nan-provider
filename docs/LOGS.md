@@ -3,6 +3,62 @@
 Entries are appended at natural stopping points so the next session can pick up
 the thread without re-reading git history.
 
+## 2026-12-15 — issue #112: `/v1/responses` reasoning items lose `status` before replay
+
+**Goal**: apply issue #112 — strip `status` from replayed `type: "reasoning"`
+items inside `/v1/responses` `input` so multi-turn sessions on the `-responses`
+twins stop dying with `400 Unknown parameter: 'input[N].status'`.
+
+**Intent resolution**: strong `proceed` — no unit dir for #112, issue has the
+complete isolation table and the exact fix shape, tree clean on `main` @
+`86416d2` (package 1.10.3); the user's probe allowance (≤100 credits, prefer
+0.1) is optional and the issue already measured the field matrix → 0 credits
+spent, no live probe.
+
+**Done**
+
+- `src/openai-compat-sanitizer.ts`: `sanitizeOpenAICompatPayload` now handles
+  responses-shaped payloads (no `messages`, `input` array) through
+  `sanitizeResponsesPayload`; it strips `status` from `type: "reasoning"` input
+  items only (D-112-01), preserving `encrypted_content`, `id`, `summary` and
+  every other field, with copy-on-change and an unchanged payload when nothing
+  needs stripping. The chat `messages` path is untouched.
+- `src/provider-factory.ts`: comment synced — both api entries share the
+  wrapper chain, whose sanitizer now owns both chat and responses payloads.
+- `test/issue-112-responses-reasoning-status.test.ts` (6 cases): RED first
+  (3 fail / 3 pass), green after; `test/decisions.md` justification row and
+  unit `docs/fix/112-responses-reasoning-status/` (`SPEC.md` with embedded
+  planning evidence + obligations, `decisions.md` D-112-01…06 + path-protection
+  records). `unit-doc validate` → `{"ok": true, "violations": []}`.
+- Docs/release: both READMEs (strict sanitizer row, Responses note, badge
+  1.10.4; heading parity diff empty), `CHANGELOG.md` 1.10.4, `package.json`
+  1.10.4, `AGENTS.md` #112 verified-facts bullet.
+
+**Decisions**: D-112-01 strip only `reasoning` items (issue measured
+`message`/`function_call` accept `status`); D-112-02 branch inside the shared
+sanitizer before the `messages` requirement; D-112-03 copy-on-change/no-op
+identity for payloads with no target; D-112-04 no live probe (0 credits);
+D-112-05 PATCH 1.10.4; D-112-06 leave the pre-existing #110 responses test
+title/assertion untouched.
+
+**Checks**: `bun test` → **1105 pass / 0 fail / 7289 expect / 76 files**
+(4.23 s foreground); `bun run typecheck` → exit 0; differential vs `git archive
+HEAD` (`86416d2`) in `mktemp -d`: 17 curated + 500 seeded-fuzz payloads, chat
+and non-target payloads byte-identical, every diff exactly reasoning-item
+`status` removal; RED corpus reproducer recorded; heading parity exit 0;
+version 1.10.4 in `package.json`/CHANGELOG/badges.
+
+**Not portable here (reported, not hand-written)**: `.agentic-workflow/journal/`
+does not exist (its absence is the opt-in; the writer refuses to create it), so
+this entry is written directly in `docs/LOGS.md`; `docs/ROADMAP.md` does not
+exist, so there is no roadmap row to route through `ceremony roadmap`. The
+`unit-doc` writer/create path has the known pre-existing template gap, but
+`unit-doc validate` passes on this unit's SPEC.
+
+**Next**: owner external verification of the diff (`1e1b3de` corpus + ledgers,
+`d4434df` implementation, the docs/release commit). No push/PR made; no live
+probe spent.
+
 ## 2026-12-11 — issue #101: consume the `/v1/models` capability rows (phase A of #73)
 
 **Goal**: apply issue #101 — read the capability row NaN now publishes per model
