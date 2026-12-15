@@ -512,7 +512,8 @@ loader diagnostics and the nine-check skill screen.
   to `"none"`, so `thinking: off` keeps tools and every other level drops them;
   an absent field drops too (pi-ai never omits it for terra). `gpt-6.1-sol`,
   `gpt-6-astra` and uncatalogued responses-only ids keep the unconditional drop.
-  The issue #114 correction pins sol/astra with `toolsNeverOnChat: true` so a
+  The issue #114 correction (package 1.10.5, 2026-12-15) pins sol/astra with
+  `toolsNeverOnChat: true` so a
   cached catalog (no live row) and a present-but-silent live row still drop
   their chat tools, and rewrites each `-responses` twin's outgoing payload
   `model` to its `twinBaseId` (NaN upstream only knows the base id; the

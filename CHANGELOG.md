@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.5] - 2026-12-15
+
+### Fixed
+
+- **`-responses` twins answer 403 and the cached catalog ignored the tool
+  pins** ([#114](https://github.com/gtrabanco/pi-nan-provider/pull/114)).
+  NaN upstream only knows the base model id, so a payload carrying
+  `gpt-6.1-sol-responses` answered HTTP 403 `This API key does not have access
+  to the requested model`; the shared wrapper now rewrites a twin's outgoing
+  `model` to its catalog `twinBaseId` before any caller `onPayload` sees it
+  (non-twin payloads stay byte-identical). A second repair pins sol/astra with
+  `toolsNeverOnChat` and applies the catalog tool pins whenever the wire
+  publishes no `function_calling_endpoints` (cached catalog or silent row):
+  terra `drop-unless-effort-none`, sol/astra `drop`, unmeasured ids `keep`.
+  Models travelling by `openai-responses` never take the chat tool policy.
+
 ## [1.10.4] - 2026-12-15
 
 ### Fixed
