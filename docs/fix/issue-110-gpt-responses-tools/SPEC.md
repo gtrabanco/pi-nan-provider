@@ -235,11 +235,11 @@ produced by the resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261215.
 
 ## Progress log
 
-2026-12-15 — issue fetched; scope/probe/entry-shape questions answered (both / no-probes / duplicate-four); comment 7746331303 folded as S4; planning ledgers cut, RED corpus proven; P2–P4 implemented; P5 docs/version; P6 gates green (1099 pass, typecheck clean) and the generator differential is clean.
+2026-12-15 — issue fetched; scope/probe/entry-shape questions answered (both / no-probes / duplicate-four); comment 7746331303 folded as S4; planning ledgers cut (`5e6b88c` test corpus + ledgers), RED corpus proven; `3594ae5` implementation (S1 policy + twins + facts + responses transport); `835ee71` docs/version (1.10.3); P6 gates green on the committed tree: `bun test` 1099 pass / 0 fail / 7257 expect / 75 files, `bun run typecheck` exit 0, generator differential clean.
 
 ## Next
 
-Hand the diff to the owner as the external verifier: implementation + tests + docs + version 1.10.3, gates green. The unmeasured `/v1/responses` surface is recorded with the maintainer as owner (PE-007); a #59-style battery can measure it later. Push/PR and commit strategy are the owner's call; nothing is pending inside the unit.
+Hand the diff to the owner as the external verifier: three commits (`5e6b88c` corpus + ledgers, `3594ae5` implementation, `835ee71` docs + 1.10.3), gates green. The unmeasured `/v1/responses` surface is recorded with the maintainer as owner (PE-007); a #59-style battery can measure it later. Push/PR and commit strategy are the owner's call; nothing is pending inside the unit.
 
 ## References
 
