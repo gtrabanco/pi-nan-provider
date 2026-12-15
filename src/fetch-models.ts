@@ -643,18 +643,20 @@ export function chatCompletionsToolsFor(modelId: string): boolean | undefined {
 }
 
 /**
- * Chat tool policy derived from the live row plus the catalog pin (issue #110).
+ * Chat tool policy derived from the live row plus the catalog pins (issues
+ * #110 and #114).
  *
- * - `keep` — the row lists `/v1/chat/completions`, or publishes no list at all
- *   (unmeasured, the #101 fallback): tools go out untouched.
- * - `drop` — the row omits `/v1/chat/completions` and the model has no
- *   documented chat-tool path: tools are dropped for every request
+ * - `keep` — the row lists `/v1/chat/completions`, or the wire publishes no
+ *   endpoint list (and no row is loaded) for a model with no catalog pin:
+ *   tools go out untouched (the #101 fallback).
+ * - `drop` — the row omits `/v1/chat/completions`, or the wire publishes no
+ *   endpoint list and the model carries the `toolsNeverOnChat` pin
  *   (`gpt-6.1-sol`, `gpt-6-astra`, uncatalogued responses-only rows).
- * - `drop-unless-effort-none` — the row omits the chat endpoint but the model
- *   documents chat function tools exactly at `reasoning_effort: "none"`
- *   (`toolsRequireEffortNone` pin; `gpt-6.1-terra`, whose 2026-12-11 card says
- *   so and whose live probes of 2026-12-15 re-measured it — issue #110).
- *   The payload's own `reasoning_effort` decides at sanitize time.
+ * - `drop-unless-effort-none` — the row omits the chat endpoint, or publishes
+ *   no endpoint list, and the model carries the `toolsRequireEffortNone` pin
+ *   (`gpt-6.1-terra`, whose 2026-12-11 card says so and whose live probes of
+ *   2026-12-15 re-measured it — issue #110). The payload's own
+ *   `reasoning_effort` decides at sanitize time.
  */
 export type ChatCompletionsToolPolicy = "keep" | "drop" | "drop-unless-effort-none";
 

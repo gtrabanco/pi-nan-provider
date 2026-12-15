@@ -186,7 +186,7 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		}
 	});
 
-	test("glm5.4 chat keeps tools; a silent row keeps tools; a chat-tools id keeps tools", async () => {
+	test("glm5.4 chat keeps tools and a chat-tools id keeps tools", async () => {
 		await strikeWire();
 		expect(chatCompletionsToolPolicyFor("glm5.4")).toBe("keep");
 		const kept = await payloadThroughWrapper(
@@ -231,6 +231,36 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 			);
 			expect("tools" in dropped).toBe(false);
 		}
+	});
+
+	test("a silent live row falls back to the catalog pins for pinned ids (issue #114)", async () => {
+		// A row that publishes no `function_calling_endpoints` is unmeasured by the
+		// wire, so the catalog pin answers where one exists (precedence: an absent
+		// wire cell never competes); unmeasured ids still keep tools.
+		setLiveCapabilities([
+			{ id: "gpt-6.1-terra", mode: "chat" },
+			{ id: "gpt-6.1-sol", mode: "chat" },
+			{ id: "gpt-6-astra", mode: "chat" },
+			{ id: "glm5.4", mode: "chat" },
+			{ id: "deepseek-v4-flash", mode: "chat" },
+			{ id: "brand-new-model", mode: "chat" },
+		]);
+		expect(chatCompletionsToolPolicyFor("gpt-6.1-terra")).toBe("drop-unless-effort-none");
+		expect(chatCompletionsToolPolicyFor("gpt-6.1-sol")).toBe("drop");
+		expect(chatCompletionsToolPolicyFor("gpt-6-astra")).toBe("drop");
+		expect(chatCompletionsToolPolicyFor("glm5.4")).toBe("keep");
+		expect(chatCompletionsToolPolicyFor("deepseek-v4-flash")).toBe("keep");
+		expect(chatCompletionsToolPolicyFor("brand-new-model")).toBe("keep");
+		const kept = await payloadThroughWrapper(
+			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
+			{ ...chatToolPayload("none"), model: "gpt-6.1-terra" },
+		);
+		expect(Array.isArray(kept.tools)).toBe(true);
+		const dropped = await payloadThroughWrapper(
+			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
+			{ ...chatToolPayload("high"), model: "gpt-6.1-terra" },
+		);
+		expect("tools" in dropped).toBe(false);
 	});
 });
 

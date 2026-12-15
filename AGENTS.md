@@ -486,7 +486,10 @@ loader diagnostics and the nine-check skill screen.
   tools-less**: pi-ai has no "tools unsupported" model flag, so
   `SanitizerOptions.dropTools` deletes `tools`/`tool_choice` in the payload
   boundary for that model, which prevents the gateway's `400 param=tools`; a row
-  that publishes no list is unmeasured and keeps its tools. The same addendum
+  that publishes no list keeps its tools unless the catalog carries a tool pin
+  for that id (issue #114: an absent wire cell never competes, so
+  `gpt-6.1-terra` answers `drop-unless-effort-none` and `gpt-6.1-sol` /
+  `gpt-6-astra` answer `drop`; unmeasured ids keep tools). The same addendum
   **retired `qwen3.8-max`'s `maxTokensField: "max_completion_tokens"`** on NaN's
   own 2026-12-14 answer (their `visible_answer` value for that model was not
   measured by them; treat it as `total`, which our 32/32 probe already showed),
@@ -509,6 +512,13 @@ loader diagnostics and the nine-check skill screen.
   to `"none"`, so `thinking: off` keeps tools and every other level drops them;
   an absent field drops too (pi-ai never omits it for terra). `gpt-6.1-sol`,
   `gpt-6-astra` and uncatalogued responses-only ids keep the unconditional drop.
+  The issue #114 correction pins sol/astra with `toolsNeverOnChat: true` so a
+  cached catalog (no live row) and a present-but-silent live row still drop
+  their chat tools, and rewrites each `-responses` twin's outgoing payload
+  `model` to its `twinBaseId` (NaN upstream only knows the base id; the
+  suffixed id answers HTTP 403). `wrapApiForStrictSanitization` performs the
+  rewrite after the sanitizer and before any caller `onPayload`, and skips the
+  chat tool policy for models whose `api` is `openai-responses`.
   Four twin catalog entries — `gpt-6.1-terra-responses`, `gpt-6.1-sol-responses`,
   `gpt-6-astra-responses`, `glm5.4-responses` (owner decision "duplicate four",
   S5) — carry `api: "openai-responses"` and the base model's limits, ladder,
