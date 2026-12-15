@@ -86,6 +86,10 @@ export interface GeneratedModelEntry {
 	 * payload's own field instead of dropping `tools` unconditionally.
 	 */
 	toolsRequireEffortNone?: boolean;
+	/** Chat function tools are rejected on `/v1/chat/completions` for every effort (issue #110 pin). */
+	toolsNeverOnChat?: boolean;
+	/** Base chat id of a `-responses` twin; the outgoing payload's `model` is rewritten to it (issue #114). */
+	twinBaseId?: string;
 	/** Provenance notes for values overriding models.dev or needing manual confirmation. */
 	notes?: string[];
 	/**
@@ -669,9 +673,40 @@ export function catalogToolPolicyPins(): ReadonlySet<string> {
 
 const effortNoneToolModels = (): ReadonlySet<string> => catalogToolPolicyPins();
 
+/** Catalog ids whose chat function tools are rejected at every effort (issue #110). */
+export function catalogToolPolicyNeverOnChatPins(): ReadonlySet<string> {
+	const ids = new Set<string>();
+	for (const entry of NAN_GENERATED_MODELS) {
+		if (entry.toolsNeverOnChat === true) ids.add(entry.id);
+	}
+	return ids;
+}
+
+/**
+ * Policy when no live `/v1/models` row is loaded for the model (the session
+ * serves the catalog from the persisted store cache, issue #114): the catalog
+ * pins still answer for the models NaN measured, everything else keeps the
+ * unmeasured `keep` of the #101 fallback.
+ */
+function catalogFallbackToolPolicy(modelId: string): ChatCompletionsToolPolicy {
+	if (effortNoneToolModels().has(modelId)) return "drop-unless-effort-none";
+	if (catalogToolPolicyNeverOnChatPins().has(modelId)) return "drop";
+	return "keep";
+}
+
+/**
+ * Base chat id of a `-responses` twin (issue #114): `undefined` for anything
+ * else, so the caller only rewrites the ids that carry a `twinBaseId` pin.
+ */
+export function responsesTwinBaseId(modelId: string): string | undefined {
+	if (!modelId.endsWith("-responses")) return undefined;
+	const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === modelId);
+	return entry?.twinBaseId;
+}
+
 export function chatCompletionsToolPolicyFor(modelId: string): ChatCompletionsToolPolicy {
 	const endpoints = liveCapabilities.get(modelId)?.functionCallingEndpoints;
-	if (!endpoints) return "keep";
+	if (!endpoints) return catalogFallbackToolPolicy(modelId);
 	if (endpoints.includes("/v1/chat/completions")) return "keep";
 	return effortNoneToolModels().has(modelId) ? "drop-unless-effort-none" : "drop";
 }

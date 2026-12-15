@@ -193,6 +193,10 @@ function buildEntry(modelId: string, override: ManualModelOverride): GeneratedMo
 		...(override.toolsRequireEffortNone !== undefined
 			? { toolsRequireEffortNone: override.toolsRequireEffortNone }
 			: {}),
+		...(override.toolsNeverOnChat !== undefined
+			? { toolsNeverOnChat: override.toolsNeverOnChat }
+			: {}),
+		...(override.twinBaseId !== undefined ? { twinBaseId: override.twinBaseId } : {}),
 		compat: buildCompat(override),
 		notes: [
 			NAN_COMPAT_NOTE,

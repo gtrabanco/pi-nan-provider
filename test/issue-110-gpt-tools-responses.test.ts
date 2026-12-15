@@ -203,9 +203,24 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		expect("tools" in dropped).toBe(false);
 	});
 
-	test("a stale cache without a row keeps tools (unmeasured, exact #101 semantics)", async () => {
+	test("a stale cache without a row keeps tools for unmeasured ids (exact #101 semantics)", async () => {
 		resetLiveCapabilities();
-		expect(chatCompletionsToolPolicyFor("gpt-6.1-terra")).toBe("keep");
+		expect(chatCompletionsToolPolicyFor("deepseek-v4-flash")).toBe("keep");
+		expect(chatCompletionsToolPolicyFor("glm5.4")).toBe("keep");
+	});
+
+	test("a cached catalog without a wire row still applies the catalog pins (issue #114)", async () => {
+		resetLiveCapabilities();
+		expect(chatCompletionsToolPolicyFor("gpt-6.1-terra")).toBe("drop-unless-effort-none");
+		expect(chatCompletionsToolPolicyFor("gpt-6.1-sol")).toBe("drop");
+		expect(chatCompletionsToolPolicyFor("gpt-6-astra")).toBe("drop");
+		for (const id of ["gpt-6.1-sol", "gpt-6-astra"]) {
+			const dropped = await payloadThroughWrapper(
+				{ id, api: NAN_COMPAT_API },
+				{ ...chatToolPayload("none"), model: id },
+			);
+			expect("tools" in dropped).toBe(false);
+		}
 	});
 });
 
@@ -218,6 +233,22 @@ describe("issue #110 — the four /v1/responses twins", () => {
 		{ twin: "gpt-6-astra-responses", base: "gpt-6-astra" },
 		{ twin: "glm5.4-responses", base: "glm5.4" },
 	];
+
+	test("a twin request rewrites payload.model to its base id (issue #114)", async () => {
+		for (const { twin, base } of TWINS) {
+			const seen = await payloadThroughWrapper(
+				{ id: twin, api: "openai-responses" },
+				{ model: twin, input: [], stream: true },
+			);
+			expect(seen.model).toBe(base);
+		}
+		// A non-twin responses payload keeps its own model id untouched.
+		const untouched = await payloadThroughWrapper(
+			{ id: "gpt-6.1-sol", api: "openai-responses" },
+			{ model: "gpt-6.1-sol", input: [], stream: true },
+		);
+		expect(untouched.model).toBe("gpt-6.1-sol");
+	});
 
 	test("the generated catalog carries exactly the four twins with api openai-responses", () => {
 		const twinIds = TWINS.map((t) => t.twin);
@@ -326,7 +357,7 @@ describe("issue #110 — the provider streams chat and responses apis through on
 		expect(typeof completions.stream).toBe("function");
 	});
 
-	test("the wrapped responses api still hands its payload to the sanitizer chain (structurally a no-op there)", async () => {
+	test("the wrapped responses api hands its payload to the sanitizer chain and rewrites the twin id to its base (issue #114)", async () => {
 		const { resolveOpenAIResponsesApi } = await import("../src/pi-ai-loader.ts");
 		const inner = await resolveOpenAIResponsesApi();
 		let seen: unknown;
@@ -348,7 +379,10 @@ describe("issue #110 — the provider streams chat and responses apis through on
 		// Drive the onPayload directly: the wrapper composes over any api shape.
 		await wrapped.stream({} as never, {} as never, {} as never);
 		expect(seen).toBeDefined();
-		expect(seen).toEqual(responsesPayload);
+		// Issue #114: `gpt-6.1-terra-responses` is a local alias — the gateway only
+		// knows the base id, so the outgoing `model` is rewritten and every other
+		// field stays byte-identical.
+		expect(seen).toEqual({ ...responsesPayload, model: "gpt-6.1-terra" });
 		void inner;
 	});
 });
