@@ -107,16 +107,21 @@ shapes) the twins' compat can be refined without touching the chat entries.
 
 ## Known pre-existing issues
 
-- **The `/v1/responses` surface of the NaN gateway is not probed by this unit** (PE-007,
-  owner decision S5): mid-conversation system messages, the reasoning-only stream-cut
-  marker, usage/`cached_tokens` reporting, prompt-cache fields and error shapes on
-  that transport are unmeasured here. The reporter's real-session workaround (S4) is
-  the only end-to-end evidence that tools + reasoning + streaming work on the four
-  models. The twins' notes and `test/decisions.md` cite it; the unmeasured cells are
-  recorded in `planning-evidence.md` (PE-007) with the maintainer as owner.
-- Twins' live `/v1/models` caps: the endpoint lists the base ids only, so twins keep
-  their catalog limits and do not take live numbers. Documented; base chat entries
-  keep the full live precedence.
+- **The `/v1/responses` surface was measured by the owner-approved 2026-12-15 probe**
+  (PE-007; supersedes the earlier S5 no-probe rule): mid-conversation system accepted
+  in place and kept the prefix cache; usage/`cached_tokens` reported; `prompt_cache_*`
+  fields accepted; error envelopes captured; the reasoning-only cut arrives as
+  `response.incomplete` with `response.nan_truncation.reason = reasoning_only_stream`
+  and no usage object, so the guard now also reads the nested marker (D-110-08/O16).
+  The reporter's real-session workaround (S4) remains the end-to-end tools+reasoning
+  evidence; all measured cells are recorded in `planning-evidence.md` (PE-007).
+- **Twins' live `/v1/models` caps — SUPERSEDED 2026-12-15 (correction batch 4, D-110-07):**
+  the endpoint lists the base ids only, and twins now inherit that base row's live
+  capabilities (limits, reasoning/input, mid-convo compat, thinking ladder) through
+  `applyLiveCapabilities`/`mergeLiveWithGenerated`/`withLiveCaps`; a stale persisted
+  twin is also overlaid from the generated catalog (`applyOverlay` accepts
+  `openai-responses`). Pre-fix history: the twin kept its catalog limits and skipped
+  the #19 overlay.
 - `filterModels` keeps a twin when its base id is a live id; if NaN removes a base
   model the twin disappears with it (one switch, not two).
 
@@ -232,6 +237,12 @@ produced by the resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261215.
 | 2026-12-15 | P4 — transport | `src/pi-ai-loader.ts` gains `resolveOpenAIResponsesApi` (same host-anchor contract, cached); `src/provider-factory.ts` api map (`openai-completions` + `openai-responses`) through one wrapper chain; `filterModels` keeps twins through the live base id; `mergeLiveWithGenerated` appends twins for live base ids. New dispatch/availability groups + `test/issue-8-pi-ai-instance.test.ts` + `test/extension-load.test.ts` green | ok |
 | 2026-12-15 | P5 — docs + release | README.md and README.es.md updated in mirror (features rows incl. the twins, four model-table rows each, December note, reasoning table rows, notes), heading parity diff exit 0; CHANGELOG `## [1.10.3] - 2026-12-15`; `package.json` 1.10.3; badges 1.10.3; AGENTS.md #110 bullet; `test/decisions.md` new-corpus row | ok |
 | 2026-12-15 | P6 — gates + differential | `bun test` (foreground, after all changes) → **1099 pass / 0 fail / 7257 expect / 75 files** in 4.21 s; `bun run typecheck` → exit 0. Differential: `git archive HEAD` copy in `mktemp -d` ran `generate-models` (exit 0) and the entry-by-entry comparison shows only the four added twin entries plus `gpt-6.1-terra`'s `toolsRequireEffortNone: true` + its notes text changed; every other catalog entry is byte-identical. Base-vs-head test counts: base tree pins that moved (8 files) are exactly the ones recorded in `decisions.md` — subjects preserved | ok |
+| 2026-12-15 | correction batch — PR #114 applied | Applied PR #114 (fix/110-twin-model-id-and-cached-tool-pins, commit `f6d18f6`) onto main after `b206376`: twin `twinBaseId` pins + `toolsNeverOnChat` on sol/astra in `scripts/manual-overrides.ts`, generator emission, regenerated catalog, `responsesTwinBaseId()` + `catalogFallbackToolPolicy()` in `src/fetch-models.ts`, payload `model` rewrite in `src/provider-factory.ts#wrapApiForStrictSanitization`; two moved #101 pins stay subject-preserving (the stale-cache `keep` probe now uses the unpinned `deepseek-v4-flash`). PR's doc/LOGS divergence excluded (its branch predated the 20:33Z log entry, not part of the change). Full gates on the applied tree: `bun test` 1107 pass / 0 fail / 7313 expect / 76 files, `bun run typecheck` exit 0, `bun run generate-models` idempotent modulo timestamps. Ledgers: O11–O13 added and verified, PE-012 appended | ok |
+| 2026-12-15 | follow-up — responses models never take the chat tools policy | Owner asked to preclude a #114-like report. Latent route found: if NaN ever listed a `*-responses` id whose row omitted `/v1/chat/completions`, `chatCompletionsToolPolicyFor` would answer `drop` and the sanitizer would strip tools from a responses payload. Test-first reproduction (patched wire row + twin payload, tools must survive and the alias must still rewrite), then the api guard in `modelToolDropOptions` (`model.api === "openai-responses"` → keep, issue #114 follow-up). Gates: `bun test` 1108 pass / 0 fail / 7316 expect / 76 files, `bun run typecheck` exit 0. Ledger: O14 added and verified | ok |
+| 2026-12-15 | correction batch 2 — external verify blockers | O3's silent-row clause superseded in part and O12 amended to cover the present-but-silent row (D-110-06); silent-row pin test added and stale title renamed in `test/issue-110-gpt-tools-responses.test.ts`; old-truth surfaces synced (`src/fetch-models.ts` policy docstring, `src/provider-factory.ts` comment, `AGENTS.md` 2026-12-14 sentence + #114 facts); path-protection records appended for both moved tests. Gates: `bun test` 1109 pass / 0 fail / 7326 expect / 76 files, `bun run typecheck` exit 0, `unit-doc 110-gpt-responses-tools validate --json` → ok, `generate-models` idempotent modulo timestamps in a scratch copy | ok |
+| 2026-12-15 | correction batch 3 — release 1.10.5 + docs | PATCH 1.10.5 documented per the repo README/CHANGELOG/version policy: both README badges and mirrored rows record the #114 twin-id rewrite and catalog-pin fallback; CHANGELOG `## [1.10.5] - 2026-12-15`; `package.json` 1.10.5; `AGENTS.md` #114 paragraph names the release. Gates: `bun test` 1109 pass / 0 fail / 7326 expect / 76 files, `bun run typecheck` exit 0, README heading-parity diff exits 0, badges match `package.json` | ok |
+| 2026-12-15 | correction batch 4 — project findings #1/#3 | RED first in `test/issue-110-gpt-tools-responses.test.ts` (3 new/updated assertions failed before the fix): stale persisted twin skipped by `applyOverlay`; twin live caps not inherited via `applyLiveCapabilities`/`mergeLiveWithGenerated`. Fix: `applyOverlay` accepts `openai-responses`; `applyLiveCapabilities`/`withLiveCaps`/merge resolve the base row (own row wins) and the measured pin by base id. Gates: `bun test` 1111 pass / 0 fail / 7337 expect / 76 files, `bun run typecheck` exit 0, `unit-doc validate` ok | ok |
+| 2026-12-15 | correction batch 5 — PE-007 live probe + guard fix | Owner-approved live probe of `/v1/responses`: mid-convo system accepted in place (7,078/7,081 cached vs 0 collapse), usage/cached_tokens reported (7,026/7,049 warm2), `prompt_cache_key`/`retention`/`options` accepted, error envelopes captured (400 generic/message-specific, 403 auth_error); reasoning-only cut measured on qwen3.6 (~150,238 reasoning chars, 364.9 s) as `response.incomplete` with `response.nan_truncation.reason = reasoning_only_stream` and no usage object. RED first: nested marker cases failed before the fix in `test/issue-21-reasoning-only-stream.test.ts`; `isReasoningOnlyStreamChunk` now reads top-level and `response` markers. Gates: `bun test` 1113 pass / 0 fail / 7341 expect / 76 files, `bun run typecheck` exit 0, `unit-doc validate` ok, README heading parity exit 0, `generate-models` idempotent modulo timestamps; PE-007 updated | ok |
 
 ## Progress log
 
@@ -240,6 +251,16 @@ produced by the resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261215.
 ## Next
 
 Hand the diff to the owner as the external verifier: three commits (`5e6b88c` corpus + ledgers, `3594ae5` implementation, `835ee71` docs + 1.10.3), gates green. The unmeasured `/v1/responses` surface is recorded with the maintainer as owner (PE-007); a #59-style battery can measure it later. Push/PR and commit strategy are the owner's call; nothing is pending inside the unit.
+
+Correction batch (PR #114, applied 2026-12-15 21:20Z): O11–O13 verified (full suite 1107/0, typecheck 0, generator idempotent modulo timestamps), PE-012 records the reporter's measured 403/400 behaviours. The resolved CLI pin (`@gtrabanco/agentic-workflow@5.1.0-canary.20261215.1`) does not carry the `unit-doc` reader (ADDENSOR: `EDIT REFUSAL — Unknown service` on `editing unit-doc`), so the ledger edits above were applied as plain balanced-fence edits and hand-checked.
+
+Correction batch 2 (2026-12-15, after the delta EXTERNAL VERIFY): the two blockers (O3 silent-row outcome vs the broader catalog-pin fallback; stale old-truth surfaces) were triaged with the precedence contract — an absent wire cell leaves the catalog value intact — so the broader fallback is kept, O3's silent-row clause is superseded in part (D-110-06), O12 is amended, the silent-row pin test and stale-surface syncs landed, and the advisory path-protection rows were appended.
+
+Correction batch 3 (2026-12-15): release/docs compliance for the open #114 PR — `package.json` 1.10.5 (npm 1.10.4 already published), CHANGELOG entry, both README mirrors and badges, and the AGENTS release note; the delta EXTERNAL VERIFY blocker recheck remains the next external step.
+
+Correction batch 4 (2026-12-15, project findings #1/#3): repaired twin stale-store overlay and live base-row capability inheritance (D-110-07 / O15); 3 RED assertions became green and the full gate is green.
+
+Correction batch 5 (2026-12-15, project finding #2 PE-007): owner-approved live probe measured the `/v1/responses` surface and exposed a real guard bug — the reasoning-only marker nests under `response.nan_truncation`, which the top-level-only detector missed; detection fixed test-first (D-110-08 / O16 / PE-007).
 
 ## References
 

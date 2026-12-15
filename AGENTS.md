@@ -486,7 +486,10 @@ loader diagnostics and the nine-check skill screen.
   tools-less**: pi-ai has no "tools unsupported" model flag, so
   `SanitizerOptions.dropTools` deletes `tools`/`tool_choice` in the payload
   boundary for that model, which prevents the gateway's `400 param=tools`; a row
-  that publishes no list is unmeasured and keeps its tools. The same addendum
+  that publishes no list keeps its tools unless the catalog carries a tool pin
+  for that id (issue #114: an absent wire cell never competes, so
+  `gpt-6.1-terra` answers `drop-unless-effort-none` and `gpt-6.1-sol` /
+  `gpt-6-astra` answer `drop`; unmeasured ids keep tools). The same addendum
   **retired `qwen3.8-max`'s `maxTokensField: "max_completion_tokens"`** on NaN's
   own 2026-12-14 answer (their `visible_answer` value for that model was not
   measured by them; treat it as `total`, which our 32/32 probe already showed),
@@ -509,6 +512,14 @@ loader diagnostics and the nine-check skill screen.
   to `"none"`, so `thinking: off` keeps tools and every other level drops them;
   an absent field drops too (pi-ai never omits it for terra). `gpt-6.1-sol`,
   `gpt-6-astra` and uncatalogued responses-only ids keep the unconditional drop.
+  The issue #114 correction (package 1.10.5, 2026-12-15) pins sol/astra with
+  `toolsNeverOnChat: true` so a
+  cached catalog (no live row) and a present-but-silent live row still drop
+  their chat tools, and rewrites each `-responses` twin's outgoing payload
+  `model` to its `twinBaseId` (NaN upstream only knows the base id; the
+  suffixed id answers HTTP 403). `wrapApiForStrictSanitization` performs the
+  rewrite after the sanitizer and before any caller `onPayload`, and skips the
+  chat tool policy for models whose `api` is `openai-responses`.
   Four twin catalog entries — `gpt-6.1-terra-responses`, `gpt-6.1-sol-responses`,
   `gpt-6-astra-responses`, `glm5.4-responses` (owner decision "duplicate four",
   S5) — carry `api: "openai-responses"` and the base model's limits, ladder,
@@ -520,15 +531,26 @@ loader diagnostics and the nine-check skill screen.
   then `compat.js`, loud failure; a second loader seam, issue #8/#90 rules
   unchanged). Twins surface while their base id is a live `/models` id
   (`mergeLiveWithGenerated` appends them; `filterModels` keeps them through the
-  base id) and never take a live numeric cap of their own. Facts: terra's
+  base id) and inherit the base row's live capabilities (limits, ladder, input,
+  mid-convo flag) through the base id; a twin's own row still wins if NaN ever
+  publishes one, and `applyOverlay` refreshes a stale persisted twin from the
+  generated catalog (correction batch 4, D-110-07). Facts: terra's
   `toolCalling` moves to `openai-tools-reasoning-only` (source `issue-110`, the
   new citation id), the four twins declare `openai-responses`, and `catalog` is
-  their provenance for the copied cells. **The `/v1/responses` route's
-  mid-conversation system handling, stream-cut marker, usage reporting, cache
-  fields and error shapes are UNMEASURED** (no probe was run; the reporter's
-  real-session workaround, issue comment 7746331303, is the end-to-end evidence
-  that tools + reasoning + streaming work on all four against the same base URL
-  and key) — a #59-style battery would settle them. Unit:
+  their provenance for the copied cells. **The `/v1/responses` route was measured
+  live on 2026-12-15 (PE-007, owner-approved):** mid-conversation system is
+  accepted in place and keeps the prefix cache (7,078/7,081 cached vs 0
+  collapsed), usage/`cached_tokens` is reported (7,026/7,049 warm2),
+  `prompt_cache_key`/`prompt_cache_retention`/`prompt_cache_options` are
+  accepted, error bodies use the NaN JSON envelope (400
+  `invalid_request_error` / 403 `auth_error`), and the reasoning-only cut
+  arrives as `response.incomplete` with `incomplete_details.reason:
+  "max_output_tokens"` and the marker nested at
+  `response.nan_truncation.reason: "reasoning_only_stream"` (no usage object) —
+  `isReasoningOnlyStreamChunk` now reads the nested marker too (D-110-08/O16).
+  The reporter's real-session workaround (issue comment 7746331303) remains the
+  end-to-end tools+reasoning evidence; the probe ran Fase A on
+  `gpt-6.1-terra` and the marker/error checks on unlimited `qwen3.6`. Unit:
   `docs/fix/110-gpt-responses-tools/`; regression corpus:
   `test/issue-110-gpt-tools-responses.test.ts`.
 - **Issue #112 (package 1.10.4, 2026-12-15): `/v1/responses` reasoning items
@@ -549,7 +571,8 @@ loader diagnostics and the nine-check skill screen.
   sanitizer wrapper, so the `-responses` twins get the strip through
   `onPayload`. No live probe was run (0 credits); regression corpus:
   `test/issue-112-responses-reasoning-status.test.ts`. The rest of the
-  `/v1/responses` surface from issue #110's PE-007 stays unmeasured. Unit:
+  `/v1/responses` surface from issue #110's PE-007 was measured live on
+  2026-12-15 (see the #110 bullet above). Unit:
   `docs/fix/112-responses-reasoning-status/`.
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`

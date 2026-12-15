@@ -86,6 +86,10 @@ export interface GeneratedModelEntry {
 	 * payload's own field instead of dropping `tools` unconditionally.
 	 */
 	toolsRequireEffortNone?: boolean;
+	/** Chat function tools are rejected on `/v1/chat/completions` for every effort (issue #110 pin). */
+	toolsNeverOnChat?: boolean;
+	/** Base chat id of a `-responses` twin; the outgoing payload's `model` is rewritten to it (issue #114). */
+	twinBaseId?: string;
 	/** Provenance notes for values overriding models.dev or needing manual confirmation. */
 	notes?: string[];
 	/**
@@ -333,8 +337,11 @@ export const MEASURED_PINS: Readonly<Record<string, { contextWindow?: number; ma
 };
 
 /** Apply a measured pin over the wire's numbers for one id. */
-function applyMeasuredPin<T extends { id: string; contextWindow?: number; maxTokens?: number }>(model: T): T {
-	const pin = MEASURED_PINS[model.id];
+function applyMeasuredPin<T extends { id: string; contextWindow?: number; maxTokens?: number }>(
+	model: T,
+	pinId: string = model.id,
+): T {
+	const pin = MEASURED_PINS[pinId];
 	if (!pin) return model;
 	const next = { ...model };
 	if (pin.contextWindow !== undefined) next.contextWindow = pin.contextWindow;
@@ -639,18 +646,20 @@ export function chatCompletionsToolsFor(modelId: string): boolean | undefined {
 }
 
 /**
- * Chat tool policy derived from the live row plus the catalog pin (issue #110).
+ * Chat tool policy derived from the live row plus the catalog pins (issues
+ * #110 and #114).
  *
- * - `keep` — the row lists `/v1/chat/completions`, or publishes no list at all
- *   (unmeasured, the #101 fallback): tools go out untouched.
- * - `drop` — the row omits `/v1/chat/completions` and the model has no
- *   documented chat-tool path: tools are dropped for every request
+ * - `keep` — the row lists `/v1/chat/completions`, or the wire publishes no
+ *   endpoint list (and no row is loaded) for a model with no catalog pin:
+ *   tools go out untouched (the #101 fallback).
+ * - `drop` — the row omits `/v1/chat/completions`, or the wire publishes no
+ *   endpoint list and the model carries the `toolsNeverOnChat` pin
  *   (`gpt-6.1-sol`, `gpt-6-astra`, uncatalogued responses-only rows).
- * - `drop-unless-effort-none` — the row omits the chat endpoint but the model
- *   documents chat function tools exactly at `reasoning_effort: "none"`
- *   (`toolsRequireEffortNone` pin; `gpt-6.1-terra`, whose 2026-12-11 card says
- *   so and whose live probes of 2026-12-15 re-measured it — issue #110).
- *   The payload's own `reasoning_effort` decides at sanitize time.
+ * - `drop-unless-effort-none` — the row omits the chat endpoint, or publishes
+ *   no endpoint list, and the model carries the `toolsRequireEffortNone` pin
+ *   (`gpt-6.1-terra`, whose 2026-12-11 card says so and whose live probes of
+ *   2026-12-15 re-measured it — issue #110). The payload's own
+ *   `reasoning_effort` decides at sanitize time.
  */
 export type ChatCompletionsToolPolicy = "keep" | "drop" | "drop-unless-effort-none";
 
@@ -669,9 +678,40 @@ export function catalogToolPolicyPins(): ReadonlySet<string> {
 
 const effortNoneToolModels = (): ReadonlySet<string> => catalogToolPolicyPins();
 
+/** Catalog ids whose chat function tools are rejected at every effort (issue #110). */
+export function catalogToolPolicyNeverOnChatPins(): ReadonlySet<string> {
+	const ids = new Set<string>();
+	for (const entry of NAN_GENERATED_MODELS) {
+		if (entry.toolsNeverOnChat === true) ids.add(entry.id);
+	}
+	return ids;
+}
+
+/**
+ * Policy when no live `/v1/models` row is loaded for the model (the session
+ * serves the catalog from the persisted store cache, issue #114): the catalog
+ * pins still answer for the models NaN measured, everything else keeps the
+ * unmeasured `keep` of the #101 fallback.
+ */
+function catalogFallbackToolPolicy(modelId: string): ChatCompletionsToolPolicy {
+	if (effortNoneToolModels().has(modelId)) return "drop-unless-effort-none";
+	if (catalogToolPolicyNeverOnChatPins().has(modelId)) return "drop";
+	return "keep";
+}
+
+/**
+ * Base chat id of a `-responses` twin (issue #114): `undefined` for anything
+ * else, so the caller only rewrites the ids that carry a `twinBaseId` pin.
+ */
+export function responsesTwinBaseId(modelId: string): string | undefined {
+	if (!modelId.endsWith("-responses")) return undefined;
+	const entry = NAN_GENERATED_MODELS.find((candidate) => candidate.id === modelId);
+	return entry?.twinBaseId;
+}
+
 export function chatCompletionsToolPolicyFor(modelId: string): ChatCompletionsToolPolicy {
 	const endpoints = liveCapabilities.get(modelId)?.functionCallingEndpoints;
-	if (!endpoints) return "keep";
+	if (!endpoints) return catalogFallbackToolPolicy(modelId);
 	if (endpoints.includes("/v1/chat/completions")) return "keep";
 	return effortNoneToolModels().has(modelId) ? "drop-unless-effort-none" : "drop";
 }
@@ -690,13 +730,15 @@ export function chatCompletionsToolPolicyFor(modelId: string): ChatCompletionsTo
  * on a chat model.
  */
 export function applyLiveCapabilities<T extends { id: string; api?: string }>(model: T): T {
-	if (model.api !== undefined && model.api !== NAN_COMPAT_API) return model;
-	const live = liveCapabilities.get(model.id);
+	const isResponses = model.api === "openai-responses";
+	if (model.api !== undefined && model.api !== NAN_COMPAT_API && !isResponses) return model;
+	const baseId = isResponses ? responsesTwinBaseId(model.id) : undefined;
+	const live = liveCapabilities.get(model.id) ?? (baseId ? liveCapabilities.get(baseId) : undefined);
 	if (!live) return model;
 	if (live.mode !== undefined && live.mode !== "chat") return model;
 	// A measured pin wins over the advertised number, and only for the model it
 	// describes (issue #101 S6: mimo-v2.6-flash clamps at 2^20, not 1,050,000).
-	return applyMeasuredPin(applyWireCapabilities(model, live)) as T;
+	return applyMeasuredPin(applyWireCapabilities(model, live), baseId ?? model.id) as T;
 }
 
 export interface MergedCatalog {
@@ -814,7 +856,7 @@ export function mergeLiveWithGenerated(
 		if (!liveIdSet.has(baseId)) continue;
 		// Defensive: never re-push a twin already surfaced through its own row.
 		if (models.some((model) => model.id === entry.id)) continue;
-		const twin = toModel(entry, source);
+		const twin = withLiveCaps(toModel(entry, source), entry, capsById.get(baseId));
 		models.push(twin);
 		matched.push(entry.id);
 	}
@@ -983,9 +1025,12 @@ function withLiveCaps(
 	entry: GeneratedModelEntry,
 	caps?: LiveModelCapabilities,
 ): Model<"openai-completions"> {
-	const live = caps ?? liveCapabilities.get(model.id);
+	const baseId = entry.twinBaseId ?? responsesTwinBaseId(model.id);
+	const live = caps ?? liveCapabilities.get(model.id) ?? (baseId ? liveCapabilities.get(baseId) : undefined);
 	if (!live) return model;
-	return markCatalogBuilt(applyMeasuredPin(applyWireCapabilities(model, live)) as Model<"openai-completions">);
+	return markCatalogBuilt(
+		applyMeasuredPin(applyWireCapabilities(model, live), baseId ?? model.id) as Model<"openai-completions">,
+	);
 }
 
 // ── Combined overlay for chat + image models (GAP 1: getAllModels wrapping) ─
@@ -1063,7 +1108,7 @@ export function applyOverlay<T extends _ModelLike>(
 	// Chat models: use the standard overlay function (still O(1)), then let the
 	// endpoint's own limits win over the committed snapshot — they describe the
 	// live gateway, the snapshot only describes the day it was generated.
-	if (entry.chat && model.api === NAN_COMPAT_API) {
+	if (entry.chat && (model.api === NAN_COMPAT_API || model.api === "openai-responses")) {
 		// Issue #65: a served entry this module already built (and whose live-caps
 		// generation is still current) is exactly what the rebuild would produce,
 		// so the read path can serve it untouched instead of allocating a copy.
