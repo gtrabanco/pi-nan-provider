@@ -477,9 +477,10 @@ loader diagnostics and the nine-check skill screen.
   user configuration (`models.json`, `NAN_MIDCONVO_SYSTEM`) still composes above
   everything. `supports_mid_conversation_system: true` **and `false`** are both
   adopted; a `null`/absent cell never competes. Consequences recorded in the
-  facts: `gpt-6.1-terra` is `responses-only` (the wire lists `/v1/responses` as
-  its only tool endpoint — the 2026-12-11 card claim that tools work on chat
-  completions with reasoning off is superseded), and the Claude trio records
+  facts: `gpt-6.1-terra` is `openai-tools-reasoning-only` (SUPERSEDED 2026-12-15:
+  this 2026-12-14 wire-only reading called it `responses-only`; the issue #110
+  probes re-measured the 2026-12-11 card's condition further down — terra keeps
+  chat tools exactly at `reasoning_effort: none`), and the Claude trio records
   `structuredOutput: false` (no response schema on the wire). A chat model whose
   `function_calling_endpoints` omits `/v1/chat/completions` is **served
   tools-less**: pi-ai has no "tools unsupported" model flag, so
@@ -494,6 +495,42 @@ loader diagnostics and the nine-check skill screen.
   `test/fixtures/nan-models-wire-2026-12-11.json` is the phase-A record and
   `test/fixtures/nan-models-wire-2026-12-14.json` is the addendum's (28 rows, 21
   with `function_calling_endpoints`, the seven December ids carrying full rows).
+- **Issue #110 (package 1.10.3, 2026-12-15): terra's chat tools are
+  effort-conditional, and the closed GPT trio + `glm5.4` gain `/v1/responses`
+  twins.** `gpt-6.1-terra` accepts function tools on `/v1/chat/completions`
+  **exactly at `reasoning_effort: none`** (reporter's live probes 2026-12-15, in
+  the issue; HTTP 400 at low/medium/high/xhigh with the gateway's own message) —
+  the 2026-12-11 card's condition, which the 2026-12-14 wire-only reading had
+  superseded. `src/fetch-models.ts#chatCompletionsToolPolicyFor` returns
+  `keep` / `drop` / `drop-unless-effort-none`; the last is pinned by the
+  catalog's `toolsRequireEffortNone: true` on terra's override and is decided at
+  `onPayload` time by reading the payload's own resolved `reasoning_effort`
+  (`SanitizerOptions.dropToolsUnlessEffortNone`) — `thinkingLevelMap.off` maps
+  to `"none"`, so `thinking: off` keeps tools and every other level drops them;
+  an absent field drops too (pi-ai never omits it for terra). `gpt-6.1-sol`,
+  `gpt-6-astra` and uncatalogued responses-only ids keep the unconditional drop.
+  Four twin catalog entries — `gpt-6.1-terra-responses`, `gpt-6.1-sol-responses`,
+  `gpt-6-astra-responses`, `glm5.4-responses` (owner decision "duplicate four",
+  S5) — carry `api: "openai-responses"` and the base model's limits, ladder,
+  input and compat (values copied from the base override at table-build time,
+  never restated). `createProvider` receives an api **map** keyed by `model.api`:
+  completions stays the existing wrapper chain, responses is the same chain over
+  `resolveOpenAIResponsesApi()` (same host-anchor contract as the completions
+  loader — root export first, anchored file URL to `api/openai-responses.lazy.js`
+  then `compat.js`, loud failure; a second loader seam, issue #8/#90 rules
+  unchanged). Twins surface while their base id is a live `/models` id
+  (`mergeLiveWithGenerated` appends them; `filterModels` keeps them through the
+  base id) and never take a live numeric cap of their own. Facts: terra's
+  `toolCalling` moves to `openai-tools-reasoning-only` (source `issue-110`, the
+  new citation id), the four twins declare `openai-responses`, and `catalog` is
+  their provenance for the copied cells. **The `/v1/responses` route's
+  mid-conversation system handling, stream-cut marker, usage reporting, cache
+  fields and error shapes are UNMEASURED** (no probe was run; the reporter's
+  real-session workaround, issue comment 7746331303, is the end-to-end evidence
+  that tools + reasoning + streaming work on all four against the same base URL
+  and key) — a #59-style battery would settle them. Unit:
+  `docs/fix/110-gpt-responses-tools/`; regression corpus:
+  `test/issue-110-gpt-tools-responses.test.ts`.
 - **`GET /api/agents/models` is still NOT usable by this package**, and is no
   longer needed (checked 2026-12-04). It lives on `cloud-api.nan.builders`
   behind a signed-in session: an `sk-` key answers

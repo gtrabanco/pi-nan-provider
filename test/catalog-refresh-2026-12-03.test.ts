@@ -20,6 +20,8 @@ describe("catalog refresh 2026-12-03 (issue #56 F2)", () => {
 	test("the chat catalog exposes the 1.8.0 baseline plus qwen4-35b-a3b", () => {
 		// Issue #99 extended this set with the seven December 2026 models; the
 		// 2026-11-17/2026-12-04 baseline below is unchanged and still in order.
+		// Issue #110 added the four `/v1/responses` twins (owner decision
+		// duplicate_four, S5): sorted beside their base entries.
 		expect(NAN_GENERATED_MODELS.map((m) => m.id)).toEqual([
 			"claude-haiku-5-5",
 			"claude-opus-5-5",
@@ -30,9 +32,13 @@ describe("catalog refresh 2026-12-03 (issue #56 F2)", () => {
 			"glm5.3",
 			"glm5.3-flash",
 			"glm5.4",
+			"glm5.4-responses",
 			"gpt-6-astra",
+			"gpt-6-astra-responses",
 			"gpt-6.1-sol",
+			"gpt-6.1-sol-responses",
 			"gpt-6.1-terra",
+			"gpt-6.1-terra-responses",
 			"hy4",
 			"hy4-flash",
 			"kimi-k3.1-pro",

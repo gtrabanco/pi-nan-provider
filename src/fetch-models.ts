@@ -71,6 +71,21 @@ export interface GeneratedModelEntry {
 	thinkingLevelMap?: ThinkingLevelMap;
 	/** Compat applied to every NaN-compatible model (LiteLLM-confirmed, see scripts/generate-models.ts). */
 	compat?: OpenAICompletionsCompat;
+	/**
+	 * pi-ai streaming API this model's requests ride. Default (undefined) is
+	 * the classic `openai-completions` route; `"openai-responses"` (issue #110)
+	 * streams through pi-ai's Responses API so the closed GPT trio and
+	 * `glm5.4` can carry tools with reasoning on. Only these two values are
+	 * emitted; anything else fails generation.
+	 */
+	api?: "openai-completions" | "openai-responses";
+	/**
+	 * The model's chat function tools are accepted on `/v1/chat/completions`
+	 * ONLY when the request's effective `reasoning_effort` is `none`
+	 * (`gpt-6.1-terra`, issue #110). The provider then reads the outgoing
+	 * payload's own field instead of dropping `tools` unconditionally.
+	 */
+	toolsRequireEffortNone?: boolean;
 	/** Provenance notes for values overriding models.dev or needing manual confirmation. */
 	notes?: string[];
 	/**
@@ -166,11 +181,25 @@ export function isCatalogCurrent(model: object): boolean {
 	return catalogBuilt.get(model) === liveCapsGeneration;
 }
 
+/**
+ * pi-ai streaming APIs this package serves: the classic completions route and
+ * (issue #110) the Responses transport for the closed GPT trio and glm5.4.
+ */
+export type NanChatApi = "openai-completions" | "openai-responses";
+
 export function toModel(entry: GeneratedModelEntry, source: CatalogSource): Model<"openai-completions"> {
-	const model: Model<"openai-completions"> = {
+	// The declared type stays the completions model: the whole catalog layer
+	// (MergedCatalog, the store overlay, the factory signature and every frozen
+	// test pin) is typed on it. A twin carries runtime api "openai-responses"
+	// (issue #110) — pi-ai dispatches on that field — but pi-ai's Model type
+	// parameterises compat by api, so an honest union here would widen every
+	// consumer's compat to a union type. The cast is the seam; the api map in
+	// the provider factory is the consumer that needs the runtime value.
+	const api = (entry.api ?? NAN_COMPAT_API) as "openai-completions";
+	const model = {
 		id: entry.id,
 		name: entry.name,
-		api: NAN_COMPAT_API,
+		api,
 		provider: source.providerId,
 		baseUrl: source.baseUrl,
 		reasoning: entry.reasoning,
@@ -180,7 +209,7 @@ export function toModel(entry: GeneratedModelEntry, source: CatalogSource): Mode
 		maxTokens: entry.maxTokens,
 		...(entry.compat ? { compat: { ...entry.compat } } : {}),
 		...(entry.thinkingLevelMap ? { thinkingLevelMap: { ...entry.thinkingLevelMap } } : {}),
-	};
+	} as Model<"openai-completions">;
 	return markCatalogBuilt(withProviderAttribution(model));
 }
 
@@ -610,6 +639,44 @@ export function chatCompletionsToolsFor(modelId: string): boolean | undefined {
 }
 
 /**
+ * Chat tool policy derived from the live row plus the catalog pin (issue #110).
+ *
+ * - `keep` — the row lists `/v1/chat/completions`, or publishes no list at all
+ *   (unmeasured, the #101 fallback): tools go out untouched.
+ * - `drop` — the row omits `/v1/chat/completions` and the model has no
+ *   documented chat-tool path: tools are dropped for every request
+ *   (`gpt-6.1-sol`, `gpt-6-astra`, uncatalogued responses-only rows).
+ * - `drop-unless-effort-none` — the row omits the chat endpoint but the model
+ *   documents chat function tools exactly at `reasoning_effort: "none"`
+ *   (`toolsRequireEffortNone` pin; `gpt-6.1-terra`, whose 2026-12-11 card says
+ *   so and whose live probes of 2026-12-15 re-measured it — issue #110).
+ *   The payload's own `reasoning_effort` decides at sanitize time.
+ */
+export type ChatCompletionsToolPolicy = "keep" | "drop" | "drop-unless-effort-none";
+
+/**
+ * Catalog ids whose chat function tools are accepted only at effort `none`
+ * (`toolsRequireEffortNone` on the generated entry — the manual pin lives in
+ * the id's MANUAL_OVERRIDES block; issue #110).
+ */
+export function catalogToolPolicyPins(): ReadonlySet<string> {
+	const ids = new Set<string>();
+	for (const entry of NAN_GENERATED_MODELS) {
+		if (entry.toolsRequireEffortNone === true) ids.add(entry.id);
+	}
+	return ids;
+}
+
+const effortNoneToolModels = (): ReadonlySet<string> => catalogToolPolicyPins();
+
+export function chatCompletionsToolPolicyFor(modelId: string): ChatCompletionsToolPolicy {
+	const endpoints = liveCapabilities.get(modelId)?.functionCallingEndpoints;
+	if (!endpoints) return "keep";
+	if (endpoints.includes("/v1/chat/completions")) return "keep";
+	return effortNoneToolModels().has(modelId) ? "drop-unless-effort-none" : "drop";
+}
+
+/**
  * Apply the endpoint's measured values to a chat model (the precedence
  * contract, issue #101 addendum 2026-12-14).
  *
@@ -730,6 +797,26 @@ export function mergeLiveWithGenerated(
 			models.push(withProviderAttribution(applyMeasuredPin(placeholder)));
 			unknown.push(id);
 		}
+	}
+
+	// Issue #110: a `-responses` twin surfaces exactly while its base chat model
+	// is a live id. NaN's /models row describes the upstream model, so the twin
+	// never has a row of its own — the catalog decides its capabilities, the
+	// base id decides its availability. A twin whose base is not live (retired,
+	// or not on this key's membership) disappears with it.
+	const liveIdSet = new Set(liveIds);
+	const twinSuffix = "-responses";
+	for (const entry of generated) {
+		if ((entry.api ?? NAN_COMPAT_API) !== "openai-responses") continue;
+		if (!entry.id.endsWith(twinSuffix)) continue;
+		if (liveIdSet.has(entry.id)) continue; // NaN itself lists it (never seen)
+		const baseId = entry.id.slice(0, -twinSuffix.length);
+		if (!liveIdSet.has(baseId)) continue;
+		// Defensive: never re-push a twin already surfaced through its own row.
+		if (models.some((model) => model.id === entry.id)) continue;
+		const twin = toModel(entry, source);
+		models.push(twin);
+		matched.push(entry.id);
 	}
 
 	return { models, matched, unknown, nonChat };
@@ -875,9 +962,10 @@ export function overlayGeneratedCapabilities(
 				: _generatedCatalogMap;
 	const entry = byId.get(model.id);
 	// Only match when the generated catalog has this id AND the api is the
-	// chat api (openai-completions). Image models use a different api and
-	// a separate static list — they are not in this catalog.
-	if (entry && model.api === NAN_COMPAT_API) {
+	// chat apis (openai-completions or the responses twins, issue #110). Image
+	// models use a different api and a separate static list — they are not in
+	// this catalog.
+	if (entry && (model.api === NAN_COMPAT_API || model.api === "openai-responses")) {
 		return withLiveCaps(toModel(entry, { providerId: model.provider, baseUrl: model.baseUrl }), entry);
 	}
 	return model;

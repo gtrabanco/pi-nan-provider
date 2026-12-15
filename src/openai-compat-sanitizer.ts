@@ -449,6 +449,20 @@ export interface SanitizerOptions {
 	 * choice without a tool list is not a valid request.
 	 */
 	dropTools?: boolean;
+	/**
+	 * Drop `tools` and `tool_choice` unless the payload's own
+	 * `reasoning_effort` is exactly `"none"` (issue #110, `gpt-6.1-terra`):
+	 * the gateway accepts chat function tools on that model only at effort
+	 * `none` and answers 400 at every other level. pi-ai resolves the wire
+	 * value through `thinkingLevelMap` before this hook sees it, so the payload
+	 * field IS the effective effort — `off` maps to `"none"`, an explicit level
+	 * maps to its applied value (`api/openai-completions.js:653-663`, pi-ai
+	 * 1.10.0). When the field is absent the tools still drop: pi-ai never omits
+	 * it for a model whose `thinkingLevelMap` declares `off`, so only a
+	 * hand-built payload lands there, and the conservative reading protects it
+	 * from the gateway's 400.
+	 */
+	dropToolsUnlessEffortNone?: boolean;
 }
 
 /**
@@ -494,6 +508,14 @@ export function sanitizeOpenAICompatPayload(payload: unknown, options: Sanitizer
 	if (options.dropTools === true) {
 		delete out.tools;
 		delete out.tool_choice;
+	} else if (options.dropToolsUnlessEffortNone === true) {
+		// Issue #110: keep the tool list only at the gateway's accepted effort.
+		// The exact string comparison is the point: any other value (including an
+		// absent field) keeps the #101 drop, because terra answers 400 there.
+		if (out.reasoning_effort !== "none") {
+			delete out.tools;
+			delete out.tool_choice;
+		}
 	}
 	// NaN rejects an EMPTY `tools` array with HTTP 400 `Invalid request. Check
 	// your request parameters.` (verified against the live gateway 2026-09-09:

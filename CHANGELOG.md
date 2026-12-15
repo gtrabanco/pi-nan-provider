@@ -5,6 +5,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.3] - 2026-12-15
+
+### Fixed
+
+- **`gpt-6.1-terra` keeps its chat function tools exactly at
+  `reasoning_effort: none`** ([#110](https://github.com/gtrabanco/pi-nan-provider/issues/110)).
+  The 2026-12-14 wire-only reading dropped `tools` for terra on every request;
+  the 2026-12-15 live probes re-measured the card's condition: HTTP 200 with
+  `finish_reason: "tool_calls"` at `none` (streaming included) and HTTP 400 at
+  `low`/`medium`/`high`/`xhigh`. The tool policy is now effort-conditional for
+  terra — the sanitizer reads the outgoing payload's own resolved
+  `reasoning_effort` (`thinkingLevelMap.off` → `"none"`), keeps `tools` only at
+  `none`, and still drops them everywhere else. `gpt-6.1-sol`, `gpt-6-astra`
+  and uncatalogued responses-only ids keep the unconditional drop.
+
+### Added
+
+- **`/v1/responses` transport twins for the closed GPT trio and `glm5.4`**
+  ([#110](https://github.com/gtrabanco/pi-nan-provider/issues/110)).
+  `gpt-6.1-terra-responses`, `gpt-6.1-sol-responses`, `gpt-6-astra-responses`
+  and `glm5.4-responses` duplicate their base catalog entry with
+  `api: "openai-responses"`, streamed through pi-ai's native Responses API
+  (resolved from the same host-pinned pi-ai instance as the completions
+  factory; both apis share the wrapper chain). A session picks the transport by
+  model id: `nan/gpt-6.1-terra` is plain chat at reasoning on (tools with
+  `thinking: off`), while its twin runs tools with reasoning on — the route a
+  real-session workaround proved against the same base URL and key. Twins
+  surface exactly while their base id is a live `/models` id and share its
+  limits, ladder and modalities. The `/v1/responses` route's
+  mid-conversation-system, stream-cut marker, usage reporting, cache fields
+  and error shapes remain **unmeasured** (no probe was run).
+- **The facts carry the reasoning-mode condition**:
+  `NAN_MODEL_FACTS["gpt-6.1-terra"].toolCalling` moves to
+  `openai-tools-reasoning-only` (superseding the 2026-12-14 wire-only reading)
+  and the four twins declare `openai-responses`; the union and the
+  `issue-110` provenance citation ship with them.
+
 ## [1.10.2] - 2026-12-14
 
 ### Added

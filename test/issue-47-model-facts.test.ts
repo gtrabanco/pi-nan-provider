@@ -199,10 +199,12 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 	},
 	// ── Issue #99: the seven December 2026 models ──────────────────────────
 	// The cards (checked 2026-12-11) document the reasoning ladders, cache mode and
-	// prices; the 2026-12-14 wire measures the tool surface and structured output,
-	// and it supersedes two card claims: gpt-6.1-terra has no tools on
-	// /v1/chat/completions (`responses-only`, like the other two GPT ids) and the
-	// Claude trio publishes no response schema (D-101-15).
+	// prices; the 2026-12-14 wire measures the tool surface and structured output.
+	// Issue #110 (2026-12-15) then re-measured terra's tool surface: the card's
+	// reasoning-off condition is real, so its cell is `openai-tools-reasoning-only`
+	// (the 2026-12-14 wire-only reading `responses-only` is superseded), and the
+	// Claude trio publishes no response schema (D-101-15). The issue #110 twins
+	// follow as `openai-responses` entries copied from their base models.
 	"glm5.4": {
 		toolCalling: "openai-tools",
 		maxTokensSemantics: "bounds-total",
@@ -212,7 +214,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		structuredOutput: true,
 	},
 	"gpt-6.1-terra": {
-		toolCalling: "responses-only",
+		toolCalling: "openai-tools-reasoning-only",
 		maxTokensSemantics: "bounds-total",
 		thinkingBudget: "unmeasured",
 		cacheMode: "automatic",
@@ -229,6 +231,38 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 	},
 	"gpt-6-astra": {
 		toolCalling: "responses-only",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"glm5.4-responses": {
+		toolCalling: "openai-responses",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"gpt-6.1-terra-responses": {
+		toolCalling: "openai-responses",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"gpt-6.1-sol-responses": {
+		toolCalling: "openai-responses",
+		maxTokensSemantics: "bounds-total",
+		thinkingBudget: "unmeasured",
+		cacheMode: "automatic",
+		billingClass: "credit-larger",
+		structuredOutput: true,
+	},
+	"gpt-6-astra-responses": {
+		toolCalling: "openai-responses",
 		maxTokensSemantics: "bounds-total",
 		thinkingBudget: "unmeasured",
 		cacheMode: "automatic",
@@ -283,7 +317,7 @@ describe("public export (S19, S20)", () => {
 
 	test("one entry per billed chat model, keyed by id, no non-chat id", () => {
 		expect(Object.keys(NAN_MODEL_FACTS).sort()).toEqual(CATALOG_IDS);
-		expect(CATALOG_IDS).toHaveLength(21);
+		expect(CATALOG_IDS).toHaveLength(25); // 21 chat models + the four issue-#110 responses twins
 		for (const id of CATALOG_IDS) {
 			expect(NON_CHAT_MODEL_IDS[id], `${id} must stay out of the chat facts`).toBeUndefined();
 			expect(factsById[id]!.id).toBe(id);
@@ -345,9 +379,11 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 		// work on /v1/responses (`responses-only`) or only with reasoning off
 		// (`openai-tools-reasoning-only`) says so, instead of advertising a tool
 		// surface /v1/chat/completions rejects.
+		// Issue #99 added the restricted values; issue #110 added the twins'
+		// transport value `openai-responses`.
 		for (const id of CATALOG_IDS) {
 			expect(
-				["openai-tools", "xml", "openai-tools-reasoning-only", "responses-only"],
+				["openai-tools", "xml", "openai-tools-reasoning-only", "responses-only", "openai-responses"],
 				id,
 			).toContain(factsById[id]!.toolCalling);
 		}
@@ -368,9 +404,13 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 			"gemma4",
 			"glm5.3-flash",
 			"glm5.4",
+			"glm5.4-responses",
 			"gpt-6-astra",
+			"gpt-6-astra-responses",
 			"gpt-6.1-sol",
+			"gpt-6.1-sol-responses",
 			"gpt-6.1-terra",
+			"gpt-6.1-terra-responses",
 			"mimo-v2.6-flash",
 			"qwen3.6",
 			"qwen3.8-flash",
@@ -380,7 +420,14 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 			expect(factsById[id]!.parallelToolCalls, id).toBe(false);
 			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("live-models");
 		}
-		for (const id of measured.filter((entry) => !entry.startsWith("gpt-6"))) {
+		// The twins copy the base model's measured `false` from the generated
+		// entry (generation-time copy, D-110-03), so their provenance is the
+		// catalog rather than a live row of their own.
+		for (const id of ["gpt-6-astra-responses", "gpt-6.1-sol-responses", "gpt-6.1-terra-responses", "glm5.4-responses"]) {
+			expect(factsById[id]!.parallelToolCalls, id).toBe(false);
+			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("catalog");
+		}
+		for (const id of measured.filter((entry) => !entry.startsWith("gpt-6") && !entry.endsWith("-responses"))) {
 			expect(factsById[id]!.parallelToolCalls, id).toBe(true);
 			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("live-models");
 		}
@@ -397,9 +444,13 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 				"deepseek-v4-pro",
 				"glm5.3",
 				"glm5.4",
+				"glm5.4-responses",
 				"gpt-6-astra",
+				"gpt-6-astra-responses",
 				"gpt-6.1-sol",
+				"gpt-6.1-sol-responses",
 				"gpt-6.1-terra",
+				"gpt-6.1-terra-responses",
 				"hy4",
 				"kimi-k3.1-pro",
 				"claude-opus-5-5",

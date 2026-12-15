@@ -220,7 +220,10 @@ describe("baselineModels", () => {
 		const models = baselineModels(SOURCE);
 		expect(models.length).toBe(NAN_GENERATED_MODELS.length);
 		for (const model of models) {
-			expect(model.api).toBe("openai-completions");
+			// Issue #110: the four `-responses` twins ride pi-ai's openai-responses
+			// api; every other entry stays on the classic completions route.
+			const api = (model as unknown as { api: string }).api;
+			expect(api).toBe(model.id.endsWith("-responses") ? "openai-responses" : "openai-completions");
 			expect(model.provider).toBe("nan");
 			expect(model.baseUrl).toBe(SOURCE.baseUrl);
 		}

@@ -63,6 +63,22 @@ export interface ManualModelOverride {
 	 */
 	maxTokensField?: "max_tokens" | "max_completion_tokens";
 	/**
+	 * Override the streaming api the generated entry carries. Default
+	 * (undefined) stays `openai-completions`; `"openai-responses"` enters the
+	 * request through pi-ai's OpenAI Responses API (issue #110): the closed
+	 * GPT trio and `glm5.4` only take function tools with reasoning on that
+	 * route, and the `-responses` twin entries are how a pi session picks it.
+	 */
+	api?: "openai-completions" | "openai-responses";
+	/**
+	 * The model's chat function tools are accepted on `/v1/chat/completions`
+	 * ONLY at `reasoning_effort: "none"` (`gpt-6.1-terra`, issue #110): the
+	 * provider then drops `tools` unless the outgoing payload's own (already
+	 * thinkingLevelMap-resolved) field is exactly `"none"`, instead of dropping
+	 * them for every request (#101 addendum semantics stay for every other id).
+	 */
+	toolsRequireEffortNone?: boolean;
+	/**
 	 * Per-model `compat.supportsMidConvoSystemMessages` pin, applied over
 	 * NAN_COMPAT (issue #58). The catalog default is `true` — a mid-conversation
 	 * system message is sent in place instead of being folded into the leading
@@ -369,13 +385,14 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		reasoningEffortValues: ["none", "low", "medium", "high", "xhigh"],
 		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "xhigh", max: "xhigh" },
 		midConvoSystemMessages: true,
+		toolsRequireEffortNone: true,
 		note:
 			"GPT 6.1 Terra, the lightest of OpenAI's GPT 6.1 models, for agents and coding; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
 			"contextWindow 1,050,000 and maxTokens 128,000: the card says '1M token context (1,050,000 tokens), answers up to 128,000 tokens', and the endpoint reports the same pair. " +
 			"input text+image per the card ('Vision (image input)'). " +
 			"Reasoning: 'Reasoning control (reasoning_effort: none turns it off · low to xhigh; minimal is applied as low, max as xhigh)', so reasoningEffortValues declares none/low/medium/high/xhigh and thinkingLevelMap maps `off` to 'none' — this model really can stop reasoning — `minimal` to 'low' (the card's own application of it), and `max` to 'xhigh', the value the card says the gateway applies. " +
-			"Tools: the 2026-12-11 card said function and custom tools work on /v1/chat/completions with reasoning_effort: none, but the 2026-12-14 wire measures `function_calling_endpoints: [\"/v1/responses\"]` with `supports_function_calling: false` for this model — the wire wins for a measured cell (issue #101 addendum, D-101-15). pi drives /v1/chat/completions, so this is a plain-chat model in pi (start it with --no-tools) and the provider drops the tool list for it; recorded as toolCalling 'responses-only' in scripts/model-facts.ts. " +
+			"Tools: the card says function tools work on /v1/chat/completions ONLY with reasoning_effort none ('with reasoning on, call tools on /v1/responses'), and the reporter's 2026-12-15 live probes re-measured exactly that — 200 with finish_reason tool_calls at none (streaming included), HTTP 400 at low/medium/high/xhigh (issue #110). The 2026-12-14 wire row lists only /v1/responses in function_calling_endpoints, which the #101 addenda turned into an unconditional drop; toolsRequireEffortNone restores the card's condition: tools ride when the payload's resolved effort is none, drop otherwise. With reasoning on use the gpt-6.1-terra-responses twin. Recorded as toolCalling 'openai-tools-reasoning-only' in scripts/model-facts.ts. " +
 			"Structured output: json_schema, and json_object when the prompt mentions JSON. " +
 			"Billing: 'credits · larger model', 50 credits per 1M input tokens, 2.5 per 1M cached input, 250 per 1M output." +
 			GPT_LONG_PROMPT_NOTE +
@@ -498,6 +515,79 @@ const SEVEN_NEW_MODEL_DETAIL =
 	"NaN chat model documented in https://nan.builders/docs/models (checked 2026-12-11) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-11), but absent from models.dev provider nan";
 
 /**
+ * The four `/v1/responses` twins (issue #110, owner decision "duplicate four").
+ *
+ * pi-ai's `openai-responses` api is the transport the NaN docs point the closed
+ * GPT trio (and glm5.4's parity twin) at for tools + reasoning. A pi session
+ * picks a transport by model id, so each twin duplicates its base entry with
+ * `api: "openai-responses"` and the SAME limits/ladder/input — every value is
+ * copied from the base entry at generation time, and the note says so instead
+ * of restating the cards. The base chat entries are untouched.
+ *
+ * Unmeasured surface, recorded honestly: the reporter's real-session workaround
+ * (issuecomment-7746331303, 2026-12-15) is the end-to-end evidence that tools +
+ * reasoning + streaming work on all four through pi-ai's responses shape
+ * against the same base URL and key; the gateway's mid-conversation system
+ * behaviour, stream-cut marker, usage reporting, prompt-cache fields and error
+ * shapes on /v1/responses are UNMEASURED by this package (no probe was run;
+ * a #59-style battery would settle them).
+ */
+const RESPONSES_TWINS: Record<string, ManualModelOverride> = {
+	"gpt-6.1-terra-responses": {
+		name: "GPT 6.1 Terra (Responses)",
+		api: "openai-responses",
+		note:
+			"The /v1/responses twin of gpt-6.1-terra (issue #110): every capability value is copied from the base entry's block — limits, input, reasoning ladder and thinkingLevelMap — because the upstream model is the same and its card/resource rows do not differ by endpoint. Transport only: streams through pi-ai's openai-responses api so function tools work WITH reasoning on (the base chat entry keeps them at effort none only). End-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran this model through pi-ai's responses shape with tools and thinking high against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+	},
+	"gpt-6.1-sol-responses": {
+		name: "GPT 6.1 Sol (Responses)",
+		api: "openai-responses",
+		note:
+			"The /v1/responses twin of gpt-6.1-sol (issue #110): every capability value is copied from the base entry's block. Transport only: the base chat entry answers 400 to any request carrying function tools on /v1/chat/completions (card + the reporter's 2026-12-15 probes), so this twin is the ONLY tool path for the model — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+	},
+	"gpt-6-astra-responses": {
+		name: "GPT 6 Astra (Responses)",
+		api: "openai-responses",
+		note:
+			"The /v1/responses twin of gpt-6-astra (issue #110): every capability value is copied from the base entry's block. Transport only: the base chat entry answers 400 to any request carrying function tools on /v1/chat/completions (card + the reporter's 2026-12-15 probes), so this twin is the ONLY tool path for the model — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+	},
+	"glm5.4-responses": {
+		name: "GLM 5.4 (Responses)",
+		api: "openai-responses",
+		note:
+			"The /v1/responses twin of glm5.4 (issue #110, requested explicitly for parity with the reporter's workaround): every capability value is copied from the base entry's block. The base chat entry ALREADY carries function tools (its wire row lists both endpoints), so this twin is a transport choice, not a repair — end-to-end evidence: the reporter's real-session workaround (issue #110 comment issuecomment-7746331303, 2026-12-15) ran it with tools and thinking medium through pi-ai's responses shape against the same base URL and NAN_API_KEY. Unmeasured on this route: mid-conversation system handling, the reasoning-only stream-cut marker, usage/cached-token reporting, prompt-cache fields and error shapes (no probe run; owner: maintainer). The live /models row describes the base id, so the twin keeps its catalog limits and disappears with it if NaN retires the base.",
+	},
+};
+
+/**
+ * Twin values are derived, never restated: each `-responses` override copies
+ * the base entry's capability fields at TABLE-BUILD time, so a base value can
+ * only move together with its twin (D-110-03; the generator's
+ * every-field-declared guard then sees a complete entry).
+ */
+const TWIN_BASES: Record<string, string> = {
+	"gpt-6.1-terra-responses": "gpt-6.1-terra",
+	"gpt-6.1-sol-responses": "gpt-6.1-sol",
+	"gpt-6-astra-responses": "gpt-6-astra",
+	"glm5.4-responses": "glm5.4",
+};
+
+for (const [twinId, baseId] of Object.entries(TWIN_BASES)) {
+	const base = SEVEN_NEW_MODELS[baseId];
+	if (!base) throw new Error(`responses twin "${twinId}" names unknown base "${baseId}"`);
+	const twin = RESPONSES_TWINS[twinId];
+	if (!twin) throw new Error(`responses twin "${twinId}" has no override block`);
+	twin.reasoning = base.reasoning;
+	twin.input = base.input ? [...base.input] : undefined;
+	twin.cost = base.cost ? { ...base.cost } : undefined;
+	twin.contextWindow = base.contextWindow;
+	twin.maxTokens = base.maxTokens;
+	twin.reasoningEffortValues = base.reasoningEffortValues ? [...base.reasoningEffortValues] : undefined;
+	twin.thinkingLevelMap = base.thinkingLevelMap ? { ...base.thinkingLevelMap } : undefined;
+	twin.midConvoSystemMessages = base.midConvoSystemMessages;
+}
+
+/**
  * Models NaN serves that models.dev provider nan may not list. Mirrors the
  * generator's MODEL_DETAIL_NOTES: one extra provenance paragraph per model that
  * needs it (the NaN card URL and the date it was checked). The generator
@@ -563,6 +653,7 @@ export const MODEL_DETAIL_NOTES: Record<string, string> = {
 export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 	"qwen4-35b-a3b": QWEN4_35B_A3B,
 	...SEVEN_NEW_MODELS,
+	...RESPONSES_TWINS,
 	...LARGER_MODELS,
 	"glm5.3": {
 		name: "GLM 5.3",

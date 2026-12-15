@@ -32,9 +32,14 @@ import type { GeneratedModelEntry } from "./fetch-models.ts";
  * than prose (issue #99): pi drives `/v1/chat/completions` with client-side
  * tools and reasoning on by default, so
  * - `openai-tools-reasoning-only` — the model accepts function tools on
- *   `/v1/chat/completions` only when reasoning is off (`gpt-6.1-terra`);
+ *   `/v1/chat/completions` only when reasoning is off (`gpt-6.1-terra`; the
+ *   payload's own effort field decides, issue #110);
  * - `responses-only` — a request carrying function tools on
- *   `/v1/chat/completions` answers 400 (`gpt-6.1-sol`, `gpt-6-astra`);
+ *   `/v1/chat/completions` answers 400 (`gpt-6.1-sol`, `gpt-6-astra`;
+ *   the chat half of their `-responses` twins, issue #110);
+ * - `openai-responses` — the entry rides pi-ai's OpenAI Responses API and its
+ *   function tools go through `/v1/responses` (the four `-responses` twins,
+ *   issue #110) — the api id, not a chat-completions restriction;
  * - `none` — no client-side tool calling at all.
  * A consumer can tell at a glance whether a model can run an agent turn in pi.
  */
@@ -43,6 +48,7 @@ export type NanToolCalling =
 	| "xml"
 	| "openai-tools-reasoning-only"
 	| "responses-only"
+	| "openai-responses"
 	| "none"
 	| "unmeasured";
 export const NAN_TOOL_CALLING_VALUES: readonly NanToolCalling[] = [
@@ -50,6 +56,7 @@ export const NAN_TOOL_CALLING_VALUES: readonly NanToolCalling[] = [
 	"xml",
 	"openai-tools-reasoning-only",
 	"responses-only",
+	"openai-responses",
 	"none",
 	"unmeasured",
 ];
@@ -121,6 +128,8 @@ export const NAN_FACT_SOURCES = Object.freeze({
 		"GET https://api.nan.builders/v1/models (checked 2026-12-14, 28 rows) — the endpoint's own per-model capability row: supports_vision, supports_reasoning, supports_none_reasoning_effort, supports_mid_conversation_system, supports_tool_choice, supports_function_calling, supports_parallel_function_calling, supports_response_schema, supports_json_object, supports_audio_input, reasoning_effort_levels and function_calling_endpoints. A value the row omits or sends as null is unmeasured, never false (issue #101; NaN's own answer, issue #73 2026-12-14: the field is omitted rather than faked). Captured payloads ship as test/fixtures/nan-models-wire-2026-12-11.json (phase A) and test/fixtures/nan-models-wire-2026-12-14.json (the addendum: 21 rows carrying function_calling_endpoints)",
 	"nan-73-answers":
 		"issue #73 comment 2026-12-14, NaN support's answers relayed by the maintainer: null in supports_* means unmeasured, never unsupported; max_tokens_semantics visible_answer bounds only the visible answer, but qwen3.8-max's value was not measured by NaN themselves, so they direct treating it as total (the classic max_tokens field) — which our own 32/32 probe of 2026-12-11 supports",
+	"issue-110":
+		"issue #110 (socramreysa, 2026-12-15) and its comment 7746331303: live probes at api.nan.builders showing gpt-6.1-terra accepts function tools on /v1/chat/completions exactly at reasoning_effort none (200 with finish_reason tool_calls, streaming included) and 400 at low/medium/high/xhigh ('supports function tools on /v1/chat/completions only with reasoning_effort none'), gpt-6.1-sol / gpt-6-astra answering 400 to function tools on that route always; a local models.json provider riding pi-ai's openai-responses api against the same base URL and NAN_API_KEY then ran real pi sessions with tools + active reasoning on all four models (terra high, sol medium, astra medium, glm5.4 medium)",
 	none: "no source: the cell is the \"unmeasured\" sentinel or a field the catalog does not declare; the entry's notes explain why",
 } as const);
 

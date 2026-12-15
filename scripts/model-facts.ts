@@ -316,10 +316,13 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 	),
 	"gpt-6.1-terra": declaration(
 		{
-			// 2026-12-14 wire: `function_calling_endpoints: ["/v1/responses"]` with
-			// `supports_function_calling: false` — the 2026-12-11 card's
-			// "tools on chat completions with reasoning off" is superseded (D-101-15).
-			toolCalling: "responses-only",
+			// Issue #110 probes (2026-12-15) re-measured the 2026-12-11 card's
+			// condition: chat function tools accepted exactly at reasoning_effort
+			// none (SUPERSEDES the 2026-12-14 wire reading D-101-15 recorded). The
+			// provider now reads the payload's resolved effort (source: the chat
+			// entry's toolsRequireEffortNone pin); tools + reasoning ride the
+			// gpt-6.1-terra-responses twin.
+			toolCalling: "openai-tools-reasoning-only",
 			maxTokensSemantics: "bounds-total",
 			thinkingBudget: "unmeasured",
 			coldCeilingTokens: "unmeasured",
@@ -329,7 +332,7 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			structuredOutput: true,
 		},
 		{
-			toolCalling: "live-models",
+			toolCalling: "issue-110",
 			maxTokensSemantics: "docs-99",
 			cacheMode: "docs-99",
 			billingClass: "docs-99",
@@ -437,6 +440,82 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			billingClass: "docs-99",
 			parallelToolCalls: "live-models",
 			structuredOutput: "live-models",
+		},
+	),
+	// The four /v1/responses twins (issue #110). Every carried cell comes from
+	// the twin's generated catalog entry — the same values as its base, because
+	// generation copies them (D-110-03) — so their provenance id is `catalog`
+	// rather than the base model's, and `toolCalling` names the transport.
+	"gpt-6.1-terra-responses": declaration(
+		{
+			toolCalling: "openai-responses",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: false,
+			structuredOutput: true,
+		},
+		{
+			toolCalling: "issue-110",
+			parallelToolCalls: "catalog",
+			structuredOutput: "catalog",
+			maxTokensSemantics: "catalog",
+		},
+	),
+	"gpt-6.1-sol-responses": declaration(
+		{
+			toolCalling: "openai-responses",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: false,
+			structuredOutput: true,
+		},
+		{
+			toolCalling: "issue-110",
+			parallelToolCalls: "catalog",
+			structuredOutput: "catalog",
+			maxTokensSemantics: "catalog",
+		},
+	),
+	"gpt-6-astra-responses": declaration(
+		{
+			toolCalling: "openai-responses",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: false,
+			structuredOutput: true,
+		},
+		{
+			toolCalling: "issue-110",
+			parallelToolCalls: "catalog",
+			structuredOutput: "catalog",
+			maxTokensSemantics: "catalog",
+		},
+	),
+	"glm5.4-responses": declaration(
+		{
+			toolCalling: "openai-responses",
+			maxTokensSemantics: "bounds-total",
+			thinkingBudget: "unmeasured",
+			coldCeilingTokens: "unmeasured",
+			cacheMode: "automatic",
+			billingClass: "credit-larger",
+			parallelToolCalls: false,
+			structuredOutput: true,
+		},
+		{
+			toolCalling: "issue-110",
+			parallelToolCalls: "catalog",
+			structuredOutput: "catalog",
+			maxTokensSemantics: "catalog",
 		},
 	),
 };

@@ -198,7 +198,9 @@ describe("issue #101 addendum — a chat model without `/v1/chat/completions` is
 			NAN_GENERATED_MODELS,
 			(await listLiveModels({ baseUrl: SOURCE.baseUrl, fetchImpl: wireFetch() }))!,
 		);
-		expect(merged.matched).toEqual(["gpt-6.1-terra", "deepseek-v4-pro"]);
+		// Issue #110: the merge appends the twins of the live chat ids, so
+		// gpt-6.1-terra's twin rides along even though it has no /models row.
+		expect(merged.matched).toEqual(["gpt-6.1-terra", "deepseek-v4-pro", "gpt-6.1-terra-responses"]);
 		setLiveCapabilities((await listLiveModels({ baseUrl: SOURCE.baseUrl, fetchImpl: wireFetch() }))!);
 		expect(chatCompletionsToolsFor("gpt-6.1-terra")).toBe(false);
 	});
@@ -306,8 +308,13 @@ describe("issue #101 addendum — a present wire value beats the catalog; a null
 // ── S14/S15/S16: the facts record the wire's measurements ───────────────────
 
 describe("issue #101 addendum — the facts carry the wire's measured cells", () => {
-	test("the three GPT ids are `responses-only`, terra included", () => {
-		for (const id of ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra"]) {
+	test("the three GPT ids carry the measured tool surface (terra re-measured by issue #110)", () => {
+		// Issue #110 (2026-12-15) re-measured terra: the 2026-12-11 card's
+		// reasoning-off condition is real, so its cell is
+		// `openai-tools-reasoning-only` and the citation is the issue.
+		expect(NAN_MODEL_FACTS["gpt-6.1-terra"]!.toolCalling).toBe("openai-tools-reasoning-only");
+		expect(NAN_MODEL_FACTS["gpt-6.1-terra"]!.provenance.toolCalling).toBe("issue-110");
+		for (const id of ["gpt-6-astra", "gpt-6.1-sol"]) {
 			expect(NAN_MODEL_FACTS[id]!.toolCalling).toBe("responses-only");
 			expect(NAN_MODEL_FACTS[id]!.provenance.toolCalling).toBe("live-models");
 		}
@@ -339,9 +346,10 @@ describe("issue #101 addendum — the facts carry the wire's measured cells", ()
 		}
 	});
 
-	test("the resolved catalog serves the 21 chat ids and no non-chat row", async () => {
+	test("the resolved catalog serves the 21 chat ids, the four issue-#110 twins, and no non-chat row", async () => {
 		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
-		expect(resolved.models).toHaveLength(21);
+		// 21 wire chat rows + the four twins whose base ids are live (issue #110).
+		expect(resolved.models).toHaveLength(25);
 		expect(resolved.nonChatIds).toHaveLength(7);
 	});
 });
