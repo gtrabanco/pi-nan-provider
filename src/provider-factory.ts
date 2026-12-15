@@ -407,7 +407,6 @@ export async function createNanCompatibleProvider(
 		// completions-typed, while the api map legitimately carries both keys
 		// (issue #110). withStaleCatalogOverlay only rewraps the read accessors.
 		(piAi.createProvider<"openai-completions" | "openai-responses">({
-			// …
 			id: config.id,
 			name: config.name,
 			baseUrl: config.baseUrl,
