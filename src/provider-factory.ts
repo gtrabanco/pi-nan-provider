@@ -39,7 +39,11 @@ import type {
 } from "@earendil-works/pi-ai";
 import { providerAttributionEnabled, stripProviderAttribution } from "./attribution.ts";
 import { withContextOverflowClassification } from "./context-overflow-classifier.ts";
-import { withReasoningOnlyStreamGuard } from "./reasoning-only-stream-guard.ts";
+import {
+	REASONING_ONLY_BREAKER_THRESHOLD,
+	withReasoningOnlyStreamGuard,
+} from "./reasoning-only-stream-guard.ts";
+import { resolveReasoningBreakerThreshold } from "./nan-state.ts";
 import { isObject } from "./value-utils.ts";
 import { createCacheAnomalyFileSink, withCacheAnomalyCapture, type CacheAnomalySink } from "./cache-anomaly.ts";
 import { createResponseRayFileSink, type ResponseRaySink } from "./response-rays.ts";
@@ -396,6 +400,12 @@ export async function createNanCompatibleProvider(
 	const apiFactory = await resolveOpenAICompletionsApi();
 	const responsesFactory = await resolveOpenAIResponsesApi();
 	const source: CatalogSource = { providerId: config.id, baseUrl: config.baseUrl };
+	// Issue #73: resolve the reasoning-only breaker threshold once per provider
+	// build (env → persisted → default) and scope the guard to this provider's id.
+	const reasoningGuardOptions = {
+		threshold: resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
+		providerId: config.id,
+	};
 
 	// Last successful live /models result, shared between fetchModels (writes)
 	// and filterModels (reads). When set it is authoritative for what your key
@@ -453,8 +463,10 @@ export async function createNanCompatibleProvider(
 			},
 			// Sanitize the payload for NaN's strict schema, then wrap a guard that
 			// detects NaN's reasoning-only stream closure marker and rewrites the
-			// terminal message: retryable for the first REASONING_ONLY_BREAKER_THRESHOLD
-			// consecutive cuts of a model, non-retryable after (issues #21, #63).
+			// terminal message: retryable for the first configured number of
+			// consecutive cuts of a model (default REASONING_ONLY_BREAKER_THRESHOLD,
+			// env/persisted override, 0 disables), non-retryable after; scoped to
+			// this provider's models only (issues #21, #63, #73).
 			// Finally, classify an opaque generic 400 as a context overflow when
 			// the request we just sent was over the model's window (issue #3).
 			//
@@ -487,7 +499,10 @@ export async function createNanCompatibleProvider(
 					withCacheAnomalyCapture(
 						withContextOverflowClassification(
 							withMidConvoSystemGuard(
-								withReasoningOnlyStreamGuard(wrapApiForStrictSanitization(apiFactory())),
+								withReasoningOnlyStreamGuard(
+									wrapApiForStrictSanitization(apiFactory()),
+									reasoningGuardOptions,
+								),
 								{ sink: midConvoSink },
 							),
 						),
@@ -502,7 +517,10 @@ export async function createNanCompatibleProvider(
 					withCacheAnomalyCapture(
 						withContextOverflowClassification(
 							withMidConvoSystemGuard(
-								withReasoningOnlyStreamGuard(wrapApiForStrictSanitization(responsesFactory())),
+								withReasoningOnlyStreamGuard(
+									wrapApiForStrictSanitization(responsesFactory()),
+									reasoningGuardOptions,
+								),
 								{ sink: midConvoSink },
 							),
 						),

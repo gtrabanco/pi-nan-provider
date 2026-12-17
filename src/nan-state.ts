@@ -1,12 +1,16 @@
 /**
- * Persisted toggles for this package's media surface, stored in pi's agent
- * dir (e.g. ~/.pi/agent/nan-provider.json) so `/nan-mcp` changes survive
- * across sessions.
+ * Persisted toggles for this package's runtime surfaces, stored in pi's agent
+ * dir (e.g. ~/.pi/agent/nan-provider.json) so `/nan-mcp` and threshold changes
+ * survive across sessions.
  *
- * Resolution order:
+ * Media resolution order:
  *   1. Explicit NAN_MEDIA_MCP env var (any value, including 0 — one-session override).
  *   2. Persisted toggle written by /nan-mcp.
  *   3. Default: enabled.
+ *
+ * Reasoning-only breaker threshold (issue #73) resolves with the same
+ * precedence: explicit `NAN_REASONING_BREAKER_THRESHOLD` env var → persisted
+ * `reasoningBreakerThreshold` → default passed by the caller (2).
  */
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -19,6 +23,8 @@ export const NAN_STATE_FILE = "nan-provider.json";
 export interface NanProviderState {
 	/** Persisted enablement of the native media tools. */
 	mediaMcp?: boolean;
+	/** Persisted reasoning-only breaker threshold (issue #73); 0 disables it. */
+	reasoningBreakerThreshold?: number;
 }
 
 export type BridgeKey = keyof NanProviderState;
@@ -80,4 +86,42 @@ export function bridgeSource(bridge: BridgeKey, envExplicit: boolean): BridgeSou
 export function resolveBridgeEnabled(bridge: BridgeKey, envExplicit: boolean, envTruthy: boolean, defaultValue: boolean): boolean {
 	if (envExplicit) return envTruthy;
 	return readBridgeState(bridge) ?? defaultValue;
+}
+
+/** Env var making the reasoning-only circuit-breaker threshold tunable (issue #73). */
+export const NAN_REASONING_BREAKER_THRESHOLD_ENV = "NAN_REASONING_BREAKER_THRESHOLD";
+
+/**
+ * Parse one threshold token: `0`/`off` disables the breaker, a positive integer
+ * sets the consecutive-cut trip point. Anything else is invalid (`undefined`).
+ */
+function parseReasoningBreakerThresholdToken(raw: unknown): number | undefined {
+	if (typeof raw === "number") {
+		return Number.isSafeInteger(raw) && raw >= 0 ? raw : undefined;
+	}
+	if (typeof raw !== "string") return undefined;
+	const value = raw.trim();
+	if (value === "") return undefined;
+	if (/^off$/i.test(value)) return 0;
+	if (!/^\d+$/.test(value)) return undefined;
+	const parsed = Number(value);
+	return Number.isSafeInteger(parsed) ? parsed : undefined;
+}
+
+/**
+ * Resolve the reasoning-only breaker threshold for one provider build.
+ * Precedence: explicit env → persisted `reasoningBreakerThreshold` → default.
+ * An explicitly set but invalid env value falls back to `defaultThreshold`
+ * (never to persisted state); a blank/absent env falls through to persisted.
+ */
+export function resolveReasoningBreakerThreshold(
+	defaultThreshold: number,
+	env: Record<string, string | undefined> = process.env,
+): number {
+	const envRaw = env[NAN_REASONING_BREAKER_THRESHOLD_ENV];
+	if (typeof envRaw === "string" && envRaw.trim() !== "") {
+		return parseReasoningBreakerThresholdToken(envRaw) ?? defaultThreshold;
+	}
+	const persisted = parseReasoningBreakerThresholdToken(readState().reasoningBreakerThreshold);
+	return persisted ?? defaultThreshold;
 }

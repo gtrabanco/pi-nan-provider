@@ -30,10 +30,19 @@
  * the same model and context — ~2 h of unbilled turns — because every attempt was
  * classified retryable and the host's `retry.maxRetries` had no idea *why* it was
  * retrying. The guard therefore keeps a consecutive-marker count per model id
- * (`REASONING_ONLY_BREAKER_THRESHOLD`): attempts up to the threshold keep the
- * retryable rewrite, and from the next one on the terminal message becomes
- * **non-retryable** with an actionable explanation. The count resets on the first
- * stream without the marker and on a model change.
+ * (`REASONING_ONLY_BREAKER_THRESHOLD`, default 2, configurable since issue #73
+ * via `NAN_REASONING_BREAKER_THRESHOLD` or the persisted
+ * `reasoningBreakerThreshold` in `nan-provider.json`): attempts up to the
+ * threshold keep the retryable rewrite, and from the next one on the terminal
+ * message becomes **non-retryable** with an actionable explanation. Threshold 0
+ * disables the breaker entirely (every marker cut stays retryable). The count
+ * resets on the first stream without the marker and on a model change.
+ *
+ * Scope (issue #73): the breaker applies only to models served by the provider
+ * this package registers. The NaN gateway is the only producer of the
+ * `nan_truncation` marker, and the guard skips any model whose `provider`
+ * differs from the wrapper's provider id, so another provider's terminal
+ * messages and breaker state are never touched.
  *
  * The rewrite is **never** applied when the marker was not observed on that stream —
  * a legitimate `length` (real output cut with content) and the issue-#16 runaway
@@ -108,11 +117,21 @@ export function isReasoningOnlyStreamChunk(chunk: unknown): boolean {
  * retry is a guaranteed 600 s burn — issue #63's incident burned 13 of them
  * (~2 h) and would have kept going until the operator aborted.
  *
- * Exported so tests assert the shipped value; deliberately NOT a configuration
- * surface (issue #63 §Proposed fix: "hard-coded N with a documented constant is
- * fine for a first cut").
+ * Exported so tests assert the shipped default value. Tunable since issue #73
+ * through the env var and persisted key resolved in `src/nan-state.ts`; this
+ * constant remains the fallback when neither is configured.
  */
 export const REASONING_ONLY_BREAKER_THRESHOLD = 2;
+
+/** Bound numbers that pi-ai's retry pattern treats as retryable HTTP statuses. */
+const RETRYABLE_STATUS_CODE_TOKENS = new Set([429, 500, 502, 503, 504, 520, 524, 525]);
+
+interface ReasoningOnlyGuardOptions {
+	/** Resolved consecutive-cut threshold; 0 disables the breaker. */
+	threshold?: number;
+	/** Provider id this wrapper serves; models from other providers are skipped. */
+	providerId?: string;
+}
 
 interface ReasoningOnlyBreakerState {
 	/** Model id the counter belongs to (a model change resets it). */
@@ -147,8 +166,9 @@ interface ReasoningOnlyDecision {
  * reason only, never which of NaN's three documented limits fired, so quoting one
  * of them was a claim the payload never made (issue #63 §Related context).
  */
-function retryableReasoningOnlyMessage(attempt: number): string {
-	return `NaN timed out the stream before any answer content (reasoning-only stream guard: attempt ${attempt} of ${REASONING_ONLY_BREAKER_THRESHOLD}; NaN's reasoning-only cap closed the turn and it was not billed). Original finish_reason: length.`;
+function retryableReasoningOnlyMessage(attempt: number, threshold: number): string {
+	const counter = threshold > 0 ? `attempt ${attempt} of ${threshold}` : `attempt ${attempt}`;
+	return `NaN timed out the stream before any answer content (reasoning-only stream guard: ${counter}; NaN's reasoning-only cap closed the turn and it was not billed). Original finish_reason: length.`;
 }
 
 /**
@@ -165,12 +185,30 @@ function breakerReasoningOnlyMessage(modelId: string, shownAttempts: number): st
 }
 
 /**
+ * The truthful lower bound printed in the breaker message, starting at
+ * `threshold + 1` and stepping down past any bare status-code token so a
+ * configured threshold can never make the non-retryable message retryable.
+ */
+function printedBreakerBound(threshold: number): number {
+	let bound = threshold + 1;
+	while (bound > 0 && RETRYABLE_STATUS_CODE_TOKENS.has(bound)) bound -= 1;
+	return bound;
+}
+
+function normalizeThreshold(threshold: number | undefined): number {
+	if (threshold === undefined) return REASONING_ONLY_BREAKER_THRESHOLD;
+	if (!Number.isSafeInteger(threshold) || threshold < 0) return REASONING_ONLY_BREAKER_THRESHOLD;
+	return threshold;
+}
+
+/**
  * Record one finished stream in the breaker and decide the message its terminal
  * rewrite carries (issue #63 S7b: same call shape, two distinct rewrites).
  */
 function recordReasoningOnlyStream(
 	modelId: string,
 	observedMarker: boolean,
+	threshold: number,
 ): ReasoningOnlyDecision {
 	if (breakerState.modelId !== modelId) {
 		breakerState.modelId = modelId;
@@ -180,15 +218,12 @@ function recordReasoningOnlyStream(
 
 	const consecutive = breakerState.consecutive;
 	if (consecutive === 0) return { consecutive, errorMessage: undefined };
-	if (consecutive <= REASONING_ONLY_BREAKER_THRESHOLD) {
-		return { consecutive, errorMessage: retryableReasoningOnlyMessage(consecutive) };
+	if (threshold === 0 || consecutive <= threshold) {
+		return { consecutive, errorMessage: retryableReasoningOnlyMessage(consecutive, threshold) };
 	}
 	return {
 		consecutive,
-		errorMessage: breakerReasoningOnlyMessage(
-			modelId,
-			Math.min(consecutive, REASONING_ONLY_BREAKER_THRESHOLD + 1),
-		),
+		errorMessage: breakerReasoningOnlyMessage(modelId, printedBreakerBound(threshold)),
 	};
 }
 
@@ -207,10 +242,11 @@ type ReasoningOnlyDecisionMemo = () => ReasoningOnlyDecision;
 function createDecisionMemo(
 	modelId: string,
 	observedMarker: () => boolean,
+	threshold: number,
 ): ReasoningOnlyDecisionMemo {
 	let decided: ReasoningOnlyDecision | undefined;
 	return () => {
-		decided ??= recordReasoningOnlyStream(modelId, observedMarker());
+		decided ??= recordReasoningOnlyStream(modelId, observedMarker(), threshold);
 		return decided;
 	};
 }
@@ -247,9 +283,20 @@ function rewriteReasoningOnlyMessage(
 function rewriteStream(
 	stream: AssistantMessageEventStream,
 	decide: ReasoningOnlyDecisionMemo,
+	providerId: string,
 ): AssistantMessageEventStream {
-	const rewrite = (message: AssistantMessage | undefined): AssistantMessage | undefined =>
-		rewriteReasoningOnlyMessage(message, decide());
+	const rewrite = (message: AssistantMessage | undefined): AssistantMessage | undefined => {
+		if (!message) return message;
+		const messageProvider = (message as { provider?: unknown }).provider;
+		if (
+			typeof messageProvider === "string" &&
+			messageProvider.length > 0 &&
+			messageProvider !== providerId
+		) {
+			return message;
+		}
+		return rewriteReasoningOnlyMessage(message, decide());
+	};
 	const resultPromise = stream.result().then(rewrite);
 
 	return new Proxy(stream, {
@@ -295,11 +342,23 @@ type GuardedCallArgs = Parameters<ProviderStreams["stream"]>;
  */
 function guardedCall(
 	call: ProviderStreams["stream"],
+	options: ReasoningOnlyGuardOptions,
 	...args: GuardedCallArgs
 ): AssistantMessageEventStream {
-	const [model, context, options] = args;
+	const [model, context, streamOptions] = args;
+	const providerId = options.providerId ?? "nan";
+	const modelProvider = (model as { provider?: unknown } | undefined)?.provider;
+	if (
+		typeof modelProvider === "string" &&
+		modelProvider.length > 0 &&
+		modelProvider !== providerId
+	) {
+		return call(model, context, streamOptions);
+	}
+
+	const threshold = normalizeThreshold(options.threshold);
 	let observedMarker = false;
-	const withGuardedOptions = { ...((options ?? {}) as Record<string, unknown>) };
+	const withGuardedOptions = { ...((streamOptions ?? {}) as Record<string, unknown>) };
 
 	const userOnStreamEvent = withGuardedOptions.onProviderStreamEvent;
 	withGuardedOptions.onProviderStreamEvent = async (chunk: unknown, modelHint: unknown) => {
@@ -311,27 +370,35 @@ function guardedCall(
 		}
 	};
 
-	const stream = call(model, context, withGuardedOptions as typeof options);
-	return rewriteStream(stream, createDecisionMemo(model.id, () => observedMarker));
+	const stream = call(model, context, withGuardedOptions as typeof streamOptions);
+	return rewriteStream(
+		stream,
+		createDecisionMemo(model.id, () => observedMarker, threshold),
+		providerId,
+	);
 }
 
 /**
  * Wrap every `stream`/`streamSimple` call so a NaN reasoning-only stream that
  * terminates with `stopReason: "length"` (but carries the
  * `nan_truncation.reason: "reasoning_only_stream"` marker) is surfaced as an
- * error instead of a silent waste: retryable for the first
- * `REASONING_ONLY_BREAKER_THRESHOLD` consecutive cuts of a model, non-retryable
- * from the next one on (issue #63).
+ * error instead of a silent waste: retryable for the first `threshold`
+ * consecutive cuts of a model (default 2; 0 disables the breaker), non-retryable
+ * from the next one on (issues #21, #63, #73).
  *
  * @see src/provider-factory.ts for composition
- * @see Issue #21 (the marker guard) and issue #63 (the circuit breaker)
+ * @see Issue #21 (the marker guard), issue #63 (the circuit breaker) and
+ * issue #73 (configurable threshold + provider scope)
  */
-export function withReasoningOnlyStreamGuard(api: ProviderStreams): ProviderStreams {
+export function withReasoningOnlyStreamGuard(
+	api: ProviderStreams,
+	options: ReasoningOnlyGuardOptions = {},
+): ProviderStreams {
 	return {
 		...api,
-		stream: (model, context, options) =>
-			guardedCall(api.stream.bind(api), model, context, options),
-		streamSimple: (model, context, options) =>
-			guardedCall(api.streamSimple.bind(api), model, context, options),
+		stream: (model, context, streamOptions) =>
+			guardedCall(api.stream.bind(api), options, model, context, streamOptions),
+		streamSimple: (model, context, streamOptions) =>
+			guardedCall(api.streamSimple.bind(api), options, model, context, streamOptions),
 	};
 }
