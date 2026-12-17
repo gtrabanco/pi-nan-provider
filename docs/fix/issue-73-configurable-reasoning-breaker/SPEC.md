@@ -183,3 +183,36 @@ Computed with the resolved CLI (`@gtrabanco/agentic-workflow@5.1.0-canary.202612
 - 2026-12-17 — O11 differential against a `git archive 16a4736` scratch: 11 default scenarios structurally identical; scratch removed.
 - 2026-12-17 — `unit-doc validate` run after evidence write: refused by the canary template check (expects `docs/features` objective/why/... sections, absent from every `docs/fix` unit); recorded as the same template mismatch issue #103 documented rather than introducing a second docs tree.
 - 2026-12-17 — Handoff: diff summary, obligations 12/12 verified, gates run in foreground; awaiting the owner's external verification (no self-approval).
+
+## External verify — issue #73 (EXV-2026-12-17)
+
+External verify by a read-only verifier session (not the implementer). This block is the receipt: the next run is a delta verdict only if corrections land after it.
+
+```
+EXTERNAL VERIFY — base: 16a4736266d46b7984f1617b6995912c8b1de1e1 · head: 8ecebc609581227149d7829beef590f0942129ae
+Blockers: 0
+Advisories: 0 (new findings; the two #63-receipt advisories below are recorded, not recounted)
+Known: 3 — src/debug-report.ts:523/:542 breaker-wording regexes extended per #63's EXV blocker 2 (fixed, suites green); docs/fix/63-reasoning-only-circuit-breaker/external-verify.md advisories 1 (model-id interpolation unquoted) and 3 (issue-35 fixture legacy text) are unchanged by this diff and stay owned by that receipt; unit-doc validate template refusal → D-73-07 (same as issue #103 D-103-12)
+Sibling sweep: clean — AGENTS.md #63 bullet reworded to the tunable contract with no surviving old-truth claim; provider-factory wiring comment names the configured threshold; docs/generated/units.md is stale for issue-73 (predates it, regeneration is not this verdict's surface)
+Completeness: S1–S4 resolved (C1–C11 and O1–O12 re-ran green or hold their recorded dispositions: O12 RED proven by the O12 evidence row; unit-doc validate refusal recorded as D-73-07)
+Spot check: bun test → match (reported 1167/0/7530/78; observed at head 8ecebc6 identical, 4.77 s)
+Verdict: VERIFIED
+```
+
+Supporting detail (commands observed at head):
+
+| command | observed |
+| :--- | :--- |
+| `bun test` | 1167 pass / 0 fail / 7530 expect / 78 files (reported: same; 4.77 s, inside the ≤5 s budget) |
+| `bun run typecheck` | exit 0 (`No type errors in 129 files`) |
+| `bun test test/issue-73-configurable-reasoning-breaker.test.ts` | 28 pass / 0 fail / 138 expect |
+| `bun test test/issue-21-… test/issue-63-… test/issue-64-…` | 49 pass / 0 fail / 218 expect (existing suites unchanged and green) |
+| `git diff 16a4736 -- package.json` | empty (version untouched) |
+| `git diff --name-only 16a4736 -- src/index.ts` | empty; `rg` finds no breaker/config symbol in `src/index.ts` |
+| README parity | `diff <(rg -o '^#{2,4} ' README.md) <(rg -o '^#{2,4} ' README.es.md)` empty; scope statement ×3 each; `NAN_REASONING_BREAKER_THRESHOLD` ×5 each; persisted-key rows present in both |
+| `unit-doc … validate` | `ok: false` — the D-73-07 template refusal, reproduced verbatim |
+| changeset | `.changesets/2026-12-17-fix-25a91f47.md` (`type: fix`, `issue: 73`) |
+| verifier probes (own, /tmp scratch, removed) | P1 threshold-3 boundary; P2 collision bounds at 4/428/499/524; P3 threshold-0 counter stays consistent; P4 blank/empty env fall-through, `0000002`, 20-digit overflow; P5 persisted odd shapes (`-0`, `"0.0"`, `1e21`, 20-digit string) — all pass |
+
+Verifier hygiene disclosure: this session ran `bun run fmt` once (rewrites 251 files — confirms D-73-06's baseline observation) and restored the tree with `git checkout -- .` immediately; the tree stands clean at `8ecebc6`. No commit, push, branch or forge mutation was made. The receipt block itself is the only edit this session wrote, per the template's persist instruction.
+
