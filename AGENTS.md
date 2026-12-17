@@ -984,18 +984,27 @@ servers` whenever no loaded extension handles `mcp_servers_change`. A host
   transient, and issue #63's production session burned 13 consecutive ~600 s
   attempts (~2 h) on the same context because every one of them stayed
   retryable. The guard now keeps a consecutive-marker count per `model.id`
-  (`REASONING_ONLY_BREAKER_THRESHOLD`, default 2, exported but deliberately
-  **not** a configuration surface): attempts up to the threshold keep the
-  retryable `error` ("timed out", which `RETRYABLE_PROVIDER_ERROR_PATTERN`
-  matches), and from the next one the terminal message becomes **non-retryable**
-  with the model id and the fix guidance (reduce the context, lower the thinking
-  level, or switch models). The count resets on the first stream without the
-  marker and on a model change. Two details are load-bearing: the outcome is
+  (`REASONING_ONLY_BREAKER_THRESHOLD`, default 2): attempts up to the threshold
+  keep the retryable `error` ("timed out", which
+  `RETRYABLE_PROVIDER_ERROR_PATTERN` matches), and from the next one the
+  terminal message becomes **non-retryable** with the model id and the fix
+  guidance (reduce the context, lower the thinking level, or switch models). The
+  count resets on the first stream without the marker and on a model change.
+  Issue #73 made the threshold tunable without a new public export:
+  `NAN_REASONING_BREAKER_THRESHOLD` (integer ≥ 1; invalid → 2; `0`/`off`
+  disables the breaker so every cut stays retryable) and the persisted
+  `reasoningBreakerThreshold` in `<agentDir>/nan-provider.json`, precedence env
+  → persisted → default, resolved once per provider build in `nan-state.ts` and
+  passed to both api entries of the factory. The guard is scoped to models whose
+  `provider` matches the registering provider id (the `nan_truncation` marker is
+  NaN-gateway-specific); a foreign provider's terminal message is never rewritten
+  and never advances the breaker. Two details are load-bearing: the outcome is
   recorded once per stream (memoized — `result()` and the iterator events all
-  reach the same message), and the printed count is bounded at threshold+1
-  because a raw count equal to `429|500|502|503|504|520|524|525` would match
-  pi-ai's status-code branch and silently re-arm the retry loop
-  (`test/issue-63-reasoning-only-circuit-breaker.test.ts` pins both, and asserts
+  reach the same message), and the printed count is bounded below threshold+1
+  past the status-code tokens `429|500|502|503|504|520|524|525` because printing
+  one bare would match pi-ai's status-code branch and silently re-arm the retry
+  loop (`test/issue-63-reasoning-only-circuit-breaker.test.ts` and
+  `test/issue-73-configurable-reasoning-breaker.test.ts` pin both, and assert
   non-retryability through pi-ai's own `isRetryableAssistantError`).
 - **pi 1.10.0 / pi-ai 1.10.0 compat** (verified 2026-12-12; devDependencies
   1.9.1 → 1.10.0, package 1.9.5 → **1.10.0** because pi shipped a minor, peer
