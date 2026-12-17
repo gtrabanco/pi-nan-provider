@@ -44,6 +44,20 @@
  * differs from the wrapper's provider id, so another provider's terminal
  * messages and breaker state are never touched.
  *
+ * Responses silent-close breaker (issue #116): NaN's `/v1/responses` route can
+ * return HTTP 200 and close the SSE stream without any terminal event
+ * (`response.completed` / `response.incomplete` / `response.failed`). pi-ai
+ * throws `OpenAI Responses stream ended before a terminal response event` and
+ * the host retries the whole request several times, each attempt burning
+ * minutes of silent reasoning. The same resolved threshold and provider scope
+ * apply to this failure class, with its own per-model consecutive counter:
+ * attempts up to the threshold keep pi-ai's original retryable message
+ * untouched, and from the next one on the terminal message becomes
+ * non-retryable while attributing the failure to the NaN gateway, keeping the
+ * original pi-ai text intact and carrying captured `cf-ray`, `attempt_n`,
+ * `duration_ms` and `request_id`/`call_id` evidence. Threshold 0 leaves every
+ * cut retryable; a clean stream or model change resets the counter.
+ *
  * The rewrite is **never** applied when the marker was not observed on that stream —
  * a legitimate `length` (real output cut with content) and the issue-#16 runaway
  * `length` (no marker) must pass through untouched. Those streams still *reset* the
@@ -83,12 +97,22 @@ export const NAN_TRUNCATION_MARKER = "nan_truncation";
 /** The value of `reason` when NaN closes a reasoning-only stream. */
 export const REASONING_ONLY_STREAM_REASON = "reasoning_only_stream";
 
+/** The exact pi-ai error thrown when `/v1/responses` closes without a terminal event. */
+export const RESPONSES_STREAM_WITHOUT_TERMINAL_EVENT_MESSAGE =
+	"OpenAI Responses stream ended before a terminal response event";
+
 /**
  * Check whether a raw stream chunk carries the reasoning-only stream marker.
  *
  * Pure function — useful for unit tests and for reasoning about chunk shapes
  * without needing the full guard wrapper.
  */
+/** Whether a terminal message carries pi-ai's responses stream-without-terminal-event error. */
+export function isResponsesStreamWithoutTerminalEventError(message: unknown): boolean {
+	if (typeof message !== "string" || message.length === 0) return false;
+	return message.includes(RESPONSES_STREAM_WITHOUT_TERMINAL_EVENT_MESSAGE);
+}
+
 export function isReasoningOnlyStreamChunk(chunk: unknown): boolean {
 	if (typeof chunk !== "object" || chunk === null) return false;
 	const obj = chunk as Record<string, unknown>;
@@ -131,16 +155,57 @@ interface ReasoningOnlyGuardOptions {
 	threshold?: number;
 	/** Provider id this wrapper serves; models from other providers are skipped. */
 	providerId?: string;
+	/** Injectable clock (tests); defaults to `Date.now`. */
+	now?: () => number;
 }
 
 interface ReasoningOnlyBreakerState {
-	/** Model id the counter belongs to (a model change resets it). */
+	/** Model id the counters belong to (a model change resets both). */
 	modelId: string | undefined;
 	/** Consecutive marker-carrying streams recorded for that model. */
-	consecutive: number;
+	reasoningOnly: number;
+	/** Consecutive responses streams closed without a terminal event. */
+	responsesWithoutTerminalEvent: number;
 }
 
-const breakerState: ReasoningOnlyBreakerState = { modelId: undefined, consecutive: 0 };
+const breakerState: ReasoningOnlyBreakerState = {
+	modelId: undefined,
+	reasoningOnly: 0,
+	responsesWithoutTerminalEvent: 0,
+};
+
+interface ResponsesStreamMetadata {
+	httpAttempts: number;
+	hookAttempts: number;
+	startedAt: number;
+	status: number | null;
+	cfRay: string | null;
+	callId: string | null;
+	responseId: string | null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function headerValue(headers: unknown, name: string): string | null {
+	if (typeof Headers !== "undefined" && headers instanceof Headers) return headers.get(name);
+	if (!isRecord(headers)) return null;
+	const wanted = name.toLowerCase();
+	for (const [key, value] of Object.entries(headers)) {
+		if (key.toLowerCase() === wanted && typeof value === "string" && value.length > 0) return value;
+	}
+	return null;
+}
+
+function captureResponseMetadata(metadata: ResponsesStreamMetadata, response: unknown): void {
+	if (!isRecord(response)) return;
+	if (typeof response.status === "number") metadata.status = response.status;
+	const cfRay = headerValue(response.headers, "cf-ray");
+	if (cfRay) metadata.cfRay = cfRay;
+	const callId = headerValue(response.headers, "x-litellm-call-id");
+	if (callId) metadata.callId = callId;
+}
 
 /**
  * Forget the consecutive count. The state is process-wide on purpose — a retry
@@ -149,7 +214,8 @@ const breakerState: ReasoningOnlyBreakerState = { modelId: undefined, consecutiv
  */
 export function resetReasoningOnlyStreamBreaker(): void {
 	breakerState.modelId = undefined;
-	breakerState.consecutive = 0;
+	breakerState.reasoningOnly = 0;
+	breakerState.responsesWithoutTerminalEvent = 0;
 }
 
 interface ReasoningOnlyDecision {
@@ -205,18 +271,23 @@ function normalizeThreshold(threshold: number | undefined): number {
  * Record one finished stream in the breaker and decide the message its terminal
  * rewrite carries (issue #63 S7b: same call shape, two distinct rewrites).
  */
+function ensureBreakerModel(modelId: string): void {
+	if (breakerState.modelId !== modelId) {
+		breakerState.modelId = modelId;
+		breakerState.reasoningOnly = 0;
+		breakerState.responsesWithoutTerminalEvent = 0;
+	}
+}
+
 function recordReasoningOnlyStream(
 	modelId: string,
 	observedMarker: boolean,
 	threshold: number,
 ): ReasoningOnlyDecision {
-	if (breakerState.modelId !== modelId) {
-		breakerState.modelId = modelId;
-		breakerState.consecutive = 0;
-	}
-	breakerState.consecutive = observedMarker ? breakerState.consecutive + 1 : 0;
+	ensureBreakerModel(modelId);
+	breakerState.reasoningOnly = observedMarker ? breakerState.reasoningOnly + 1 : 0;
 
-	const consecutive = breakerState.consecutive;
+	const consecutive = breakerState.reasoningOnly;
 	if (consecutive === 0) return { consecutive, errorMessage: undefined };
 	if (threshold === 0 || consecutive <= threshold) {
 		return { consecutive, errorMessage: retryableReasoningOnlyMessage(consecutive, threshold) };
@@ -227,7 +298,63 @@ function recordReasoningOnlyStream(
 	};
 }
 
-type ReasoningOnlyDecisionMemo = () => ReasoningOnlyDecision;
+interface ResponsesStreamDecision {
+	consecutive: number;
+	/** True only once the configured threshold has tripped (threshold 0 never trips). */
+	breaker: boolean;
+}
+
+function recordResponsesStreamWithoutTerminalEvent(
+	modelId: string,
+	observed: boolean,
+	threshold: number,
+): ResponsesStreamDecision {
+	ensureBreakerModel(modelId);
+	breakerState.responsesWithoutTerminalEvent = observed
+		? breakerState.responsesWithoutTerminalEvent + 1
+		: 0;
+	const consecutive = breakerState.responsesWithoutTerminalEvent;
+	return { consecutive, breaker: observed && threshold > 0 && consecutive > threshold };
+}
+
+interface StreamDecision {
+	reasoningOnly: ReasoningOnlyDecision;
+	responsesWithoutTerminalEvent: ResponsesStreamDecision;
+}
+
+type StreamDecisionMemo = (message: AssistantMessage | undefined) => StreamDecision;
+
+function isResponsesTerminalEventFailure(message: AssistantMessage | undefined): boolean {
+	return (
+		message !== undefined &&
+		message.stopReason === "error" &&
+		isResponsesStreamWithoutTerminalEventError(message.errorMessage)
+	);
+}
+
+function breakerResponsesStreamMessage(
+	modelId: string,
+	threshold: number,
+	metadata: ResponsesStreamMetadata,
+	durationMs: number,
+): string {
+	const status = metadata.status ?? 200;
+	const attempts = metadata.httpAttempts > 0 ? metadata.httpAttempts : metadata.hookAttempts;
+	const details: string[] = [];
+	if (metadata.cfRay) details.push(`cf-ray=${metadata.cfRay}`);
+	if (attempts > 0) details.push(`attempt_n=${attempts}`);
+	details.push(`duration_ms=${Math.max(0, Math.round(durationMs))}`);
+	const requestId = metadata.callId ?? metadata.responseId;
+	if (requestId) details.push(`request_id/call_id=${requestId}`);
+	return (
+		`NaN gateway closed the HTTP ${status} stream without a terminal event on /v1/responses ` +
+		`(no response.completed, response.incomplete or response.failed). ` +
+		`Original pi-ai error: "${RESPONSES_STREAM_WITHOUT_TERMINAL_EVENT_MESSAGE}". ` +
+		`This is a NaN server-side defect, not a billing or quota problem; retrying the same conversation will fail again. ` +
+		`Model: ${modelId}. Repeated at least ${printedBreakerBound(threshold)} times. ` +
+		`${details.join(" · ")}. Escalate to NaN support with these values.`
+	);
+}
 
 /**
  * Memoize the breaker outcome for ONE stream.
@@ -243,10 +370,18 @@ function createDecisionMemo(
 	modelId: string,
 	observedMarker: () => boolean,
 	threshold: number,
-): ReasoningOnlyDecisionMemo {
-	let decided: ReasoningOnlyDecision | undefined;
-	return () => {
-		decided ??= recordReasoningOnlyStream(modelId, observedMarker(), threshold);
+): StreamDecisionMemo {
+	let decided: StreamDecision | undefined;
+	return (message) => {
+		if (!decided) {
+			const reasoningOnly = recordReasoningOnlyStream(modelId, observedMarker(), threshold);
+			const responsesWithoutTerminalEvent = recordResponsesStreamWithoutTerminalEvent(
+				modelId,
+				isResponsesTerminalEventFailure(message),
+				threshold,
+			);
+			decided = { reasoningOnly, responsesWithoutTerminalEvent };
+		}
 		return decided;
 	};
 }
@@ -282,9 +417,14 @@ function rewriteReasoningOnlyMessage(
  */
 function rewriteStream(
 	stream: AssistantMessageEventStream,
-	decide: ReasoningOnlyDecisionMemo,
+	decide: StreamDecisionMemo,
 	providerId: string,
+	modelId: string,
+	threshold: number,
+	metadata: ResponsesStreamMetadata,
+	now: () => number,
 ): AssistantMessageEventStream {
+	let responsesBreakerMessage: string | undefined;
 	const rewrite = (message: AssistantMessage | undefined): AssistantMessage | undefined => {
 		if (!message) return message;
 		const messageProvider = (message as { provider?: unknown }).provider;
@@ -295,7 +435,22 @@ function rewriteStream(
 		) {
 			return message;
 		}
-		return rewriteReasoningOnlyMessage(message, decide());
+		if (metadata.responseId === null && typeof message.responseId === "string" && message.responseId.length > 0) {
+			metadata.responseId = message.responseId;
+		}
+		const decision = decide(message);
+		const reasoningRewritten = rewriteReasoningOnlyMessage(message, decision.reasoningOnly);
+		if (!isResponsesTerminalEventFailure(message)) return reasoningRewritten;
+		if (!decision.responsesWithoutTerminalEvent.breaker) return reasoningRewritten;
+		message.stopReason = "error";
+		message.errorMessage =
+			responsesBreakerMessage ??= breakerResponsesStreamMessage(
+				modelId,
+				threshold,
+				metadata,
+				Math.max(0, now() - metadata.startedAt),
+			);
+		return message;
 	};
 	const resultPromise = stream.result().then(rewrite);
 
@@ -357,13 +512,45 @@ function guardedCall(
 	}
 
 	const threshold = normalizeThreshold(options.threshold);
+	const now = options.now ?? (() => Date.now());
+	const metadata: ResponsesStreamMetadata = {
+		httpAttempts: 0,
+		hookAttempts: 0,
+		startedAt: now(),
+		status: null,
+		cfRay: null,
+		callId: null,
+		responseId: null,
+	};
 	let observedMarker = false;
 	const withGuardedOptions = { ...((streamOptions ?? {}) as Record<string, unknown>) };
+
+	const userOnResponse = withGuardedOptions.onResponse;
+	withGuardedOptions.onResponse = async (response: unknown, modelHint: unknown) => {
+		metadata.hookAttempts += 1;
+		captureResponseMetadata(metadata, response);
+		if (typeof userOnResponse === "function") {
+			await (userOnResponse as (r: unknown, m: unknown) => unknown)(response, modelHint);
+		}
+	};
+
+	const userFetch = withGuardedOptions.fetch;
+	if (typeof userFetch === "function") {
+		withGuardedOptions.fetch = async (input: unknown, init?: unknown) => {
+			metadata.httpAttempts += 1;
+			const response = await (userFetch as (i: unknown, n?: unknown) => Promise<unknown>)(input, init);
+			captureResponseMetadata(metadata, response);
+			return response;
+		};
+	}
 
 	const userOnStreamEvent = withGuardedOptions.onProviderStreamEvent;
 	withGuardedOptions.onProviderStreamEvent = async (chunk: unknown, modelHint: unknown) => {
 		if (isReasoningOnlyStreamChunk(chunk)) {
 			observedMarker = true;
+		}
+		if (isRecord(chunk) && isRecord(chunk.response) && typeof chunk.response.id === "string") {
+			metadata.responseId = chunk.response.id;
 		}
 		if (typeof userOnStreamEvent === "function") {
 			await userOnStreamEvent(chunk, modelHint);
@@ -375,6 +562,10 @@ function guardedCall(
 		stream,
 		createDecisionMemo(model.id, () => observedMarker, threshold),
 		providerId,
+		model.id,
+		threshold,
+		metadata,
+		now,
 	);
 }
 
