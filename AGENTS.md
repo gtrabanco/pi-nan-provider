@@ -27,12 +27,12 @@ CONTRIBUTING "One Rule" — we apply it to ourselves too.)
 needs a force-add, and an uncommitted one is a command nobody can run after the
 clone. Code goes where the tool that runs it lives:
 
-| directory | what belongs there | shipped? | gated by |
-| :--- | :--- | :--- | :--- |
-| `src/` | the extension itself | yes (`files`) | `bun test`, `bun run typecheck` |
-| `scripts/` | build, catalog and check scripts | yes (`files`) | same |
-| `test/` | the suites | no | `bun test`, typecheck |
-| `bench/<unit>/` | measurement and differential harnesses, one directory per unit | no | typecheck; **not** `bun test` |
+| directory       | what belongs there                                             | shipped?      | gated by                        |
+| :-------------- | :------------------------------------------------------------- | :------------ | :------------------------------ |
+| `src/`          | the extension itself                                           | yes (`files`) | `bun test`, `bun run typecheck` |
+| `scripts/`      | build, catalog and check scripts                               | yes (`files`) | same                            |
+| `test/`         | the suites                                                     | no            | `bun test`, typecheck           |
+| `bench/<unit>/` | measurement and differential harnesses, one directory per unit | no            | typecheck; **not** `bun test`   |
 
 `bench/` is the home of every harness: `bench/issue-69-sanitizer-single-pass/bench.ts`
 is the sanitizer before/after bench, `bench/issue-64-per-turn-serialization/bench.ts`
@@ -137,9 +137,9 @@ deterministic filler for the system text:**
    a few-k tokens, so zeros here mean "retry at scale", not "no cache").
 3. `COLLAPSE` (what pi sends with the flag false):
    `[system(A + "\n\n" + B), user 1, assistant, user 2, assistant, user 3 (synthetic OK-3),
-   user 4]`.
+user 4]`.
 4. `IN-PLACE` (what the flag emits): `[A, user 1, assistant, user 2, assistant, user 3,
-   system B mid-conversation, user 4]` — B must be **byte-identical** in steps 3 and 4.
+system B mid-conversation, user 4]` — B must be **byte-identical** in steps 3 and 4.
 
 Record per call: HTTP status, `prompt_tokens`, `usage.prompt_tokens_details.cached_tokens`,
 `completion_tokens`. Decision: IN-PLACE 200 with cached ≥ COLLAPSE → eligible for ON; IN-PLACE
@@ -231,7 +231,9 @@ The `factory is shared` test in `test/provider-factory.test.ts` guards this cont
 > does not exist. Recorded here after D-101-05 read the
 > old PATCH wording as permitting MINOR for internal features — it does not.
 
-Every PR that changes code MUST bump `package.json` version in the same PR; CI publishes only when the version differs from npm.
+Every PR that changes code leaves exactly ONE changeset fragment under `.changesets/` (created with `bun run changeset --type <type> --issue <n> --text "..."`) and NEVER touches `package.json` version (owner decision, 2026-12-17 — lightweight changesets, replacing the previous bump-per-PR rule). The fragment rule covers the RELEASED surface only: `src/`, shipped `scripts/` (`files` in package.json), catalog data and user-facing docs. Changes that never reach the npm tarball — CI workflows, the release tooling itself, editor/session config, journal ledgers — carry NO fragment and NO bump; they are plain commits and the npm version stays where it is until real user-facing work lands. `bun run release` is the only local command that moves the version: it consumes pending fragments, stamps `CHANGELOG.md` and bumps PATCH by default; MAJOR/MINOR only via `--pi-align x.y.z --confirm-pi-align` (after the pi re-verification gate), `--breaking`, or an explicit forced version `--version x.y.z` (must be semver and strictly exceed the current one).
+
+The CI release path (`.github/workflows/publish.yml`, `workflow_dispatch`) mirrors the same modes via inputs: `version` (forced), `version_mode: breaking`, `pi_align` + `confirm_pi_align`, and `skip_changesets` for a version-only stamp when no fragments are pending. The workflow stamps CHANGELOG/package.json, commits the consumption (`release: vX.Y.Z`), pushes, then publishes through the npm diff gate and tags `vX.Y.Z`. A PATCH run with zero pending fragments and no explicit mode fails the workflow by construction (CLI guard + CI predicate), so a published version is never wasted.
 
 Since 1.0.0 the package version **aligns its MAJOR.MINOR with the pi release line the release is verified against** (pi 1.0.0 → package `1.0.x`; when pi ships 1.1.0, the next package release takes `1.1.0` even if it only carries fixes). The version marks the verified baseline, not the full support range — the npm `peerDependencies` range stays independent and usually wider.
 
@@ -254,7 +256,7 @@ runtime — the same reason upstream keeps them `metadata.internal: true`.
   package's hot paths (lazy evidence, identity memoization, native byte
   measurement, native base64 decode, early-exit capture, index over scan, one
   composition pass per served set, sidecar watermark, circuit breaker) plus the
-  two measurements that *rejected* work (issue #69's fused pass, issue #52's
+  two measurements that _rejected_ work (issue #69's fused pass, issue #52's
   estimator). Every row cites its issue and its recorded figure.
 - `.pi/skills/typescript-patterns` — type-level guidance for
   `src/model-facts-core.ts` and `scripts/manual-overrides.ts`: closed value
@@ -348,11 +350,11 @@ loader diagnostics and the nine-check skill screen.
   root) folds prompt + tools into a leading system message
   `{ role: "system", content: <prompt>, toolsAdded: <tools>, timestamp: 0 }`.
   `Context` itself still exists and is what the public entry points accept, so raw
-  `Context` literals only fail where a *provider-level* stream is called directly
+  `Context` literals only fail where a _provider-level_ stream is called directly
   (the 6 test call sites). Tests now build contexts with `normalizeContext(...)`.
   This package's `src/` files never hand-build a provider context, so no `src/`
   code changed: `wrapApiForStrictSanitization` forwards `context` untouched, and
-  `withContextOverflowClassification` only *reads* it for the estimate, which still
+  `withContextOverflowClassification` only _reads_ it for the estimate, which still
   counts prompt + tools because they ride inside `messages[0]`.
 - pi 0.87 rejects extension tools that declare no parameter schema at registration;
   all this package's MCP tools declare TypeBox `parameters`, so they register fine.
@@ -400,15 +402,15 @@ loader diagnostics and the nine-check skill screen.
      `scripts/manual-overrides.ts` note, with its check date;
   3. the **live `GET /v1/models`** numbers (`max_input_tokens`,
      `max_output_tokens`), applied at runtime over the snapshot.
-  **models.dev was REMOVED from the chain on 2026-12-04** (maintainer
-  decision): it is updated by hand, usually lags a NaN launch by days, and was
-  unavailable exactly when a new model had to ship. `scripts/generate-models.ts`
-  now performs **no network I/O** — `scripts/manual-overrides.ts` is the single
-  source — and fails instead of guessing when a field is missing. When the docs
-  change and an override predates the change, re-verify against the live
-  gateway first: a measured override usually encodes a real failure mode the
-  docs may not describe. Every divergence or exclusion is recorded with
-  provenance.
+     **models.dev was REMOVED from the chain on 2026-12-04** (maintainer
+     decision): it is updated by hand, usually lags a NaN launch by days, and was
+     unavailable exactly when a new model had to ship. `scripts/generate-models.ts`
+     now performs **no network I/O** — `scripts/manual-overrides.ts` is the single
+     source — and fails instead of guessing when a field is missing. When the docs
+     change and an override predates the change, re-verify against the live
+     gateway first: a measured override usually encodes a real failure mode the
+     docs may not describe. Every divergence or exclusion is recorded with
+     provenance.
 - **Live capability discovery** (verified 2026-12-04 against the live gateway
   with an `sk-` key): `GET /v1/models` rows carry `mode` (`chat`, `embedding`,
   `rerank`, `audio_speech`, `audio_transcription`; image/video rows carry no
@@ -441,7 +443,7 @@ loader diagnostics and the nine-check skill screen.
   `parallel_function_calling`, `response_schema`, `json_object`, `audio_input`,
   plus `function_calling_endpoints` since the 2026-12-14 capture).
   `src/fetch-models.ts` reads all of them with TRI-STATE semantics: `true` and
-  `false` are measurements, `null`/absent/ill-typed is *unmeasured* and the key
+  `false` are measurements, `null`/absent/ill-typed is _unmeasured_ and the key
   is simply omitted — never coerced to `false`. The measured counterexamples:
   `kimi-k3.1-pro` publishes `null` while being known to support the capability,
   and `glm5.3` published `null` for mid-conversation system messages while
@@ -469,7 +471,7 @@ loader diagnostics and the nine-check skill screen.
   about keeps its recorded value, which is why `deepseek-v4-pro` still declares
   `false` (upstream decision; its row publishes no mid-conversation flag).
   **The 2026-12-14 addendum (package 1.10.2) is the precedence contract.** The
-  live wire beats `MANUAL_OVERRIDES` for anything it *measures* — limits,
+  live wire beats `MANUAL_OVERRIDES` for anything it _measures_ — limits,
   `supports_*`, `reasoning_effort_levels`, `function_calling_endpoints`,
   `max_tokens_semantics` — applied at serve time by `applyWireCapabilities`
   (shared by the merge and the read-time overlay), which moves `reasoning`,
@@ -546,7 +548,7 @@ loader diagnostics and the nine-check skill screen.
   accepted, error bodies use the NaN JSON envelope (400
   `invalid_request_error` / 403 `auth_error`), and the reasoning-only cut
   arrives as `response.incomplete` with `incomplete_details.reason:
-  "max_output_tokens"` and the marker nested at
+"max_output_tokens"` and the marker nested at
   `response.nan_truncation.reason: "reasoning_only_stream"` (no usage object) —
   `isReasoningOnlyStreamChunk` now reads the nested marker too (D-110-08/O16).
   The reporter's real-session workaround (issue comment 7746331303) remains the
@@ -609,7 +611,7 @@ loader diagnostics and the nine-check skill screen.
   `reasoningEffortValues: ["none"]` and `thinkingLevelMap { off: "none" }`
   (the docs keep it out of the effort table, so only the off switch has a
   source). Billing is membership-included like `gemma4` (`no counter · credits
-  on packs only`), so `NAN_MODEL_FACTS.billingClass` is `credit-standard`. Its
+on packs only`), so `NAN_MODEL_FACTS.billingClass` is `credit-standard`. Its
   `supportsMidConvoSystemMessages` was probed live on 2026-12-04 (8 calls, a
   ~3k-char and a ~90k-char head): IN-PLACE answered 200 with 512/624 and
   17,152/17,318 cached prompt tokens against COLLAPSE's 256/624 and
@@ -712,7 +714,7 @@ loader diagnostics and the nine-check skill screen.
   `test/issue-2-truncated-stream.test.ts`, `test/issue-4-token-usage.test.ts`,
   `test/issue-7-streaming-usage-default.test.ts`;
   issues #2, #4 and #7.
-- **The catalog declares `thinkingLevelMap` for reasoning suppression** (issue #16, measured 2026-09-27 against live gateway, repro script in the issue; extended 2026-11-17 from the docs for every model they now document). `deepseek-v4-flash` → `{ off: "none" }` (0 reasoning tokens, reproducible); `glm5.3-flash` and `glm5.3` → `{ off: "minimal" }` (38 reasoning tokens + answer; `none` does NOT work on glm5.3-flash — 13,382 tokens — and the docs state GLM always reasons, so `none` is applied as `minimal`); `qwen3.6`, `gemma4`, `qwen3.8-flash`, `qwen4-max`, `qwen4-35b-a3b`, `qwen3.8-max`, `hy4`, `hy4-flash` → `{ off: "none" }` (the NaN docs state that with no parameter these models reason by default and that `none` turns reasoning off — https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17 and 2026-12-04 for `qwen4-35b-a3b` — so `off` must send `none` explicitly). `kimi-k3.1-pro` and `deepseek-v4-pro` declare NO map: the docs keep them out of the reasoning contract and state their `none` aliases are not mapped, so `off` sends nothing and the model decides. pi-ai's `buildRequest` maps `reasoning: "off"` → `reasoningEffort: undefined` → fires the off-branch that checks `model.thinkingLevelMap?.off` (verified in pi-ai 1.5.1, `api/openai-completions.js` ~line 715). `reasoningEffortValues` is catalog documentation only — pi and pi-ai never read it (`rg reasoningEffortValues node_modules/@earendil-works` → no match on 1.5.1) — and it now lives in ONE place, each model's `MANUAL_OVERRIDES` entry, with no fallback map in the generator. Ladders follow the docs: `deepseek-v4-flash` `none`+minimal…max (the measured fact that only `none` *suppresses* is unchanged and still drives its off map), `mimo-v2.6-flash` `none`/low…max (`minimal` is applied as `low`, `xhigh` as `max`), GLM and the two new models include `xhigh`. `xhigh` and `max` are opt-in in pi-ai: `getSupportedThinkingLevels` only lists them when the map carries a non-null entry for that level, and `clampThinkingLevel` silently degrades a request for either one to `high` otherwise (pi-ai 1.5.1 `dist/models.js:701-713`; its README says both "are opt-in and require a non-null map entry"). NaN accepts both, so every model whose docs declare a ladder up to `max` now carries identity entries `{ xhigh: "xhigh", max: "max" }` — `deepseek-v4-flash`, `gemma4`, `qwen3.6`, `glm5.3`, `glm5.3-flash`, `qwen3.8-flash`, `qwen4-max`, `mimo-v2.6-flash` (the gateway applies `xhigh` as `max` there) — while `hy4`, `hy4-flash`, `qwen3.8-max` and `qwen4-35b-a3b` (docs document only the off switch) keep `off` alone in the SNAPSHOT and `kimi-k3.1-pro`/`deepseek-v4-pro` (outside the contract) declare no `off` at all. Since the 2026-12-14 precedence contract the served model widens to whatever the wire publishes: those four rows publish the full ladder, so `applyWireCapabilities` adds the `xhigh`/`max` identity entries at serve time (the snapshot keeps its narrower map as the offline fallback), and `kimi-k3.1-pro`/`deepseek-v4-pro` keep sending no parameter because their rows publish no ladder. Verified end to end: before the entries a `max` request reached the gateway as `reasoning_effort: "high"`; now it reaches it as `"max"`. **The December 2026 seven project every level the card says the gateway translates** (issue #99, external-verify advisory A1, folded): their cards state which value each alias is applied as, and pi-ai resolves the wire value through that same map (`params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`, `api/openai-completions.js` ~line 655, verified on 1.9.1), so each entry sends the applied value instead of the requested alias — `glm5.4` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "max" }`, `gpt-6.1-terra` `{ off: "none", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, `gpt-6.1-sol`/`gpt-6-astra` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, the Claude trio `{ off: "none", minimal: "low", xhigh: "max", max: "max" }`. `minimal` is selectable on every reasoning model (`getSupportedThinkingLevels` only filters `xhigh`/`max`), so leaving it unmapped sent the literal alias. That gap is now closed everywhere the cards state an application (issue #99 advisory A1 + the #101 follow-up fold, 2026-12-11): `mimo-v2.6-flash` and `hy4` map `minimal: "low"` (their cards document the application), and `qwen3.6`, `gemma4` and `qwen4-35b-a3b` map `minimal: "none"` (the qwen3.6/gemma4 contract row says "minimal turns it off too"; the same Qwen 4 reasoning family). `hy4-flash` (card documents only the off switch), `qwen3.8-max`/`qwen4-max` ("minimal to max" — a distinct documented level, identity) and the out-of-contract `kimi-k3.1-pro`/`deepseek-v4-pro` keep the alias verbatim by design. The README limits table records which models' `maxTokens` DOES bound reasoning plus answer (`qwen4-max`, `qwen4-35b-a3b`, `hy4`, `hy4-flash`, `mimo-v2.6-flash` per the 2026-11-17 docs plus the 2026-12-04 qwen4-35b-a3b card) versus the measured case where it does not (max_tokens=512 on deepseek-v4-flash still yielded 13,376 reasoning tokens).
+- **The catalog declares `thinkingLevelMap` for reasoning suppression** (issue #16, measured 2026-09-27 against live gateway, repro script in the issue; extended 2026-11-17 from the docs for every model they now document). `deepseek-v4-flash` → `{ off: "none" }` (0 reasoning tokens, reproducible); `glm5.3-flash` and `glm5.3` → `{ off: "minimal" }` (38 reasoning tokens + answer; `none` does NOT work on glm5.3-flash — 13,382 tokens — and the docs state GLM always reasons, so `none` is applied as `minimal`); `qwen3.6`, `gemma4`, `qwen3.8-flash`, `qwen4-max`, `qwen4-35b-a3b`, `qwen3.8-max`, `hy4`, `hy4-flash` → `{ off: "none" }` (the NaN docs state that with no parameter these models reason by default and that `none` turns reasoning off — https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17 and 2026-12-04 for `qwen4-35b-a3b` — so `off` must send `none` explicitly). `kimi-k3.1-pro` and `deepseek-v4-pro` declare NO map: the docs keep them out of the reasoning contract and state their `none` aliases are not mapped, so `off` sends nothing and the model decides. pi-ai's `buildRequest` maps `reasoning: "off"` → `reasoningEffort: undefined` → fires the off-branch that checks `model.thinkingLevelMap?.off` (verified in pi-ai 1.5.1, `api/openai-completions.js` ~line 715). `reasoningEffortValues` is catalog documentation only — pi and pi-ai never read it (`rg reasoningEffortValues node_modules/@earendil-works` → no match on 1.5.1) — and it now lives in ONE place, each model's `MANUAL_OVERRIDES` entry, with no fallback map in the generator. Ladders follow the docs: `deepseek-v4-flash` `none`+minimal…max (the measured fact that only `none` _suppresses_ is unchanged and still drives its off map), `mimo-v2.6-flash` `none`/low…max (`minimal` is applied as `low`, `xhigh` as `max`), GLM and the two new models include `xhigh`. `xhigh` and `max` are opt-in in pi-ai: `getSupportedThinkingLevels` only lists them when the map carries a non-null entry for that level, and `clampThinkingLevel` silently degrades a request for either one to `high` otherwise (pi-ai 1.5.1 `dist/models.js:701-713`; its README says both "are opt-in and require a non-null map entry"). NaN accepts both, so every model whose docs declare a ladder up to `max` now carries identity entries `{ xhigh: "xhigh", max: "max" }` — `deepseek-v4-flash`, `gemma4`, `qwen3.6`, `glm5.3`, `glm5.3-flash`, `qwen3.8-flash`, `qwen4-max`, `mimo-v2.6-flash` (the gateway applies `xhigh` as `max` there) — while `hy4`, `hy4-flash`, `qwen3.8-max` and `qwen4-35b-a3b` (docs document only the off switch) keep `off` alone in the SNAPSHOT and `kimi-k3.1-pro`/`deepseek-v4-pro` (outside the contract) declare no `off` at all. Since the 2026-12-14 precedence contract the served model widens to whatever the wire publishes: those four rows publish the full ladder, so `applyWireCapabilities` adds the `xhigh`/`max` identity entries at serve time (the snapshot keeps its narrower map as the offline fallback), and `kimi-k3.1-pro`/`deepseek-v4-pro` keep sending no parameter because their rows publish no ladder. Verified end to end: before the entries a `max` request reached the gateway as `reasoning_effort: "high"`; now it reaches it as `"max"`. **The December 2026 seven project every level the card says the gateway translates** (issue #99, external-verify advisory A1, folded): their cards state which value each alias is applied as, and pi-ai resolves the wire value through that same map (`params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`, `api/openai-completions.js` ~line 655, verified on 1.9.1), so each entry sends the applied value instead of the requested alias — `glm5.4` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "max" }`, `gpt-6.1-terra` `{ off: "none", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, `gpt-6.1-sol`/`gpt-6-astra` `{ off: "low", minimal: "low", xhigh: "xhigh", max: "xhigh" }`, the Claude trio `{ off: "none", minimal: "low", xhigh: "max", max: "max" }`. `minimal` is selectable on every reasoning model (`getSupportedThinkingLevels` only filters `xhigh`/`max`), so leaving it unmapped sent the literal alias. That gap is now closed everywhere the cards state an application (issue #99 advisory A1 + the #101 follow-up fold, 2026-12-11): `mimo-v2.6-flash` and `hy4` map `minimal: "low"` (their cards document the application), and `qwen3.6`, `gemma4` and `qwen4-35b-a3b` map `minimal: "none"` (the qwen3.6/gemma4 contract row says "minimal turns it off too"; the same Qwen 4 reasoning family). `hy4-flash` (card documents only the off switch), `qwen3.8-max`/`qwen4-max` ("minimal to max" — a distinct documented level, identity) and the out-of-contract `kimi-k3.1-pro`/`deepseek-v4-pro` keep the alias verbatim by design. The README limits table records which models' `maxTokens` DOES bound reasoning plus answer (`qwen4-max`, `qwen4-35b-a3b`, `hy4`, `hy4-flash`, `mimo-v2.6-flash` per the 2026-11-17 docs plus the 2026-12-04 qwen4-35b-a3b card) versus the measured case where it does not (max_tokens=512 on deepseek-v4-flash still yielded 13,376 reasoning tokens).
 - **Catalog cost is pinned to 0** (generator constant `NAN_CATALOG_COST`, recorded
   in `GENERATED_CATALOG_META.notes`). NaN bills a credit pool (1 credit ≈ 0.026 €),
   not per-token USD, so pi's per-token cost estimate has nothing to report. models.dev
@@ -841,7 +843,7 @@ loader diagnostics and the nine-check skill screen.
 - **Native media tools replace the MCP bridge (issue #85, applied on the
   `feat/85-native-media-tools` branch pending the 1.9.0 release line).** The
   community `nan-mcp-server` stdio bridge (spawned via `npx -y
-  nan-mcp-server@1.5.0`) is gone — upstream stopped releasing (last v1.5.0,
+nan-mcp-server@1.5.0`) is gone — upstream stopped releasing (last v1.5.0,
   nov 2026) — and with it `scripts/check-nan-mcp-server.ts` (~434 lines), its
   test, the weekly `check-nan-mcp-server-update.yml` workflow and the npm
   script. The five tools that had no native coverage are now registered
@@ -883,7 +885,7 @@ loader diagnostics and the nine-check skill screen.
   frozen reproducer in `test/issue-88-media-tool-read-controls.test.ts`:
   **(1) read gate** — `resolveReadFile` requires an absolute path, confines it to
   `realpathSync(process.cwd())` (lexical `resolve` + prefix first, then
-  `realpath` on root *and* target, because `resolveOutputPath`'s lexical check
+  `realpath` on root _and_ target, because `resolveOutputPath`'s lexical check
   alone lets a symlink planted in the session dir re-point the read), requires
   `statSync().isFile()`, checks `MAX_STT_UPLOAD_BYTES` (25 MiB) **before** the
   read, and sniffs the leading bytes against an audio-container table
@@ -897,7 +899,7 @@ loader diagnostics and the nine-check skill screen.
   slashes are normalized. `nanRequest` now always hands the transport the
   internal controller and forwards the caller's signal into it, so
   `options.timeoutMs` fires even with a live caller signal (`options.signal ??
-  controller.signal` used to drop the timer) and a cancel reports
+controller.signal` used to drop the timer) and a cancel reports
   `was aborted`, never `timed out`.
   **(3) remote text** — `capText` truncates to `MAX_REMOTE_TEXT_BYTES` (8 KiB)
   with the marker inside the budget, applied at the two transcript boundaries in
@@ -942,7 +944,7 @@ loader diagnostics and the nine-check skill screen.
   on pi 0.99.1): `AgentSession.bindExtensions()` emits `session_start` and then
   calls `ExtensionRunner.reportUnhandledMcpServers()`, which raises
   `MCP server "<name>" is registered, but no loaded extension connects MCP
-  servers` whenever no loaded extension handles `mcp_servers_change`. A host
+servers` whenever no loaded extension handles `mcp_servers_change`. A host
   that builds `DefaultResourceLoader` WITHOUT `extensionFactories` loads no
   `builtin:*` extension at all — PI WEB's `createAgentSessionServices` does
   exactly that (pi-web 1.202609.1, verified 2026-09-30 with a faithful loader
@@ -1018,7 +1020,7 @@ loader diagnostics and the nine-check skill screen.
   so `pi.registerPendingNamespace` has nothing to wait for and is deliberately
   not adopted. Empirically the gate passed with the bump and no `src/` edit:
   `bun install` + the pre-change suite (1,011 pass in 71 files) + `bun run
-  typecheck` exit 0. The pre-change floor pins in
+typecheck` exit 0. The pre-change floor pins in
   `test/pi-ai-1-9-0-contract.test.ts` now also pass (they were already floors);
   its pi-coding-agent case lost its `< 2.0.0` upper bound in the same change,
   leaving the NaN-facing invariant pins byte-unchanged. The new floors live in
@@ -1063,12 +1065,12 @@ loader diagnostics and the nine-check skill screen.
   - `dist/utils/retry.js` adds three Google AI Ultra allowance patterns
     (`reached (?:your monthly|today's) .*?(?:allowance|limit)`,
     `Monthly Google AI Ultra allowance reached`, `is not available on the
-    Google AI Ultra plan`) to `NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN` —
+Google AI Ultra plan`) to `NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN` —
     a Google monthly allowance is an account limit, not a transient throttle.
     `RETRYABLE_PROVIDER_ERROR_PATTERN` is unchanged, so every NaN invariant
     holds: the deterministic NaN 400 stays non-retryable, `Stream ended
-    without finish_reason` (#2) and `upstream_error: upstream SSE stream
-    failed` (#12605) stay retryable, and the three Google patterns capture no
+without finish_reason` (#2) and `upstream_error: upstream SSE stream
+failed` (#12605) stay retryable, and the three Google patterns capture no
     NaN message. Pinned in `test/pi-ai-1-9-0-contract.test.ts`.
   - `dist/types.d.ts` adds the `google-interactions` API and
     `google-ai-ultra` provider (unrelated to NaN), and optional `rank?`/`label?`
@@ -1160,7 +1162,7 @@ loader diagnostics and the nine-check skill screen.
     2026-12-03 while `schemas/theme.schema.json` and
     `schemas/settings.schema.json` answered 200 — a pi.dev publish gap, not a
     wrong id. Both READMEs document the line as pi does.
-  Regression test: `test/pi-ai-1-8-0-contract.test.ts`. Issue #56.
+    Regression test: `test/pi-ai-1-8-0-contract.test.ts`. Issue #56.
 - **Mid-conversation system messages are sent in place (issue #58, package 1.8.1).**
   `NAN_COMPAT` declares `supportsMidConvoSystemMessages: true` (the shared compat
   layer where `supportsFinishReason`/`supportsUsageInStreaming` already live), so
@@ -1179,7 +1181,7 @@ loader diagnostics and the nine-check skill screen.
   `withStaleCatalogOverlay`, AFTER the #19 overlay — `src/mid-convo-system.ts`,
   `applyMidConvoSystemSetting`. Off DELETES the key instead of writing `false`,
   because `getCompat` resolves it as `model.compat.supportsMidConvoSystemMessages ??
-  detectCompat().supportsMidConvoSystemMessages` and `detectCompat()` defaults it to
+detectCompat().supportsMidConvoSystemMessages` and `detectCompat()` defaults it to
   `false` (`api/openai-completions.js:1262,1308`): same request bytes, no key.
   Precedence, documented in both READMEs: catalog (`MANUAL_OVERRIDES` → regenerate)
   → env → `models.json`, which composes last because pi's `mergeCompat` merges compat
@@ -1240,7 +1242,7 @@ loader diagnostics and the nine-check skill screen.
     entry real sessions reach through `ModelRuntime.streamSimple` — runs
     `buildBaseOptions`, whose budget is
     `clampMaxTokensToContext(model, context, options?.maxTokens ??
-    model.maxTokens)`: the ceiling is always on the wire there, clamped to the
+model.maxTokens)`: the ceiling is always on the wire there, clamped to the
     room left (pi-ai `api/simple-options.js:31-56`,
     `api/openai-completions.js:457-462`). pi's agent loop sets no `maxTokens`
     of its own, so what gets clamped is the catalog ceiling. Both entries are
@@ -1267,9 +1269,9 @@ loader diagnostics and the nine-check skill screen.
     dynamic store once per publish (`getModels()` hot path, #12311) — a dynamic
     entry still REPLACES the baseline by id+type, so the #19 read-time overlay is
     still required.
-  Regression tests: `test/pi-ai-1-7-0-contract.test.ts` (per-attempt
-  `onResponse`, legacy `thinkingSignature` replay), plus the image and
-  attribution groups. Issue #54.
+    Regression tests: `test/pi-ai-1-7-0-contract.test.ts` (per-attempt
+    `onResponse`, legacy `thinkingSignature` replay), plus the image and
+    attribution groups. Issue #54.
 - **pi 1.6.0 / pi-ai 1.6.0 compat** (verified 2026-11-21; devDependencies
   1.5.1 → 1.6.0, package 1.5.8 → 1.6.0, peer range
   unchanged at `^1.4.0` because nothing here needs 1.6.0). **No `src/` change:** pi-ai
@@ -1305,8 +1307,8 @@ loader diagnostics and the nine-check skill screen.
     `bindExtensions({})`, so the media MCP server reconnects.
   - `env-api-keys.js` gains the Qwen Token Plan per-plan variables; `PI_AI_VERSION` is
     `1.6.0`. Neither is used by this package.
-  Regression test: `test/pi-ai-1-6-0-contract.test.ts` (RED on 1.5.1 for the flat
-  reasoning-token and retry-coverage groups, green on 1.6.0). Issue #45.
+    Regression test: `test/pi-ai-1-6-0-contract.test.ts` (RED on 1.5.1 for the flat
+    reasoning-token and retry-coverage groups, green on 1.6.0). Issue #45.
 - **pi 1.4.0 / pi-ai 1.4.0 compat** (verified 2026-10-24): devDependencies bumped 1.3.0 → 1.4.0; **the peer range floor rose to
   `"^1.3.0"`** and the version-gated cross-model thinking guard plus
   `src/pi-ai-version.ts` were REMOVED as scheduled (pi-ai >= 1.3.0 drops
@@ -1328,7 +1330,7 @@ loader diagnostics and the nine-check skill screen.
   pi >= 1.4.0 hosts, subpath imports still avoided (peer floor >= 0.99.0).
   All tests + typecheck pass against 1.4.0. **New in this release:**
   `src/attribution.ts` attaches `X-Pi-Provider:
-  gtrabanco/pi-nan-provider@<version>` to every registered model (pi-ai
+gtrabanco/pi-nan-provider@<version>` to every registered model (pi-ai
   merges `model.headers` over identity headers on 0.99.1 and 1.4.0 alike),
   covering baseline, live merge, placeholders, overlay, image models and the
   `/nan-usage` fetch; omitted silently when the version is unreadable, and
@@ -1531,7 +1533,7 @@ loader diagnostics and the nine-check skill screen.
   the next `--` flag because pi passes slash-command args raw). Since 1.5.9
   every response's `cf-ray` is appended by the same wrapper to
   `<agentDir>/nan-response-rays.jsonl` (`{response_id, cf_ray, model,
-  observed_at}`, newest 50,000 lines, best-effort — `src/response-rays.ts`)
+observed_at}`, newest 50,000 lines, best-effort — `src/response-rays.ts`)
   and joined into `turns.jsonl` as `cf_ray` (issue #35 S11, owner order
   2026-11-18; null when uncaptured). The zip is built by
   `src/zip.ts` (store method, sorted entries, fixed 1980-01-01 timestamps)
@@ -1616,7 +1618,7 @@ loader diagnostics and the nine-check skill screen.
 
 - **`POST /v1/feedback` is the feedback surface (issue #103, verified 2026-12-11
   against `https://nan.builders/openapi.json`).** `/nan-debug --report
-  <turn-id|last>` composes an anonymous body and sends it only after
+<turn-id|last>` composes an anonymous body and sends it only after
   `ctx.ui.confirm`; `--report` never writes an artifact. The schema is
   `additionalProperties: false` (unknown keys are a 400), requires `type`
   (`bug|feature|model_quality|docs|billing|other`) and `message` (1–4000 chars),
@@ -1685,6 +1687,7 @@ uno cite una versión o requisito que el otro no lleve.
    procedencia (el issue #16, la medición, las notas de `MANUAL_OVERRIDES`).
 
 **Checklist antes de push:**
+
 - [ ] `rg -o "^#{2,4} " README.md` ↔ `rg -o "^#{2,4} " README.es.md` (misma estructura de niveles; el texto difiere por traducción, issue #72)
 - [ ] Badge `version-X.Y.Z-blue` coincide con `package.json/version`
 - [ ] Peer range de README = `package.json` `peerDependencies`

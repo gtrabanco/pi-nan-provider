@@ -3,6 +3,35 @@ name: Publish
 # Permite activar la publicación de forma manual desde la pestaña "Actions" en GitHub
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Forzar versión exacta (x.y.z, debe superar la actual y nunca publicada)"
+        required: false
+        default: ""
+        type: string
+      version_mode:
+        description: "Modo de bump cuando no se fuerza versión"
+        required: false
+        default: "patch"
+        type: choice
+        options:
+          - patch
+          - breaking
+      pi_align:
+        description: "Alinear MAJOR.MINOR con esta versión de pi (x.y.z); requiere confirm_pi_align"
+        required: false
+        default: ""
+        type: string
+      confirm_pi_align:
+        description: "Confirmar el re-alineamiento con pi tras su gate de re-verificación"
+        required: false
+        default: false
+        type: boolean
+      skip_changesets:
+        description: "No consumir fragments (solo con versión forzada o re-publicación)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -30,24 +59,94 @@ jobs:
       - name: Typecheck
         run: bun run typecheck # bun check --incremental
 
+      - name: Compute release arguments
+        id: release_args
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_VERSION_MODE: ${{ inputs.version_mode }}
+          INPUT_PI_ALIGN: ${{ inputs.pi_align }}
+          INPUT_CONFIRM_PI_ALIGN: ${{ inputs.confirm_pi_align }}
+          INPUT_SKIP_CHANGESETS: ${{ inputs.skip_changesets }}
+        run: |
+          set -euo pipefail
+          args=()
+
+          if [ -n "$INPUT_VERSION" ]; then
+            args+=("--version" "$INPUT_VERSION")
+          elif [ -n "$INPUT_PI_ALIGN" ]; then
+            args+=("--pi-align" "$INPUT_PI_ALIGN")
+            if [ "$INPUT_CONFIRM_PI_ALIGN" != "true" ]; then
+              echo "::error::pi_align requiere confirm_pi_align=true (gate de re-verificación de pi)"
+              exit 1
+            fi
+            args+=("--confirm-pi-align")
+          elif [ "$INPUT_VERSION_MODE" = "breaking" ]; then
+            args+=("--breaking")
+          fi
+
+          # Sin versión forzada ni modo especial, los fragments pendientes se
+          # consumen (stampean CHANGELOG y suben versión PATCH). Sin fragments
+          # y sin modo el CLI falla por diseño: una versión publicada nunca se
+          # desperdicia en una release vacía.
+          if [ ${#args[@]} -eq 0 ]; then
+            has_pending=$(find .changesets -maxdepth 1 -name '*.md' ! -name 'README.md' | wc -l)
+            if [ "${INPUT_SKIP_CHANGESETS:-false}" = "true" ]; then
+              echo "::error::skip_changesets sin versión forzada ni modo: no hay nada que estampar"
+              exit 1
+            fi
+            if [ "$has_pending" = "0" ]; then
+              echo "::error::no hay fragments pendientes; usa version, version_mode=breaking o pi_align"
+              exit 1
+            fi
+          fi
+
+          if [ ${#args[@]} -gt 0 ]; then
+            {
+              echo "RELEASE_ARGS<<EOF"
+              printf '%s\n' "${args[@]}"
+              echo "EOF"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Stamp release (fragments + version)
+        id: stamp
+        run: |
+          set -euo pipefail
+          if [ -n "${RELEASE_ARGS:-}" ]; then
+            mapfile -t argv <<< "$RELEASE_ARGS"
+            bun run release -- "${argv[@]}"
+          else
+            bun run release
+          fi
+
+          STAMPED_VERSION=$(bun -e "console.log(require('./package.json').version)")
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json CHANGELOG.md
+          find .changesets -maxdepth 1 -name '*.md' ! -name 'README.md' -exec git rm -q {} + 2>/dev/null || true
+          git commit -m "release: v${STAMPED_VERSION}"
+          git push origin HEAD:"${GITHUB_REF_NAME}"
+          echo "STAMPED_VERSION=${STAMPED_VERSION}" >> "$GITHUB_ENV"
+
       - name: Publish if version changed
         run: |
           PACKAGE_NAME=$(bun -e "console.log(require('./package.json').name)")
           LOCAL_VERSION=$(bun -e "console.log(require('./package.json').version)")
-          
+
           # Consultamos el registro usando bunx npm
           PUBLISHED_VERSION=$(bunx npm view "$PACKAGE_NAME" version 2>/dev/null || echo "unpublished")
-          
+
           if [ "$LOCAL_VERSION" = "$PUBLISHED_VERSION" ]; then
             echo "Version $LOCAL_VERSION already published — skipping."
             exit 0
           fi
-          
+
           echo "Publishing $PACKAGE_NAME@$LOCAL_VERSION (registry has $PUBLISHED_VERSION)..."
-          
+
           # Publicamos usando el CLI de npm a través de bunx para usar OIDC nativo
           bunx npm@latest publish --access public
-          
+
           # Crear tag de Git de forma local y subirlo
           git tag "v$LOCAL_VERSION"
           git push origin "v$LOCAL_VERSION"
