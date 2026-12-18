@@ -138,10 +138,17 @@ export function composeFeedbackDraft(turn: DebugTurn, options: ComposeFeedbackOp
 	const type = options.type ?? "bug";
 	const reporter = options.reporter ?? "agent";
 	const model = cap(turn.model, 128);
+	const outcome = [`error=${turn.error ?? "none"}`];
+	if (turn.error_subtype) outcome.push(`subtype=${turn.error_subtype}`);
+	outcome.push(
+		`status=${turn.status ?? "unavailable"}`,
+		`attempts=${turn.attempt_n ?? "unavailable"}`,
+		`duration_ms=${turn.model_ms}`,
+	);
 	const lines = [
 		`Automated report from /nan-debug (${FEEDBACK_CLIENT_NAME} ${cap(options.clientVersion, 64)}).`,
 		`Model: ${model}`,
-		`Outcome: error=${turn.error ?? "none"} · status=${turn.status ?? "unavailable"} · attempts=${turn.attempt_n ?? "unavailable"} · duration_ms=${turn.model_ms}`,
+		`Outcome: ${outcome.join(" · ")}`,
 		`Turn: ${turn.timestamp} (session ${turn.session_id}, turn ${turn.turn})`,
 	];
 	if (turn.call_id !== null) lines.push(`Request id: ${cap(turn.call_id, 256)}`);

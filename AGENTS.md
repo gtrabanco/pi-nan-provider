@@ -1018,6 +1018,27 @@ servers` whenever no loaded extension handles `mcp_servers_change`. A host
   loop (`test/issue-63-reasoning-only-circuit-breaker.test.ts` and
   `test/issue-73-configurable-reasoning-breaker.test.ts` pin both, and assert
   non-retryability through pi-ai's own `isRetryableAssistantError`).
+- **Responses stream closed without a terminal event breaker (issue #116).**
+  NaN's `/v1/responses` route can return HTTP 200 and close the SSE stream
+  without `response.completed` / `response.incomplete` / `response.failed`;
+  pi-ai 1.10.0 throws `OpenAI Responses stream ended before a terminal response
+  event`, which its retry pattern matches. `src/reasoning-only-stream-guard.ts`
+  extends the #63/#73 breaker to this class with its own per-model consecutive
+  counter, the same resolved threshold/provider scope, and the same reset rules
+  (threshold `0`/`off` leaves every cut retryable with pi-ai's original text).
+  Attempts 1..N keep the original retryable message; from N+1 the message is
+  non-retryable, names the NaN gateway with HTTP status and `/v1/responses`,
+  keeps the original pi-ai text intact, and carries captured `cf-ray`,
+  `attempt_n`, `duration_ms` and `request_id`/call id (`x-litellm-call-id`, else
+  response id). Because pi-ai's retry pattern contains the original phrase, the
+  breaker message also carries a truthful "not a billing or quota problem"
+  clause, which its non-retryable pattern matches first (D-116-02; pinned by
+  `test/issue-116-responses-stream-terminal-event.test.ts`, including colliding
+  metadata). `/nan-debug` keeps `error: "transport"` and terminal `status: 200`
+  and adds the additive `error_subtype: "responses_stream_without_terminal_event"`
+  on `turns.jsonl`/`errors.jsonl` plus a separate `error_subtypes` metadata
+  count; proxy-timeout and reasoning-only rows keep `error_subtype: null`, and
+  `/nan-debug --report` includes the subtype in the feedback draft when present.
 - **pi 1.10.0 / pi-ai 1.10.0 compat** (verified 2026-12-12; devDependencies
   1.9.1 → 1.10.0, package 1.9.5 → **1.10.0** because pi shipped a minor, peer
   range unchanged at `^1.4.0` because nothing this package consumes needs

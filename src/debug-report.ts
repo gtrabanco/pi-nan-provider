@@ -46,6 +46,7 @@ import {
 	type HttpResponseRecord,
 } from "./http-attempts.ts";
 import { RESPONSE_RAYS_FILE, readResponseRays } from "./response-rays.ts";
+import { isResponsesStreamWithoutTerminalEventError } from "./reasoning-only-stream-guard.ts";
 import { fetchUsageReport, rollingWindow, type UsageWindow } from "./usage.ts";
 import { formatThousands, isObject } from "./value-utils.ts";
 import { createZip } from "./zip.ts";
@@ -516,6 +517,9 @@ function parseTimeToken(token: string, fallbackDate: Date, _isStart: boolean): D
 
 export type DebugErrorClass = "overflow" | "rate_limited" | "invalid_request" | "transport" | "other";
 
+/** Additive transport subtype that separates server-side silent closes from other transport errors. */
+export type DebugErrorSubtype = "responses_stream_without_terminal_event";
+
 const ERROR_PATTERNS: ReadonlyArray<readonly [DebugErrorClass, RegExp]> = [
 	["overflow", /context (?:overflow|window|length)|prompt is too long|maximum context|too many tokens|exceeds? (?:the )?(?:model'?s )?context|origin_response_timeout|\b524\b/i],
 	["rate_limited", /rate.?limit|too many requests|\b429\b/i],
@@ -536,6 +540,19 @@ export function classifyErrorMessage(message: string | undefined): DebugErrorCla
 		if (pattern.test(message)) return kind;
 	}
 	return "other";
+}
+
+/**
+ * Classify the additive transport subtype. `responses_stream_without_terminal_event`
+ * means pi-ai threw after a `/v1/responses` HTTP 200 SSE stream closed with no
+ * terminal event — a NaN server-side silent close, distinct from a proxy timeout
+ * and from the reasoning-only marker cut (both leave the subtype null).
+ */
+export function classifyErrorSubtype(message: string | undefined): DebugErrorSubtype | null {
+	if (isResponsesStreamWithoutTerminalEventError(message)) {
+		return "responses_stream_without_terminal_event";
+	}
+	return null;
 }
 
 function isReasoningOnlyStreamError(message: string | undefined): boolean {
@@ -573,6 +590,8 @@ export interface DebugTurn {
 	model: string;
 	stop_reason: string;
 	error: DebugErrorClass | null;
+	/** Additive subtype for the responses silent-close class; null for other errors. */
+	error_subtype?: DebugErrorSubtype | null;
 	response_id: string | null;
 	/**
 	 * Gateway call id for `POST /v1/feedback`: the terminal attempt's
@@ -634,6 +653,8 @@ export interface DebugErrorRecord {
 	model: string;
 	/** The classified error (one of the fixed classes). */
 	error: DebugErrorClass;
+	/** Additive subtype for the responses silent-close class; null for other errors. */
+	error_subtype?: DebugErrorSubtype | null;
 	/** The stop reason (usually "error"). */
 	stop_reason: string;
 	/** HTTP status of the terminal attempt, when the tap observed one. */
@@ -1061,6 +1082,9 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 	};
 	let reasoningOnlyCount = 0;
 	let contextOverflowCount = 0;
+	const errorSubtypeCounts: Record<DebugErrorSubtype, number> = {
+		responses_stream_without_terminal_event: 0,
+	};
 
 	for (const file of listSessionFiles(sessionsDir)) {
 		const date = sessionFileDate(file);
@@ -1080,6 +1104,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 			const responseId = typeof message.responseId === "string" ? message.responseId : null;
 			const errorMessage = typeof message.errorMessage === "string" ? message.errorMessage : undefined;
 			const errorClass = classifyErrorMessage(errorMessage);
+			const errorSubtype = errorClass !== null ? classifyErrorSubtype(errorMessage) : null;
 			if (isReasoningOnlyStreamError(errorMessage)) reasoningOnlyCount += 1;
 			if (errorClass === "overflow") contextOverflowCount += 1;
 			const timestamp =
@@ -1121,6 +1146,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 				model,
 				stop_reason: stopReason,
 				error: errorClass,
+				error_subtype: errorSubtype,
 				response_id: responseId,
 				call_id: callId,
 				cf_ray:
@@ -1144,7 +1170,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 			// has no response id, so the terminal attempt is correlated by model
 			// and the turn's own span; no match leaves the cells null.
 			if (errorClass) {
-				const terminal = terminalForError;
+				const terminal = terminalAttempt;
 				const gatewayError = parseGatewayError(errorMessage);
 				const serverMessage = gatewayError?.message ? scrubHome(gatewayError.message) : null;
 				errors.push({
@@ -1153,6 +1179,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 					worktree_label: worktreeLabel,
 					model,
 					error: errorClass,
+					error_subtype: errorSubtype,
 					stop_reason: stopReason,
 					status: terminal?.status ?? null,
 					cf_ray: terminal?.headers["cf-ray"] ?? null,
@@ -1167,6 +1194,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 					output: numberOrZero(usage.output),
 				});
 				errorCounts[errorClass] += 1;
+				if (errorSubtype) errorSubtypeCounts[errorSubtype] += 1;
 			}
 
 			const key = `${dateOfTurn}\u0000${sessionId}\u0000${model}`;
@@ -1243,6 +1271,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 			total: errors.length,
 			byClass: { ...errorCounts },
 		},
+		error_subtypes: { ...errorSubtypeCounts },
 		attempt_summary: summarizeAttempts(attemptsOnly),
 	};
 
@@ -1321,11 +1350,15 @@ function renderReadme(report: DebugReport, versions: Record<string, string>): st
 		"## What is collected",
 		"",
 		"- `anonymized_usage.jsonl` — one aggregated row per date/session/model: token counters, turn count, stop-reason counts, cache-hit rate, anomaly signatures.",
-		"- `turns.jsonl` — one row per assistant turn: model, usage counters, stop reason, classified error, response id, `turn_id` (`<session_id>:<turn>`, the selector `--report` accepts), `call_id` (the gateway `x-litellm-call-id`, else the response id — what the feedback API accepts), `cf_ray` (Cloudflare trace id, null when uncaptured), gateway `created`, terminal `status`, `attempt_n`, and the request parameters (`reasoning_effort`, `max_tokens`, the field actually sent, `stream`).",
-		"- `errors.jsonl` — one row per errored turn: class, `status`, `cf_ray`, `attempt_n`, the parsed gateway body (`error_type`, `error_code`, `error_param`), its message (200 chars max) and the MD5 hash of the full message. Transport errors carry no message, hash or path. A failed request has no response id, so those three attempt cells are correlated by model and the turn's own span; with concurrent requests to the same model treat them as best-effort — `http_attempts.jsonl` is the authoritative per-attempt record.",
+		"- `turns.jsonl` — one row per assistant turn: model, usage counters, stop reason, classified error and additive `error_subtype`, response id, `turn_id` (`<session_id>:<turn>`, the selector `--report` accepts), `call_id` (the gateway `x-litellm-call-id`, else the response id — what the feedback API accepts), `cf_ray` (Cloudflare trace id, null when uncaptured), gateway `created`, terminal `status`, `attempt_n`, and the request parameters (`reasoning_effort`, `max_tokens`, the field actually sent, `stream`).",
+		"- `errors.jsonl` — one row per errored turn: class, additive `error_subtype`, `status`, `cf_ray`, `attempt_n`, the parsed gateway body (`error_type`, `error_code`, `error_param`), its message (200 chars max) and the MD5 hash of the full message. Transport errors carry no message, hash or path. A failed request has no response id, so those three attempt cells are correlated by model and the turn's own span; with concurrent requests to the same model treat them as best-effort — `http_attempts.jsonl` is the authoritative per-attempt record.",
 		"- `http_attempts.jsonl` — one `kind: \"attempt\"` row per HTTP attempt: `status`, the gateway `error_type`/`error_code` parsed from a non-2xx body, whitelisted response headers, `started_at`/`ended_at`/`time_to_header_ms` (start → headers: the early-rejection signal, not the body read), `attempt_n`, `payload_bytes`, request parameters and the process-scoped inflight/60 s counters. `transport_error` is the fetch-rejection class (`TypeError`, `AbortError`, …), never its message. One `kind: \"response\"` row per completed request carries the gateway `response_id`/`created`, the terminal `status`, the attempt count, `duration_ms` (first attempt start → completion, retries included), the token `usage` (`prompt_tokens`/`completion_tokens`/`reasoning_tokens`/`cache_read_tokens`) and the raw `finish_reason`. Retries pi-ai hides from the transcript are rows here.",
 		"- `anomalies.jsonl` — duplicate `id`/`created` pairs captured by the provider, with both `cf-ray` values (see issue #35).",
-		"- `metadata.json` — versions, catalog provenance, window, `topic_hash`, redaction counters and `attempt_summary` (status counts, 429 ratio per model and per model-hour, longest 429 streak).",
+		"- `metadata.json` — versions, catalog provenance, window, `topic_hash`, redaction counters, `error_summary`, `error_subtypes` (`responses_stream_without_terminal_event` counts) and `attempt_summary` (status counts, 429 ratio per model and per model-hour, longest 429 streak).",
+		"",
+		"## Error subtype",
+		"",
+		"`error_subtype` is `responses_stream_without_terminal_event` when pi-ai threw `OpenAI Responses stream ended before a terminal response event`: NaN's `/v1/responses` gateway returned HTTP 200 and closed the SSE stream without `response.completed`, `response.incomplete` or `response.failed`. The class stays `transport` with the terminal `status` (200); the subtype keeps this server-side silent close distinct from a proxy timeout and from a reasoning-only stream cut (both leave `error_subtype` null).",
 		"",
 		"## What is never collected",
 		"",
@@ -1470,6 +1503,12 @@ export function renderDebugReport(
 		.filter(([, count]) => count > 0)
 		.map(([kind, count]) => `${kind}: ${count}`)
 		.join(" · ");
+	const subtypeCounts = (report.metadata as { error_subtypes?: Record<string, number> }).error_subtypes ?? {};
+	const subtypeParts = Object.entries(subtypeCounts)
+		.filter(([, count]) => count > 0)
+		.map(([kind, count]) => `${kind}: ${count}`)
+		.join(" · ");
+	const subtypeSuffix = subtypeParts.length > 0 ? ` · subtypes: ${subtypeParts}` : "";
 
 	const attemptSummary = (report.metadata as { attempt_summary?: { total: number; by_status: Record<string, number> } })
 		.attempt_summary;
@@ -1494,7 +1533,7 @@ export function renderDebugReport(
 		`nan-debug report — ${report.window.start} → ${report.window.end} (window: ${report.window.days}d)`,
 		`sessions: ${report.counts.sessions} · turns: ${report.counts.turns} · models: ${report.counts.models.length}`,
 		attemptsLine,
-		`errors: ${errorCounts.total} total${errorParts.length > 0 ? ` (${errorParts})` : ""}`,
+		`errors: ${errorCounts.total} total${errorParts.length > 0 ? ` (${errorParts})` : ""}${subtypeSuffix}`,
 		`per-model avg tokens/turn: ${perModel.length > 0 ? perModel : "(none)"}`,
 		`anomalies: ${report.counts.anomalies.duplicateIdCreated} duplicate id/created pairs · ${report.counts.anomalies.reasoningOnlyStream} reasoning-only stream · ${report.counts.anomalies.contextOverflow} context overflow`,
 		`redaction: ${report.counts.sessions} session ids hashed · ${(report.metadata as { redaction: { worktree_labels_hashed: number } }).redaction.worktree_labels_hashed} paths hashed · 0 prompt/response bytes collected`,

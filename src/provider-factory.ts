@@ -462,11 +462,12 @@ export async function createNanCompatibleProvider(
 				return models.filter((model) => current.has(model.id) || isResponsesTwinOfLiveId(model.id, current));
 			},
 			// Sanitize the payload for NaN's strict schema, then wrap a guard that
-			// detects NaN's reasoning-only stream closure marker and rewrites the
+			// detects NaN's reasoning-only stream closure marker and the
+			// `/v1/responses` stream closed without a terminal event, rewriting the
 			// terminal message: retryable for the first configured number of
 			// consecutive cuts of a model (default REASONING_ONLY_BREAKER_THRESHOLD,
 			// env/persisted override, 0 disables), non-retryable after; scoped to
-			// this provider's models only (issues #21, #63, #73).
+			// this provider's models only (issues #21, #63, #73, #116).
 			// Finally, classify an opaque generic 400 as a context overflow when
 			// the request we just sent was over the model's window (issue #3).
 			//
