@@ -4301,3 +4301,9 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Decisions:** (1) Probes first: 5 sends 1 s apart at +4 s → waits the full 10 s since the LATEST send (the token bucket would have said ~2 s); a gap ≥ 10 s closes the run → 0; slow history never arms → 0; <5 sends → 0. Proceeded only after they matched the issue's new wording. (2) Resisted re-implementing anything: the committed diff was already the A1 semantics (trailing-run check, newest-first sort), so the idempotent pass was verify + commit + missing changeset, not new code. (3) A second changeset fragment was required by the repo's one-fragment-per-code-PR rule (owner decision 2026-12-17) because `.changesets/2026-12-19-fix-48a423ea.md` covered the previous #119 code change — the burst-anchor fix is its own PATCH line even though both cite issue 119.
 - **Checks:** `bun test test/issue-119-nan-feedback-flow.test.ts` → 16 pass / 0 fail / 191 expect; full `bun test` → 1199 pass / 0 fail / 7857 expect / 80 files in 3.67 s; `bun run typecheck` → 0 errors / 133 files; README heading parity → identical.
 - **Next:** Push `fix/119-nan-feedback-flow` (`291856a`, `2f5f140`) so PR #121 (still OPEN, awaiting human merge — re-check with `gh pr view 121 --json state,mergeable`) picks up the burst-anchor fold; `bun run release` will then consume both pending #119 fragments.
+## 2026-12-19T04:48:19Z — fix/119-nan-feedback-flow — manual
+- **Commits:** 9 (`9e27ab85…e79b1478`)
+- **Files:** 27 files
+- **Summary:** Idempotent re-apply of updated issue #119 (EV-2026-12-19 A1): verified the uncommitted burst-anchor fold with probes, committed it + a second changeset fragment.
+- **Decisions:** Probes decided proceed; no re-implementation — tree already carried A1 semantics; separate changeset fragment per code-change rule.
+- **Next:** Push fix/119-nan-feedback-flow (291856a, 2f5f140) so PR #121 picks up the fold; release consumes both #119 fragments.
