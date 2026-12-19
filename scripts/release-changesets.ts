@@ -115,7 +115,7 @@ export function collectFragments(dir: string): ChangesetFragment[] {
 
 export interface VersionDecision {
   version: string;
-  mode: "patch" | "pi-align" | "breaking" | "forced";
+  mode: "patch" | "auto" | "pi-align" | "breaking" | "forced";
   piVersion?: string;
 }
 
@@ -124,6 +124,13 @@ export interface DecideOptions {
   breaking?: boolean;
   /** Explicit version override; must be semver and strictly exceed `current`. */
   forced?: string;
+  /**
+   * Infer MAJOR.MINOR.PATCH from the fragment types (`--auto`). Explicit
+   * modes win: forced > pi-align > breaking > auto.
+   */
+  auto?: boolean;
+  /** Fragments feeding the auto inference; ignored by the explicit modes. */
+  fragments?: ChangesetFragment[];
 }
 
 /** Numeric semver comparison; a valid x.y.z parse is the caller's job. */
@@ -176,6 +183,17 @@ export function decideVersion(
   if (options.breaking) {
     const [major] = current.split(".").map(Number);
     return { version: `${major! + 1}.0.0`, mode: "breaking" };
+  }
+
+  if (options.auto) {
+    const fragments = options.fragments ?? [];
+    const types = new Set(fragments.map((f) => f.type));
+    const [major, minor, patch] = current.split(".").map(Number);
+    if (types.has("breaking"))
+      return { version: `${major! + 1}.0.0`, mode: "auto" };
+    if (types.has("feature"))
+      return { version: `${major}.${minor! + 1}.0`, mode: "auto" };
+    return { version: `${major}.${minor}.${patch! + 1}`, mode: "auto" };
   }
 
   const [major, minor, patch] = current.split(".").map(Number);
