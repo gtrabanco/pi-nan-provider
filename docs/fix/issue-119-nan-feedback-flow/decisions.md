@@ -64,3 +64,10 @@
   gates are still run.
 - **D-119-11 — release metadata.** One `fix` changeset fragment citing #119;
   `package.json` version stays 1.10.7 (never bumped in a PR).
+- **D-119-12 — no repo-wide `bun fmt` (pre-existing baseline trap).** The
+  repository's formatter baseline is known not to be clean (D-116-05 / D-73-06:
+  a repo-wide `bun fmt` rewrites ~250 historical files, including the issue #67
+  regex pin). Style was matched to the surrounding files manually; the
+  deterministic gates (`bun test`, `bun run typecheck`) are the verified
+  evidence. This keeps the diff scoped to the unit instead of adding a
+  repository-wide formatting rewrite.

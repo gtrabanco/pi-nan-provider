@@ -1681,6 +1681,39 @@ observed_at}`, newest 50,000 lines, best-effort — `src/response-rays.ts`)
   cross-key accounting. Regression test:
   `test/issue-103-nan-report-feedback.test.ts`.
 
+- **`/nan-feedback`, `nan_feedback` and `/nan-settings` (issue #119, verified
+  2026-12-18 against the community report-feedback skill @ e9ab510).**
+  `src/nan-feedback.ts` enforces the full documented feedback contract: one
+  in-flight request per local process, a token-bucket burst budget (5
+  consecutive sends, then one every 10 s) over `nan-feedback-sends.jsonl`, one
+  retry of `503 busy` after `Retry-After` (default 5 s; never on `403`, `429`,
+  `503 attachments_unavailable` or transport errors), and a `403` message
+  stating that token packs bought without a subscription do not grant access.
+  `src/feedback-flow.ts` is the deterministic shared core: it builds a compact
+  turn index from `buildDebugReport` (`turn_id`, `timestamp`, `model`, `error`,
+  `error_subtype`, `status`, `finish_reason` — never prompt/completion content),
+  makes exactly one `ctx.modelRegistry.complete(model, context)` call (no agent
+  loop), strictly validates the JSON (`turn_id` must exist, `type` in
+  `DEBUG_FEEDBACK_TYPES`, `message` 1–4000, secret-like `sk-`/Bearer/credential
+  text rejected), and takes `request_id`, `model`, `client` and `reporter` only
+  from the selected `DebugTurn`/code (a captured call id, omitted when absent).
+  `/nan-feedback [--yes|--no] [what to report]` (`src/feedback-command.ts`)
+  wraps it: `--yes` sends without asking, `--no` prints the draft and never
+  asks/sends, no flag confirms with `ctx.ui.confirm`, and a missing argument
+  prompts with `ctx.ui.input`. The deferred `nan_feedback` tool (TypeBox
+  `description` schema, registered unconditionally beside the five media tools)
+  uses the same core as `reporter: "agent"`. The thin published skill is
+  `skills/nan-feedback/SKILL.md`, declared through `package.json`
+  `pi.skills: ["./skills/nan-feedback"]` and shipped by `files: ["skills/"]`;
+  it only routes to the tool and forbids composing `curl`/raw payloads; the
+  three `.pi/skills` entries stay repo-local and unshipped.
+  `/nan-settings feedbackModel <catalog-id|inherit>` persists `feedbackModel`
+  in `nan-provider.json` (`src/nan-state.ts`); default `qwen4-35b-a3b`
+  (unlimited), `inherit` uses `ctx.model`, and an unavailable or
+  unauthenticated model fails loudly before the LLM call. Regression corpus:
+  `test/issue-119-nan-feedback-flow.test.ts`; unit:
+  `docs/fix/issue-119-nan-feedback-flow/`.
+
 ## README (EN/ES) — mantener sincronizado
 
 `README.md` y `README.es.md` son **espejos**: cada sección del inglés tiene contrapartida exacta

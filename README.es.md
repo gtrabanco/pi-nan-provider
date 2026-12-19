@@ -1,12 +1,12 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.10.6-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.7-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) proveedor de modelos + herramientas de media nativas para [pi](https://github.com/earendil-works/pi).
 
-Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-compatible de NaN (`https://api.nan.builders/v1`), y registra las cinco herramientas de media nativas (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) con `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)).
+Registra el proveedor `nan` vía `pi.registerProvider()` usando la API OpenAI-compatible de NaN (`https://api.nan.builders/v1`), las cinco herramientas de media nativas (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) con `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), y la herramienta diferida `nan_feedback` con su skill fina publicada `nan-feedback` ([#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)).
 
 > [!NOTE]
 > **Requisitos:** pi **≥ 1.4.0** (rango peer `^1.4.0`). El paquete está verificado contra **pi 1.10.0 / pi-ai 1.10.0**; el floor del rango peer solo sube con los re-aligns de menor de pi.
@@ -104,7 +104,8 @@ Los flags que gestiona el catálogo (detalles en las secciones de abajo):
 | **API de media programática** | `nanEmbedRaw` / `nanRerankRaw` exportadas desde la raíz del paquete devuelven el payload tipado — vectores, scores y usage — a un consumidor que no es una tool call del modelo, sobre el mismo transporte `nanRequest` y fuera del gate de media, con una petición por llamada ([#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)). |
 | **Informe de créditos** | `/nan-usage` muestra saldo de créditos con barra de progreso, desglose por modelo (input / cached / output en M, créditos consumidos) y periodo de facturación — todo desde `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Evidencia de anomalías de caché** | Captura de `cf-ray` sobre la firma repetida `id` + `created` del gateway ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) más el recolector determinista `/nan-debug` ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) con evidencia de errores por turno, el `cf-ray` de cada respuesta unido a `turns.jsonl` (S11), ventanas flexibles `--interval` ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) y el tap de intentos HTTP ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, cabeceras de la whitelist, reintentos invisibles (`attempt_n`), concurrencia/RPM del proceso y `payload_bytes` — el zip no lleva prompt ni tool content salvo que lo pidas. |
-| **Reporte de feedback** | `/nan-debug --report <turn-id\|last>` compone un reporte anónimo para `POST /v1/feedback` a partir de un turno — modelo, error clasificado, status HTTP, intentos, duración y el id de llamada del gateway, nunca prompt, completion, cuerpo ni path —, imprime el JSON exacto y solo lo envía tras tu confirmación; un `403 entitlement_required` se reporta como requisito de suscripción de pago y nunca se reintenta, y un contador local de envíos se niega a pasar de los límites documentados de agente/humano ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103)). |
+| **Reporte de feedback** | `/nan-debug --report <turn-id\|last>` compone un reporte anónimo para `POST /v1/feedback` a partir de un turno — modelo, error clasificado, status HTTP, intentos, duración y el id de llamada del gateway, nunca prompt, completion, cuerpo ni path —, imprime el JSON exacto y solo lo envía tras tu confirmación; un `403 entitlement_required` se reporta como requisito de suscripción de pago (los token packs sin suscripción no dan derecho) y nunca se reintenta; `503 busy` se reintenta una vez tras `Retry-After`; solo hay una petición en vuelo y tras cinco envíos seguidos el siguiente espera 10 s; un contador local se niega a pasar de los límites documentados de agente/humano ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103), [#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)). |
+| **Flujo de feedback determinista** | `/nan-feedback [--yes\|--no] [qué reportar]` lee un índice compacto de turnos locales, hace una única llamada LLM acotada para elegir el turno y redactar `type` + `message`, y envía por el cliente compartido de `POST /v1/feedback`: `--yes` envía directo, `--no` solo imprime el borrador y sin flag pregunta antes; `request_id`, `model`, `client` y `reporter` salen siempre de la evidencia capturada, jamás del LLM, y se rechaza texto con aspecto de secreto. La herramienta diferida `nan_feedback` expone el mismo núcleo a los agentes (skill fina publicada `nan-feedback`: nunca compone `curl` ni payloads en bruto), y `/nan-settings feedbackModel <catalog-id\|inherit>` elige el modelo de redacción (por defecto el ilimitado `qwen4-35b-a3b`, o `inherit` para el modelo de la sesión) ([#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)). |
 | **Sidecars de evidencia acotados** | Los cuatro sidecars locales (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`, `nan-feedback-sends.jsonl`) compactan con una marca de agua del 10 % en vez de reescribir el fichero entero en cada registro al llegar a su tope, y la suite de tests usa su propio directorio de agente para no escribir filas falsas en `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
 | **Integración con pi** | Refresco de modelos dirigido por el runtime Models de pi, overrides por modelo en `models.json` y el changelog de la extensión (`pi.changelogPath`) que pi muestra tras una actualización. La API de streaming queda ligada a la instancia de pi-ai que cargó el propio host: cuando hay un entrypoint de host, ése manda, así que una resolución anclada al host que falla detiene la carga con un error tipado que lo nombra en vez de enlazar una copia stale del árbol de la extensión ([#90](https://github.com/gtrabanco/pi-nan-provider/issues/90)); sin entrypoint, la extensión emite un aviso informativo (stdout, nunca stderr) y lee su propio árbol. |
 
@@ -116,6 +117,8 @@ Comandos:
 | `/nan-usage [1-90]` | Saldo de créditos con barra de uso, desglose por modelo (in / cached / out en M · créditos cr) y totales históricos |
 | `/nan-debug [tema] [--window N] [--interval FLEX] [--out ruta] [--emit] [--include-prompts] [--include-tools] [--all]` | Paquete de evidencia reproducible y redactado para NaN; el contenido es opcional |
 | `/nan-debug --report <turn-id\|last> [--type T] [--reporter human\|agent]` | Compone el reporte anónimo de feedback de una llamada y lo envía a `POST /v1/feedback` tras tu confirmación |
+| `/nan-feedback [--yes\|--no] [qué reportar]` | Una llamada LLM acotada elige el turno local y redacta un reporte anónimo de feedback; `--yes` envía, `--no` solo imprime, sin flag confirma |
+| `/nan-settings [status] · /nan-settings feedbackModel <catalog-id\|inherit>` | Persiste el modelo de redacción de feedback en `nan-provider.json` (por defecto `qwen4-35b-a3b`, o `inherit` para el modelo de la sesión) |
 
 ---
 
@@ -512,11 +515,28 @@ redactado y reproducible para NaN:
   nombre/versión del paquete y el id de llamada del gateway
   (`x-litellm-call-id`, o el id de la respuesta);
   nunca prompt, completion, cuerpo de respuesta ni path. Un `403
-  entitlement_required` reporta el requisito de suscripción de pago y no se
-  reintenta; `429`/`503` muestran `Retry-After`. Un contador local en
-  `nan-feedback-sends.jsonl` se niega a pasar de agente 20/h · 100/día (humano
-  10/h · 50/día) antes de gastar una petición, y `--report` no se puede combinar
-  con `--emit`, `--out` ni los flags de contenido.
+  entitlement_required` reporta el requisito de suscripción de pago (los token
+  packs sin suscripción no dan derecho) y no se reintenta; `429`/`503` muestran
+  `Retry-After`, y el cliente compartido reintenta `503 busy` una vez tras
+  `Retry-After`; solo hay una petición en vuelo y, tras cinco envíos seguidos, el
+  siguiente espera 10 s. Un contador local en `nan-feedback-sends.jsonl` se niega
+  a pasar de agente 20/h · 100/día (humano 10/h · 50/día) antes de gastar una
+  petición, y `--report` no se puede combinar con `--emit`, `--out` ni los flags
+  de contenido.
+- `/nan-feedback [--yes|--no] [qué reportar]` es la envoltura determinista sobre
+  el mismo transporte: entrega al LLM solo un índice compacto de turnos locales
+  (id, modelo, timestamp, error, status, finish_reason — nunca prompt/completion)
+  y hace una única llamada `ctx.modelRegistry.complete` para elegir el turno y
+  redactar `type` + `message`; `request_id`, `model`, `client` y `reporter` salen
+  de la evidencia/código, y se rechaza texto con aspecto de secreto (`sk-`,
+  tokens Bearer) antes de enviar. `--yes` envía directo, `--no` solo imprime el
+  borrador, sin flag pregunta con `ctx.ui.confirm` y un argumento ausente se pide
+  con `ctx.ui.input`. Los agentes llaman a la herramienta diferida `nan_feedback`
+  en vez de componer `curl` o un payload (la skill fina publicada `nan-feedback`
+  solo enruta a la herramienta), y `/nan-settings feedbackModel <catalog-id|inherit>`
+  persiste el modelo de redacción en `nan-provider.json` (por defecto
+  `qwen4-35b-a3b`; `inherit` usa `ctx.model`; un modelo no disponible o sin auth
+  falla de forma ruidosa) ([#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)).
 - El zip se escribe **solo** con `--emit`; la ejecución por defecto escribe el
   informe local e imprime un resumen.
 - `--out <ruta>` escribe el informe donde lo indiques (y, con `--emit`,
