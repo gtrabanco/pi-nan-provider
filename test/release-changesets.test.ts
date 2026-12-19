@@ -187,6 +187,94 @@ describe("version decision", () => {
     });
   });
 
+  test("auto mode infers PATCH when only non-feature fragments are pending", async () => {
+    const { decideVersion } = await import("../scripts/release-changesets.ts");
+    expect(decideVersion("1.10.7", { auto: true })).toEqual({
+      version: "1.10.8",
+      mode: "auto",
+    });
+    expect(
+      decideVersion("1.10.7", {
+        auto: true,
+        fragments: [
+          { file: "a.md", type: "fix", summary: "n" },
+          { file: "b.md", type: "perf", summary: "n" },
+          { file: "c.md", type: "refactor", summary: "n" },
+          { file: "d.md", type: "docs", summary: "n" },
+        ],
+      }),
+    ).toEqual({ version: "1.10.8", mode: "auto" });
+  });
+
+  test("auto mode infers MINOR when a feature fragment is pending", async () => {
+    const { decideVersion } = await import("../scripts/release-changesets.ts");
+    expect(
+      decideVersion("1.10.7", {
+        auto: true,
+        fragments: [{ file: "a.md", type: "feature", summary: "n" }],
+      }),
+    ).toEqual({ version: "1.11.0", mode: "auto" });
+    expect(
+      decideVersion("1.10.7", {
+        auto: true,
+        fragments: [
+          { file: "a.md", type: "fix", summary: "n" },
+          { file: "b.md", type: "feature", summary: "n" },
+          { file: "c.md", type: "docs", summary: "n" },
+        ],
+      })?.version,
+    ).toBe("1.11.0");
+  });
+
+  test("auto mode infers MAJOR when a breaking fragment is pending, and breaking wins over feature", async () => {
+    const { decideVersion } = await import("../scripts/release-changesets.ts");
+    expect(
+      decideVersion("1.10.7", {
+        auto: true,
+        fragments: [{ file: "a.md", type: "breaking", summary: "n" }],
+      }),
+    ).toEqual({ version: "2.0.0", mode: "auto" });
+    expect(
+      decideVersion("1.10.7", {
+        auto: true,
+        fragments: [
+          { file: "a.md", type: "feature", summary: "n" },
+          { file: "b.md", type: "breaking", summary: "n" },
+        ],
+      })?.version,
+    ).toBe("2.0.0");
+  });
+
+  test("auto mode with zero fragments falls back to PATCH", async () => {
+    const { decideVersion } = await import("../scripts/release-changesets.ts");
+    expect(decideVersion("1.10.7", { auto: true, fragments: [] })).toEqual({
+      version: "1.10.8",
+      mode: "auto",
+    });
+  });
+
+  test("explicit modes win over auto", async () => {
+    const { decideVersion } = await import("../scripts/release-changesets.ts");
+    expect(
+      decideVersion("1.10.7", {
+        auto: true,
+        breaking: true,
+        piAlign: "1.11.0",
+        forced: "3.0.0",
+      })?.version,
+    ).toBe("3.0.0");
+    expect(
+      decideVersion("1.10.7", {
+        auto: true,
+        breaking: true,
+        piAlign: "1.11.0",
+      })?.version,
+    ).toBe("1.11.0");
+    expect(
+      decideVersion("1.10.7", { auto: true, breaking: true })?.version,
+    ).toBe("2.0.0");
+  });
+
   test("pi-align wins over breaking when both are given", async () => {
     const { decideVersion } = await import("../scripts/release-changesets.ts");
     expect(

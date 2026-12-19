@@ -8,6 +8,9 @@
  *
  * Version decision (AGENTS.md policy):
  *   (no flags)         PATCH (+0.0.1) — the package's own cadence
+ *   --auto             infer MAJOR/MINOR/PATCH from the fragment types:
+ *                      any breaking -> MAJOR; else any feature -> MINOR;
+ *                      else PATCH. Explicit flags always win.
  *   --pi-align x.y.z   MAJOR.MINOR = pi's release line, PATCH = 0; use only
  *                      after re-verifying against that pi release
  *   --breaking         MAJOR +1, MINOR.PATCH = 0
@@ -31,6 +34,7 @@ const { values } = parseArgs({
     "confirm-pi-align": { type: "boolean", default: false },
     "pi-align": { type: "string" },
     breaking: { type: "boolean", default: false },
+    auto: { type: "boolean", default: false },
     version: { type: "string" },
     date: { type: "string" },
     "dry-run": { type: "boolean", default: false },
@@ -47,13 +51,19 @@ const fragments = collectFragments(join(root, ".changesets"));
 const decision = decideVersion(pkg.version, {
   piAlign: values["pi-align"],
   breaking: values.breaking,
+  auto: values.auto,
+  fragments,
   forced: values.version,
 });
 
 // An empty PATCH release has nothing to stamp and would silently waste a
 // published version; only a forced version or an explicit mode may proceed
 // without fragments (owner override path, CI "skip_changesets"/"--version").
-if (fragments.length === 0 && decision.mode === "patch") {
+// --auto must also refuse: inferring from zero fragments is a silent PATCH.
+if (
+  fragments.length === 0 &&
+  (decision.mode === "patch" || decision.mode === "auto")
+) {
   console.error(
     "release: no pending changesets — nothing to stamp for a PATCH release.",
   );
@@ -70,7 +80,9 @@ const modeNote =
       ? "breaking: MAJOR bump"
       : decision.mode === "forced"
         ? "forced by --version (owner override)"
-        : "patch cadence";
+        : decision.mode === "auto"
+          ? "auto: inferred from the fragment types"
+          : "patch cadence";
 
 console.log(`release: ${fragments.length} pending fragment(s)`);
 console.log(`release: v${pkg.version} -> v${decision.version} (${modeNote})`);

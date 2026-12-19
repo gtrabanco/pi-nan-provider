@@ -16,6 +16,7 @@ on:
         type: choice
         options:
           - patch
+          - auto
           - breaking
       pi_align:
         description: "Alinear MAJOR.MINOR con esta versión de pi (x.y.z); requiere confirm_pi_align"
@@ -82,6 +83,8 @@ jobs:
             args+=("--confirm-pi-align")
           elif [ "$INPUT_VERSION_MODE" = "breaking" ]; then
             args+=("--breaking")
+          elif [ "$INPUT_VERSION_MODE" = "auto" ]; then
+            args+=("--auto")
           fi
 
           # Sin versión forzada ni modo especial, los fragments pendientes se

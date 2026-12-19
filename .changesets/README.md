@@ -4,7 +4,9 @@ One markdown fragment per PR that changes code. The version is NEVER bumped
 in a PR; `bun run release` consumes all pending fragments, stamps
 `CHANGELOG.md` and moves `package.json` per the AGENTS.md version policy
 (PATCH by default; MAJOR/MINOR only with a pi realignment via `--pi-align`
-after the re-verification gate, or `--breaking`).
+after the re-verification gate, `--breaking`, or `--auto`, which infers the
+bump from the fragment types: any `breaking` → MAJOR, else any `feature` →
+MINOR, else PATCH — explicit flags always win over the inference).
 
 Create one:
 
