@@ -4307,3 +4307,11 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Summary:** Idempotent re-apply of updated issue #119 (EV-2026-12-19 A1): verified the uncommitted burst-anchor fold with probes, committed it + a second changeset fragment.
 - **Decisions:** Probes decided proceed; no re-implementation — tree already carried A1 semantics; separate changeset fragment per code-change rule.
 - **Next:** Push fix/119-nan-feedback-flow (291856a, 2f5f140) so PR #121 picks up the fold; release consumes both #119 fragments.
+
+- **Timestamp:** 2026-12-19T05:29:26Z
+- **Branch:** fix/ci-changesets-deletion
+- **Commits:** 3 (`ea8537e7…9cf167ab`)
+- **Files:** 12 files
+- **Summary:** Confirmed the owner's CI bug — publish.yml's `find .changesets -exec git rm {} + || true` never deleted the consumed fragments because `bun run release` already removes them from disk, so every release (v1.10.7, v1.10.8) shipped with the fragments still committed. Fixed by staging the deletions (`git add -- .changesets`), dropped the 4 already-stamped fragments from the tree, and added the owner-requested `--auto` version mode to the release tooling.
+- **Decisions:** `--auto` infers MAJOR from any `breaking` fragment, MINOR from any `feature` fragment (the `feature` type existed but no bump ever read it), else PATCH; explicit modes keep AGENTS.md precedence (forced > pi-align > breaking > auto) and `--auto` with zero fragments is refused like an empty PATCH — never infers silently. Implemented RED-first (5 new cases in test/release-changesets.test.ts) with a justification row in test/decisions.md and unit ledger docs/fix/release-auto-version-mode-2026-12-19/. No changeset: release tooling + CI workflow are outside the released surface per the 2026-12-17 lightweight-changesets policy. A `bun run fmt` pass that reformatted ~260 pre-existing non-conforming files was reverted wholesale — only intentional changes ride this branch.
+- **Next:** PR #122 open (forge-verified just now), awaiting the human merge; after merge, the next `bun run release` (or CI `version_mode: auto`) will consume future fragments and actually delete them from the tree in the `release: vX.Y.Z` commit.
