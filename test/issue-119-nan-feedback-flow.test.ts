@@ -454,6 +454,7 @@ describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
 			{ status: 403, body: { error: { code: "entitlement_required", message: "no plan" } } },
 			{ status: 429, body: { error: { code: "rate_limited", message: "slow" } }, headers: { "retry-after": "10" } },
 			{ status: 503, body: { error: { code: "attachments_unavailable", message: "no attachments" } }, headers: { "retry-after": "5" } },
+			{ status: 503, body: { error: { code: "server_error", message: "not busy" } }, headers: { "retry-after": "5" } },
 		]) {
 			const sequenceOne = fetchSequence([noRetry]);
 			const sleepsOne: number[] = [];

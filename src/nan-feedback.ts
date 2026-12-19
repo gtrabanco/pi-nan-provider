@@ -328,7 +328,10 @@ export async function sendFeedback(options: SendFeedbackOptions): Promise<Feedba
 						entitlementRequired: response.status === 403,
 						detail,
 					};
-					if (attempt === 0 && response.status === 503 && code !== "attachments_unavailable") {
+					// The contract names `503 busy`; a generic 503 with no code is
+					// treated the same, while `attachments_unavailable` (and any other
+					// code) is never retried.
+					if (attempt === 0 && response.status === 503 && (code === "busy" || code === null)) {
 						const waitSeconds = retryAfter ?? FEEDBACK_BUSY_DEFAULT_DELAY_SECONDS;
 						retryWaitMs = Math.max(0, waitSeconds * 1000);
 					}

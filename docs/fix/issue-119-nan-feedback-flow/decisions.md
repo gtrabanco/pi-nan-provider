@@ -9,8 +9,9 @@
   local counter is per agent dir and therefore conservative (same note as
   D-103-06).
 - **D-119-02 — `503 busy` alone gets one retry (S3, S9-C3, PE-003).** Retry
-  only when the response is HTTP 503 and `error.code` is not
-  `attachments_unavailable`; wait `Retry-After` seconds (default 5 s when the
+  only when the response is HTTP 503 and `error.code` is `busy` (a generic 503
+  with no code is treated the same); `attachments_unavailable` and any other
+  code are never retried. Wait `Retry-After` seconds (default 5 s when the
   header is absent) via an injected sleep so tests stay instant. `403`, `429`,
   every other status and transport failures are never retried.
 - **D-119-03 — the LLM never owns evidence fields (S4, S8, S9-C2).** The core
