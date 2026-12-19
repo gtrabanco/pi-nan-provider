@@ -504,7 +504,8 @@ reproducible evidence package for NaN:
   subscription requirement (token packs without a subscription do not grant
   access) and is never retried; `429`/`503` surface `Retry-After`, and the
   shared client retries `503 busy` once after `Retry-After`; one request is
-  allowed in flight and, after five consecutive sends, the next waits 10 s. A
+  allowed in flight and, after five consecutive sends fewer than 10 s apart,
+  the next waits until 10 s have passed since the latest send. A
   local counter in `nan-feedback-sends.jsonl` refuses past agent 20/h · 100/day
   (human 10/h · 50/day) before spending a request, and `--report` cannot be
   combined with `--emit`, `--out` or the content flags.

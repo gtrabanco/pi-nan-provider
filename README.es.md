@@ -518,8 +518,9 @@ redactado y reproducible para NaN:
   entitlement_required` reporta el requisito de suscripción de pago (los token
   packs sin suscripción no dan derecho) y no se reintenta; `429`/`503` muestran
   `Retry-After`, y el cliente compartido reintenta `503 busy` una vez tras
-  `Retry-After`; solo hay una petición en vuelo y, tras cinco envíos seguidos, el
-  siguiente espera 10 s. Un contador local en `nan-feedback-sends.jsonl` se niega
+  `Retry-After`; solo hay una petición en vuelo y, tras cinco envíos seguidos
+  con menos de 10 s entre ellos, el siguiente espera hasta que pasen 10 s desde
+  el último envío. Un contador local en `nan-feedback-sends.jsonl` se niega
   a pasar de agente 20/h · 100/día (humano 10/h · 50/día) antes de gastar una
   petición, y `--report` no se puede combinar con `--emit`, `--out` ni los flags
   de contenido.

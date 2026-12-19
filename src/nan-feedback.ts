@@ -18,9 +18,10 @@
  *     limits before spending a request;
  *   - the endpoint is the shared, validated `NAN_BASE_URL` (https-only), and
  *     failures come back as data — never a thrown exception;
- *   - one request is in flight per local process, after five consecutive sends
- *     the local burst budget allows one every 10 s, and `503 busy` gets one
- *     retry after `Retry-After` (never on 403/429, issue #119).
+ *   - one request is in flight per local process; after five consecutive
+ *     sends (fewer than 10 s apart) the next send waits until 10 s have passed
+ *     since the latest send, and `503 busy` gets one retry after `Retry-After`
+ *     (never on 403/429, issue #119).
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -406,30 +407,34 @@ export interface FeedbackRateLimit {
 }
 
 /**
- * Replay the documented burst contract as a local token bucket: capacity 5,
- * one token refilled every 10 s. Records are keyed per agent dir (conservative
- * because NaN counts per key across clients).
+ * Burst contract (issue #119, community skill): one every 10 s after five
+ * consecutive sends. The wait is anchored to the MOST RECENT send (external
+ * verify A1, 2026-12-19): if the trailing run of sends fewer than 10 s apart
+ * is at the capacity of 5, the next send waits until 10 s have passed since
+ * the latest send — not a refill rate measured from the first one. Only the
+ * TRAILING run counts, so a slow history (sends 10 s or more apart) never
+ * arms the wait. Records are keyed per agent dir (conservative because NaN
+ * counts per key across clients).
  */
 export function feedbackBurstWaitMs(records: readonly FeedbackSendRecord[], now: Date = new Date()): number {
 	const nowMs = now.getTime();
+	// The burst counts CONSECUTIVE sends fewer than 10 s apart, walking from the
+	// newest; any gap of a full interval closes the run, so a slow history never
+	// arms it. Times are sorted newest-first first, because the sidecar order is
+	// not guaranteed (append order is newest-first, tests build both).
 	const times = records
 		.map((entry) => Date.parse(entry.sent_at))
 		.filter((ms) => Number.isFinite(ms) && ms <= nowMs)
-		.sort((a, b) => a - b);
-	if (times.length === 0) return 0;
-	let tokens = FEEDBACK_BURST_CAPACITY;
-	let last = times[0]!;
-	for (const time of times) {
-		const elapsed = Math.max(0, time - last);
-		tokens = Math.min(FEEDBACK_BURST_CAPACITY, tokens + elapsed / FEEDBACK_BURST_INTERVAL_MS);
-		last = time;
-		if (tokens >= 1) tokens -= 1;
-		else tokens = 0;
+		.sort((a, b) => b - a);
+	if (times.length < FEEDBACK_BURST_CAPACITY) return 0;
+	let run = 1;
+	for (let index = 1; index < times.length; index += 1) {
+		// A gap of a full interval closes the run; only the trailing run counts.
+		if (times[index - 1]! - times[index]! >= FEEDBACK_BURST_INTERVAL_MS) break;
+		run += 1;
 	}
-	const elapsedNow = Math.max(0, nowMs - last);
-	tokens = Math.min(FEEDBACK_BURST_CAPACITY, tokens + elapsedNow / FEEDBACK_BURST_INTERVAL_MS);
-	if (tokens >= 1) return 0;
-	return Math.ceil((1 - tokens) * FEEDBACK_BURST_INTERVAL_MS);
+	if (run < FEEDBACK_BURST_CAPACITY) return 0;
+	return Math.max(0, times[0]! + FEEDBACK_BURST_INTERVAL_MS - nowMs);
 }
 
 export function defaultFeedbackSendPath(): string {

@@ -7,7 +7,13 @@
   process-wide guard in `sendFeedback` (the transport every caller shares) and
   is reflected in `feedbackRateLimit`. NaN's real accounting is per key; this
   local counter is per agent dir and therefore conservative (same note as
-  D-103-06).
+  D-103-06). The burst wait is anchored to the MOST RECENT send (EV-2026-12-19
+  A1): the trailing run of consecutive sends fewer than 10 s apart arms it
+  once it reaches 5, and the next send waits until 10 s have passed since the
+  LATEST send; a gap of a full interval closes the run, so a slow history
+  never blocks. The earlier token-bucket wording ("one token refilled every
+  10 s") was superseded — it measured from the first send and could open the
+  next slot ~5 s after a five-send burst spaced 1 s apart.
 - **D-119-02 — `503 busy` alone gets one retry (S3, S9-C3, PE-003).** Retry
   only when the response is HTTP 503 and `error.code` is `busy` (a generic 503
   with no code is treated the same); `attachments_unavailable` and any other

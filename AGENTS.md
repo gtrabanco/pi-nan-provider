@@ -1684,8 +1684,10 @@ observed_at}`, newest 50,000 lines, best-effort — `src/response-rays.ts`)
 - **`/nan-feedback`, `nan_feedback` and `/nan-settings` (issue #119, verified
   2026-12-18 against the community report-feedback skill @ e9ab510).**
   `src/nan-feedback.ts` enforces the full documented feedback contract: one
-  in-flight request per local process, a token-bucket burst budget (5
-  consecutive sends, then one every 10 s) over `nan-feedback-sends.jsonl`, one
+  in-flight request per local process, a burst guard over
+  `nan-feedback-sends.jsonl` (after five consecutive sends fewer than 10 s
+  apart, the next waits until 10 s have passed since the latest send —
+  EV-2026-12-19 A1), one
   retry of `503 busy` after `Retry-After` (default 5 s; never on `403`, `429`,
   `503 attachments_unavailable` or transport errors), and a `403` message
   stating that token packs bought without a subscription do not grant access.
