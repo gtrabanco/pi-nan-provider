@@ -4279,3 +4279,10 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 **Not portable here (reported, not hand-written)**: `.agentic-workflow/journal/` and `docs/ROADMAP.md` do not exist in this clone, so the session entry is appended to `docs/LOGS.md` and there is no roadmap row to route through `ceremony roadmap`; `unit-doc validate` passes on this unit's SPEC.
 
 **Next**: owner external verification of the diff (commits `9e27ab8` ledgers/RED corpus, `1912d7c` implementation, and the docs/evidence commit including this entry). No push/PR created; no live probe or credit spent.
+
+## 2026-12-18T00:55:00Z — fix/119-nan-feedback-flow — manual
+- **Commits:** 4 (`9e27ab8`, `1912d7c`, `55f08d0`, `2854c0e`) plus this log entry
+- **Files:** 25 files (unit ledgers, RED corpus + implementation, skill, README EN/ES, AGENTS, changeset, docs/LOGS)
+- **Summary:** Pushed branch `fix/119-nan-feedback-flow` (pre-push gate green: catalog regen + `bun test` 1199 pass / 0 fail / 7857 expect in 3.60 s + typecheck clean 133 files) and opened PR #121 (https://github.com/gtrabanco/pi-nan-provider/pull/121) against `main` with `Closes #119`. PR title and body were composed agent-autonomously (not owner words) and carry the English sign-off "Automatically generated using AI".
+- **Decisions:** Forge text composition provenance per AGENTS.md: PR #121 title/body agent-autonomous, sign-off present; issue #119 referenced with `Closes #119` because the unit delivers its full acceptance criteria.
+- **Next:** Owner review/merge of PR #121; after merge `bun run release` consumes `.changesets/2026-12-19-fix-48a423ea.md` (PATCH, version stays 1.10.7 until release).
