@@ -11,6 +11,10 @@
  * Reasoning-only breaker threshold (issue #73) resolves with the same
  * precedence: explicit `NAN_REASONING_BREAKER_THRESHOLD` env var → persisted
  * `reasoningBreakerThreshold` → default passed by the caller (2).
+ *
+ * Feedback drafting model (issue #119) is persisted as `feedbackModel`:
+ * `inherit` (session model) or a NaN catalog id; unset means the unlimited
+ * `qwen4-35b-a3b` default.
  */
 
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
@@ -20,11 +24,18 @@ import { getAgentDir } from "@earendil-works/pi-coding-agent";
 /** Persisted-toggle state file inside pi's agent dir. */
 export const NAN_STATE_FILE = "nan-provider.json";
 
+/** Default feedback-drafting model: unlimited on NaN (issue #119). */
+export const DEFAULT_FEEDBACK_MODEL = "qwen4-35b-a3b";
+/** Setting value meaning "use the session's current model". */
+export const FEEDBACK_MODEL_INHERIT = "inherit";
+
 export interface NanProviderState {
 	/** Persisted enablement of the native media tools. */
 	mediaMcp?: boolean;
 	/** Persisted reasoning-only breaker threshold (issue #73); 0 disables it. */
 	reasoningBreakerThreshold?: number;
+	/** Persisted feedback drafting model: a catalog id or "inherit" (issue #119). */
+	feedbackModel?: string;
 }
 
 export type BridgeKey = keyof NanProviderState;
@@ -124,4 +135,15 @@ export function resolveReasoningBreakerThreshold(
 	}
 	const persisted = parseReasoningBreakerThresholdToken(readState().reasoningBreakerThreshold);
 	return persisted ?? defaultThreshold;
+}
+
+/** Persisted feedback model setting; absent/blank means the default. */
+export function readFeedbackModelSetting(): string {
+	const value = readState().feedbackModel;
+	return typeof value === "string" && value.trim() !== "" ? value.trim() : DEFAULT_FEEDBACK_MODEL;
+}
+
+/** Persist the feedback model setting (catalog id or `inherit`). */
+export function writeFeedbackModelSetting(value: string): void {
+	writeState({ feedbackModel: value });
 }

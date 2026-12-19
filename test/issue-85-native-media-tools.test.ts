@@ -142,12 +142,13 @@ function fetchSpy(response: { status?: number; body?: unknown } = {}) {
 // ── registration ───────────────────────────────────────────────────────────
 
 describe("issue #85 registration", () => {
-	test("five native tools register via registerTool with schemas, no MCP server", async () => {
+	test("five native media tools register via registerTool with schemas, no MCP server", async () => {
 		const { pi, tools, mcpServers } = mockPi();
 		await extension(pi);
 
+		// Issue #119 adds the deferred nan_feedback tool beside the five media tools.
 		const names = tools.map((t) => t.tool.name).sort();
-		expect(names).toEqual(["nan_embed", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(names).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 		for (const { tool } of tools) {
 			expect(tool.label).toBeTruthy();
 			expect(tool.description).toBeTruthy();
@@ -167,26 +168,27 @@ describe("issue #85 registration", () => {
 		expect(byName.get("nan_stt")!["exposure"]).toBe("deferred");
 		expect(byName.get("nan_embed")!["exposure"]).toBe("deferred");
 		expect(byName.get("nan_rerank")!["exposure"]).toBe("deferred");
+		expect(byName.get("nan_feedback")!["exposure"]).toBe("deferred");
 	});
 
-	test("NAN_MEDIA_MCP=0 hides all five tools (native kill-switch)", async () => {
+	test("NAN_MEDIA_MCP=0 hides the five media tools (native kill-switch), leaving nan_feedback", async () => {
 		const saved = process.env.NAN_MEDIA_MCP;
 		process.env.NAN_MEDIA_MCP = "0";
 		try {
 			const { pi, tools } = mockPi();
 			await extension(pi);
-			expect(tools).toEqual([]);
+			expect(tools.map((t) => t.tool.name)).toEqual(["nan_feedback"]);
 		} finally {
 			if (saved === undefined) delete process.env.NAN_MEDIA_MCP;
 			else process.env.NAN_MEDIA_MCP = saved;
 		}
 	});
 
-	test("persisted toggle mediaMcp=false hides the tools", async () => {
+	test("persisted toggle mediaMcp=false hides the media tools, leaving nan_feedback", async () => {
 		writeBridgeState("mediaMcp", false);
 		const { pi, tools } = mockPi();
 		await extension(pi);
-		expect(tools).toEqual([]);
+		expect(tools.map((t) => t.tool.name)).toEqual(["nan_feedback"]);
 	});
 });
 
@@ -487,7 +489,7 @@ describe("issue #85 /nan-mcp retargeted to native tools", () => {
 
 		const { pi, tools } = mockPi();
 		await extension(pi);
-		expect(tools).toEqual([]);
+		expect(tools.map((t) => t.tool.name)).toEqual(["nan_feedback"]);
 	});
 
 	test("/nan-mcp enable persists and a fresh extension run registers the tools", async () => {
@@ -498,7 +500,7 @@ describe("issue #85 /nan-mcp retargeted to native tools", () => {
 
 		const { pi, tools } = mockPi();
 		await extension(pi);
-		expect(tools.map((t) => t.tool.name).sort()).toEqual(["nan_embed", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(tools.map((t) => t.tool.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 	});
 
 	test("/nan-mcp status reports the native tools gate", async () => {

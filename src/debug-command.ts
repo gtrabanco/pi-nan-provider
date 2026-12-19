@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { homedir as osHomedir } from "node:os";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { NAN_API_KEY_ENV, resolveStoredNanApiKey, tryResolveNanApiKeyViaRegistry } from "./api-key.ts";
+import { resolveNanApiKeyFromRegistry } from "./api-key.ts";
 import {
 	DEBUG_USAGE_LINE,
 	buildDebugReport,
@@ -31,6 +31,7 @@ import {
 import {
 	NAN_FEEDBACK_FILE,
 	composeFeedbackDraft,
+	feedbackLimitBlockMessage,
 	feedbackRateLimit,
 	findFeedbackTurn,
 	formatFeedbackResult,
@@ -57,8 +58,7 @@ export interface NanDebugCommandDeps {
 }
 
 async function defaultResolveApiKey(ctx: ExtensionCommandContext): Promise<string | undefined> {
-	const registryKey = await tryResolveNanApiKeyViaRegistry(ctx.modelRegistry);
-	return registryKey ?? resolveStoredNanApiKey() ?? (process.env[NAN_API_KEY_ENV] || undefined);
+	return resolveNanApiKeyFromRegistry(ctx.modelRegistry);
 }
 
 /**
@@ -70,12 +70,6 @@ function expandHomePath(value: string, home: string): string {
 	if (value === "~") return home;
 	if (value.startsWith("~/")) return join(home, value.slice(2));
 	return value;
-}
-
-function formatWait(ms: number): string {
-	if (ms <= 0) return "now";
-	const minutes = Math.ceil(ms / 60_000);
-	return minutes >= 60 ? `${Math.ceil(minutes / 60)} h` : `${minutes} min`;
 }
 
 /**
@@ -130,12 +124,9 @@ async function runFeedbackReport(
 	const reporter = args.reporter ?? "agent";
 	const feedbackFile = deps.feedbackFile ?? join(agentDir, NAN_FEEDBACK_FILE);
 	const limit = feedbackRateLimit(readFeedbackSends(feedbackFile), reporter, now);
-	if (!limit.allowed) {
-		const wait = limit.resetHourMs > 0 ? limit.resetHourMs : limit.resetDayMs;
-		ctx.ui.notify(
-			`Feedback NOT sent: local send limit reached for reporter "${reporter}" (${limit.usedHour}/${limit.limitHour} in the last hour, ${limit.usedDay}/${limit.limitDay} in the last 24 h; retry in ${formatWait(wait)}). This guard counts this agent dir only.`,
-			"warning",
-		);
+	const blocked = feedbackLimitBlockMessage(limit, reporter);
+	if (blocked !== null) {
+		ctx.ui.notify(blocked, "warning");
 		return;
 	}
 

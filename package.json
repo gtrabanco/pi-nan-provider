@@ -22,11 +22,15 @@
     "extensions": [
       "./src/index.ts"
     ],
-    "changelogPath": "CHANGELOG.md"
+    "changelogPath": "CHANGELOG.md",
+    "skills": [
+      "./skills/nan-feedback"
+    ]
   },
   "files": [
     "src/",
     "scripts/",
+    "skills/",
     "README.md",
     "README.es.md",
     "CONTRIBUTING.md",

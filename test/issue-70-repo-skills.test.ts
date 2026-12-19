@@ -120,17 +120,20 @@ describe("issue #70 — repo-local skills", () => {
 		expect(broken).toEqual([]);
 	});
 
-	test("the skills stay repo-local: not shipped, not a package skill projection", () => {
+	test("the repo-local skills stay unshipped; only the thin nan-feedback package skill is published", () => {
 		const pkg = JSON.parse(read("package.json")) as {
 			files?: string[];
 			pi?: { skills?: unknown };
 		};
 		expect(pkg.files ?? []).not.toContain(".pi/");
 		expect((pkg.files ?? []).some((entry) => entry.startsWith(".pi"))).toBe(false);
-		expect(pkg.pi?.skills).toBeUndefined();
-		// A root `skills/` directory is what `docs-generate` inventories as package
-		// skills; its absence is what keeps the published package skill-free.
-		expect(existsSync(join(ROOT, "skills"))).toBe(false);
+		// Issue #119 publishes exactly the thin nan-feedback skill; the three
+		// repo-local skills in .pi/skills remain project-only.
+		expect(pkg.pi?.skills).toEqual(["./skills/nan-feedback"]);
+		expect(pkg.files ?? []).toContain("skills/");
+		const published = readdirSync(join(ROOT, "skills")).sort();
+		expect(published).toEqual(["nan-feedback"]);
+		expect(existsSync(join(ROOT, "skills", "nan-feedback", "SKILL.md"))).toBe(true);
 	});
 
 	test("the performance port cites this repository's measured issues and figures", () => {
