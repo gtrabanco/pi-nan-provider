@@ -324,13 +324,13 @@ describe("issue #107 per-request primitives", () => {
 // ── gate ───────────────────────────────────────────────────────────────────
 
 describe("issue #107 media gate governs the tools only", () => {
-	test("gate off registers no tool, while the raw export still reaches the transport", async () => {
+	test("gate off registers no media tool (nan_feedback stays), while the raw export still reaches the transport", async () => {
 		env.set("NAN_MEDIA_MCP", "0");
 		const { pi, tools } = mockPi();
 
 		await extension(pi);
 
-		expect(tools).toHaveLength(0);
+		expect(tools.map((tool) => tool.name)).toEqual(["nan_feedback"]);
 
 		const { impl, calls } = fetchSpy({ body: EMBED_BODY });
 		const raw = await nanEmbedRaw({ input: ["a"], fetchImpl: impl });
@@ -338,7 +338,7 @@ describe("issue #107 media gate governs the tools only", () => {
 		expect(raw.data[0]!.embedding).toEqual(FLOATS);
 	});
 
-	test("gate on registers the five tools (unchanged)", async () => {
+	test("gate on registers the five media tools (unchanged) plus the deferred feedback tool", async () => {
 		env.delete("NAN_MEDIA_MCP");
 		const { pi, tools } = mockPi();
 
@@ -346,6 +346,7 @@ describe("issue #107 media gate governs the tools only", () => {
 
 		expect(tools.map((tool) => tool.name).sort()).toEqual([
 			"nan_embed",
+			"nan_feedback",
 			"nan_rerank",
 			"nan_stt",
 			"nan_tts",

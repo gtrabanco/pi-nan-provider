@@ -17,7 +17,10 @@
  *   - a local, bounded send counter refuses past the documented per-reporter
  *     limits before spending a request;
  *   - the endpoint is the shared, validated `NAN_BASE_URL` (https-only), and
- *     failures come back as data — never a thrown exception, never a retry.
+ *     failures come back as data — never a thrown exception;
+ *   - one request is in flight per local process, after five consecutive sends
+ *     the local burst budget allows one every 10 s, and `503 busy` gets one
+ *     retry after `Retry-After` (never on 403/429, issue #119).
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -49,8 +52,21 @@ export const FEEDBACK_LIMITS: Record<DebugFeedbackReporter, { perHour: number; p
 	agent: { perHour: 20, perDay: 100 },
 };
 
+/** Documented burst contract (community report-feedback skill, issue #119). */
+export const FEEDBACK_BURST_CAPACITY = 5;
+export const FEEDBACK_BURST_INTERVAL_MS = 10_000;
+/** Fallback wait when a `503 busy` carries no Retry-After header. */
+export const FEEDBACK_BUSY_DEFAULT_DELAY_SECONDS = 5;
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
+
+/** Process-wide in-flight lock: one feedback POST at a time (issue #119). */
+let feedbackRequestInFlight = false;
+
+export function isFeedbackSendInFlight(): boolean {
+	return feedbackRequestInFlight;
+}
 
 /** Errors are read bounded: a proxy page must not become the message. */
 const MAX_ERROR_BODY_BYTES = 8_192;
@@ -176,6 +192,8 @@ export interface SendFeedbackOptions {
 	/** Resolved base URL; defaults to the shared validated NAN_BASE_URL. */
 	baseUrl?: string;
 	timeoutMs?: number;
+	/** Injected wait for the single `503 busy` retry (tests); defaults to setTimeout. */
+	sleep?: (ms: number) => Promise<void>;
 }
 
 function errorDetail(error: unknown): string {
@@ -223,9 +241,34 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
 	}
 }
 
+/** Parse a Retry-After header (seconds or HTTP date) into seconds; null when absent/invalid. */
+function parseRetryAfterHeader(value: string | null): number | null {
+	if (value === null) return null;
+	const trimmed = value.trim();
+	if (trimmed === "") return null;
+	if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
+		const seconds = Number(trimmed);
+		return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;
+	}
+	const date = Date.parse(trimmed);
+	if (!Number.isFinite(date)) return null;
+	return Math.max(0, (date - Date.now()) / 1000);
+}
+
+function parseErrorBody(text: string): { code: string | null; detail: string | null } {
+	const parsed = parseJsonObject(text);
+	const error = parsed && typeof parsed.error === "object" && parsed.error !== null && !Array.isArray(parsed.error)
+		? (parsed.error as Record<string, unknown>)
+		: {};
+	const code = typeof error.code === "string" && error.code.length > 0 ? error.code : null;
+	const detail = typeof error.message === "string" && error.message.length > 0 ? cap(error.message, MAX_DETAIL_CHARS) : null;
+	return { code, detail };
+}
+
 /** `POST /v1/feedback` with the same Bearer key the provider uses. Never throws. */
 export async function sendFeedback(options: SendFeedbackOptions): Promise<FeedbackSendResult> {
 	const { apiKey, body, fetchImpl = fetch, timeoutMs = FEEDBACK_TIMEOUT_MS } = options;
+	const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 	let base: string;
 	try {
 		base = options.baseUrl ?? resolveValidatedBaseUrl();
@@ -239,61 +282,85 @@ export async function sendFeedback(options: SendFeedbackOptions): Promise<Feedba
 			detail: errorDetail(error),
 		};
 	}
-
-	const controller = new AbortController();
-	const timer = setTimeout(() => controller.abort(), timeoutMs);
-	const attribution = providerAttributionEnabled() ? providerAttributionHeaderValue() : undefined;
-	try {
-		const response = await fetchImpl(`${base}${NAN_FEEDBACK_PATH}`, {
-			method: "POST",
-			headers: {
-				Authorization: `Bearer ${apiKey}`,
-				"Content-Type": "application/json",
-				Accept: "application/json",
-				...(attribution ? { [PROVIDER_ATTRIBUTION_HEADER]: attribution } : {}),
-			},
-			body: JSON.stringify(body),
-			signal: controller.signal,
-		});
-
-		if (!response.ok) {
-			const retryAfter = Number(response.headers.get("retry-after"));
-			const parsed = parseJsonObject(await readBoundedBody(response));
-			const error = parsed && typeof parsed.error === "object" && parsed.error !== null && !Array.isArray(parsed.error)
-				? (parsed.error as Record<string, unknown>)
-				: {};
-			const code = typeof error.code === "string" && error.code.length > 0 ? error.code : null;
-			const detail = typeof error.message === "string" && error.message.length > 0 ? cap(error.message, MAX_DETAIL_CHARS) : null;
-			return {
-				ok: false,
-				status: response.status,
-				code,
-				retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : null,
-				// The schema documents 403 as `entitlement_required`; the status
-				// alone is enough to know it must not be retried.
-				entitlementRequired: response.status === 403,
-				detail,
-			};
-		}
-
-		const parsed = parseJsonObject(await readBoundedBody(response));
-		return {
-			ok: true,
-			status: response.status,
-			id: parsed && typeof parsed.id === "string" ? parsed.id : null,
-			message: parsed && typeof parsed.message === "string" ? cap(parsed.message, MAX_DETAIL_CHARS) : null,
-		};
-	} catch (error) {
+	if (feedbackRequestInFlight) {
 		return {
 			ok: false,
 			status: null,
-			code: "transport_error",
+			code: "in_flight",
 			retryAfterSeconds: null,
 			entitlementRequired: false,
-			detail: errorDetail(error),
+			detail: "another feedback request is already in flight",
 		};
+	}
+
+	feedbackRequestInFlight = true;
+	const payload = JSON.stringify(body);
+	try {
+		for (let attempt = 0; ; attempt += 1) {
+			const controller = new AbortController();
+			const timer = setTimeout(() => controller.abort(), timeoutMs);
+			const attribution = providerAttributionEnabled() ? providerAttributionHeaderValue() : undefined;
+			let failure: FeedbackSendResult | null = null;
+			let retryWaitMs: number | null = null;
+			try {
+				const response = await fetchImpl(`${base}${NAN_FEEDBACK_PATH}`, {
+					method: "POST",
+					headers: {
+						Authorization: `Bearer ${apiKey}`,
+						"Content-Type": "application/json",
+						Accept: "application/json",
+						...(attribution ? { [PROVIDER_ATTRIBUTION_HEADER]: attribution } : {}),
+					},
+					body: payload,
+					signal: controller.signal,
+				});
+
+				if (!response.ok) {
+					const retryAfter = parseRetryAfterHeader(response.headers.get("retry-after"));
+					const { code, detail } = parseErrorBody(await readBoundedBody(response));
+					failure = {
+						ok: false,
+						status: response.status,
+						code,
+						retryAfterSeconds: retryAfter !== null && retryAfter > 0 ? retryAfter : null,
+						// The schema documents 403 as `entitlement_required`; the status
+						// alone is enough to know it must not be retried.
+						entitlementRequired: response.status === 403,
+						detail,
+					};
+					if (attempt === 0 && response.status === 503 && code !== "attachments_unavailable") {
+						const waitSeconds = retryAfter ?? FEEDBACK_BUSY_DEFAULT_DELAY_SECONDS;
+						retryWaitMs = Math.max(0, waitSeconds * 1000);
+					}
+				} else {
+					const parsed = parseJsonObject(await readBoundedBody(response));
+					return {
+						ok: true,
+						status: response.status,
+						id: parsed && typeof parsed.id === "string" ? parsed.id : null,
+						message: parsed && typeof parsed.message === "string" ? cap(parsed.message, MAX_DETAIL_CHARS) : null,
+					};
+				}
+			} catch (error) {
+				return {
+					ok: false,
+					status: null,
+					code: "transport_error",
+					retryAfterSeconds: null,
+					entitlementRequired: false,
+					detail: errorDetail(error),
+				};
+			} finally {
+				clearTimeout(timer);
+			}
+			if (retryWaitMs !== null && attempt === 0) {
+				await sleep(retryWaitMs);
+				continue;
+			}
+			if (failure !== null) return failure;
+		}
 	} finally {
-		clearTimeout(timer);
+		feedbackRequestInFlight = false;
 	}
 }
 
@@ -305,7 +372,10 @@ export function formatFeedbackResult(result: FeedbackSendResult): string {
 		return `Feedback sent (HTTP ${result.status})${id}. ${message}`;
 	}
 	if (result.entitlementRequired) {
-		return "Feedback NOT sent: NaN answered 403 entitlement_required — sending feedback needs an active paid subscription (Community, Inference, Premium, Gentle, or an active workspace slot/Space). This is not retried.";
+		return "Feedback NOT sent: NaN answered 403 entitlement_required — sending feedback needs an active paid subscription (Community, Inference, Premium, Gentle, or an active workspace slot/Space); token packs bought without a subscription do not grant access. This is not retried.";
+	}
+	if (result.code === "in_flight") {
+		return "Feedback NOT sent: another feedback request is already in flight; send one report at a time.";
 	}
 	const status = result.status === null ? "no response" : `HTTP ${result.status}`;
 	const code = result.code ? ` ${result.code}` : "";
@@ -326,6 +396,37 @@ export interface FeedbackRateLimit {
 	resetHourMs: number;
 	/** Milliseconds until the daily slot frees up; 0 when not exhausted. */
 	resetDayMs: number;
+	/** Milliseconds until the burst budget allows the next send; 0 when ready. */
+	burstWaitMs: number;
+	/** Whether another feedback request is already in flight in this process. */
+	inFlight: boolean;
+}
+
+/**
+ * Replay the documented burst contract as a local token bucket: capacity 5,
+ * one token refilled every 10 s. Records are keyed per agent dir (conservative
+ * because NaN counts per key across clients).
+ */
+export function feedbackBurstWaitMs(records: readonly FeedbackSendRecord[], now: Date = new Date()): number {
+	const nowMs = now.getTime();
+	const times = records
+		.map((entry) => Date.parse(entry.sent_at))
+		.filter((ms) => Number.isFinite(ms) && ms <= nowMs)
+		.sort((a, b) => a - b);
+	if (times.length === 0) return 0;
+	let tokens = FEEDBACK_BURST_CAPACITY;
+	let last = times[0]!;
+	for (const time of times) {
+		const elapsed = Math.max(0, time - last);
+		tokens = Math.min(FEEDBACK_BURST_CAPACITY, tokens + elapsed / FEEDBACK_BURST_INTERVAL_MS);
+		last = time;
+		if (tokens >= 1) tokens -= 1;
+		else tokens = 0;
+	}
+	const elapsedNow = Math.max(0, nowMs - last);
+	tokens = Math.min(FEEDBACK_BURST_CAPACITY, tokens + elapsedNow / FEEDBACK_BURST_INTERVAL_MS);
+	if (tokens >= 1) return 0;
+	return Math.ceil((1 - tokens) * FEEDBACK_BURST_INTERVAL_MS);
 }
 
 export function defaultFeedbackSendPath(): string {
@@ -410,13 +511,36 @@ export function feedbackRateLimit(
 		}
 	}
 
+	const burstWaitMs = feedbackBurstWaitMs(records, now);
+	const inFlight = feedbackRequestInFlight;
 	return {
-		allowed: usedHour < perHour && usedDay < perDay,
+		allowed: usedHour < perHour && usedDay < perDay && burstWaitMs === 0 && !inFlight,
 		usedHour,
 		usedDay,
 		limitHour: perHour,
 		limitDay: perDay,
 		resetHourMs: usedHour >= perHour && Number.isFinite(oldestHour) ? Math.max(0, oldestHour + HOUR_MS - nowMs) : 0,
 		resetDayMs: usedDay >= perDay && Number.isFinite(oldestDay) ? Math.max(0, oldestDay + DAY_MS - nowMs) : 0,
+		burstWaitMs,
+		inFlight,
 	};
+}
+
+function formatWait(ms: number): string {
+	if (ms <= 0) return "now";
+	const minutes = Math.ceil(ms / 60_000);
+	return minutes >= 60 ? `${Math.ceil(minutes / 60)} h` : `${minutes} min`;
+}
+
+/** Human sentence for a blocked local feedback send; null when the send is allowed. */
+export function feedbackLimitBlockMessage(limit: FeedbackRateLimit, reporter: DebugFeedbackReporter): string | null {
+	if (limit.allowed) return null;
+	if (limit.inFlight) {
+		return "Feedback NOT sent: another feedback request is already in flight; send one report at a time.";
+	}
+	if (limit.burstWaitMs > 0) {
+		return `Feedback NOT sent: local send limit reached (burst spacing) — after ${FEEDBACK_BURST_CAPACITY} consecutive sends wait ${Math.ceil(limit.burstWaitMs / 1000)}s before the next.`;
+	}
+	const wait = limit.resetHourMs > 0 ? limit.resetHourMs : limit.resetDayMs;
+	return `Feedback NOT sent: local send limit reached for reporter "${reporter}" (${limit.usedHour}/${limit.limitHour} in the last hour, ${limit.usedDay}/${limit.limitDay} in the last 24 h; retry in ${formatWait(wait)}). This guard counts this agent dir only.`;
 }

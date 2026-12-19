@@ -21,8 +21,15 @@
  */
 
 import { type Static, Type } from "typebox";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { AgentToolResult, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { capText, nanEmbed, nanRerank, nanStt, nanTts, nanVoices } from "./nan-tools.ts";
+import {
+	runFeedbackFlow,
+	type FeedbackCompleteFn,
+	type FeedbackModelLike,
+	type FeedbackModelRegistryLike,
+} from "./feedback-flow.ts";
 
 interface ToolErrorDetails {
 	error: true;
@@ -44,6 +51,15 @@ function errorResult(error: unknown): NanToolResult {
 	const message = error instanceof Error ? error.message : String(error);
 	return {
 		content: [{ type: "text", text: capText(`NaN media tool failed: ${message}`) }],
+		isError: true,
+		details: { error: true, message: capText(message) },
+	};
+}
+
+function feedbackErrorResult(error: unknown): NanToolResult {
+	const message = error instanceof Error ? error.message : String(error);
+	return {
+		content: [{ type: "text", text: capText(`NaN feedback tool failed: ${message}`) }],
 		isError: true,
 		details: { error: true, message: capText(message) },
 	};
@@ -176,4 +192,81 @@ export function nanMediaTools(): ToolDefinition[] {
 			},
 		},
 	];
+}
+
+// ── feedback tool (issue #119) ────────────────────────────────────────────
+
+const FEEDBACK_PARAMS = Type.Object({
+	description: Type.String({
+		description:
+			"What went wrong and which call to report, in a short sentence (for example \"tool call arguments came back cut\"). Never include API keys, tokens, prompts or personal data",
+	}),
+});
+
+export interface NanFeedbackToolDeps {
+	agentDir?: string;
+	now?: () => Date;
+	fetchFeedback?: typeof fetch;
+	feedbackFile?: string;
+	complete?: FeedbackCompleteFn;
+	modelRegistry?: FeedbackModelRegistryLike;
+	sessionModel?: FeedbackModelLike | undefined;
+	resolveApiKey?: () => Promise<string | undefined>;
+	sleep?: (ms: number) => Promise<void>;
+	feedbackModelSetting?: string;
+}
+
+/**
+ * Deferred `nan_feedback` tool: the same deterministic flow as `/nan-feedback`
+ * with the agent as reporter, so no model needs to build a curl or payload.
+ * Dependencies are injectable for tests; production uses the session context.
+ */
+export function nanFeedbackTool(deps: NanFeedbackToolDeps = {}): ToolDefinition {
+	return {
+		name: "nan_feedback",
+		label: "NaN Feedback",
+		description:
+			"Report a broken NaN call, model answer, docs gap or idea through POST /v1/feedback. Picks the matching local debug turn and drafts the anonymous message with one bounded LLM call; never send secrets, prompts or raw payloads. Use once per problem, then tell the user the report id.",
+		promptGuidelines: [
+			"Use nan_feedback when a NaN API call or model answer is clearly broken; never compose a raw curl or feedback payload yourself.",
+			"Do not include API keys, tokens, prompts or personal data in the description; one report per problem.",
+		],
+		parameters: FEEDBACK_PARAMS,
+		exposure: "deferred",
+		annotations: { destructiveHint: false },
+		execute: async (_toolCallId, params: Static<typeof FEEDBACK_PARAMS>, _signal, _onUpdate, ctx): Promise<NanToolResult> => {
+			try {
+				const description = typeof params.description === "string" ? params.description.trim() : "";
+				if (description === "") {
+					return feedbackErrorResult(new Error("nan_feedback needs a description of what to report."));
+				}
+				const modelRegistry =
+					deps.modelRegistry ?? (ctx?.modelRegistry as unknown as FeedbackModelRegistryLike | undefined);
+				const sessionModel = deps.sessionModel ?? (ctx?.model as unknown as FeedbackModelLike | undefined);
+				const outcome = await runFeedbackFlow({
+					agentDir: deps.agentDir ?? getAgentDir(),
+					now: deps.now?.() ?? new Date(),
+					description,
+					reporter: "agent",
+					modelRegistry,
+					sessionModel,
+					...(deps.complete ? { complete: deps.complete } : {}),
+					...(deps.fetchFeedback ? { fetchFeedback: deps.fetchFeedback } : {}),
+					...(deps.resolveApiKey ? { resolveApiKey: deps.resolveApiKey } : {}),
+					...(deps.feedbackFile ? { feedbackFile: deps.feedbackFile } : {}),
+					...(deps.sleep ? { sleep: deps.sleep } : {}),
+					...(deps.feedbackModelSetting !== undefined ? { feedbackModelSetting: deps.feedbackModelSetting } : {}),
+				});
+				if (outcome.status === "sent") {
+					return wrapResult({
+						content: [{ type: "text", text: outcome.formatted }],
+						details: undefined,
+					});
+				}
+				return feedbackErrorResult(new Error(outcome.message));
+			} catch (error) {
+				return feedbackErrorResult(error);
+			}
+		},
+	};
 }

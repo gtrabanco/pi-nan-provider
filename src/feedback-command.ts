@@ -1,0 +1,203 @@
+/**
+ * `/nan-feedback` and `/nan-settings` commands (issue #119).
+ *
+ * `/nan-feedback` is the deterministic human-facing wrapper around
+ * `src/feedback-flow.ts`: `--yes` sends directly, `--no` prints only the
+ * draft, no flag confirms first, and a missing free argument prompts with
+ * `ctx.ui.input`. `/nan-settings` persists `feedbackModel` in
+ * `<agentDir>/nan-provider.json` (default `qwen4-35b-a3b`, any catalog id, or
+ * `inherit` for the session model).
+ */
+
+import { join } from "node:path";
+import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { resolveNanApiKeyFromRegistry } from "./api-key.ts";
+import { NAN_FEEDBACK_FILE } from "./nan-feedback.ts";
+import {
+	FEEDBACK_USAGE_LINE,
+	checkFeedbackSendLimit,
+	isCatalogFeedbackModelId,
+	parseFeedbackCommandArgs,
+	prepareFeedbackDraft,
+	sendPreparedFeedback,
+	type FeedbackCompleteFn,
+	type FeedbackModelLike,
+	type FeedbackModelRegistryLike,
+} from "./feedback-flow.ts";
+import {
+	FEEDBACK_MODEL_INHERIT,
+	NAN_STATE_FILE,
+	readFeedbackModelSetting,
+	readState,
+	writeFeedbackModelSetting,
+} from "./nan-state.ts";
+
+export interface NanFeedbackCommandDeps {
+	agentDir?: string;
+	now?: () => Date;
+	fetchFeedback?: typeof fetch;
+	feedbackFile?: string;
+	complete?: FeedbackCompleteFn;
+	modelRegistry?: FeedbackModelRegistryLike;
+	sessionModel?: FeedbackModelLike | undefined;
+	resolveApiKey?: (ctx: ExtensionCommandContext) => Promise<string | undefined>;
+	sleep?: (ms: number) => Promise<void>;
+	feedbackModelSetting?: string;
+}
+
+export function registerNanFeedbackCommand(pi: ExtensionAPI, deps: NanFeedbackCommandDeps = {}): void {
+	pi.registerCommand("nan-feedback", {
+		description:
+			"Draft and optionally send an anonymous POST /v1/feedback report from local debug evidence (--yes sends, --no prints only, no flag asks)",
+		handler: async (args: string, ctx: ExtensionCommandContext) => {
+			const parsed = parseFeedbackCommandArgs(args);
+			if (!parsed.ok) {
+				ctx.ui.notify(parsed.error, "warning");
+				return;
+			}
+			const mode = parsed.args.mode;
+			let description = parsed.args.description;
+			if (description === undefined) {
+				const answer = await ctx.ui.input(
+					"What should the feedback report?",
+					"Describe the broken call, model answer or docs gap (never include secrets or prompt content)",
+				);
+				if (answer === undefined || answer.trim() === "") {
+					ctx.ui.notify("Feedback cancelled: nothing sent.", "info");
+					return;
+				}
+				description = answer.trim();
+			}
+
+			const agentDir = deps.agentDir ?? getAgentDir();
+			const now = deps.now?.() ?? new Date();
+			const reporter = "agent" as const;
+			const feedbackFile = deps.feedbackFile ?? join(agentDir, NAN_FEEDBACK_FILE);
+
+			if (mode !== "no") {
+				const check = checkFeedbackSendLimit({ feedbackFile, reporter, now });
+				if (!check.allowed) {
+					ctx.ui.notify(check.message ?? "Feedback NOT sent: local send limit reached.", "warning");
+					return;
+				}
+			}
+
+			const modelRegistry = deps.modelRegistry ?? (ctx.modelRegistry as unknown as FeedbackModelRegistryLike | undefined);
+			const sessionModel = deps.sessionModel ?? (ctx.model as unknown as FeedbackModelLike | undefined);
+			const prepared = await prepareFeedbackDraft({
+				agentDir,
+				now,
+				description,
+				reporter,
+				modelRegistry,
+				sessionModel,
+				...(deps.complete ? { complete: deps.complete } : {}),
+				...(deps.feedbackModelSetting !== undefined ? { feedbackModelSetting: deps.feedbackModelSetting } : {}),
+			});
+			if (!prepared.ok) {
+				ctx.ui.notify(prepared.message, "warning");
+				return;
+			}
+
+			if (mode === "no") {
+				ctx.ui.notify(`Feedback draft (not sent — --no):\n${prepared.draft.summary}`, "info");
+				return;
+			}
+			if (mode === "ask") {
+				ctx.ui.notify(`Feedback draft (not sent yet) — confirm to POST it to NaN:\n${prepared.draft.summary}`, "info");
+				const confirmed = await ctx.ui.confirm("Send this feedback to NaN?", prepared.draft.summary);
+				if (!confirmed) {
+					ctx.ui.notify("Feedback cancelled: nothing sent.", "info");
+					return;
+				}
+			} else {
+				ctx.ui.notify(`Feedback draft (sending — --yes):\n${prepared.draft.summary}`, "info");
+			}
+
+			const apiKey = await (deps.resolveApiKey
+				? deps.resolveApiKey(ctx)
+				: resolveNanApiKeyFromRegistry(ctx.modelRegistry as { getApiKeyForProvider(provider: string): Promise<string | undefined> } | undefined));
+			if (!apiKey) {
+				ctx.ui.notify(
+					'Feedback NOT sent: needs a NaN API key (pi\'s stored credential for "nan" or NAN_API_KEY). Nothing was sent.',
+					"warning",
+				);
+				return;
+			}
+
+			const sent = await sendPreparedFeedback({
+				prepared,
+				apiKey,
+				feedbackFile,
+				now,
+				...(deps.fetchFeedback ? { fetchFeedback: deps.fetchFeedback } : {}),
+				...(deps.sleep ? { sleep: deps.sleep } : {}),
+			});
+			ctx.ui.notify(sent.formatted, sent.result.ok ? "info" : "warning");
+		},
+	});
+}
+
+const SETTINGS_USAGE = "Usage: /nan-settings [status] · /nan-settings feedbackModel <catalog-id|inherit>";
+
+function settingsStatusMessage(): string {
+	const value = readFeedbackModelSetting();
+	const persisted = readState().feedbackModel;
+	const source = typeof persisted === "string" && persisted.trim() !== "" ? "persisted" : "default";
+	return [
+		"NaN provider settings:",
+		`  feedbackModel: ${value} (${source})${value === FEEDBACK_MODEL_INHERIT ? " — uses the session model" : ""}`,
+		`  ${SETTINGS_USAGE}`,
+	].join("\n");
+}
+
+export function registerNanSettingsCommand(pi: ExtensionAPI): void {
+	pi.registerCommand("nan-settings", {
+		description: "NaN provider settings persisted in nan-provider.json (feedbackModel)",
+		getArgumentCompletions: (argumentPrefix: string) => {
+			const prefix = argumentPrefix.trim().toLowerCase();
+			const items = [
+				{ value: "status", label: "status", description: "Show the effective settings" },
+				{ value: "feedbackModel", label: "feedbackModel", description: "Show or set the feedback drafting model" },
+				{ value: "feedbackModel inherit", label: "feedbackModel inherit", description: "Use the session's current model" },
+			];
+			const filtered = items.filter((item) => item.value.startsWith(prefix));
+			return filtered.length > 0 ? filtered : null;
+		},
+		handler: async (args: string, ctx: ExtensionCommandContext) => {
+			const tokens = args.trim().split(/\s+/).filter(Boolean);
+			if (tokens.length === 0 || tokens[0] === "status" || tokens[0] === "show" || tokens[0] === "help") {
+				ctx.ui.notify(settingsStatusMessage(), "info");
+				return;
+			}
+			if (tokens[0] !== "feedbackModel") {
+				ctx.ui.notify(SETTINGS_USAGE, "warning");
+				return;
+			}
+			if (tokens.length === 1) {
+				ctx.ui.notify(settingsStatusMessage(), "info");
+				return;
+			}
+			if (tokens.length > 2) {
+				ctx.ui.notify(SETTINGS_USAGE, "warning");
+				return;
+			}
+			const value = tokens[1]!;
+			if (value !== FEEDBACK_MODEL_INHERIT && !isCatalogFeedbackModelId(value)) {
+				ctx.ui.notify(
+					`Invalid feedbackModel "${value}" — use "inherit" or a NaN catalog id. ${SETTINGS_USAGE}`,
+					"warning",
+				);
+				return;
+			}
+			writeFeedbackModelSetting(value);
+			ctx.ui.notify(
+				`feedbackModel set to "${value}" and persisted in <agentDir>/${NAN_STATE_FILE}.${value === FEEDBACK_MODEL_INHERIT ? " Drafts will use the session's model." : ""}`,
+				"info",
+			);
+		},
+	});
+}
+
+export { FEEDBACK_USAGE_LINE };

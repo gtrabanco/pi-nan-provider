@@ -87,9 +87,10 @@ describe("pi version compatibility (one entrypoint, any runtime)", () => {
 		await extension(pi);
 		expect(recorded.native.length).toBe(PROVIDERS.length);
 		expect(recorded.legacy).toEqual([]);
-		// Issue #85: the five native media tools replace the nan-media MCP server.
-		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
-		expect(recorded.commands.map((c) => c.name)).toEqual(["nan-mcp", "nan-usage", "nan-debug"]);
+		// Issue #85: the five native media tools replace the nan-media MCP server;
+		// issue #119 adds the deferred nan_feedback tool and its two commands.
+		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(recorded.commands.map((c) => c.name)).toEqual(["nan-mcp", "nan-usage", "nan-debug", "nan-feedback", "nan-settings"]);
 		// No MCP surface registers anymore.
 		expect(recorded.mcpServers).toEqual([]);
 	});
@@ -125,7 +126,7 @@ describe("pi version compatibility (one entrypoint, any runtime)", () => {
 		await extension(pi);
 		expect(recorded.native.length).toBe(PROVIDERS.length);
 		expect(recorded.commands).toEqual([]);
-		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 	});
 
 	test("NAN_MEDIA_MCP=0: no media tools register", async () => {

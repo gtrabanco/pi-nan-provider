@@ -61,14 +61,23 @@ export function resolveNanApiKey(registryKey: string | undefined): string | unde
  * Catches any error and returns undefined so the caller can fall back to env.
  */
 export async function tryResolveNanApiKeyViaRegistry(
-	modelRegistry: { getApiKeyForProvider(provider: string): Promise<string | undefined> } | undefined,
+	modelRegistry: { getApiKeyForProvider?(provider: string): Promise<string | undefined> } | undefined,
 ): Promise<string | undefined> {
 	try {
-		return await modelRegistry?.getApiKeyForProvider(NAN_PROVIDER_ID);
+		if (typeof modelRegistry?.getApiKeyForProvider !== "function") return undefined;
+		return await modelRegistry.getApiKeyForProvider(NAN_PROVIDER_ID);
 	} catch {
 		// Registry unavailable — caller falls back to env.
 		return undefined;
 	}
+}
+
+/** Full NaN key resolution for a host context: registry → stored credential → env. */
+export async function resolveNanApiKeyFromRegistry(
+	modelRegistry: { getApiKeyForProvider?(provider: string): Promise<string | undefined> } | undefined,
+): Promise<string | undefined> {
+	const registryKey = await tryResolveNanApiKeyViaRegistry(modelRegistry);
+	return registryKey ?? resolveStoredNanApiKey() ?? (process.env[NAN_API_KEY_ENV] || undefined);
 }
 
 /** Whether NAN_MEDIA_MCP is explicitly set (any value). */

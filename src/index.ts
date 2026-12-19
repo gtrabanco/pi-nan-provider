@@ -23,6 +23,10 @@
  *     the native ProviderImages surface (src/images.ts), usage on
  *     /nan-usage, models on the live catalog. Gate: NAN_MEDIA_MCP=0 or
  *     /nan-mcp disable hides all five.
+ *
+ *  3. Deferred `nan_feedback` tool (issue #119), always registered beside the
+ *     media tools: the agent-facing route to the deterministic feedback flow
+ *     (drafting + sending over POST /v1/feedback).
  */
 
 import type { ExtensionAPI, ProviderConfig } from "@earendil-works/pi-coding-agent";
@@ -31,12 +35,13 @@ import { configureProviderAttribution, resolveProviderAttributionEnabled } from 
 import { registerNanMcpCommand } from "./commands.ts";
 import { registerNanUsageCommand } from "./usage.ts";
 import { registerNanDebugCommand } from "./debug-command.ts";
+import { registerNanFeedbackCommand, registerNanSettingsCommand } from "./feedback-command.ts";
 import { baselineModels } from "./fetch-models.ts";
 import { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
 import { PROVIDERS } from "./providers.ts";
 import { NAN_API_KEY_ENV } from "./api-key.ts";
 import { mediaToolsEnabled } from "./media-gate.ts";
-import { nanMediaTools } from "./nan-tool-defs.ts";
+import { nanFeedbackTool, nanMediaTools } from "./nan-tool-defs.ts";
 
 /**
  * Register a provider on any pi version: the native full-Provider overload
@@ -97,10 +102,23 @@ function registerNativeMediaTools(pi: ExtensionAPI): number {
 		);
 		return 0;
 	}
-	for (const tool of nanMediaTools()) {
+	const tools = nanMediaTools();
+	for (const tool of tools) {
 		pi.registerTool(tool);
 	}
-	return nanMediaTools().length;
+	return tools.length;
+}
+
+/** Register the deferred feedback tool regardless of the media gate (issue #119). */
+function registerFeedbackTool(pi: ExtensionAPI): number {
+	if (typeof pi.registerTool !== "function") {
+		console.warn(
+			"[pi-nan-provider] pi lacks registerTool — nan_feedback tool skipped; upgrade pi for in-task feedback reporting.",
+		);
+		return 0;
+	}
+	pi.registerTool(nanFeedbackTool());
+	return 1;
 }
 
 // ── Extension entrypoint ─────────────────────────────────────────────────
@@ -120,10 +138,13 @@ export default async function nanProviderExtension(pi: ExtensionAPI): Promise<vo
 		await registerProviderCompat(pi, config);
 	}
 	registerNativeMediaTools(pi);
+	registerFeedbackTool(pi);
 	if (typeof pi.registerCommand === "function") {
 		registerNanMcpCommand(pi);
 		registerNanUsageCommand(pi);
 		registerNanDebugCommand(pi);
+		registerNanFeedbackCommand(pi);
+		registerNanSettingsCommand(pi);
 	}
 }
 
