@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.8] - 2026-12-19
+
+### Fixed
+
+- Make the reasoning-only circuit breaker threshold configurable via NAN_REASONING_BREAKER_THRESHOLD and the persisted nan-provider.json entry, and scope the breaker to models registered by this provider. (#73)
+- Extend the reasoning circuit breaker to /v1/responses streams closed without a terminal event (attributed non-retryable failure with cf-ray/attempt_n/duration/call-id) and add the /nan-debug responses_stream_without_terminal_event error subtype. (#116)
+- Add the deterministic /nan-feedback flow, deferred nan_feedback tool, thin published skill and /nan-settings feedbackModel, and harden the shared feedback client with burst spacing, one in-flight send, a single 503 busy retry and the token-pack clarification. (#119)
+- Anchor the feedback burst wait to the most recent send: after five consecutive sends fewer than 10 s apart the next send waits until 10 s have passed since the latest one (EV-2026-12-19 A1), instead of a refill rate measured from the first send. (#119)
+
 ## [1.10.7] - 2026-12-18
 
 ### Fixed
