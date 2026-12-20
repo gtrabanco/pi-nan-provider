@@ -517,8 +517,11 @@ function parseTimeToken(token: string, fallbackDate: Date, _isStart: boolean): D
 
 export type DebugErrorClass = "overflow" | "rate_limited" | "invalid_request" | "transport" | "other";
 
-/** Additive transport subtype that separates server-side silent closes from other transport errors. */
-export type DebugErrorSubtype = "responses_stream_without_terminal_event";
+/** Additive subtype for distinct transport-local failure classes. */
+export type DebugErrorSubtype =
+	| "responses_stream_without_terminal_event"
+	| "admission_timeout"
+	| "admission_queue_full";
 
 const ERROR_PATTERNS: ReadonlyArray<readonly [DebugErrorClass, RegExp]> = [
 	["overflow", /context (?:overflow|window|length)|prompt is too long|maximum context|too many tokens|exceeds? (?:the )?(?:model'?s )?context|origin_response_timeout|\b524\b/i],
@@ -534,8 +537,18 @@ const ERROR_PATTERNS: ReadonlyArray<readonly [DebugErrorClass, RegExp]> = [
  * is a gateway error body (PR #44; scoped by issue #49 — transport/local
  * exception text never reaches the report).
  */
+function classifyAdmissionGuardMessage(message: string | undefined): DebugErrorSubtype | null {
+	if (typeof message !== "string" || message.length === 0) return null;
+	if (message.includes("admission_queue_full")) return "admission_queue_full";
+	if (message.includes("admission_timeout")) return "admission_timeout";
+	return null;
+}
+
 export function classifyErrorMessage(message: string | undefined): DebugErrorClass | null {
 	if (typeof message !== "string" || message.length === 0) return null;
+	// Issue #123: a local admission wait expiry is not a provider transport
+	// failure (no request was spent); classify it as other with its subtype.
+	if (classifyAdmissionGuardMessage(message) !== null) return "other";
 	for (const [kind, pattern] of ERROR_PATTERNS) {
 		if (pattern.test(message)) return kind;
 	}
@@ -549,6 +562,8 @@ export function classifyErrorMessage(message: string | undefined): DebugErrorCla
  * and from the reasoning-only marker cut (both leave the subtype null).
  */
 export function classifyErrorSubtype(message: string | undefined): DebugErrorSubtype | null {
+	const admissionSubtype = classifyAdmissionGuardMessage(message);
+	if (admissionSubtype !== null) return admissionSubtype;
 	if (isResponsesStreamWithoutTerminalEventError(message)) {
 		return "responses_stream_without_terminal_event";
 	}
@@ -590,7 +605,7 @@ export interface DebugTurn {
 	model: string;
 	stop_reason: string;
 	error: DebugErrorClass | null;
-	/** Additive subtype for the responses silent-close class; null for other errors. */
+	/** Additive subtype for a distinct error class (responses silent close, admission guard); null otherwise. */
 	error_subtype?: DebugErrorSubtype | null;
 	response_id: string | null;
 	/**
@@ -1082,7 +1097,9 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 	};
 	let reasoningOnlyCount = 0;
 	let contextOverflowCount = 0;
-	const errorSubtypeCounts: Record<DebugErrorSubtype, number> = {
+	const errorSubtypeCounts: Partial<Record<DebugErrorSubtype, number>> & {
+		responses_stream_without_terminal_event: number;
+	} = {
 		responses_stream_without_terminal_event: 0,
 	};
 
@@ -1194,7 +1211,7 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 					output: numberOrZero(usage.output),
 				});
 				errorCounts[errorClass] += 1;
-				if (errorSubtype) errorSubtypeCounts[errorSubtype] += 1;
+				if (errorSubtype) errorSubtypeCounts[errorSubtype] = (errorSubtypeCounts[errorSubtype] ?? 0) + 1;
 			}
 
 			const key = `${dateOfTurn}\u0000${sessionId}\u0000${model}`;
@@ -1352,13 +1369,13 @@ function renderReadme(report: DebugReport, versions: Record<string, string>): st
 		"- `anonymized_usage.jsonl` — one aggregated row per date/session/model: token counters, turn count, stop-reason counts, cache-hit rate, anomaly signatures.",
 		"- `turns.jsonl` — one row per assistant turn: model, usage counters, stop reason, classified error and additive `error_subtype`, response id, `turn_id` (`<session_id>:<turn>`, the selector `--report` accepts), `call_id` (the gateway `x-litellm-call-id`, else the response id — what the feedback API accepts), `cf_ray` (Cloudflare trace id, null when uncaptured), gateway `created`, terminal `status`, `attempt_n`, and the request parameters (`reasoning_effort`, `max_tokens`, the field actually sent, `stream`).",
 		"- `errors.jsonl` — one row per errored turn: class, additive `error_subtype`, `status`, `cf_ray`, `attempt_n`, the parsed gateway body (`error_type`, `error_code`, `error_param`), its message (200 chars max) and the MD5 hash of the full message. Transport errors carry no message, hash or path. A failed request has no response id, so those three attempt cells are correlated by model and the turn's own span; with concurrent requests to the same model treat them as best-effort — `http_attempts.jsonl` is the authoritative per-attempt record.",
-		"- `http_attempts.jsonl` — one `kind: \"attempt\"` row per HTTP attempt: `status`, the gateway `error_type`/`error_code` parsed from a non-2xx body, whitelisted response headers, `started_at`/`ended_at`/`time_to_header_ms` (start → headers: the early-rejection signal, not the body read), `attempt_n`, `payload_bytes`, request parameters and the process-scoped inflight/60 s counters. `transport_error` is the fetch-rejection class (`TypeError`, `AbortError`, …), never its message. One `kind: \"response\"` row per completed request carries the gateway `response_id`/`created`, the terminal `status`, the attempt count, `duration_ms` (first attempt start → completion, retries included), the token `usage` (`prompt_tokens`/`completion_tokens`/`reasoning_tokens`/`cache_read_tokens`) and the raw `finish_reason`. Retries pi-ai hides from the transcript are rows here.",
+		"- `http_attempts.jsonl` — one `kind: \"attempt\"` row per HTTP attempt: `status`, the gateway `error_type`/`error_code` parsed from a non-2xx body, whitelisted response headers, `started_at`/`ended_at`/`time_to_header_ms` (start → headers: the early-rejection signal, not the body read), `attempt_n`, `payload_bytes`, `admission_wait_ms` (issue #123 admission delay before this attempt), request parameters and the process-scoped inflight/60 s counters. `transport_error` is the fetch-rejection class (`TypeError`, `AbortError`, …), never its message. One `kind: \"response\"` row per completed request carries the gateway `response_id`/`created`, the terminal `status`, the attempt count, `duration_ms` (first attempt start → completion, retries included), the token `usage` (`prompt_tokens`/`completion_tokens`/`reasoning_tokens`/`cache_read_tokens`) and the raw `finish_reason`. Retries pi-ai hides from the transcript are rows here.",
 		"- `anomalies.jsonl` — duplicate `id`/`created` pairs captured by the provider, with both `cf-ray` values (see issue #35).",
-		"- `metadata.json` — versions, catalog provenance, window, `topic_hash`, redaction counters, `error_summary`, `error_subtypes` (`responses_stream_without_terminal_event` counts) and `attempt_summary` (status counts, 429 ratio per model and per model-hour, longest 429 streak).",
+		"- `metadata.json` — versions, catalog provenance, window, `topic_hash`, redaction counters, `error_summary`, `error_subtypes` (`responses_stream_without_terminal_event`, `admission_timeout`, `admission_queue_full` counts when present) and `attempt_summary` (status counts, 429 ratio per model and per model-hour, longest 429 streak).",
 		"",
 		"## Error subtype",
 		"",
-		"`error_subtype` is `responses_stream_without_terminal_event` when pi-ai threw `OpenAI Responses stream ended before a terminal response event`: NaN's `/v1/responses` gateway returned HTTP 200 and closed the SSE stream without `response.completed`, `response.incomplete` or `response.failed`. The class stays `transport` with the terminal `status` (200); the subtype keeps this server-side silent close distinct from a proxy timeout and from a reasoning-only stream cut (both leave `error_subtype` null).",
+		"`error_subtype` is `responses_stream_without_terminal_event` when pi-ai threw `OpenAI Responses stream ended before a terminal response event`: NaN's `/v1/responses` gateway returned HTTP 200 and closed the SSE stream without `response.completed`, `response.incomplete` or `response.failed`. The class stays `transport` with the terminal `status` (200); the subtype keeps this server-side silent close distinct from a proxy timeout and from a reasoning-only stream cut (both leave `error_subtype` null). It is `admission_timeout` or `admission_queue_full` when the local issue #123 admission guard refused a request before spending it; the class is `other` because no provider response existed.",
 		"",
 		"## What is never collected",
 		"",

@@ -36,6 +36,8 @@ export interface NanProviderState {
 	reasoningBreakerThreshold?: number;
 	/** Persisted feedback drafting model: a catalog id or "inherit" (issue #119). */
 	feedbackModel?: string;
+	/** Persisted admission mode (issue #123): off, shadow or enforce. */
+	admissionMode?: string;
 }
 
 export type BridgeKey = keyof NanProviderState;
@@ -146,4 +148,15 @@ export function readFeedbackModelSetting(): string {
 /** Persist the feedback model setting (catalog id or `inherit`). */
 export function writeFeedbackModelSetting(value: string): void {
 	writeState({ feedbackModel: value });
+}
+
+/** Persisted admission mode setting; absent/blank means the default applies. */
+export function readAdmissionModeSetting(): string | undefined {
+	const value = readState().admissionMode;
+	return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+}
+
+/** Persist the admission mode setting (off, shadow or enforce). */
+export function writeAdmissionModeSetting(value: string): void {
+	writeState({ admissionMode: value });
 }

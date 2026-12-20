@@ -370,6 +370,7 @@ describe("issue #49 — payload, request parameters and redaction shape (O6, O7)
 
 		const attempt = entries.find((entry): entry is HttpAttemptRecord => entry.kind === "attempt")!;
 		expect(Object.keys(attempt).sort()).toEqual([
+			"admission_wait_ms",
 			"attempt_n",
 			"ended_at",
 			"error_code",
@@ -390,6 +391,8 @@ describe("issue #49 — payload, request parameters and redaction shape (O6, O7)
 			"transport_error",
 		]);
 		expect(attempt.payload_bytes).toBeGreaterThan(0);
+		// Issue #123: no admission wrapper was in the chain, so no wait.
+		expect(attempt.admission_wait_ms).toBe(0);
 		const serialized = JSON.stringify(entries);
 		expect(serialized).not.toContain("PROMPT-SECRET-LITERAL");
 		expect(serialized.toLowerCase()).not.toContain("authorization");

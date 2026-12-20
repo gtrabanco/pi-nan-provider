@@ -44,6 +44,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createBoundedJsonlSink } from "./jsonl-sink.ts";
+import { ADMISSION_ATTEMPT_STATE, type AdmissionAttemptState } from "./admission.ts";
 import { isObject } from "./value-utils.ts";
 import type { AssistantMessage, ProviderStreams } from "@earendil-works/pi-ai";
 
@@ -113,6 +114,8 @@ export interface HttpAttemptRecord {
 	error_code: string | null;
 	/** Fetch-rejection class (`error.name`), null when a response arrived. */
 	transport_error: string | null;
+	/** Milliseconds the admission layer (issue #123) delayed before this attempt; 0 when none. */
+	admission_wait_ms?: number;
 }
 
 /** One completed logical request, joining the gateway id back to the turn. */
@@ -410,6 +413,8 @@ export function withHttpAttemptCapture(api: ProviderStreams, options: HttpAttemp
 	): ReturnType<ProviderStreams["stream"]> => {
 		const requestId = nextRequestId();
 		const opts = { ...((streamOptions ?? {}) as Record<string, unknown>) };
+		const admissionState: AdmissionAttemptState = { admissionWaitMs: 0 };
+		(opts as unknown as Record<PropertyKey, unknown>)[ADMISSION_ATTEMPT_STATE] = admissionState;
 		const state: {
 			payloadBytes: number | null;
 			request: HttpAttemptRequestParams | null;
@@ -525,6 +530,7 @@ export function withHttpAttemptCapture(api: ProviderStreams, options: HttpAttemp
 					error_type: errorType,
 					error_code: errorCode,
 					transport_error: transportError,
+					admission_wait_ms: admissionState.admissionWaitMs,
 				};
 				try {
 					options.sink.record(entry);

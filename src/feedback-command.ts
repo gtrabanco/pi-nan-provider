@@ -26,10 +26,18 @@ import {
 	type FeedbackModelRegistryLike,
 } from "./feedback-flow.ts";
 import {
+	ADMISSION_MODES,
+	DEFAULT_ADMISSION_MODE,
+	NAN_ADMISSION_MODE_ENV,
+	type AdmissionMode,
+} from "./admission.ts";
+import {
 	FEEDBACK_MODEL_INHERIT,
 	NAN_STATE_FILE,
+	readAdmissionModeSetting,
 	readFeedbackModelSetting,
 	readState,
+	writeAdmissionModeSetting,
 	writeFeedbackModelSetting,
 } from "./nan-state.ts";
 
@@ -139,28 +147,43 @@ export function registerNanFeedbackCommand(pi: ExtensionAPI, deps: NanFeedbackCo
 	});
 }
 
-const SETTINGS_USAGE = "Usage: /nan-settings [status] · /nan-settings feedbackModel <catalog-id|inherit>";
+const SETTINGS_USAGE =
+	"Usage: /nan-settings [status] · /nan-settings feedbackModel <catalog-id|inherit> · /nan-settings admission <off|shadow|enforce>";
+
+function effectiveAdmissionMode(): { mode: string; source: "env" | "persisted" | "default" } {
+	const envRaw = process.env[NAN_ADMISSION_MODE_ENV]?.trim();
+	if (envRaw) return { mode: envRaw.toLowerCase(), source: "env" };
+	const persisted = readAdmissionModeSetting();
+	if (persisted !== undefined) return { mode: persisted.toLowerCase(), source: "persisted" };
+	return { mode: DEFAULT_ADMISSION_MODE, source: "default" };
+}
 
 function settingsStatusMessage(): string {
 	const value = readFeedbackModelSetting();
 	const persisted = readState().feedbackModel;
 	const source = typeof persisted === "string" && persisted.trim() !== "" ? "persisted" : "default";
+	const admission = effectiveAdmissionMode();
 	return [
 		"NaN provider settings:",
 		`  feedbackModel: ${value} (${source})${value === FEEDBACK_MODEL_INHERIT ? " — uses the session model" : ""}`,
+		`  admission: ${admission.mode} (${admission.source}) — off | shadow | enforce`,
 		`  ${SETTINGS_USAGE}`,
 	].join("\n");
 }
 
 export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 	pi.registerCommand("nan-settings", {
-		description: "NaN provider settings persisted in nan-provider.json (feedbackModel)",
+		description: "NaN provider settings persisted in nan-provider.json (feedbackModel, admission)",
 		getArgumentCompletions: (argumentPrefix: string) => {
 			const prefix = argumentPrefix.trim().toLowerCase();
 			const items = [
 				{ value: "status", label: "status", description: "Show the effective settings" },
 				{ value: "feedbackModel", label: "feedbackModel", description: "Show or set the feedback drafting model" },
 				{ value: "feedbackModel inherit", label: "feedbackModel inherit", description: "Use the session's current model" },
+				{ value: "admission", label: "admission", description: "Show or set the admission mode" },
+				{ value: "admission off", label: "admission off", description: "Disable the admission layer" },
+				{ value: "admission shadow", label: "admission shadow", description: "Record admission window evidence without waiting" },
+				{ value: "admission enforce", label: "admission enforce", description: "Wait in the bounded admission queue" },
 			];
 			const filtered = items.filter((item) => item.value.startsWith(prefix));
 			return filtered.length > 0 ? filtered : null;
@@ -169,6 +192,30 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 			const tokens = args.trim().split(/\s+/).filter(Boolean);
 			if (tokens.length === 0 || tokens[0] === "status" || tokens[0] === "show" || tokens[0] === "help") {
 				ctx.ui.notify(settingsStatusMessage(), "info");
+				return;
+			}
+			if (tokens[0] === "admission") {
+				if (tokens.length === 1) {
+					ctx.ui.notify(settingsStatusMessage(), "info");
+					return;
+				}
+				if (tokens.length > 2) {
+					ctx.ui.notify(SETTINGS_USAGE, "warning");
+					return;
+				}
+				const requested = tokens[1]!.toLowerCase();
+				if (!(ADMISSION_MODES as readonly string[]).includes(requested)) {
+					ctx.ui.notify(
+						`Invalid admission mode "${tokens[1]}" — use off, shadow or enforce. ${SETTINGS_USAGE}`,
+						"warning",
+					);
+					return;
+				}
+				writeAdmissionModeSetting(requested as AdmissionMode);
+				ctx.ui.notify(
+					`admission set to "${requested}" and persisted in <agentDir>/${NAN_STATE_FILE}.${process.env[NAN_ADMISSION_MODE_ENV]?.trim() ? ` Env ${NAN_ADMISSION_MODE_ENV}=${process.env[NAN_ADMISSION_MODE_ENV]} overrides it this session.` : ""}`,
+					"info",
+				);
 				return;
 			}
 			if (tokens[0] !== "feedbackModel") {

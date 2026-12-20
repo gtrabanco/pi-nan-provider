@@ -49,6 +49,12 @@ import { createCacheAnomalyFileSink, withCacheAnomalyCapture, type CacheAnomalyS
 import { createResponseRayFileSink, type ResponseRaySink } from "./response-rays.ts";
 import { createHttpAttemptFileSink, withHttpAttemptCapture, type HttpAttemptSink } from "./http-attempts.ts";
 import {
+	createAdmissionShadowFileSink,
+	withAdmissionLayer,
+	type AdmissionConfig,
+	type AdmissionSink,
+} from "./admission.ts";
+import {
 	applyMidConvoSystemSetting,
 	createMidConvoCollapseFileSink,
 	resolveMidConvoSystemSetting,
@@ -98,6 +104,10 @@ export interface NanCompatibleProviderOptions {
 	httpAttemptSink?: HttpAttemptSink;
 	/** Sink for the mid-conversation system-message repair sidecar (issue #58); defaults to the agent-dir JSONL file. */
 	midConvoSink?: MidConvoCollapseSink;
+	/** Sink for the admission shadow sidecar (issue #123); defaults to the agent-dir JSONL file. */
+	admissionShadowSink?: AdmissionSink;
+	/** Explicit admission config (tests); omitted resolves env/persisted per POST. */
+	admissionConfig?: AdmissionConfig;
 }
 
 /**
@@ -429,6 +439,12 @@ export async function createNanCompatibleProvider(
 	const imageModels = baselineImageModels(source);
 	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
 	const midConvoSink = options.midConvoSink ?? createMidConvoCollapseFileSink();
+	const admissionSink = options.admissionShadowSink ?? createAdmissionShadowFileSink();
+	const admissionOptions = {
+		providerId: config.id,
+		sink: admissionSink,
+		...(options.admissionConfig ? { config: options.admissionConfig } : {}),
+	};
 
 	return withStaleCatalogOverlay(
 		// The cast is the toModel seam in reverse: the runtime Model objects are
@@ -498,14 +514,17 @@ export async function createNanCompatibleProvider(
 			api: {
 				"openai-completions": withHttpAttemptCapture(
 					withCacheAnomalyCapture(
-						withContextOverflowClassification(
-							withMidConvoSystemGuard(
-								withReasoningOnlyStreamGuard(
-									wrapApiForStrictSanitization(apiFactory()),
-									reasoningGuardOptions,
+						withAdmissionLayer(
+							withContextOverflowClassification(
+								withMidConvoSystemGuard(
+									withReasoningOnlyStreamGuard(
+										wrapApiForStrictSanitization(apiFactory()),
+										reasoningGuardOptions,
+									),
+									{ sink: midConvoSink },
 								),
-								{ sink: midConvoSink },
 							),
+							admissionOptions,
 						),
 						{
 							sink: options.cacheAnomalySink ?? createCacheAnomalyFileSink(),
@@ -516,14 +535,17 @@ export async function createNanCompatibleProvider(
 				),
 				"openai-responses": withHttpAttemptCapture(
 					withCacheAnomalyCapture(
-						withContextOverflowClassification(
-							withMidConvoSystemGuard(
-								withReasoningOnlyStreamGuard(
-									wrapApiForStrictSanitization(responsesFactory()),
-									reasoningGuardOptions,
+						withAdmissionLayer(
+							withContextOverflowClassification(
+								withMidConvoSystemGuard(
+									withReasoningOnlyStreamGuard(
+										wrapApiForStrictSanitization(responsesFactory()),
+										reasoningGuardOptions,
+									),
+									{ sink: midConvoSink },
 								),
-								{ sink: midConvoSink },
 							),
+							admissionOptions,
 						),
 						{
 							sink: options.cacheAnomalySink ?? createCacheAnomalyFileSink(),
