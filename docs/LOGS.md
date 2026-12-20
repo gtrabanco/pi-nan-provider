@@ -4417,3 +4417,11 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Summary:** Applied issue #123 (in-process admission layer: per-key 60 s exact window, shadow + enforce, throttle/quota 429 classification, `admission_wait_ms` evidence, fail-loud config, NaN-only, README dual + jai-inference credit, changeset, unit ledgers) and opened PR #124 against `main` with `Closes #123`; branch pushed with the pre-push gate green, then folded the owner's external-verify corrections (fleet count, refusal token, AGENTS staleness) and the owner's ratification of shadow as the final admission default.
 - **Decisions:** D-123-01 default mode `shadow` now ratified by the owner (commit `7ef4493`); D-123-04 admission sits in the fetch path with the #49 tap outermost via a shared per-stream symbol state; wait refusals (`admission_timeout`/`admission_queue_full`) are local errors, never faked 429s; the #49 attempt-shape exact-key pin gained `admission_wait_ms` with justification/approval records; PR #124 title/body composed agent-autonomously with the AI sign-off and `Closes #123`.
 - **Next:** Owner reviews/merges PR #124 (open, awaiting human merge); after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md` (PATCH, version stays 1.10.8 until release).
+
+## 2026-12-20T23:59:59Z — fix/123-admission-layer — session close reconciliation
+
+**Summary:** /log-session closing pass for the issue #123 admission-layer session. The rich narrative entry above (2026-12-20T23:39:52Z) was already appended and committed; this pass reconciled two parallel log commits that landed on the pushed branch (b748de4, 64fdcee) with the local HEAD, preserved both (append-only), merged them, and pushed. `session-close close` refused at HEAD because its appendedOnly baseline (HEAD:docs/LOGS.md) already contained the same entry relative to the working copy — not a lost entry, a commit-order artifact.
+
+**Decisions:** Mandated by the turn contract: re-run the append so `session-close close` can exit 0 on the current tree, and append only — no past entry edited or deleted.
+
+**→ Next:** Owner merges PR #124 (OPEN, MERGEABLE, forge-verified) — https://github.com/gtrabanco/pi-nan-provider/pull/124; after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md`.
