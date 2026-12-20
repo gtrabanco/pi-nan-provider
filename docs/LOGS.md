@@ -4396,3 +4396,24 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Timestamp:** 2026-12-20T23:59:59Z
 - **Branch:** fix/123-admission-layer
 - **Files:** 3 (AGENTS.md, SPEC.md, decisions.md) + docs/LOGS.md
+
+## 2026-12-20T23:39:07Z — fix/123-admission-layer — session log (verify receipts → corrections → owner decisions)
+
+**Summary:** This session ran the full cycle for issue #123 (in-process admission layer) after the apply: executed the read-only EXTERNAL VERIFY over the `94345f0..de86ec7` diff (verdict NEEDS-DECISION, 1 blocker + 2 advisories), then the owner-directed correction batch triaging all three findings (B1 sidecar fleet count fixed, A1 resolved as recorded decision D-123-10 with the `admission_timeout` → `admission_wait_exceeded` token rename + truthful retry invitation, A2 AGENTS staleness fixed), committed and pushed it (`8110022`, pre-push gates green), presented the pending decisions with quantified live-data replay (`nan-http-attempts.jsonl`, 23.5k POSTs: 215 gateway 429s, 88 recovered on attempt 2, 127 dead; dead carried Retry-After p50 17 s / p90 60 s; enforce with stock knobs would have retained only 17/127 vs 104/127 with Retry-After feedback), and recorded the owner's ratification of `shadow` as the final admission default (D-123-01, `7ef4493`). PR #124 verified MERGEABLE on the forge.
+
+**Decisions:** (1) A1 folded as decision, not code-forced — the wait-expiry refusal is time-based (the 60 s window drains), unlike the #63/#116 deterministic cuts, measured recovery 47/100 on attempt 2; retryability kept BY DECISION via the truthful message invitation, token renamed so pi-ai's retry pattern can never match an accidental substring; `admission_queue_full` stays non-retryable. (2) Owner ratified `shadow` as the final default with the replay data attached — enforce deferred until shadow calibrates the knobs (`NAN_ADMISSION_RPM=40`, `NAN_ADMISSION_MAX_WAIT_MS>=45000` retro-derived from the 127 dead 429s). (3) npm tarball check (1.10.7/1.10.8 lack `src/admission.ts`) proved zero released-surface exposure for the token rename. (4) Correction batch committed as one slice, linear history preserved (owner merges manually; no rebase, fast-forward push since origin/main had not moved).
+
+**→ Next:** Owner merges PR #124 (https://github.com/gtrabanco/pi-nan-provider/pull/124, OPEN, MERGEABLE) when ready; after merge, `bun run release` (or CI `version_mode: auto`) consumes `.changesets/2026-12-20-fix-edd20df7.md`. Later, read `nan-admission-shadow.jsonl` after some days of shadow data and decide enforce activation with the tuned knobs.
+
+- **Timestamp:** 2026-12-20T23:39:07Z
+- **Branch:** fix/123-admission-layer
+- **Commits:** 7 (`94345f0d…7ef4493e`)
+- **Files:** 21
+- **PR state (forge-verified):** #124 OPEN, MERGEABLE — awaiting the human merge
+
+## 2026-12-20T23:39:52Z — fix/123-admission-layer — narrative
+- **Commits:** 7 (`94345f0d…7ef4493e`)
+- **Files:** 21 files
+- **Summary:** Applied issue #123 (in-process admission layer: per-key 60 s exact window, shadow + enforce, throttle/quota 429 classification, `admission_wait_ms` evidence, fail-loud config, NaN-only, README dual + jai-inference credit, changeset, unit ledgers) and opened PR #124 against `main` with `Closes #123`; branch pushed with the pre-push gate green, then folded the owner's external-verify corrections (fleet count, refusal token, AGENTS staleness) and the owner's ratification of shadow as the final admission default.
+- **Decisions:** D-123-01 default mode `shadow` now ratified by the owner (commit `7ef4493`); D-123-04 admission sits in the fetch path with the #49 tap outermost via a shared per-stream symbol state; wait refusals (`admission_timeout`/`admission_queue_full`) are local errors, never faked 429s; the #49 attempt-shape exact-key pin gained `admission_wait_ms` with justification/approval records; PR #124 title/body composed agent-autonomously with the AI sign-off and `Closes #123`.
+- **Next:** Owner reviews/merges PR #124 (open, awaiting human merge); after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md` (PATCH, version stays 1.10.8 until release).
