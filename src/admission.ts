@@ -12,7 +12,7 @@
  *     real 429 so the threshold and `x-should-retry` criterion can be measured;
  *   - enforce phase (opt-in): bounded FIFO wait up to `NAN_ADMISSION_MAX_WAIT_MS`
  *     and `NAN_ADMISSION_MAX_QUEUED`; a wait beyond budget fails before the
- *     request with `admission_timeout` (never a fake gateway 429); a real
+ *     request with `admission_wait_exceeded` (never a fake gateway 429); a real
  *     throttle 429's `Retry-After` feeds the window as measured feedback;
  *   - `admission_wait_ms` is handed to the #49 attempt tap through a per-stream
  *     symbol state so every wait has evidence;
@@ -337,7 +337,7 @@ export interface AdmissionPostRecord {
 	rpm_limit: number;
 	would_wait_ms: number;
 	waited_ms: number;
-	decision: "admit" | "would_wait" | "waited" | "timeout" | "queue_full";
+	decision: "admit" | "would_wait" | "waited" | "wait_exceeded" | "queue_full";
 	error?: string;
 }
 
@@ -414,15 +414,25 @@ export function readAdmissionShadow(filePath?: string): AdmissionShadowRecord[] 
 
 // ── sliding window + bounded FIFO gate ────────────────────────────────────
 
-export const ADMISSION_TIMEOUT_CODE = "admission_timeout";
+/**
+ * Wait-expiry refusal token. Deliberately free of any word pi-ai's
+ * `RETRYABLE_PROVIDER_ERROR_PATTERN` matches by ACCIDENT (no bare `timeout`, no
+ * status code): retryability is carried by the message's explicit invitation
+ * (D-123-10), so the pattern can never match something nobody decided.
+ */
+export const ADMISSION_WAIT_EXCEEDED_CODE = "admission_wait_exceeded";
 export const ADMISSION_QUEUE_FULL_CODE = "admission_queue_full";
 
 export class AdmissionWaitError extends Error {
-	readonly code: typeof ADMISSION_TIMEOUT_CODE | typeof ADMISSION_QUEUE_FULL_CODE;
+	readonly code:
+		| typeof ADMISSION_WAIT_EXCEEDED_CODE
+		| typeof ADMISSION_QUEUE_FULL_CODE;
 	readonly waitedMs: number;
 	readonly wouldWaitMs: number;
 	constructor(
-		code: typeof ADMISSION_TIMEOUT_CODE | typeof ADMISSION_QUEUE_FULL_CODE,
+		code:
+			| typeof ADMISSION_WAIT_EXCEEDED_CODE
+			| typeof ADMISSION_QUEUE_FULL_CODE,
 		message: string,
 		waitedMs = 0,
 		wouldWaitMs = 0,
@@ -502,10 +512,16 @@ export interface AdmissionOutcome {
 	windowPosts: number;
 }
 
-function timeoutMessage(model: string, maxWaitMs: number, waitedMs: number): string {
+function waitExceededMessage(model: string, maxWaitMs: number, waitedMs: number): string {
+	// D-123-10: the refusal is time-based (the 60 s window drains), so the turn is
+	// retried BY DECISION — pi's retry loop and any manual retry both re-enter the
+	// window, and admission re-checks it before spending anything. The invitation
+	// sentence is what pi-ai's retry pattern reads; the token carries none of its
+	// words, so retryability can never come from an accidental substring again.
 	return (
-		`${ADMISSION_TIMEOUT_CODE}: the request was not sent because the admission wait exceeded ${maxWaitMs}ms ` +
-		`(model ${model}; waited ${waitedMs}ms; local admission guard, no provider request was made).`
+		`${ADMISSION_WAIT_EXCEEDED_CODE}: the request was not sent because the admission wait exceeded its ${maxWaitMs}ms budget ` +
+		`(model ${model}; waited ${waitedMs}ms; local admission guard, no provider request was made). ` +
+		`This is a time-based refusal and no request was spent: you can retry your request once the 60 s window drains; the guard re-checks it before sending.`
 	);
 }
 
@@ -545,8 +561,8 @@ async function drainGate(gate: KeyGate): Promise<void> {
 				const waited = Math.max(0, nowMs - waiter.arrival);
 				waiter.reject(
 					new AdmissionWaitError(
-						ADMISSION_TIMEOUT_CODE,
-						timeoutMessage(waiter.model, waiter.maxWaitMs, waited),
+						ADMISSION_WAIT_EXCEEDED_CODE,
+						waitExceededMessage(waiter.model, waiter.maxWaitMs, waited),
 						waited,
 						waiter.initialWouldWait,
 					),
@@ -595,8 +611,8 @@ async function acquireAdmission(options: AcquireOptions): Promise<AdmissionOutco
 		}
 		if (wait > config.maxWaitMs) {
 			throw new AdmissionWaitError(
-				ADMISSION_TIMEOUT_CODE,
-				timeoutMessage(model, config.maxWaitMs, 0),
+				ADMISSION_WAIT_EXCEEDED_CODE,
+				waitExceededMessage(model, config.maxWaitMs, 0),
 				0,
 				wait,
 			);
@@ -731,7 +747,7 @@ export function withAdmissionLayer(api: ProviderStreams, options: AdmissionLayer
 				outcome = await acquireAdmission({ fingerprint, model: modelId, config, now, sleep });
 			} catch (error) {
 				if (error instanceof AdmissionWaitError) {
-					const decision = error.code === ADMISSION_TIMEOUT_CODE ? "timeout" : "queue_full";
+					const decision = error.code === ADMISSION_WAIT_EXCEEDED_CODE ? "wait_exceeded" : "queue_full";
 					try {
 						const gate = gateFor(fingerprint);
 						pruneWindow(gate, now());

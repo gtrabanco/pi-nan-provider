@@ -43,7 +43,7 @@ the outcome or adding hidden retries.
 - With `enforce`, over-limit requests wait in FIFO order up to
   `NAN_ADMISSION_MAX_WAIT_MS`, with `admission_wait_ms` recorded on the #49
   attempt row; a wait that cannot fit fails before the request with
-  `admission_timeout`, and a real 429 still returns intact with its `Retry-After`
+  `admission_wait_exceeded` (D-123-10; named `admission_timeout` at apply time), and a real 429 still returns intact with its `Retry-After`
   feeding the window.
 - `off` is an explicit no-op; bad env values fail loudly with the variable name
   and value.
@@ -55,8 +55,8 @@ the outcome or adding hidden retries.
 | C1 | S1, S3, S5 | `src/admission.ts` owns an exact 60 s sliding window per hashed API-key fingerprint; every POST joins it; over-limit requests in shadow compute `would_wait_ms` and never wait; `off` records nothing and never waits; different fingerprints have independent windows. | `bun test test/issue-123-admission.test.ts` exits 0 (`shadow` group) |
 | C2 | S3.3, S3.4, S4 | Every real 429 is classified throttle vs quota from headers (`Retry-After`, `rate-limit-*`) and body text; unknown defaults to throttle (uncertain) in shadow; the bounded `nan-admission-shadow.jsonl` sidecar records the classification, the message excerpt and `no_wait_correct`; a throttle Retry-After feeds the enforce window while a quota 429 does not. | same suite (`classification` + `shadow` + `enforce` groups) |
 | C3 | S3.1, S3.2, S3.6, S4 | The wrapper only acts on models from its provider id; a 429 is returned untouched with the full #49 attempt evidence (status, headers, body not stored) and zero hidden extra fetches; credentials are never logged or stored raw and multi-key rotation is absent. | same suite (`shadow` + `attempt tap` + `only-NaN` groups) |
-| C4 | S3.4, S3.5, S5 | `admission_wait_ms` is present on the #49 attempt record (0 in shadow, real wait in enforce) and visible in the report's `http_attempts.jsonl`; `/nan-debug` exposes the `admission_timeout` error subtype; configuration defaults are `shadow` / 60 rpm / 30 s / 32; invalid env values throw loudly before any request. | same suite (`configuration` + `attempt tap` + `/nan-debug` groups) |
-| C5 | S4.2, S4.3, S5 | Enforce waits FIFO until the oldest POST leaves the window; a wait beyond `maxWaitMs` throws `admission_timeout` before the request/fetch; the queue bound refuses extras with `admission_queue_full`; both are recorded in the sidecar. | same suite (`enforce` group) |
+| C4 | S3.4, S3.5, S5 | `admission_wait_ms` is present on the #49 attempt record (0 in shadow, real wait in enforce) and visible in the report's `http_attempts.jsonl`; `/nan-debug` exposes the `admission_wait_exceeded` error subtype; configuration defaults are `shadow` / 60 rpm / 30 s / 32; invalid env values throw loudly before any request. | same suite (`configuration` + `attempt tap` + `/nan-debug` groups) |
+| C5 | S4.2, S4.3, S5 | Enforce waits FIFO until the oldest POST leaves the window; a wait beyond `maxWaitMs` throws `admission_wait_exceeded` before the request/fetch; the queue bound refuses extras with `admission_queue_full`; both are recorded in the sidecar. | same suite (`enforce` group) |
 | C6 | S5, S1 | `/nan-settings admission <off\|shadow\|enforce>` validates and persists in `nan-provider.json`; status reports the effective mode and source; env wins over persisted. | same suite (`settings` group) |
 | C7 | S1, repo AGENTS.md | Wrapper chain in `src/provider-factory.ts` is attempt tap → anomaly capture → admission → overflow classifier → mid-convo repair → reasoning-only guard → sanitizer for both api entries; existing #49/#35/#3/#58/#63/#116 suites remain green; README EN/ES mirrors document the feature and credit `Javi3Code/jai-inference` in the footer; one PATCH changeset cites #123 and `package.json` version stays untouched. | `bun test` exits 0; `bun run typecheck` exits 0; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0; changeset/shape `rg` checks in Evidence |
 
@@ -71,7 +71,7 @@ the outcome or adding hidden retries.
 - `src/nan-state.ts` — persisted `admissionMode` setting.
 - `src/feedback-command.ts` — `/nan-settings admission` key, validation and
   status display.
-- `src/debug-report.ts` — additive `admission_timeout`/`admission_queue_full`
+- `src/debug-report.ts` — additive `admission_wait_exceeded`/`admission_queue_full`
   error subtypes; attempt rows (including `admission_wait_ms`) stay in the
   report's `http_attempts.jsonl`.
 - `test/issue-123-admission.test.ts` (new) — frozen-failure corpus.
@@ -234,6 +234,7 @@ Computed with the resolved CLI over the planned set:
 | 2026-12-20 | O8, O9 — docs parity | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0; `rg -q "Javi3Code/jai-inference" README.md README.es.md` exits 0; both READMEs document the admission feature, env vars, `/nan-settings admission`, sidecar and credit; `AGENTS.md` records the facts; badges match package version 1.10.8 | ok |
 | 2026-12-20 | O10 — release metadata + docs state | `.changesets/2026-12-20-fix-edd20df7.md` cites issue 123 with type fix; `git diff 94345f0 -- package.json \| rg -q '^[+-].*"version"'` exits 1 (version 1.10.8 unchanged); `rg -n "Author: Pi\|Generated by AI\|Co-authored-by" src test scripts` finds no AI stamp in code; unit-doc validate → `{"ok": true, "violations": []}` | ok |
 | 2026-12-20 | O11, O12 — gates + differential | Foreground `bun test` 1220 pass / 0 fail / 7954 expect / 81 files (two loaded-host runs: wall 7.11–9.76 s, user CPU 4.29–4.37 s; ≤5 s budget recorded with host-load context as in #119); `bun run typecheck` exit 0 (135 files); base `94345f0` vs change differential over shared debug/feedback fixture → `DIFF_CLEAN` (0 differences; rendered README intentionally revised); scratch removed | ok |
+| 2026-12-20 | Correction batch (external-verify receipt 2026-12-20) — O13 (B1), O14 (A1/D-123-10), O15 (A2) | Correction corpus `test/issue-123-corrections.test.ts` RED at `de86ec7` (3 fail / 2 control pass: fleet counts, old-token retryability) → green after the batch (5 pass / 0 fail / 8 expect). Unit acceptance corpus re-run green 16/0/86; issue #68 delegation suite green 12/0/53; error-class differential battery (14 real-world messages + both queue-full shapes) → `DIFF_CLEAN` against the receipt head; full `bun test` 1225 pass / 0 fail / 7962 expect / 82 files; `bun run typecheck` exit 0 (136 files); README parity exit 0, credit present, badges 1.10.8, version untouched, no AI stamps; `unit-doc validate` → `{"ok": true, "violations": []}`. Fleet count now five in `src/jsonl-sink.ts`, matching both READMEs; AGENTS #77 bullet lists five sidecars and four creators; refusal token `admission_wait_exceeded` with the D-123-10 truthful invitation synced across src/tests/README/AGENTS/SPEC. | ok |
 
 ## Progress log
 
@@ -241,6 +242,7 @@ Computed with the resolved CLI over the planned set:
 2026-12-20 — P2: implemented `src/admission.ts` (config/fingerprint/classifier/exact window/FIFO gate/bounded sidecar/wrapper) and wired `src/http-attempts.ts`, `src/provider-factory.ts`; updated `test/issue-49-http-attempts.test.ts` shape pin for the required `admission_wait_ms` field with a decisions justification/approval row; new suite green.
 2026-12-20 — P3: `admissionMode` in `src/nan-state.ts`, `/nan-settings admission` validation/status in `src/feedback-command.ts`, additive `admission_timeout`/`admission_queue_full` subtypes in `src/debug-report.ts` keeping existing `error_subtypes` exact counts unchanged.
 2026-12-20 — P4/P5: README EN/ES mirrors + mandatory jai-inference footer credit, AGENTS facts, PATCH changeset, differential `DIFF_CLEAN`, unit ledgers/evidence updated, obligations 12/12 verified, session log appended; awaiting owner external verification.
+2026-12-20 — P6 correction batch: external-verify receipt triaged (B1 fix, A1 fix-by-decision D-123-10, A2 fix); correction corpus authored RED-first (`test/issue-123-corrections.test.ts`); `src/jsonl-sink.ts` fleet count repaired to five; refusal token renamed to `admission_wait_exceeded` across `src/admission.ts`, `src/debug-report.ts`, both READMEs, AGENTS and the unit surfaces with the truthful retry-invitation message; D-123-10 records the retryability decision; O13–O15 verified on foreground validators; obligations 15/15 verified; full gates green (1225/0/7962/82 + typecheck 136 files); awaiting owner re-verification of the correction batch.
 
 ## Next
 

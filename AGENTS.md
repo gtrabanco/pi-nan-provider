@@ -1498,9 +1498,10 @@ gtrabanco/pi-nan-provider@<version>` to every registered model (pi-ai
 
 - **Evidence sidecars: one bounded writer with a 10 % watermark (issue #77,
   measured 2026-12-08).** `src/jsonl-sink.ts` owns the append/compact contract
-  for the three local sidecars (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`,
-  `nan-mid-convo-system.jsonl`); the three `create*FileSink` creators delegate to
-  it. The old copies kept exactly `maxLines` rows after a compact, so the next
+  for the five bounded sidecars (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`,
+  `nan-mid-convo-system.jsonl`, `nan-feedback-sends.jsonl` and, since issue
+  #123, `nan-admission-shadow.jsonl`); the four `create*FileSink` creators plus
+  `recordFeedbackSend`'s inline sink delegate to it. The old copies kept exactly `maxLines` rows after a compact, so the next
   append made `lines = maxLines + 1` and compacted again: once a file reached its
   cap **every record rewrote the whole file** — measured 253–1003 ms per record on
   a 27 MB / 50 000-line attempts sidecar, a per-turn stall for real sessions and
@@ -1732,7 +1733,7 @@ observed_at}`, newest 50,000 lines, best-effort — `src/response-rays.ts`)
   `uncertain: true`) and `no_wait_correct` in the bounded
   `nan-admission-shadow.jsonl` sidecar (`createBoundedJsonlSink`). `enforce`
   waits FIFO up to `NAN_ADMISSION_MAX_WAIT_MS` (30000) and `NAN_ADMISSION_MAX_QUEUED`
-  (32), failing before the request with `admission_timeout` / `admission_queue_full`
+  (32), failing before the request with `admission_wait_exceeded` / `admission_queue_full`
   (sidecar row + `/nan-debug` `error_subtype`, class `other`) rather than a fake
   429; a real throttle 429's `Retry-After` feeds the window, quota does not.
   `NAN_ADMISSION_RPM` defaults to 60 and all four env vars fail loudly on invalid

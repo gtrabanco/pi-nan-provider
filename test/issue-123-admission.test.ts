@@ -400,7 +400,7 @@ describe("issue #123 — enforce mode waits FIFO and bounds the queue", () => {
 		expect(posts[1]!.would_wait_ms).toBe(59_000);
 	});
 
-	test("a wait that would exceed maxWaitMs fails BEFORE spending the request with admission_timeout", async () => {
+	test("a wait that would exceed maxWaitMs fails BEFORE spending the request with admission_wait_exceeded", async () => {
 		const { rows, sink } = memorySink();
 		const api = withAdmissionLayer(fakeApi(), {
 			providerId: "nan",
@@ -412,13 +412,13 @@ describe("issue #123 — enforce mode waits FIFO and bounds the queue", () => {
 		await run(api, fetchImpl, "sk-a");
 		const second = await run(api, fetchImpl, "sk-a");
 		expect(second.stopReason).toBe("error");
-		expect(second.errorMessage).toContain("admission_timeout");
+		expect(second.errorMessage).toContain("admission_wait_exceeded");
 		expect(calls()).toBe(1);
-		const timeout = rows.find((row) => row.kind === "post" && row.decision === "timeout") as Extract<
+		const timeout = rows.find((row) => row.kind === "post" && row.decision === "wait_exceeded") as Extract<
 			AdmissionShadowRecord,
 			{ kind: "post" }
 		>;
-		expect(timeout.error).toBe("admission_timeout");
+		expect(timeout.error).toBe("admission_wait_exceeded");
 		expect(timeout.waited_ms).toBe(0);
 	});
 
@@ -624,7 +624,7 @@ describe("issue #123 — /nan-settings admission and /nan-debug visibility", () 
 		expect(notifications.at(-1)!.message).toContain("admission: enforce");
 	});
 
-	test("/nan-debug exposes admission_timeout subtype and admission_wait_ms", async () => {
+	test("/nan-debug exposes admission_wait_exceeded subtype and admission_wait_ms", async () => {
 		const dir = scratch();
 		const sessions = join(dir, "sessions", "--x--");
 		mkdirSync(sessions, { recursive: true });
@@ -639,7 +639,7 @@ describe("issue #123 — /nan-settings admission and /nan-debug visibility", () 
 						provider: "nan",
 						model: "qwen3.6",
 						stopReason: "error",
-						errorMessage: "admission_timeout: the request was not sent",
+						errorMessage: "admission_wait_exceeded: the request was not sent",
 						usage: { input: 0, output: 0, totalTokens: 0 },
 						timestamp: Date.parse("2026-12-20T11:30:00.000Z"),
 					},
@@ -673,13 +673,13 @@ describe("issue #123 — /nan-settings admission and /nan-debug visibility", () 
 		);
 		const report = await buildDebugReport({ agentDir: dir, now: NOW, windowDays: 1 });
 		const turn = report.turns[0]!;
-		expect(turn.error_subtype).toBe("admission_timeout");
+		expect(turn.error_subtype).toBe("admission_wait_exceeded");
 		const attemptRow = report.httpAttempts.find(
 			(entry): entry is HttpAttemptRecord => entry.kind === "attempt",
 		);
 		expect(attemptRow?.admission_wait_ms).toBe(5_000);
 		const rendered = renderDebugReport(report);
 		expect(rendered.files["http_attempts.jsonl"]).toContain('"admission_wait_ms":5000');
-		expect(rendered.files["turns.jsonl"]).toContain('"admission_timeout"');
+		expect(rendered.files["turns.jsonl"]).toContain('"admission_wait_exceeded"');
 	});
 });
