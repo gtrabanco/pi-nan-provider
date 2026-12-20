@@ -4315,3 +4315,113 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Summary:** Confirmed the owner's CI bug — publish.yml's `find .changesets -exec git rm {} + || true` never deleted the consumed fragments because `bun run release` already removes them from disk, so every release (v1.10.7, v1.10.8) shipped with the fragments still committed. Fixed by staging the deletions (`git add -- .changesets`), dropped the 4 already-stamped fragments from the tree, and added the owner-requested `--auto` version mode to the release tooling.
 - **Decisions:** `--auto` infers MAJOR from any `breaking` fragment, MINOR from any `feature` fragment (the `feature` type existed but no bump ever read it), else PATCH; explicit modes keep AGENTS.md precedence (forced > pi-align > breaking > auto) and `--auto` with zero fragments is refused like an empty PATCH — never infers silently. Implemented RED-first (5 new cases in test/release-changesets.test.ts) with a justification row in test/decisions.md and unit ledger docs/fix/release-auto-version-mode-2026-12-19/. No changeset: release tooling + CI workflow are outside the released surface per the 2026-12-17 lightweight-changesets policy. A `bun run fmt` pass that reformatted ~260 pre-existing non-conforming files was reverted wholesale — only intentional changes ride this branch.
 - **Next:** PR #122 open (forge-verified just now), awaiting the human merge; after merge, the next `bun run release` (or CI `version_mode: auto`) will consume future fragments and actually delete them from the tree in the `release: vX.Y.Z` commit.
+
+## 2026-12-20T16:54:39Z — fix/123-admission-layer — local-apply issue #123
+
+**Goal**: apply issue #123 — in-process admission layer (exact per-key 60 s window, shadow + enforce, throttle/quota 429 classification, bounded FIFO wait, NaN-only scope, fail-loud config, evidence in #49 attempt rows, README dual + credit, changeset).
+
+**Intent resolution**: `proceed` — issue #123 OPEN on the forge; tree clean on `main` @ `94345f0` (package 1.10.8); no prior implementation; resolved CLI `@gtrabanco/agentic-workflow@5.1.0-canary.20261218.2`; computed tier `standard`; worked inline per aw-apply.
+
+**Done**
+
+- `src/admission.ts` (new): config resolver with fail-loud env vars (`NAN_ADMISSION_MODE`/`RPM`/`MAX_WAIT_MS`/`MAX_QUEUED`, defaults `shadow`/`60`/`30000`/`32`), SHA-256 API-key fingerprint, deterministic throttle-vs-quota 429 classifier (headers + text, unknown → throttle uncertain), exact 60 s sliding window per fingerprint, bounded FIFO gate for enforce with `admission_timeout` / `admission_queue_full` before spending a request, bounded `nan-admission-shadow.jsonl` sink/reader reusing `src/jsonl-sink.ts`, fetch wrapper that only delays (never retries or rewrites a response), throttle Retry-After feedback, NaN-only scope.
+- `src/http-attempts.ts`: per-stream symbol state shared with admission, `admission_wait_ms` emitted on every attempt record (optional for fixture compatibility); `test/issue-49-http-attempts.test.ts` exact-shape pin updated with justification/approval rows.
+- `src/provider-factory.ts`: admission wrapper inserted between #35 anomaly capture and #3/#18 overflow classifier for both api entries, with injectable `admissionShadowSink` / `admissionConfig`.
+- `src/nan-state.ts` + `src/feedback-command.ts`: persisted `admissionMode` and `/nan-settings admission <off|shadow|enforce>` validation/status.
+- `src/debug-report.ts`: additive `admission_timeout`/`admission_queue_full` `error_subtype` values (class `other`) without changing existing `error_subtypes` exact counts; report README documents the #49 field and subtype.
+- `test/issue-123-admission.test.ts` (new, RED first on base `94345f0`: missing `src/admission.ts`): 16 cases / 86 expects covering config, fingerprint, classification, shadow counts/intact 429/off, enforce wait/timeout/queue/Retry-After/quota, only-NaN scope, #49 attempt interaction, `/nan-settings admission`, `/nan-debug` subtype + attempt evidence.
+- README EN/ES mirrors (feature row, env table, `/nan-settings` command row, admission section, badge 1.10.8) + mandatory footer credit to `Javi3Code/jai-inference`; `AGENTS.md` verified-facts bullet; PATCH changeset `.changesets/2026-12-20-fix-edd20df7.md`; unit `docs/fix/123-admission-layer/` with ledgers/decisions/evidence (obligations 12/12 verified, unit-doc validate ok); `test/decisions.md` rows.
+
+**Decisions**: D-123-01 default `shadow` (issue recommendation, owner left pending — external verifier can flip via env or `/nan-settings`); D-123-02 RPM default 60; D-123-03 deterministic classifier with 300 s Retry-After quota threshold and uncertain default throttle; D-123-04 fetch-path wrapper + #49 symbol state; D-123-05 local timeout/queue-full errors as additive subtypes; D-123-06 persisted admissionMode; D-123-07 fail-loud env; D-123-08 docs/changeset/version untouched; D-123-09 no repo-wide fmt rewrite.
+
+**Checks**: `bun test test/issue-123-admission.test.ts` → 16 pass / 0 fail / 86 expect; full `bun test` → 1220 pass / 0 fail / 7954 expect / 81 files (two loaded-host runs: wall 7.11–9.76 s, user CPU 4.29–4.37 s; ≤5 s budget note as in #119); `bun run typecheck` → exit 0 (135 files); base-vs-change debug/report differential → `DIFF_CLEAN`; README heading parity exit 0; credit + changeset + version-untouched + no-AI-stamp checks ok; unit-doc validate `{"ok": true, "violations": []}`; scratch removed; no live probe or credit spent.
+
+**Not portable here (reported, not hand-written)**: `.agentic-workflow/journal/` and `docs/ROADMAP.md` do not exist in this clone, so the session entry is appended to `docs/LOGS.md` and there is no roadmap row to route through `ceremony roadmap`.
+
+**Next**: owner external verification of the diff on branch `fix/123-admission-layer`; no push/PR created.
+
+- **Timestamp:** 2026-12-20T17:06:55Z
+- **Branch:** fix/123-admission-layer
+- **Commits:** 3 (`3bd6f1b`, `9febd36`, `aaf235e`)
+- **Files:** 15 (src/admission.ts new + wiring, new suite, #49 shape pin, README EN/ES, AGENTS, LOGS, changeset, unit ledgers)
+- **Summary:** Opened PR #124 (https://github.com/gtrabanco/pi-nan-provider/pull/124) against `main` with `Closes #123`; branch pushed with the pre-push gate green (catalog regen + bun test + typecheck).
+- **Decisions:** PR title/body composed agent-autonomously (not owner words) and carry the English sign-off "Automatically generated using AI"; `Closes #123` because the unit delivers the issue's acceptance criteria. SHA-bound commit range for audit-pr: `3bd6f1b`..`aaf235e`.
+- **Next:** Owner review/merge of PR #124; after merge `bun run release` (or CI `version_mode: auto`) consumes `.changesets/2026-12-20-fix-edd20df7.md` (PATCH, version stays 1.10.8 until release).
+
+## 2026-12-20T19:45:00Z — fix/123-admission-layer — correction batch for the 2026-12-20 EXTERNAL VERIFY receipt
+
+**Goal**: apply the owner instruction "triage and fix those that deserve to fix … check you haven't broke another different thing" against the unit's first EXTERNAL VERIFY receipt (1 blocker, 2 advisories) — one correction batch, correction bounds respected.
+
+**Intent resolution**: `proceed` — receipt exists, no corrections landed since; triage: B1 → fix; A1 → fix-by-decision (D-123-10: the wait-expiry refusal is TIME-BASED, not the #63/#116 deterministic-cut class, so retryability is kept but made explicit — truthful invitation sentence + token renamed so pi-ai's retry pattern can never match an accidental substring); A2 → fix (stale counts).
+
+**Frozen-failure corpus (RED first)**: `test/issue-123-corrections.test.ts` — 3 fail / 2 control pass at `de86ec7` (fleet counts, old-token retryability); controls pin queue-full non-retryability and real throttle/transport wording retryability.
+
+**Done**
+
+- B1: `src/jsonl-sink.ts:5-9` — "four local evidence sidecars" → "five bounded evidence sidecars" with the full fleet list (`nan-admission-shadow.jsonl` #123 named), "All five share this writer"; matches README.md:114 / README.es.md:114 (which already said five).
+- A1 (D-123-10, recorded in the unit's decisions.md): refusal token renamed `admission_timeout` → `admission_wait_exceeded` (no retry-pattern word inside); the refusal message now carries the truthful invitation `you can retry your request once the 60 s window drains; the guard re-checks it before sending` — retryability comes from the recorded decision (measured 47/100 burst 429s recovered on attempt 2; bounded ≤ pi maxRetries × maxWaitMs; every attempt evidenced by `admission_wait_ms`), never from an accidental substring. Governed surfaces synced: the sidecar `decision` cell (`timeout` → `wait_exceeded`), the `AdmissionWaitError.code`/const, `/nan-debug` subtype + metadata README prose (`src/debug-report.ts`), acceptance corpus (`test/issue-123-admission.test.ts`), README EN/ES, AGENTS #123 bullet, SPEC C4/C5/Objective, planning-obligation rows O6/O14. Rationale contrasts #63/#116: those describe an unchanging condition (retryable → burned 2 h in #63's session); this one asks for a re-send after a knowable wait.
+- A2: AGENTS #77 bullet — "three local sidecars" → five bounded sidecars (the fleet list gained `nan-feedback-sends.jsonl` and `nan-admission-shadow.jsonl`) and the delegation clause now counts the four `create*FileSink` creators plus `recordFeedbackSend`'s inline sink.
+- Unit ledgers: O13/O14/O15 (receipt-driven) cut as `planned`, flipped `verified` only on foreground validators; PE-011/PE-012 added; Evidence correction row + Progress log P6 appended; path-protection justification rows record every touched path; `unit-doc validate` → `{"ok": true, "violations": []}`.
+
+**Checks (foreground)**
+
+- `bun test test/issue-123-corrections.test.ts` → 5 pass / 0 fail / 8 expect (RED→green).
+- `bun test test/issue-123-admission.test.ts` → 16 pass / 0 fail / 86 expect; `bun test test/issue-68-shared-helpers.test.ts` → 12 pass / 0 fail / 53 expect (delegation invariant intact).
+- Error-class differential battery (14 real-world messages + queue-full shapes, receipt-head archive vs worktree) → `DIFF_CLEAN` outside the intended rename; #116 exact-count and #49 shape pins green.
+- Full `bun test` → 1225 pass / 0 fail / 7962 expect / 82 files (two runs: 4.41–11.98 s wall on the loaded host — same budget caveat as the P5 row); `bun run typecheck` → exit 0 (136 files).
+- README parity exit 0; jai-inference credit present; badges 1.10.8 == `package.json` (untouched); `rg "Author: Pi|Generated by AI|Co-authored-by" src test scripts` → clean.
+- Formatter discipline (D-123-09): the touched src/test/README/AGENTS files were already in the pre-existing `bun fmt` offender set at base; the new correction suite is fmt-clean; the need-format count moved 258 → 256 (one unit table became conforming), no new offender introduced.
+
+**Lesson (folded into D-123-10's context)**: 1.10.7–1.10.8 tarballs were pull-checked on npm — no published release carries the admission layer (changeset pending), so the rename has zero released-surface exposure; only this branch's local sidecar/transcript rows could hold the old token, and the rename is recorded in D-123-10 for their reader.
+
+**Next**: owner re-verification of the correction batch on `fix/123-admission-layer` (one recheck limited to the receipt's blocker + advisories per correction bounds); PR #124 already open for the base unit.
+
+- **Timestamp:** 2026-12-20T19:45:00Z
+- **Branch:** fix/123-admission-layer
+- **Files:** 13 (src/admission.ts, src/debug-report.ts, src/jsonl-sink.ts, test/issue-123-admission.test.ts, test/issue-123-corrections.test.ts new, README EN/ES, AGENTS, unit ledgers ×4)
+
+
+## 2026-12-20T23:59:59Z — fix/123-admission-layer — owner ratifies `shadow` as the final default (D-123-01)
+
+**Goal**: record the owner's decision "Okey, pues shadow como modo por defecto" on the unit's one truly pending decision (D-123-01, issue #123 left the default open).
+
+**Decision context presented**: live replay of the owner's own `nan-http-attempts.jsonl` (23,543 POSTs, 2026-12-17 → 12-20): 215 gateway 429s, 88 requests recovered on attempt 2, 127 dead; the dead carried Retry-After p50 17 s / p90 60 s; enforce with the stock knobs (rpm 60, wait 30 s) would have retained only 17/127, while Retry-After feedback retention reaches 104/127 → keep shadow measuring; activate enforce later with tuned knobs (`NAN_ADMISSION_RPM=40`, `NAN_ADMISSION_MAX_WAIT_MS>=45000`), no release needed.
+
+**Done**: AGENTS.md #123 bullet (pending → owner-ratified), SPEC "Known pre-existing issues" bullet closed with the ratification + data, D-123-01 memory updated with the decision and its evidence. No code change: `shadow` was already the shipped default and the corpus already pins it (`DEFAULT_ADMISSION_MODE` test at test/issue-123-admission.test.ts).
+
+**Checks**: `unit-doc validate` → ok; correction + acceptance suites 21 pass / 0 fail; full gates unchanged from 8110022 (no src/ delta in this commit).
+
+**Next**: owner merges PR #124 manually when ready.
+
+- **Timestamp:** 2026-12-20T23:59:59Z
+- **Branch:** fix/123-admission-layer
+- **Files:** 3 (AGENTS.md, SPEC.md, decisions.md) + docs/LOGS.md
+
+## 2026-12-20T23:39:07Z — fix/123-admission-layer — session log (verify receipts → corrections → owner decisions)
+
+**Summary:** This session ran the full cycle for issue #123 (in-process admission layer) after the apply: executed the read-only EXTERNAL VERIFY over the `94345f0..de86ec7` diff (verdict NEEDS-DECISION, 1 blocker + 2 advisories), then the owner-directed correction batch triaging all three findings (B1 sidecar fleet count fixed, A1 resolved as recorded decision D-123-10 with the `admission_timeout` → `admission_wait_exceeded` token rename + truthful retry invitation, A2 AGENTS staleness fixed), committed and pushed it (`8110022`, pre-push gates green), presented the pending decisions with quantified live-data replay (`nan-http-attempts.jsonl`, 23.5k POSTs: 215 gateway 429s, 88 recovered on attempt 2, 127 dead; dead carried Retry-After p50 17 s / p90 60 s; enforce with stock knobs would have retained only 17/127 vs 104/127 with Retry-After feedback), and recorded the owner's ratification of `shadow` as the final admission default (D-123-01, `7ef4493`). PR #124 verified MERGEABLE on the forge.
+
+**Decisions:** (1) A1 folded as decision, not code-forced — the wait-expiry refusal is time-based (the 60 s window drains), unlike the #63/#116 deterministic cuts, measured recovery 47/100 on attempt 2; retryability kept BY DECISION via the truthful message invitation, token renamed so pi-ai's retry pattern can never match an accidental substring; `admission_queue_full` stays non-retryable. (2) Owner ratified `shadow` as the final default with the replay data attached — enforce deferred until shadow calibrates the knobs (`NAN_ADMISSION_RPM=40`, `NAN_ADMISSION_MAX_WAIT_MS>=45000` retro-derived from the 127 dead 429s). (3) npm tarball check (1.10.7/1.10.8 lack `src/admission.ts`) proved zero released-surface exposure for the token rename. (4) Correction batch committed as one slice, linear history preserved (owner merges manually; no rebase, fast-forward push since origin/main had not moved).
+
+**→ Next:** Owner merges PR #124 (https://github.com/gtrabanco/pi-nan-provider/pull/124, OPEN, MERGEABLE) when ready; after merge, `bun run release` (or CI `version_mode: auto`) consumes `.changesets/2026-12-20-fix-edd20df7.md`. Later, read `nan-admission-shadow.jsonl` after some days of shadow data and decide enforce activation with the tuned knobs.
+
+- **Timestamp:** 2026-12-20T23:39:07Z
+- **Branch:** fix/123-admission-layer
+- **Commits:** 7 (`94345f0d…7ef4493e`)
+- **Files:** 21
+- **PR state (forge-verified):** #124 OPEN, MERGEABLE — awaiting the human merge
+
+## 2026-12-20T23:39:52Z — fix/123-admission-layer — narrative
+- **Commits:** 7 (`94345f0d…7ef4493e`)
+- **Files:** 21 files
+- **Summary:** Applied issue #123 (in-process admission layer: per-key 60 s exact window, shadow + enforce, throttle/quota 429 classification, `admission_wait_ms` evidence, fail-loud config, NaN-only, README dual + jai-inference credit, changeset, unit ledgers) and opened PR #124 against `main` with `Closes #123`; branch pushed with the pre-push gate green, then folded the owner's external-verify corrections (fleet count, refusal token, AGENTS staleness) and the owner's ratification of shadow as the final admission default.
+- **Decisions:** D-123-01 default mode `shadow` now ratified by the owner (commit `7ef4493`); D-123-04 admission sits in the fetch path with the #49 tap outermost via a shared per-stream symbol state; wait refusals (`admission_timeout`/`admission_queue_full`) are local errors, never faked 429s; the #49 attempt-shape exact-key pin gained `admission_wait_ms` with justification/approval records; PR #124 title/body composed agent-autonomously with the AI sign-off and `Closes #123`.
+- **Next:** Owner reviews/merges PR #124 (open, awaiting human merge); after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md` (PATCH, version stays 1.10.8 until release).
+
+## 2026-12-20T23:59:59Z — fix/123-admission-layer — session close reconciliation
+
+**Summary:** /log-session closing pass for the issue #123 admission-layer session. The rich narrative entry above (2026-12-20T23:39:52Z) was already appended and committed; this pass reconciled two parallel log commits that landed on the pushed branch (b748de4, 64fdcee) with the local HEAD, preserved both (append-only), merged them, and pushed. `session-close close` refused at HEAD because its appendedOnly baseline (HEAD:docs/LOGS.md) already contained the same entry relative to the working copy — not a lost entry, a commit-order artifact.
+
+**Decisions:** Mandated by the turn contract: re-run the append so `session-close close` can exit 0 on the current tree, and append only — no past entry edited or deleted.
+
+**→ Next:** Owner merges PR #124 (OPEN, MERGEABLE, forge-verified) — https://github.com/gtrabanco/pi-nan-provider/pull/124; after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md`.

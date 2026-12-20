@@ -2,11 +2,11 @@
  * Bounded, best-effort JSONL sidecar writer (issue #77).
  * https://github.com/gtrabanco/pi-nan-provider/issues/77
  *
- * The package keeps four local evidence sidecars in pi's agent dir —
+ * The package keeps five bounded evidence sidecars in pi's agent dir —
  * `nan-http-attempts.jsonl` (#49), `nan-response-rays.jsonl` (#35),
- * `nan-mid-convo-system.jsonl` (#58) and `nan-feedback-sends.jsonl` (#103).
- * All four share this writer, and all
- * four stopped being bounded in practice: the overflow compact kept exactly
+ * `nan-mid-convo-system.jsonl` (#58), `nan-feedback-sends.jsonl` (#103) and
+ * `nan-admission-shadow.jsonl` (#123). All five share this writer, and
+ * all five stopped being bounded in practice: the overflow compact kept exactly
  * `maxLines` rows, so the next append made `lines = maxLines + 1` and compacted
  * again. Once a file reached its cap, **every record rewrote the whole file**
  * (measured at 253–1003 ms per record on a 27 MB / 50 000-line attempts

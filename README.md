@@ -1,7 +1,7 @@
 # @gtrabanco/𝜋-nan-provider
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/version-1.10.7-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
+[![Version](https://img.shields.io/badge/version-1.10.8-blue)](https://github.com/gtrabanco/pi-nan-provider/releases)
 [![Built with NaN](https://nan.builders/badge/built-with-nan-compact.svg)](https://cloud.nan.builders/r/7GK06FX8)
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + native media tools for [pi](https://github.com/earendil-works/pi).
@@ -54,6 +54,10 @@ Get a key from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user s
 | `NAN_NO_ATTRIBUTION` | — | `1` / `true` / `yes` / `on` removes the `X-Pi-Provider` attribution header. Live-evaluated: applies on the next request without a restart. |
 | `NAN_MIDCONVO_SYSTEM` | on | `0` / `false` / `no` removes the mid-conversation system-message flag; `1` / `true` / `on` forces it. Re-read on every model read (see [Mid-conversation system messages](#-mid-conversation-system-messages)). |
 | `NAN_REASONING_BREAKER_THRESHOLD` | `2` | Consecutive reasoning-only cuts of one model before the circuit breaker makes the turn non-retryable. Integer ≥ 1 sets the trip point; invalid values fall back to 2; `0` / `off` disables the breaker so every cut stays retryable. Explicit env wins over the persisted `reasoningBreakerThreshold` in `<agentDir>/nan-provider.json`. The guard applies to models registered by this provider only; the `nan_truncation` marker is NaN-gateway-specific. |
+| `NAN_ADMISSION_MODE` | `shadow` | Admission layer mode (`off` / `shadow` / `enforce`, issue #123). Explicit env wins over the persisted `admissionMode` set by `/nan-settings admission`. Shadow counts every POST in a 60 s window per hashed API key and records `would_wait_ms` without waiting; enforce waits in a bounded FIFO queue; `off` records and waits for nothing. An invalid value fails loudly before a request. |
+| `NAN_ADMISSION_RPM` | `60` | Exact sliding-window threshold per API-key fingerprint for the admission layer. Positive integer; invalid values fail loudly. The shadow sidecar records the measured window so the real threshold can be calibrated. |
+| `NAN_ADMISSION_MAX_WAIT_MS` | `30000` | Enforce-only cap on the FIFO wait. A wait that cannot fit fails before the request as `admission_wait_exceeded` (never a fake gateway 429). Non-negative integer; invalid values fail loudly. |
+| `NAN_ADMISSION_MAX_QUEUED` | `32` | Enforce-only cap on simultaneous queued requests. An extra waiter fails before the request as `admission_queue_full`. Positive integer; invalid values fail loudly. |
 | `NAN_MEDIA_MCP` | — | Per-session override (`0` or `false` disables the media tools). |
 | `NAN_BASE_URL` | `https://api.nan.builders/v1` | Inference base for **every NaN surface** — chat, models, images, usage and the media tools. Validated through one shared resolver: `https://` only, with plain `http://` accepted solely for a loopback host (`localhost`, `127.0.0.1`, `::1`) — the Bearer key never travels over plain http. An invalid value fails loudly at provider load. |
 
@@ -106,7 +110,8 @@ The flags the catalog manages (details in the sections below):
 | **Cache-anomaly evidence** | `cf-ray` capture on the repeated `id` + `created` gateway signature ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) plus the deterministic `/nan-debug` collector ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) with per-error evidence, every response's `cf-ray` joined into `turns.jsonl` (S11), flexible `--interval` windows ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) and the HTTP attempt tap ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, whitelisted headers, invisible retries (`attempt_n`), process-scoped concurrency/RPM and `payload_bytes` — the zip carries no prompt or tool content unless you opt in. |
 | **Feedback reporting** | `/nan-debug --report <turn-id\|last>` composes an anonymous `POST /v1/feedback` report from one turn — model, classified error, HTTP status, attempts, duration and the gateway call id, never prompt, completion, body or path — prints the exact JSON and sends it only after your confirmation; a `403 entitlement_required` is reported as a paid-subscription requirement (token packs without a subscription do not grant access) and never retried; `503 busy` retries once after `Retry-After`; one request is allowed in flight and five consecutive sends are spaced by 10 s; a local counter refuses past the documented agent/human limits ([#103](https://github.com/gtrabanco/pi-nan-provider/issues/103), [#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)). |
 | **Deterministic feedback flow** | `/nan-feedback [--yes\|--no] [what to report]` reads a compact local turn index, makes one bounded LLM call to pick the turn and draft `type` + `message`, and sends through the shared `POST /v1/feedback` client: `--yes` sends directly, `--no` prints only the draft, and no flag confirms first; `request_id`, `model`, `client` and `reporter` always come from captured evidence, never the LLM, and secret-like text is rejected. The deferred `nan_feedback` tool exposes the same core to agents (published thin `nan-feedback` skill: it never composes `curl` or raw payloads), and `/nan-settings feedbackModel <catalog-id\|inherit>` chooses the drafting model (default unlimited `qwen4-35b-a3b`, or `inherit` for the session model) ([#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)). |
-| **Bounded evidence sidecars** | The four local sidecars (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`, `nan-feedback-sends.jsonl`) compact with a 10 % watermark instead of rewriting the whole file on every record once they reach their cap, and the test suite owns its own agent dir, so no test writes fake rows into `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
+| **In-process admission layer** | `src/admission.ts` sits between the #35 anomaly capture and the #3/#18 overflow classifier and smooths NaN's per-minute 429 burst with an exact 60 s sliding window per hashed API-key fingerprint plus a bounded FIFO queue ([#123](https://github.com/gtrabanco/pi-nan-provider/issues/123)). `shadow` (default) never waits: it records `would_wait_ms`, throttle-vs-quota classification of every real 429 (headers and text) and whether skipping the wait was right in the bounded `nan-admission-shadow.jsonl` sidecar. `enforce` waits up to `NAN_ADMISSION_MAX_WAIT_MS` and fails with `admission_wait_exceeded` / `admission_queue_full` before spending a request; every wait is recorded as `admission_wait_ms` on the #49 attempt row. A 429 the gateway still returns reaches the caller and every sidecar unchanged — postpone, never hide; no hidden retries, no credential rotation, NaN-only scope, fail-loud env vars and an explicit `off` switch. |
+| **Bounded evidence sidecars** | The five local sidecars (`nan-http-attempts.jsonl`, `nan-response-rays.jsonl`, `nan-mid-convo-system.jsonl`, `nan-feedback-sends.jsonl`, `nan-admission-shadow.jsonl`) compact with a 10 % watermark instead of rewriting the whole file on every record once they reach their cap, and the test suite owns its own agent dir, so no test writes fake rows into `~/.pi/agent` ([#77](https://github.com/gtrabanco/pi-nan-provider/issues/77)). |
 | **pi integration** | Model refresh driven by pi's Models runtime, per-model `models.json` overrides, and the extension changelog (`pi.changelogPath`) that pi shows after an update. The streaming API is bound to the pi-ai instance the host itself loaded: when a host entrypoint is available it is authoritative, so a failed host-anchored resolve stops the load with a typed error naming it instead of binding a stale copy from the extension's own tree ([#90](https://github.com/gtrabanco/pi-nan-provider/issues/90)); with no entrypoint the extension prints one informational notice (stdout, never stderr) and reads its own tree. |
 
 Commands:
@@ -118,7 +123,7 @@ Commands:
 | `/nan-debug [topic] [--window N] [--interval FLEX] [--out path] [--emit] [--include-prompts] [--include-tools] [--all]` | Redacted, reproducible evidence package for NaN; content is opt-in |
 | `/nan-debug --report <turn-id\|last> [--type T] [--reporter human\|agent]` | Compose one call's anonymous feedback report and send it to `POST /v1/feedback` after your confirmation |
 | `/nan-feedback [--yes\|--no] [what to report]` | One bounded LLM call picks the local debug turn and drafts an anonymous feedback report; `--yes` sends, `--no` prints only, no flag confirms |
-| `/nan-settings [status] · /nan-settings feedbackModel <catalog-id\|inherit>` | Persist the feedback drafting model in `nan-provider.json` (default `qwen4-35b-a3b`, or `inherit` for the session model) |
+| `/nan-settings [status] · /nan-settings feedbackModel <catalog-id\|inherit> · /nan-settings admission <off\|shadow\|enforce>` | Persist the feedback drafting model and the admission mode in `nan-provider.json` (feedback default `qwen4-35b-a3b`, or `inherit` for the session model; admission default `shadow`) |
 
 ---
 
@@ -201,6 +206,16 @@ Three ways to change it, in the order they apply:
 3. **`models.json`** (your machine): `compat: { "supportsMidConvoSystemMessages": false }`. pi merges compat per field (`mergeCompat`), so this wins last without dropping the other compat keys.
 
 **If the gateway ever rejects the in-place form**, the provider repairs it instead of failing the turn: a NaN `400 Invalid request. Check your request parameters.` on a request that does carry mid-conversation system messages is collapsed and retried **once**, and the event is recorded in `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`). A 400 that is plausibly a context overflow stays with the overflow classifier (issue #3) — a retry cannot shrink the request — and no other error is retried.
+
+### 🚦 Admission layer
+
+NaN's gateway throttles per minute; the owner's own sidecar showed 429s clustering around a burst (p90 = 63 POSTs in the previous 60 s) while concurrency stayed near zero. Issue [#123](https://github.com/gtrabanco/pi-nan-provider/issues/123) adds an in-process admission layer at the provider boundary — between the #35 anomaly capture and the #3/#18 overflow classifier — with the contract **postpone, never hide**:
+
+- **Exact 60 s sliding window per API-key fingerprint** (SHA-256 prefix; the raw key is never stored or logged). Every POST joins the window, including pi-ai retries.
+- **`shadow` (default)**: never waits and never changes a response. `nan-admission-shadow.jsonl` records each POST's `would_wait_ms` and, for every real 429, the throttle-vs-quota classification from headers (`Retry-After`, `rate-limit-*`) and message text, plus `x-should-retry` and whether skipping the wait was the right call. Unknown 429s default to `throttle` with `uncertain: true` so shadow measures the real threshold.
+- **`enforce` (opt-in)**: FIFO wait bounded by `NAN_ADMISSION_MAX_WAIT_MS` and `NAN_ADMISSION_MAX_QUEUED`. A wait beyond the budget fails **before** the request as `admission_wait_exceeded` (or `admission_queue_full`), visible in the sidecar and `/nan-debug`, never converted into a fake 429. A real throttle 429's `Retry-After` feeds the window as measured feedback; a quota/exhaustion 429 passes immediately and does not feed the wait.
+- **Evidence**: `admission_wait_ms` is written on every #49 attempt row (0 in shadow, the real wait in enforce) and appears in `/nan-debug`'s `http_attempts.jsonl`; `admission_wait_exceeded` / `admission_queue_full` are additive `error_subtype` values.
+- **Scope and switches**: only models registered by this provider are touched; a 429 the gateway still returns reaches the caller and every sidecar exactly as before (no hidden retries, no multi-key rotation). Invalid env values fail loudly naming the variable and value; `off` is an explicit no-op.
 
 ## 🛠️ Native Media Tools
 
@@ -732,3 +747,7 @@ Every code change must bump `package.json` in the same PR; every capability valu
 
 *Releases follow strict semver. CI publishes automatically on merge to `main`. After an update, pi
 shows this package's `CHANGELOG.md` (`pi.changelogPath`, pi 1.5.0+).*
+
+## 🙏 Credits
+
+The in-process admission layer ([#123](https://github.com/gtrabanco/pi-nan-provider/issues/123)) is inspired by [`Javi3Code/jai-inference`](https://github.com/Javi3Code/jai-inference) (rate-limiter-adapter R2/R5/R6/R10 + nan-proxy). Thank you for publishing the design.
