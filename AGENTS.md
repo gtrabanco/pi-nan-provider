@@ -1726,8 +1726,8 @@ observed_at}`, newest 50,000 lines, best-effort — `src/response-rays.ts`)
   NaN-only scope, and a 429 the gateway still returns reaches the caller and
   every sidecar unchanged. `NAN_ADMISSION_MODE` / `/nan-settings admission`
   (`admissionMode` in `nan-provider.json`, env → persisted → default): `shadow`
-  is the shipped default (the issue's recommendation; owner left the default
-  pending), never waits, and records `would_wait_ms` plus each real 429's
+  is the shipped default (the issue's recommendation, owner-ratified 2026-12-20),
+  never waits, and records `would_wait_ms` plus each real 429's
   throttle-vs-quota classification from headers (`Retry-After`, rate-limit
   headers) and text (`x-should-retry` captured, unknown defaults to throttle with
   `uncertain: true`) and `no_wait_correct` in the bounded

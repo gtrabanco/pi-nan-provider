@@ -5,8 +5,14 @@
   the owner; the unit ships that recommendation and exposes `off`, `shadow` and
   `enforce` through `NAN_ADMISSION_MODE` and `/nan-settings admission`. `shadow`
   never waits and never changes a response, so the default is behaviour-neutral;
-  the owner can flip it from settings without a release. Recorded for the
-  external verifier.
+  the owner can flip it from settings without a release. **RATIFIED by the owner
+  2026-12-20**: `shadow` is the final default. Data presented with the decision
+  (replay of the owner's own `nan-http-attempts.jsonl`, 23.5k POSTs, 12-17→12-20):
+  enforce with the stock knobs (rpm 60, wait 30 s) would have retained only 17
+  of the 127 dead 429s, while Retry-After feedback retention reaches 104/127 —
+  enough signal to keep shadow measuring and activate enforce later with tuned
+  knobs (`NAN_ADMISSION_RPM=40`, `NAN_ADMISSION_MAX_WAIT_MS>=45000`) without a
+  release. Recorded for the external verifier.
 - **D-123-02 — `NAN_ADMISSION_RPM` defaults to 60 (S4, S5).** The measured
   burst (p50 48, p90 63, peak 70 POSTs/min) points at the ~60 rpm per-key
   ceiling the issue asks shadow to calibrate; the sidecar records the exact

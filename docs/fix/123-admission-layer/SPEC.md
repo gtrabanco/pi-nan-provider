@@ -120,8 +120,12 @@ the outcome or adding hidden retries.
   row writer to call.
 - The owner's issue #123 left the default mode pending (`off` vs `shadow`); this
   unit ships the issue's recommended `shadow` default and exposes the switch via
-  env and `/nan-settings admission`. Recorded as D-123-01 for the external
-  verifier.
+  env and `/nan-settings admission`. Recorded as D-123-01. **Owner ratified
+  `shadow` as the final default on 2026-12-20** (live replay of the owner's own
+  `nan-http-attempts.jsonl` was presented with the decision: enforce with the
+  stock knobs would have retained only 17/127 of the real dead 429s, while
+  Retry-After feedback would have retained 104/127 — shadow keeps measuring so
+  the enforce activation can use tuned knobs later).
 
 ## Verbatim request (frozen)
 

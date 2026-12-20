@@ -4379,3 +4379,20 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Timestamp:** 2026-12-20T19:45:00Z
 - **Branch:** fix/123-admission-layer
 - **Files:** 13 (src/admission.ts, src/debug-report.ts, src/jsonl-sink.ts, test/issue-123-admission.test.ts, test/issue-123-corrections.test.ts new, README EN/ES, AGENTS, unit ledgers ×4)
+
+
+## 2026-12-20T23:59:59Z — fix/123-admission-layer — owner ratifies `shadow` as the final default (D-123-01)
+
+**Goal**: record the owner's decision "Okey, pues shadow como modo por defecto" on the unit's one truly pending decision (D-123-01, issue #123 left the default open).
+
+**Decision context presented**: live replay of the owner's own `nan-http-attempts.jsonl` (23,543 POSTs, 2026-12-17 → 12-20): 215 gateway 429s, 88 requests recovered on attempt 2, 127 dead; the dead carried Retry-After p50 17 s / p90 60 s; enforce with the stock knobs (rpm 60, wait 30 s) would have retained only 17/127, while Retry-After feedback retention reaches 104/127 → keep shadow measuring; activate enforce later with tuned knobs (`NAN_ADMISSION_RPM=40`, `NAN_ADMISSION_MAX_WAIT_MS>=45000`), no release needed.
+
+**Done**: AGENTS.md #123 bullet (pending → owner-ratified), SPEC "Known pre-existing issues" bullet closed with the ratification + data, D-123-01 memory updated with the decision and its evidence. No code change: `shadow` was already the shipped default and the corpus already pins it (`DEFAULT_ADMISSION_MODE` test at test/issue-123-admission.test.ts).
+
+**Checks**: `unit-doc validate` → ok; correction + acceptance suites 21 pass / 0 fail; full gates unchanged from 8110022 (no src/ delta in this commit).
+
+**Next**: owner merges PR #124 manually when ready.
+
+- **Timestamp:** 2026-12-20T23:59:59Z
+- **Branch:** fix/123-admission-layer
+- **Files:** 3 (AGENTS.md, SPEC.md, decisions.md) + docs/LOGS.md
