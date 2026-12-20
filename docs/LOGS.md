@@ -4339,3 +4339,11 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 **Not portable here (reported, not hand-written)**: `.agentic-workflow/journal/` and `docs/ROADMAP.md` do not exist in this clone, so the session entry is appended to `docs/LOGS.md` and there is no roadmap row to route through `ceremony roadmap`.
 
 **Next**: owner external verification of the diff on branch `fix/123-admission-layer`; no push/PR created.
+
+- **Timestamp:** 2026-12-20T17:06:55Z
+- **Branch:** fix/123-admission-layer
+- **Commits:** 3 (`3bd6f1b`, `9febd36`, `aaf235e`)
+- **Files:** 15 (src/admission.ts new + wiring, new suite, #49 shape pin, README EN/ES, AGENTS, LOGS, changeset, unit ledgers)
+- **Summary:** Opened PR #124 (https://github.com/gtrabanco/pi-nan-provider/pull/124) against `main` with `Closes #123`; branch pushed with the pre-push gate green (catalog regen + bun test + typecheck).
+- **Decisions:** PR title/body composed agent-autonomously (not owner words) and carry the English sign-off "Automatically generated using AI"; `Closes #123` because the unit delivers the issue's acceptance criteria. SHA-bound commit range for audit-pr: `3bd6f1b`..`aaf235e`.
+- **Next:** Owner review/merge of PR #124; after merge `bun run release` (or CI `version_mode: auto`) consumes `.changesets/2026-12-20-fix-edd20df7.md` (PATCH, version stays 1.10.8 until release).
