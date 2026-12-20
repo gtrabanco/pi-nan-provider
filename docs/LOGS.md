@@ -4410,3 +4410,10 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Commits:** 7 (`94345f0d…7ef4493e`)
 - **Files:** 21
 - **PR state (forge-verified):** #124 OPEN, MERGEABLE — awaiting the human merge
+
+## 2026-12-20T23:39:52Z — fix/123-admission-layer — narrative
+- **Commits:** 7 (`94345f0d…7ef4493e`)
+- **Files:** 21 files
+- **Summary:** Applied issue #123 (in-process admission layer: per-key 60 s exact window, shadow + enforce, throttle/quota 429 classification, `admission_wait_ms` evidence, fail-loud config, NaN-only, README dual + jai-inference credit, changeset, unit ledgers) and opened PR #124 against `main` with `Closes #123`; branch pushed with the pre-push gate green, then folded the owner's external-verify corrections (fleet count, refusal token, AGENTS staleness) and the owner's ratification of shadow as the final admission default.
+- **Decisions:** D-123-01 default mode `shadow` now ratified by the owner (commit `7ef4493`); D-123-04 admission sits in the fetch path with the #49 tap outermost via a shared per-stream symbol state; wait refusals (`admission_timeout`/`admission_queue_full`) are local errors, never faked 429s; the #49 attempt-shape exact-key pin gained `admission_wait_ms` with justification/approval records; PR #124 title/body composed agent-autonomously with the AI sign-off and `Closes #123`.
+- **Next:** Owner reviews/merges PR #124 (open, awaiting human merge); after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md` (PATCH, version stays 1.10.8 until release).
