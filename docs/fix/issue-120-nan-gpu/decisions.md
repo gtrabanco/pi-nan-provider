@@ -1,0 +1,67 @@
+# Decisions — issue #120 (`/nan-gpu`)
+
+- **D-120-01 — two-layer GPU core plus thin glue (S3).** `src/gpu/policy.ts` is
+  pure policy (micros, consent matrix, quote/approval/error/resume/funding/
+  publication/artifact rules); `src/gpu/cli.ts` is the only wrapper around the
+  `nan` binary (version gate, capabilities gate, separated streams, exit-code
+  first, validated JSON, injectable exec, never reads/prints credentials).
+  `approvals.ts`, `dedicated.ts`, `operations.ts`, `tools.ts`, `command.ts`,
+  `gate.ts` and `shell-guard.ts` are the thin glue around those two layers.
+- **D-120-02 — approval is a deterministic human artifact (S5, C1).** The quote
+  cache (`nan-gpu-quotes.json`) is written by the quote tool/command; only
+  `/nan-gpu approve` can create an approval record (`nan-gpu-approvals.json`),
+  bound to quote id, approved max micros, quote expiry and consent flags. A
+  launch tool call never accepts consent flags from the model: it reads the
+  cached quote, validates the unexpired approval, refuses a missing/expired/
+  mismatching/increased cap, and sends the approved max and matrix flags.
+- **D-120-03 — integer micros and no rounding (S12-C2).** `--max-eur` accepts
+  only a plain decimal with at most six fractional digits, parses through
+  string arithmetic to integer micros, and formats back through integer
+  division (trimmed trailing zeros, no floats, no rounding). Human display
+  uses Spanish decimal comma and currency symbol last; CLI args use an
+  ungrouped decimal point.
+- **D-120-04 — consent matrix is strict (S3, C1, PE-003).** `compatibility`
+  must be `verified` or `unverified`, `requires_consent` must be boolean and
+  match the compatibility row, and `restricted` must be boolean when present
+  (absent means false per the community skill table); any missing/non-boolean
+  or mismatching value stops before approval or launch.
+- **D-120-05 — capabilities gate is fail-closed for managed jobs (C4).**
+  Hosted managed-job operations require CLI ≥0.2.14, version 1 capabilities,
+  `managed.available === true`, the exact requested kind in `managed.kinds`,
+  and the selected `managed.spot`/`managed.on_demand` flag exactly `true`.
+  Any missing/ill-typed field stops before upload/quote. Custom Python /
+  Docker / isolated workloads always stop even if capabilities advertise them.
+- **D-120-06 — uncertain outcomes never auto-retry (C3).** Launch errors and
+  malformed/missing launch output become `launch_outcome_unknown` with
+  verify-state guidance; `price_changed`/`allocation_failed` verify terminal
+  rental billing fields; stop/launch release is verified with terminal rental
+  status plus `billing_ended_at` when billed.
+- **D-120-07 — dedicated chat classifier lives in policy (S10).** 503 with
+  Retry-After yields a single retry decision (helper enforces one attempt),
+  409 `endpoint_paused` returns a resume instruction without automatic retry,
+  410 `endpoint_stopped`/`endpoint_failed` is terminal; 400 ambiguous_model,
+  404, 409 stopping, 413, 429 and 502 are classified deterministically.
+- **D-120-08 — status works without the CLI via REST, jobs stay CLI-only
+  (S10).** `nan_gpu_status` always tries `GET /dedicated/v1/models` with the
+  resolved personal key and best-effort CLI status; missing/old CLI still
+  fails loudly for quote/launch/jobs/show/stop/download/publish. `/nan-usage`
+  adds the dedicated REST section from `fetchUsageReport`; CLI enrichment is
+  optional, timeout-bounded and silently degraded.
+- **D-120-09 — GPU gate and shell block are separate (S7).** `/nan-mcp gpu`
+  persists `gpuTools`, env `NAN_GPU_TOOLS` (and legacy alias `NAN_GPU_MCP`)
+  wins over persisted over default-on; hiding applies next load/reload.
+  `/nan-settings nanGpuShell block|allow|status` persists
+  `nanGpuShellBlocked`; a `tool_call` hook blocks shell invocations of
+  `nan gpu` only while blocked.
+- **D-120-10 — artifact inspection never extracts.** `nan_gpu_download` lists
+  tar entries and reads a bounded `report.json` directly from the archive
+  bytes, rejecting traversal, links/special entries, oversize entries and
+  unsupported tar types; nothing is extracted to the filesystem.
+- **D-120-11 — docs and release metadata (S1, PE-011).** README EN/ES mirrors,
+  AGENTS facts, one `feature` changeset citing #120, no package version bump,
+  no AI stamp in code, unit ledgers and `docs/LOGS.md` entry shipped in the
+  same change.
+- **D-120-12 — existing test updates are contract-driven.** The exact tool/
+  command registration lists gain the twelve GPU tools and `/nan-gpu`; the
+  usage suites now assert the additive second GET `/dedicated/v1/models`
+  instead of a single fetch. Every change is recorded in `test/decisions.md`.
