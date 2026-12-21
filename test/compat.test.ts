@@ -111,16 +111,7 @@ const cleanEnv = (keys: string[]) => {
   };
 };
 
-const savedGpuKey = process.env["NAN_GPU_KEY"];
-beforeEach(() => {
-  // D-120-17 path-protection: the GPU tools load only with the dedicated
-  // credential, so the registration-list rows arm NAN_GPU_KEY (no media or
-  // provider assertion changes).
-  process.env["NAN_GPU_KEY"] = "sk-gpu-test";
-});
 afterEach(() => {
-  if (savedGpuKey === undefined) delete process.env["NAN_GPU_KEY"];
-  else process.env["NAN_GPU_KEY"] = savedGpuKey;
   for (const key of ["NAN_MEDIA_MCP", "NAN_API_KEY"]) {
     delete process.env[key];
   }
@@ -129,8 +120,6 @@ afterEach(() => {
 describe("pi version compatibility (one entrypoint, any runtime)", () => {
   test("modern pi: native provider + the five native media tools by default", async () => {
     const { pi, recorded } = fakePi();
-    // D-120-17: the GPU tools register only with the GPU credential present.
-    process.env.NAN_GPU_KEY = "sk-gpu-compat";
     await extension(pi);
     expect(recorded.native.length).toBe(PROVIDERS.length);
     expect(recorded.legacy).toEqual([]);
@@ -198,7 +187,6 @@ describe("pi version compatibility (one entrypoint, any runtime)", () => {
   });
 
   test("old pi without registerCommand: providers + native media tools register", async () => {
-    process.env.NAN_GPU_KEY = "sk-gpu-compat";
     const { pi, recorded } = fakePi({ withoutRegisterCommand: true });
     await extension(pi);
     expect(recorded.native.length).toBe(PROVIDERS.length);

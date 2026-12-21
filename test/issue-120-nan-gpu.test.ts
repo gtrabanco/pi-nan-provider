@@ -79,7 +79,6 @@ import {
 import { nanGpuTools, NAN_GPU_TOOL_NAMES } from "../src/gpu/tools.ts";
 import { registerNanGpuCommand } from "../src/gpu/command.ts";
 import {
-  gpuGateBlockReason,
   gpuToolsEnabled,
   gpuToolsSource,
 } from "../src/gpu/gate.ts";
@@ -1408,7 +1407,6 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
     const agentDir = scratch();
     const fake = fakeExec(overrides);
     const deps = { agentDir, now: () => NOW, exec: fake.exec };
-    setEnv("NAN_GPU_KEY", "sk-gpu-test");
     const tools = new Map(nanGpuTools(deps).map((tool) => [tool.name, tool]));
     const { pi, commands } = fakePi();
     registerNanGpuCommand(pi, deps);
@@ -1844,11 +1842,6 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
   test("gate uses NAN_GPU_TOOLS env > persisted gpuTools > default on", () => {
     const dir = scratch();
     setEnv("PI_CODING_AGENT_DIR", dir);
-    // Without the GPU credential the plane is unavailable regardless of the toggle.
-    setEnv("NAN_GPU_KEY", undefined);
-    expect(gpuToolsEnabled()).toBe(false);
-    // With it, the #120 precedence applies.
-    setEnv("NAN_GPU_KEY", "sk-gpu-test");
     expect(gpuToolsEnabled()).toBe(true);
     expect(gpuToolsSource()).toBe("default");
     writeBridgeState("gpuTools", false);
@@ -1861,19 +1854,9 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
     expect(gpuToolsEnabled()).toBe(false);
   });
 
-  test("NAN_API_KEY never satisfies the GPU credential requirement (NAN_GPU_KEY only)", () => {
-    const dir = scratch();
-    setEnv("PI_CODING_AGENT_DIR", dir);
-    setEnv("NAN_GPU_KEY", undefined);
-    setEnv("NAN_API_KEY", "sk-personal");
-    expect(gpuToolsEnabled()).toBe(false);
-    expect(gpuGateBlockReason()).toContain("NAN_GPU_KEY");
-  });
-
   test("/nan-mcp gpu disable hides GPU tools on next extension load while keeping media tools and nan_feedback", async () => {
     const dir = scratch();
     setEnv("PI_CODING_AGENT_DIR", dir);
-    setEnv("NAN_GPU_KEY", "sk-gpu-test");
     setEnv("NAN_GPU_TOOLS", undefined);
     setEnv("NAN_MEDIA_MCP", undefined);
     const { pi, tools, commands, notifications } = commandPi();
@@ -2041,7 +2024,6 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
     const dir = scratch();
     const fake = fakeExec();
     const deps = { agentDir: dir, now: () => NOW, exec: fake.exec };
-    setEnv("NAN_GPU_KEY", "sk-gpu-test");
     const notifications: Array<{ message: string; level: string }> = [];
     const commands: Array<{
       name: string;
@@ -2060,13 +2042,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
     } as unknown as ExtensionAPI;
     registerNanGpuCommand(pi, deps);
     const handler = commands.find((entry) => entry.name === "nan-gpu")!.handler;
-    const { ctx } = fakeCtx({ notifications, apiKey: "sk-gpu-test" });
-    // Without the GPU credential the command refuses with the honest reason.
-    setEnv("NAN_GPU_KEY", undefined);
-    await handler("status", ctx);
-    expect(notifications.at(-1)?.level).toBe("warning");
-    expect(notifications.at(-1)?.message).toContain("NAN_GPU_KEY");
-    setEnv("NAN_GPU_KEY", "sk-gpu-test");
+    const { ctx } = fakeCtx({ notifications, apiKey: "sk-personal" });
     await handler("help", ctx);
     expect(notifications.at(-1)?.message).toMatch(/Usage: \/nan-gpu/);
     await handler("capabilities", ctx);
@@ -2270,7 +2246,6 @@ describe("issue #120 — /nan-usage GPU section (S11, S12-C7)", () => {
       });
     }) as unknown as typeof fetch;
     const gpuExec = fakeExec();
-    setEnv("NAN_GPU_KEY", "sk-gpu-test");
     registerNanUsageCommand(pi, {
       fetchImpl,
       gpuExec: gpuExec.exec,

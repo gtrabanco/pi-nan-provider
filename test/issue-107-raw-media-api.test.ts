@@ -49,7 +49,6 @@ import {
 
 const ENV_KEYS = [
   "NAN_API_KEY",
-  "NAN_GPU_KEY",
   "NAN_MEDIA_MCP",
   "NAN_BASE_URL",
   "NAN_TIMEOUT_MS",
@@ -82,10 +81,6 @@ beforeEach(() => {
   agentDir = mkdtempSync(join(tmpdir(), "nan107-agent-"));
   env.set("PI_CODING_AGENT_DIR", agentDir);
   env.set("NAN_API_KEY", "sk-107");
-  // D-120-17: the GPU plane is keyed by NAN_GPU_KEY; the registration rows
-  // compare exact tool lists that include the GPU tools, so the credential
-  // must be present for them to register.
-  env.set("NAN_GPU_KEY", "sk-gpu-107");
   env.delete("NAN_BASE_URL");
   env.delete("NAN_MEDIA_MCP");
   env.delete("NAN_TIMEOUT_MS");

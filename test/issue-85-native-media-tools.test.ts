@@ -95,7 +95,6 @@ function mockPi() {
 
 const env = cleanEnv([
   "NAN_API_KEY",
-  "NAN_GPU_KEY",
   "NAN_MEDIA_MCP",
   "NAN_OUTPUT_DIR",
   "NAN_BASE_URL",
@@ -135,10 +134,6 @@ beforeEach(() => {
   env.set("PI_CODING_AGENT_DIR", agentDir);
   env.set("NAN_OUTPUT_DIR", outputDir);
   env.set("NAN_API_KEY", "sk-85");
-  // D-120-17: the GPU plane is keyed by NAN_GPU_KEY; the media-gate rows
-  // compare exact tool lists that include the GPU tools, so the credential
-  // must be present for them to register.
-  env.set("NAN_GPU_KEY", "sk-gpu-85");
 });
 
 afterEach(() => {
