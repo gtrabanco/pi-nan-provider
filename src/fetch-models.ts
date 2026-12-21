@@ -34,6 +34,7 @@
 import type { ImageModel, Model } from "@earendil-works/pi-ai";
 import type { ThinkingLevelMap, OpenAICompletionsCompat } from "@earendil-works/pi-ai";
 import { withProviderAttribution } from "./attribution.ts";
+import { DEDICATED_MODELS_TIMEOUT_MS, fetchDedicatedEndpoints } from "./gpu/dedicated.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 
 export { NAN_GENERATED_MODELS };
@@ -112,6 +113,25 @@ export const UNKNOWN_MODEL_LIMITS = { contextWindow: 128_000, maxTokens: 4_096 }
 
 /** Timeout for the live /models fetch; matches the pi-synthetic-provider precedent (~3s). */
 export const DEFAULT_MODELS_TIMEOUT_MS = 3_000;
+
+/**
+ * pi-ai model ids for the account's active Dedicated GPU endpoints start with
+ * this prefix (the wire's own stable selector `dedicated/<endpoint_uuid>`;
+ * `GET /dedicated/v1/models`, verified 2026-12-21). Chat with them rides the
+ * regular `/v1/chat/completions` URL with the personal key, billed to the GPU
+ * balance — the sanitizer's dedicated mode keys on this prefix (see
+ * `SanitizerOptions.dedicated` in `src/openai-compat-sanitizer.ts`).
+ *
+ * The prefix is the ROUTE marker, not a compat key: nothing on the shared
+ * wire asserts a dedicated id, and the dedicated list rows carry no
+ * capability fields at all (OpenAPI `DedicatedModelList.Item`).
+ */
+export const DEDICATED_MODEL_PREFIX = "dedicated/" as const;
+
+/** Whether a pi-ai model id names a dedicated GPU endpoint. */
+export function isDedicatedModelId(id: string): boolean {
+	return id.startsWith(DEDICATED_MODEL_PREFIX) && id.length > DEDICATED_MODEL_PREFIX.length;
+}
 
 /**
  * Live endpoint IDs classified as non-chat and excluded from the registered
@@ -752,6 +772,11 @@ export interface MergedCatalog {
 	 * model set, in live order. Populated from `NON_CHAT_MODEL_IDS` (issue #15).
 	 */
 	nonChat: string[];
+	/**
+	 * Active Dedicated GPU endpoint ids surfaced as chat models
+	 * (issue #120 S10.3 follow-up), in dedicated-list order.
+	 */
+	dedicated: string[];
 }
 
 /**
@@ -767,6 +792,7 @@ export function mergeLiveWithGenerated(
 	source: CatalogSource,
 	generated: readonly GeneratedModelEntry[] = NAN_GENERATED_MODELS,
 	liveCaps: readonly LiveModelCapabilities[] = [],
+	dedicated?: readonly { id: string; base_model?: string }[],
 ): MergedCatalog {
 	const byId = new Map(generated.map((entry) => [entry.id, entry]));
 	const capsById = new Map(liveCaps.map((caps) => [caps.id, caps]));
@@ -861,7 +887,52 @@ export function mergeLiveWithGenerated(
 		matched.push(entry.id);
 	}
 
-	return { models, matched, unknown, nonChat };
+	// Dedicated GPU endpoints (issue #120 S10.3 follow-up): each active
+	// endpoint surfaces as a chat model with a placeholder envelope. The list
+	// row publishes no capability fields (OpenAPI `DedicatedModelList.Item`:
+	// id/object/created/owned_by/base_model only), so none are invented — the
+	// name comes from `base_model` when present. A duplicated row keeps its
+	// first occurrence; a row already surfaced by the shared live list (never
+	// observed: dedicated ids stay out of `/v1/models`) is never re-pushed.
+	const dedicatedBook: string[] = [];
+	if (dedicated && dedicated.length > 0) {
+		const surfaced = new Set(models.map((model) => model.id));
+		const seenDedicated = new Set<string>();
+		for (const row of dedicated) {
+			if (typeof row?.id !== "string" || !isDedicatedModelId(row.id) || seenDedicated.has(row.id)) continue;
+			seenDedicated.add(row.id);
+			if (surfaced.has(row.id)) {
+				dedicatedBook.push(row.id);
+				continue;
+			}
+			const placeholder: Model<"openai-completions"> = {
+				id: row.id,
+				// The selector name the owner asked for ("tu modelo"): the HF
+				// repository when the row carries it, the raw selector otherwise.
+				name: typeof row.base_model === "string" && row.base_model.trim() !== "" ? row.base_model : row.id,
+				api: NAN_COMPAT_API,
+				provider: source.providerId,
+				baseUrl: source.baseUrl,
+				reasoning: false,
+				input: ["text"],
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+				contextWindow: UNKNOWN_MODEL_LIMITS.contextWindow,
+				maxTokens: UNKNOWN_MODEL_LIMITS.maxTokens,
+				compat: {
+					// Same gateway-behavior flags as every shared placeholder: the
+					// LiteLLM gateway cuts SSE streams before finish_reason (#2) and
+					// honors stream_options.include_usage (#7).
+					supportsFinishReason: true,
+					supportsUsageInStreaming: true,
+				},
+			};
+			models.push(withProviderAttribution(placeholder));
+			matched.push(row.id);
+			dedicatedBook.push(row.id);
+		}
+	}
+
+	return { models, matched, unknown, nonChat, dedicated: dedicatedBook };
 }
 
 export interface FetchModelsOptions {
@@ -870,6 +941,16 @@ export interface FetchModelsOptions {
 	timeoutMs?: number;
 	/** Injectable for tests; defaults to global fetch. */
 	fetchImpl?: typeof fetch;
+	/**
+	 * Injectable reader for the Dedicated GPU list (issue #120 S10.3
+	 * follow-up); defaults to `fetchDedicatedEndpoints`. Tests inject here to
+	 * keep the suite offline. The read is skipped when no key is present.
+	 */
+	dedicatedReader?: typeof fetchDedicatedEndpoints;
+	/** Timeout for the dedicated list read; defaults to the #120 constant (10 s). */
+	dedicatedTimeoutMs?: number;
+	/** Base URL override for the dedicated list; defaults to the validated inference base URL. */
+	dedicatedBaseUrl?: string;
 }
 
 export interface ResolvedCatalog {
@@ -889,6 +970,12 @@ export interface ResolvedCatalog {
 	 * model set (issue #15). Empty when the live fetch failed.
 	 */
 	nonChatIds: string[];
+	/**
+	 * Active Dedicated GPU endpoint ids surfaced as chat models
+	 * (issue #120 S10.3 follow-up). Empty when the dedicated read degraded
+	 * (401/403/empty/transport) or no key was available.
+	 */
+	dedicatedIds: string[];
 }
 
 /**
@@ -903,6 +990,26 @@ export async function resolveCatalog(
 	options: FetchModelsOptions = {},
 ): Promise<ResolvedCatalog> {
 	const baseline = baselineModels(source);
+	// Dedicated GPU endpoints (issue #120 S10.3 follow-up): read the dedicated
+	// list with the same key, independent of the shared fetch. Any degradation
+	// (401/403 no active subscription, empty list, transport error) yields an
+	// empty merge — never a startup failure, never a phantom model. Without a
+	// key there is nothing to authenticate the dedicated read with, so it is
+	// skipped (and tests keep the offline path explicit).
+	let dedicatedEndpoints: { id: string; base_model?: string }[] = [];
+	if (options.apiKey) {
+		try {
+			const dedicated = await (options.dedicatedReader ?? fetchDedicatedEndpoints)({
+				apiKey: options.apiKey,
+				fetchImpl: options.fetchImpl,
+				timeoutMs: options.dedicatedTimeoutMs ?? DEDICATED_MODELS_TIMEOUT_MS,
+				...(options.dedicatedBaseUrl !== undefined ? { baseUrl: options.dedicatedBaseUrl } : {}),
+			});
+			if (dedicated.ok) dedicatedEndpoints = dedicated.endpoints;
+		} catch {
+			// Silent degradation: the shared catalog stands alone.
+		}
+	}
 	try {
 		const live = await listLiveModels({
 			baseUrl: source.baseUrl,
@@ -913,20 +1020,44 @@ export async function resolveCatalog(
 		if (!live) {
 			// A failed refresh must not leave stale limits behind.
 			resetLiveCapabilities();
-			return { models: baseline, liveIds: undefined, unknownIds: [], nonChatIds: [] };
+			// A degraded shared fetch never blocks the dedicated merge: the
+			// dedicated list is still current (it was just read) and is merged
+			// over the unmodified baseline.
+			if (dedicatedEndpoints.length === 0) {
+				return { models: baseline, liveIds: undefined, unknownIds: [], nonChatIds: [], dedicatedIds: [] };
+			}
+			const merged = mergeLiveWithGenerated([], source, NAN_GENERATED_MODELS, [], dedicatedEndpoints);
+			return {
+				models: merged.models,
+				liveIds: undefined,
+				unknownIds: [],
+				nonChatIds: [],
+				dedicatedIds: merged.dedicated,
+			};
 		}
 		setLiveCapabilities(live);
 		const liveIds = live.map((model) => model.id);
-		const merged = mergeLiveWithGenerated(liveIds, source, NAN_GENERATED_MODELS, live);
+		const merged = mergeLiveWithGenerated(liveIds, source, NAN_GENERATED_MODELS, live, dedicatedEndpoints);
 		return {
 			models: merged.models,
 			liveIds: new Set(liveIds),
 			unknownIds: merged.unknown,
 			nonChatIds: merged.nonChat,
+			dedicatedIds: merged.dedicated,
 		};
 	} catch {
 		resetLiveCapabilities();
-		return { models: baseline, liveIds: undefined, unknownIds: [], nonChatIds: [] };
+		if (dedicatedEndpoints.length === 0) {
+			return { models: baseline, liveIds: undefined, unknownIds: [], nonChatIds: [], dedicatedIds: [] };
+		}
+		const merged = mergeLiveWithGenerated([], source, NAN_GENERATED_MODELS, [], dedicatedEndpoints);
+		return {
+			models: merged.models,
+			liveIds: undefined,
+			unknownIds: [],
+			nonChatIds: [],
+			dedicatedIds: merged.dedicated,
+		};
 	}
 }
 
