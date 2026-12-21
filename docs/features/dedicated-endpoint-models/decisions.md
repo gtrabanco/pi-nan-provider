@@ -74,3 +74,4 @@
   block (verified surface, sanitizer mode, merge direction); one changeset
   fragment cites the work as the #120 S10.3 follow-up; package.json version
   untouched in the PR.
+- **D-121-11 — SUPERSEDES D-121-10: the dedicated chat-model merge rides the personal key (NaN support, 2026-12-21).** `FetchModelsOptions.gpuApiKey` becomes an override defaulted to `apiKey` (the shared credential the factory already resolves from pi's registry/env); `NAN_GPU_KEY` no longer exists anywhere. The 401/403 degradation semantics are unchanged (no subscription → no section, no phantom models). Zero-key tests keep pinning that no read happens without any key.
