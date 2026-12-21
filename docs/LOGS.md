@@ -4667,3 +4667,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T19:14:56Z
 - **Branch:** main
+
+## 2026-12-21T19:36:36Z — main — auto
+- **Commits:** 1 (`84d9cee5…84d9cee5`)
+- **Files:** 19 files
+- **Summary:** Slimmed AGENTS.md from 1,803 to 398 lines with progressive loading. The "Verified API facts" record (1,456 lines, 52 top-level bullets) was split programmatically (bullet-split with full-coverage assertion, zero orphans) into 16 topic files under `docs/api-facts/` (force-added past the docs/* gitignore), with a short index table in AGENTS.md and an explicit read-on-demand rule. Created the fourth repo-local skill `.pi/skills/model-catalog-facts` (catalog authority chain, MANUAL_OVERRIDES provenance, #58/#59 new-model checklist, tri-state live rows #101) per the owner's pick to skill-ize the catalog docs; `docs/features/live-model-capabilities/decisions.md` stays as audit evidence, referenced from the skill.
+- **Decisions:** Owner ratified via ask: (a) api-facts index layout over trimming history, (b) repoint tests rather than freeze strings, (c) catalog rules → skill. Only `test/issue-70-repo-skills.test.ts` needed editing (EXPECTED_SKILLS gains model-catalog-facts, sorted; string pins in issue-72/119/120/123 still target AGENTS.md contents that remain there). Two discoveries folded in: the agentic-workflow skills screen SL-04 rejects unpinned URLs in SKILL.md (nan.builders URL named in prose instead), and the bench harnesses were only cited in AGENTS.md, so repo-layout's orphan guard required rewriting the bench citations into the new facts-rules block. Recorded in Engram as topic `agents-md-slim-api-facts`.
+- **Next:** Nothing pending from this session — commit 84d9cee is pushed-ready on main; gates green at close: bun test 1276 pass / 0 fail (4.07 s ≤ 5 s budget), typecheck clean (147 files), skills screen PASS, repo-layout green. If the facts index grows unwieldy later, candidate follow-up: fold `docs/fix/` SPEC receipts' superseded facts into the matching api-facts file at re-verification time, not before.
+
+- **Timestamp:** 2026-12-21T19:36:36Z
+- **Branch:** main
