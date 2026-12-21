@@ -4466,3 +4466,14 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** feat/120-nan-gpu
 - **Commits:** 5 (`666c8ecd…1f5ec285`)
 - **Files:** 30 files
+
+## 2026-12-21T15:10:00Z — feat/120-nan-gpu — session close reconciliation
+
+**Summary:** The rich narrative entry above (2026-12-21T15:08:24Z) was committed (`dec5133`) before the close pass ran, so `session-close close` compared against `HEAD:docs/LOGS.md` and reported "nothing was appended" — a commit-order artifact, not a lost entry (same shape as the #123 session's reconciliation).
+
+**Decisions:** Mandated by the turn contract: re-run the append so close exits 0 on the current tree, and append only — no past entry edited or deleted.
+
+**→ Next:** unchanged — owner verifies and merges PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125).
+
+- **Timestamp:** 2026-12-21T15:10:00Z
+- **Branch:** feat/120-nan-gpu
