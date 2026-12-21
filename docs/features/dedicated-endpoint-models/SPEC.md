@@ -289,10 +289,12 @@ the template's compressed-lane set, executed in order (P1→P5).
 
 ## Findings
 
-| id  | S# / file:line | axis | severity | impact | class | route |
-| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
 
 ## Log
+
+- **F1** — 2026-12-21, fold of review finding F1 (security · CRITICAL · blocking · source): `shell-guard.ts` catches double-quoted `$(…)` substitution (payload becomes its own segment) and treats a `$`-bearing command word (`nan$IFS`, `nan${IFS}`, unset-variable spacers) as a match, because a static lexer cannot resolve whether the expansion word-splits into `nan gpu`. RED corpus added first (3 new detector rows); repair in `src/gpu/shell-guard.ts#splitSegments`/`segmentInvokesNanGpu`. Evidence: `bun test test/issue-120-nan-gpu.test.ts test/issue-121-dedicated-models.test.ts` 51 pass / 0 fail; full gates at the fold commit 0cdd1ad: 1276 pass / 0 fail, typecheck clean, README parity clean.
 
 - **L1** — 2026-12-21, the request, verbatim:
   ```
