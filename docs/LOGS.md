@@ -4616,3 +4616,14 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Timestamp:** 2026-12-21T17:20:57Z
 - **Branch:** feat/120-nan-gpu
 
+
+## 2026-12-21T17:51:11Z — feat/120-nan-gpu — revert NAN_GPU_KEY: GPU plane rides the personal key
+
+**Summary:** Owner retraction verified with NaN support: "No hay que generar una api key para GPU, debería funcionar con NAN_API_KEY directamente". Reverted the D-120-17/D-121-10 credential plane entirely (heads 0c7f05e/48a33be/23d9249): \`resolveGpuApiKey\` now aliases the inference-key chain (registry → stored → NAN_API_KEY), \`gpuToolsEnabled\` is the #120 toggle alone, the /nan-gpu unavailable notice names the toggle, and every GPU read (status, /nan-usage dedicated section + CLI enrichment, model-refresh dedicated list) authenticates with the personal key. Tests dropped the NAN_GPU_KEY arming (#120/#85/#107/#121/compat). Docs: README EN/ES env table + GPU/read-only/usage/chat-model sections, AGENTS bullet rewritten as SUPERSEDES, decisions D-120-18 / D-121-11, one #120 changeset fragment carrying the CORRECTION line. Gates: bun test 1276/0, typecheck clean, parity clean.
+
+**Decisions:** the endpoint itself accepts both key kinds (docs verified 2026-12-19 and 2026-12-21); the product boundary is now "personal key everywhere", mirroring the S10/S11 original wording. The unit relay packet updated below (R3 correction note) so the next leg verifies the revert rather than the old contract.
+
+**→ Next:** push; the relay receipt stage continues under the corrected contract.
+
+- **Timestamp:** 2026-12-21T17:51:11Z
+- **Branch:** feat/120-nan-gpu
