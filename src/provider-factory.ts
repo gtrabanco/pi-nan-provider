@@ -45,6 +45,7 @@ import {
 } from "./reasoning-only-stream-guard.ts";
 import { resolveReasoningBreakerThreshold } from "./nan-state.ts";
 import { isObject } from "./value-utils.ts";
+import { isDedicatedModelId } from "./fetch-models.ts";
 import { createCacheAnomalyFileSink, withCacheAnomalyCapture, type CacheAnomalySink } from "./cache-anomaly.ts";
 import { createResponseRayFileSink, type ResponseRaySink } from "./response-rays.ts";
 import { createHttpAttemptFileSink, withHttpAttemptCapture, type HttpAttemptSink } from "./http-attempts.ts";
@@ -176,12 +177,19 @@ function modelSendsMaxCompletionTokens(model: unknown): boolean {
  * travels by openai-responses never takes the chat policy — tools are legal
  * on that route (issue #114 follow-up: even if a live row for the id omitted
  * the chat endpoint).
+ *
+ * Dedicated GPU endpoints (issue #120 S10.3 follow-up): the dedicated route
+ * publishes no tools support (`DedicatedChatRequest` has no `tools`/
+ * `tool_choice`, no custom JSON schemas and no reasoning controls;
+ * verified 2026-12-21), so a `dedicated/<uuid>` id always answers the
+ * unconditional drop — it needs no wire row, which a dedicated id never has.
  */
 const RESPONSES_API = "openai-responses";
 
-function modelToolDropOptions(model: unknown): { dropTools: boolean; dropToolsUnlessEffortNone: boolean } {
+export function modelToolDropOptions(model: unknown): { dropTools: boolean; dropToolsUnlessEffortNone: boolean } {
 	if (!isObject(model) || typeof model.id !== "string") return { dropTools: false, dropToolsUnlessEffortNone: false };
 	if (model.api === RESPONSES_API) return { dropTools: false, dropToolsUnlessEffortNone: false };
+	if (isDedicatedModelId(model.id)) return { dropTools: true, dropToolsUnlessEffortNone: false };
 	const policy = chatCompletionsToolPolicyFor(model.id);
 	return {
 		dropTools: policy === "drop",
@@ -195,10 +203,17 @@ export function wrapApiForStrictSanitization(api: ProviderStreams): ProviderStre
 		return {
 			...((options ?? {}) as Record<string, unknown>),
 			onPayload: async (payload: unknown) => {
+				// Dedicated GPU endpoints (issue #120 S10.3 follow-up): the dedicated
+				// route rejects tools, reasoning controls and remote image URLs; the
+				// id prefix selects the mode because a dedicated id never has a
+				// shared-catalog compat to read.
+				const modelId = isObject(model) && typeof model.id === "string" ? model.id : "";
+				const dedicated = isDedicatedModelId(modelId);
 				let sanitized = sanitizeOpenAICompatPayload(payload, {
 					preserveStreamOptions: modelSupportsUsageInStreaming(model),
 					preserveMaxCompletionTokens: modelSendsMaxCompletionTokens(model),
 					...modelToolDropOptions(model),
+					...(dedicated ? { dedicated: true } : {}),
 				});
 				// Issue #114: a `-responses` twin is a local alias — NaN upstream only
 				// knows the base id, and answering the suffixed one is HTTP 403. Rewrite
@@ -475,7 +490,13 @@ export async function createNanCompatibleProvider(
 				// chat model is a live id — NaN's /models row describes the upstream
 				// model, so one switch retires (or enables) both. Chat models keep
 				// the exact-match rule.
-				return models.filter((model) => current.has(model.id) || isResponsesTwinOfLiveId(model.id, current));
+				// Issue #120 S10.3 follow-up: a `dedicated/<uuid>` id is authorized by
+				// its own list, not by the shared live set — it always survives the
+				// filter, and its freshness decision belongs to the refresh flow that
+				// surfaced it.
+				return models.filter(
+					(model) => current.has(model.id) || isResponsesTwinOfLiveId(model.id, current) || isDedicatedModelId(model.id),
+				);
 			},
 			// Sanitize the payload for NaN's strict schema, then wrap a guard that
 			// detects NaN's reasoning-only stream closure marker and the
