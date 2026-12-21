@@ -128,6 +128,8 @@ const WRAPPERS = new Set([
   "ionice",
   "stdbuf",
   "xargs",
+  "timeout",
+  "watch",
 ]);
 const WRAPPER_VALUE_FLAGS = new Set([
   "-u",
@@ -147,13 +149,48 @@ const WRAPPER_VALUE_FLAGS = new Set([
 ]);
 const SHELLS = new Set(["bash", "sh", "zsh", "dash", "ksh"]);
 const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
+/** Tokens that prefix a command but are not the command itself. */
+const SEGMENT_KEYWORDS = new Set(["!", "{", "}"]);
+
+/** Extract the payload of every `` `command` `` substitution in a segment. */
+function backtickPayloads(segment: string): string[] {
+  const payloads: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (let i = 0; i < segment.length; i += 1) {
+    const ch = segment[i]!;
+    if (ch === "\\" && depth > 0) {
+      current += ch;
+      if (i + 1 < segment.length) current += segment[i + 1]!;
+      i += 1;
+      continue;
+    }
+    if (ch === "`") {
+      if (depth > 0 && current.trim() !== "") payloads.push(current);
+      current = "";
+      depth = depth > 0 ? 0 : 1;
+      continue;
+    }
+    if (depth > 0) current += ch;
+  }
+  if (depth > 0 && current.trim() !== "") payloads.push(current);
+  return payloads;
+}
 
 function segmentInvokesNanGpu(segment: string, depth: number): boolean {
   if (depth > 4) return false;
+  // Command substitution payloads run as their own commands.
+  for (const payload of backtickPayloads(segment)) {
+    if (isNanGpuShellInvocation(payload, depth + 1)) return true;
+  }
   const tokens = tokenize(segment);
   let index = 0;
   while (index < tokens.length) {
     const token = tokens[index]!;
+    if (SEGMENT_KEYWORDS.has(token)) {
+      index += 1;
+      continue;
+    }
     if (ENV_ASSIGNMENT.test(token)) {
       index += 1;
       continue;
@@ -208,9 +245,10 @@ function segmentInvokesNanGpu(segment: string, depth: number): boolean {
 
 /**
  * Whether a shell command invokes the `nan gpu` CLI. Recognizes compound
- * commands, env assignments, wrappers (`sudo`, `env`, ...), paths, quoted
- * `"gpu"`, and nested `bash -c`/`sh -c` payloads; ignores `nan --version`,
- * `nan status` and `echo nan gpu`.
+ * commands, env assignments, wrappers (`sudo`, `env`, `timeout`, `watch`,
+ * ...), paths, quoted `"gpu"`, brace groups (`{ ...; }`), negation (`!`),
+ * backtick command substitution and nested `bash -c`/`sh -c` payloads;
+ * ignores `nan --version`, `nan status` and `echo nan gpu`.
  */
 export function isNanGpuShellInvocation(command: string, depth = 0): boolean {
   if (typeof command !== "string" || command.trim() === "") return false;

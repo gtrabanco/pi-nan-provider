@@ -275,10 +275,20 @@ export function buildGpuApprovalRecord(
   }
   const parsed = parseMaxEurToMicros(input.maxEur);
   if (!parsed.ok) throw new GpuPolicyError("invalid_max_eur", parsed.error);
+  // The approval cap binds EXACTLY at the quote ceiling (issue #120 S12-C2,
+  // external-verify advisory 1): the CLI never bills more than
+  // max_cost_micros, so a higher cap is meaningless, and a lower one would
+  // leave the quoted maximum unpaid mid-run. Equality is the only value.
   if (parsed.micros < quote.max_cost_micros) {
     throw new GpuPolicyError(
       "max_below_quote",
       `Approved max ${formatMicrosSpanish(parsed.micros)} is below the quote max_cost_micros ${formatMicrosSpanish(quote.max_cost_micros)} (${quote.max_cost_micros} micros).`,
+    );
+  }
+  if (parsed.micros > quote.max_cost_micros) {
+    throw new GpuPolicyError(
+      "max_above_quote",
+      `Approved max ${formatMicrosSpanish(parsed.micros)} is above the quote ceiling max_cost_micros ${formatMicrosSpanish(quote.max_cost_micros)} (${quote.max_cost_micros} micros); the CLI never bills more than max_cost_micros, so approve exactly --max-eur ${formatMicrosAsEur(quote.max_cost_micros)}.`,
     );
   }
   const flags = quoteConsentFlags(quote);

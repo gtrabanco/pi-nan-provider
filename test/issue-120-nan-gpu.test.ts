@@ -539,13 +539,13 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
     const quote = validateGpuQuote(quoteFixture());
     const record = buildGpuApprovalRecord({
       quote,
-      maxEur: "2.5",
+      maxEur: "2.375", // exactly the quote ceiling: max_cost_micros 2_375_000
       acceptUnverified: false,
       acceptRestricted: false,
       now: NOW,
     });
     expect(record.quote_id).toBe("q-1");
-    expect(record.max_micros).toBe(2_500_000);
+    expect(record.max_micros).toBe(2_375_000);
     expect(record.expires_at).toBe(FUTURE);
     expect(record.approved_at).toBe(NOW.toISOString());
 
@@ -583,10 +583,10 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
         quote,
         approval: { ...record },
         now: NOW,
-        requestedMaxEur: "2.5",
+        requestedMaxEur: "2.375",
       }),
     ).toEqual({
-      maxMicros: 2_500_000,
+      maxMicros: 2_375_000,
       flags: { acceptUnverified: false, acceptRestricted: false },
     });
     // Cap below quote max is refused at approval time
@@ -599,11 +599,24 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
         now: NOW,
       }),
     ).toThrow(/max_cost_micros|quote/i);
-    // Consent flags must match matrix exactly
+    // The approval cap is bounded EXACTLY at the quote ceiling in BOTH
+    // directions (receipt advisory 1): below max_cost_micros leaves the quote
+    // unpayable; above it a higher cap is meaningless because the CLI never
+    // bills more than max_cost_micros. Equality is the only binding value.
     expect(() =>
       buildGpuApprovalRecord({
         quote,
         maxEur: "2.5",
+        acceptUnverified: false,
+        acceptRestricted: false,
+        now: NOW,
+      }),
+    ).toThrow(/above|ceiling|max_cost_micros/i);
+    // Consent flags must match matrix exactly
+    expect(() =>
+      buildGpuApprovalRecord({
+        quote,
+        maxEur: "2.375",
         acceptUnverified: true,
         acceptRestricted: false,
         now: NOW,
@@ -615,7 +628,7 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
     expect(() =>
       buildGpuApprovalRecord({
         quote: unverified,
-        maxEur: "2.5",
+        maxEur: "2.375",
         acceptUnverified: false,
         acceptRestricted: false,
         now: NOW,
@@ -625,7 +638,7 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
     expect(() =>
       buildGpuApprovalRecord({
         quote: restricted,
-        maxEur: "2.5",
+        maxEur: "2.375",
         acceptUnverified: false,
         acceptRestricted: false,
         now: NOW,
@@ -640,7 +653,7 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
     );
     const okRecord = buildGpuApprovalRecord({
       quote: both,
-      maxEur: "2.5",
+      maxEur: "2.375", // the quote ceiling
       acceptUnverified: true,
       acceptRestricted: true,
       now: NOW,
@@ -1471,12 +1484,12 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
     );
 
     const { ctx, notifications } = fakeCtx();
-    await state.command.handler("approve q-1 --max-eur 2.5", ctx);
+    await state.command.handler("approve q-1 --max-eur 2.375", ctx);
     expect(notifications.at(-1)?.level).toBe("info");
     const approval = readGpuApproval("q-1", state.agentDir);
     expect(approval).toMatchObject({
       quote_id: "q-1",
-      max_micros: 2_500_000,
+      max_micros: 2_375_000,
       expires_at: FUTURE,
       accept_unverified: false,
       accept_restricted: false,
@@ -1498,7 +1511,7 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
 
     const matched = await launchTool.execute(
       "call",
-      { quoteId: "q-1", maxEur: "2.5" },
+      { quoteId: "q-1", maxEur: "2.375" },
       undefined,
       undefined,
       {} as never,
@@ -1507,7 +1520,7 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
     const launchLine = state.fake.calls
       .map((call) => call.args.join(" "))
       .find((line) => line.startsWith("gpu launch "));
-    expect(launchLine).toBe("gpu launch q-1 --max-eur 2.5 --json");
+    expect(launchLine).toBe("gpu launch q-1 --max-eur 2.375 --json");
     const structured = (
       matched as unknown as { structuredContent: Record<string, unknown> }
     ).structuredContent;
@@ -1524,7 +1537,7 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
     writeGpuApproval(
       buildGpuApprovalRecord({
         quote: expiredQuote,
-        maxEur: "2.5",
+        maxEur: "2.375",
         acceptUnverified: false,
         acceptRestricted: false,
         now: NOW,
@@ -1564,6 +1577,11 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
     await state.command.handler("approve q-1 --max-eur 1", ctx);
     expect(notifications.at(-1)?.level).toBe("warning");
     expect(readGpuApproval("q-1", state.agentDir)).toBeUndefined();
+    // Above the ceiling is refused too (receipt advisory 1: max_cost_micros is
+    // the approval ceiling in both directions; the CLI never bills more).
+    await state.command.handler("approve q-1 --max-eur 2.5", ctx);
+    expect(notifications.at(-1)?.level).toBe("warning");
+    
     await state.command.handler(
       "approve q-1 --max-eur 2.5 --accept-unverified",
       ctx,
@@ -1597,19 +1615,19 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
       {} as never,
     );
     await state.command.handler(
-      "approve q-2 --max-eur 1.2 --accept-unverified",
+      "approve q-2 --max-eur 1 --accept-unverified",
       ctx,
     );
     expect(readGpuApproval("q-2", state.agentDir)).toBeUndefined();
     await state.command.handler(
-      "approve q-2 --max-eur 1.2 --accept-unverified --accept-restricted",
+      "approve q-2 --max-eur 1 --accept-unverified --accept-restricted",
       ctx,
     );
     expect(notifications.at(-1)?.level).toBe("info");
     expect(readGpuApproval("q-2", state.agentDir)).toMatchObject({
       accept_unverified: true,
       accept_restricted: true,
-      max_micros: 1_200_000,
+      max_micros: 1_000_000,
     });
   });
 
@@ -1875,7 +1893,20 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
       "sudo -u root nan gpu status",
       "/usr/local/bin/nan gpu show job-1",
       "bash -lc 'nan gpu status'",
-      'nan "gpu" status',
+      "bash -c \"bash -c 'nan gpu status'\"",
+      "nan 'gpu' status",
+      "timeout 30 nan gpu status",
+      "timeout 5m nan gpu jobs ls --json",
+      "watch nan gpu status",
+      "watch -n 1 nan gpu status",
+      "env FOO=1 nan gpu status",
+      "$(nan gpu status)",
+      "echo $(nan gpu status)",
+      "echo `nan gpu status`",
+      "bash -c 'echo `nan gpu status`'",
+      "{ nan gpu status; }",
+      "! nan gpu status",
+      "nan gpu jobs launch q-1 --max-eur 2.375 --json",
     ]) {
       expect(isNanGpuShellInvocation(command)).toBe(true);
     }
@@ -1883,6 +1914,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
       "nan --version",
       "nan status",
       "echo nan gpu",
+      "echo `nan --version`",
       "ls -la",
       "git status",
     ]) {
