@@ -4647,3 +4647,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T19:02:51Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T19:07:58Z — feat/120-nan-gpu — manual
+- **Commits:** 49 (`666c8ecd…da5866de`)
+- **Files:** 44 files
+- **Summary:** Relay gpu-feature-close close-out confirmed from the main session and the session log written. Final state: PR #125 OPEN + MERGE-READY + MERGEABLE/CLEAN at pushed head da5866d (49 commits on feat/120-nan-gpu, working tree clean); review receipt REVIEW-PASS current (SHA-bound at f2b6753), relay State Complete, closeout PASS for both units, audit merge-ready marker posted. Feature line delivered across 4 relay legs: #120 GPU tools/CLI/gates (+ external-verify advisories folded: approval cap = quote ceiling, shell-guard backtick/brace/negation/timeout/watch + the R3-found $IFS/$(...) subcommand-substitution evasions), #121 S10.3 dedicated endpoints as chat models (merge + dedicated-mode sanitizer), and the owner-retraction correction: GPU plane rides the PERSONAL key (NAN_GPU_KEY fully reverted, D-120-18/D-121-11 supersede D-120-17/D-121-10). Gates at the final head: bun test 1276 pass / 0 fail, typecheck clean (147 files), README EN/ES parity clean, version 1.10.8 untouched.
+- **Decisions:** PR #125 (49 commits, MERGE-READY at f2b6753) merged = one #120 fragment (carries the CORRECTION line) + one #121 fragment. The merge binds the receipt/audit verdict to f2b6753 via scope-manifest; docs-only commits after it (5fb6f7b, c0553ba, f2b6753) refresh the receipt idempotently, never re-review. Credential end-state is the personal-key chain (registry stored credential → NAN_API_KEY env), matching the community skill ("dedicated API keys do not authorize GPU resources") and NaN support; the terminal action /audit-pr is already consumed, so only human approval remains.
+- **Next:** Human merge on https://github.com/gtrabanco/pi-nan-provider/pull/125 (OPEN + MERGE-READY at da5866d); then run `bun run release` locally to stamp both changesets (#120 feature + CORRECTION, #121 feature) and push the tag. Follow-ups (non-blocking): feature unit lacks the Capability-closure block, and two upstream runner bugs are worth reporting (ceremony review cite crashes with `citeMain is not defined`; relay --packet joins an absolute path inside the workspace).
+
+- **Timestamp:** 2026-12-21T19:07:58Z
+- **Branch:** feat/120-nan-gpu
