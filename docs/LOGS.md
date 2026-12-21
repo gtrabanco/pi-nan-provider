@@ -4533,3 +4533,14 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:17:22Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:18:43Z — feat/120-nan-gpu — narrative
+
+**Summary:** Answered the owner's question about nan-gpu authentication (no GPU API key exists; `NAN_API_KEY` only feeds the dedicated-endpoint HTTP read; training/managed/isolated GPU jobs authorize exclusively through the `nan` CLI's own live session, verified verbatim in the community skill) and recorded it as Engram topic `nan-gpu-auth-and-host-cli-state` (obs. #3226). Checked the host: `nan` CLI is 0.1.22 with only `auth/me/metrics` (no `gpu` subcommand) and `~/.nan/session.json` is absent, so GPU training cannot run here until the CLI is upgraded to ≥0.2.16 and `nan auth login` is run.
+
+**Decisions:** Saved the finding as a discovery in the pi-nan-provider Engram project (verified with `mem_current_project` after the owner challenged the scope) rather than a code change; no source edits this session.
+
+**→ Next:** Upgrade the `nan` CLI to ≥0.2.16 and run `nan auth login` in the owner's terminal, then use `/nan-gpu capabilities` → quote → approve → launch; PR #125 remains open awaiting the human merge.
+
+- **Timestamp:** 2026-12-21T16:18:43Z
+- **Branch:** feat/120-nan-gpu
