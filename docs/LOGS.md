@@ -4477,3 +4477,14 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T15:10:00Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T15:23:16Z — feat/120-nan-gpu — missed-feature audit (#120, at-once request)
+
+**Summary:** Owner asked for a one-pass missed-feature audit of issue #120 ("it was done but maybe there are any missed feature"). Re-read the forge issue body via `gh issue view 120` and the policy source (helmcode/community-skills @ e9ab510, all 206 lines); cross-checked every verbatim S2–S12 requirement against `src/gpu/*`, the twelve \`nan_gpu_*\` tools, gates and usage. Verdict: no missed feature — 0 material findings, 2 report-notes (default-branch error guidance covers architecture/weights errors; dataset \`jobs upload\` stays out by the issue's own twelve-tool enumeration and non-goals). Evidence re-run green: `bun test` 1262 pass / 0 fail in 3.65 s, typecheck clean (146 files), README EN/ES parity clean, PR #125 OPEN. Discovered and committed the owner's untracked EXTERNAL VERIFY receipt (`external-verify.md`, VERIFIED, 0 blockers, 2 non-blocking advisories); close-out ladder run (memory probe degraded-but-recorded; review receipt absent → /review-change owns it; gate-receipt degraded with the project's gate absence recorded; unit-route unavailable in this clone). Unit doc updated with Review verdict, R1–R3 evidence rows and Progress entries.
+
+**Decisions:** Advisory-level observations recorded as report-notes inside the unit doc instead of scope growth; the two owner advisories in external-verify.md left for explicit follow-up work, never folded silently.
+
+**→ Next:** /review-change 120-nan-gpu → posts the SHA-bound receipt; then /audit-pr on PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125) as the terminal merge gate.
+
+- **Timestamp:** 2026-12-21T15:23:16Z
+- **Branch:** feat/120-nan-gpu
