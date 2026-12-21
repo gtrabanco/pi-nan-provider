@@ -307,6 +307,13 @@ Computed with the resolved CLI over the planned set:
 2026-12-21 — P5: full gates green (1262/0/8423 in 3.68 s; typecheck 146 files clean), base-vs-change differential DIFF_CLEAN, scratch removed; committed, pushed and opened PR #125 with the AI sign-off; session log appended; awaiting owner external verification.
 2026-12-21 — missed-feature audit: issue #120 body and the full community skill re-read; every verbatim requirement verified against the shipped code; 0 material findings, 2 report-notes recorded in the new Review section; evidence re-run green (1262/0/8423 in 3.65 s, typecheck clean, parity clean); close-out ladder run (memory probe degraded-but-recorded, review receipt absent → hand-off to /review-change).
 
+2026-12-21 — closeout leg R2 (relay gpu-feature-close): duplicate changeset fragment
+(`2026-12-21-feature-05b553e5.md`, #120 content cited as `issue: 121`) removed so each
+issue carries exactly one fragment (the suite pins one `issue: 120` fragment); the
+duplicated `NAN_GPU_KEY` row in the README.es.md env table (dropped twice by `3a90700`)
+removed. Gates re-run at the repair: `bun test` 1277 pass / 0 fail in 3.77 s;
+`bun run typecheck` clean (147 files); README EN/ES parity clean.
+
 ## Next
 
 Owner external verification of PR #125: **done** — `external-verify.md` verdict VERIFIED (0 blockers, 2 non-blocking advisories recorded in the receipt; folding them is new scoped work, never a silent edit inside this unit). Remaining: `/review-change` to post the SHA-bound review receipt for PR #125 (the terminal `/audit-pr` gate requires it).

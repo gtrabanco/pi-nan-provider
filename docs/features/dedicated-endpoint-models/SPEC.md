@@ -320,7 +320,10 @@ the template's compressed-lane set, executed in order (P1→P5).
 
 ## Next
 
-Commit, open the PR, then the receipt stage (`/review-change`).
+PR for the whole GPU feature line: **open** — https://github.com/gtrabanco/pi-nan-provider/pull/125
+(`feat/120-nan-gpu`; this unit's work is pushed).
+Remaining lane action: `/review-change` to post the SHA-bound review receipt for PR #125
+(the terminal `/audit-pr` gate requires it).
 
 ## References
 
