@@ -30,10 +30,17 @@ const ROOT = join(import.meta.dir, "..");
 const SKILLS_DIR = join(ROOT, ".pi", "skills");
 
 /**
- * The three repo-local skills, and nothing else, in the project skills dir.
- * Sorted, because `skillDirs()` sorts. `pi-sdk-reverify` joined in #105.
+ * The repo-local skills, and nothing else, in the project skills dir.
+ * Sorted, because `skillDirs()` sorts. `pi-sdk-reverify` joined in #105;
+ * `model-catalog-facts` joined with the AGENTS slim-down (catalog rules moved
+ * out of AGENTS.md into a skill + docs/api-facts/).
  */
-const EXPECTED_SKILLS = ["performance-patterns", "pi-sdk-reverify", "typescript-patterns"] as const;
+const EXPECTED_SKILLS = [
+	"model-catalog-facts",
+	"performance-patterns",
+	"pi-sdk-reverify",
+	"typescript-patterns",
+] as const;
 
 /** The measured issues the performance port must cite by number. */
 const CITED_ISSUES = [63, 64, 65, 66, 67, 68, 69, 77] as const;
@@ -84,7 +91,7 @@ function frontmatter(text: string): Map<string, string> {
 }
 
 describe("issue #70 — repo-local skills", () => {
-	test("the project skills directory carries exactly the three repo-local skills", () => {
+	test("the project skills directory carries exactly the repo-local skills", () => {
 		expect(skillDirs()).toEqual([...EXPECTED_SKILLS]);
 	});
 
@@ -127,7 +134,7 @@ describe("issue #70 — repo-local skills", () => {
 		};
 		expect(pkg.files ?? []).not.toContain(".pi/");
 		expect((pkg.files ?? []).some((entry) => entry.startsWith(".pi"))).toBe(false);
-		// Issue #119 publishes exactly the thin nan-feedback skill; the three
+		// Issue #119 publishes exactly the thin nan-feedback skill; the
 		// repo-local skills in .pi/skills remain project-only.
 		expect(pkg.pi?.skills).toEqual(["./skills/nan-feedback"]);
 		expect(pkg.files ?? []).toContain("skills/");
