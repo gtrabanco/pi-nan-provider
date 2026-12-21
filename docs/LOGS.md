@@ -4563,3 +4563,10 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:31:41Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:39:34Z — feat/120-nan-gpu — manual
+- **Commits:** 23 (`666c8ecd…9db3fee1`)
+- **Files:** 47 files
+- **Summary:** Ran /log-session at the natural stopping point of the concurrent work pair on this worktree: the #120 GPU advisory fold is committed and PR #125 carries both #120 and the #121 dedicated-endpoint follow-up. This session also re-reviewed jai-inference upstream (crates unchanged, retries idempotency-gated + default-off, re-licensed to MITNC-1.0 — no applicable bug for pi-nan-provider, warning recorded) and verified the D-120-17 credential split commit (3a90700) landed with the suite stable at 1277 pass / 0 fail (×3 consecutive; earlier transient fails were the concurrent session's mid-suite reverts, not flaky tests).
+- **Decisions:** (1) The close command's append-detector fired twice on already-committed entries (613443c, 9db3fee) because the sibling session commits log entries continuously on this shared worktree; the entry content is present and committed either way, so no duplicate was written. (2) The jai-inference license change (MIT → MITNC-1.0 NO CLAUDE) is recorded as a future-revision warning: no new material taken without re-reading that license; the #123 re-derive + credit pattern stays the safe route.
+- **Next:** Push feat/120-nan-gpu (local 547b7574..HEAD ahead of origin) so PR #125 (open, awaiting human merge) carries the D-120-17 credential split; then /review-change on the fold before /audit-pr; bun run release still pending on main for the 1.10.9 published line.
