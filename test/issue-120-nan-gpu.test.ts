@@ -2319,15 +2319,20 @@ describe("issue #120 — docs and release metadata (S12-C7)", () => {
           "issue: 120",
         ),
     );
-    expect(matching.length).toBe(1);
+    // Un fragment pendiente cita #120; después de que la release workflow lo
+    // consuma (los fragments se borran del árbol al estampar), la cita queda
+    // en la sección correspondiente del CHANGELOG como `(#120)`. Cualquiera
+    // de las dos fases demuestra que el trabajo lleva su registro.
+    const changelogBefore = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+    const stamped = changelogBefore.includes("(#120)");
+    expect(matching.length === 1 || stamped).toBe(true);
     // La versión la mueve la release workflow (github-actions), no el PR:
     // un pin exacto rompería con cada release. Lo que este PR debe demostrar
     // es que package.json va en la última versión estampada en el CHANGELOG.
     const pkg = JSON.parse(
       readFileSync(join(root, "package.json"), "utf8"),
     ) as { version: string };
-    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
-    const latest = changelog.match(/^## \[(\d+\.\d+\.\d+)\]/m)?.[1];
+    const latest = changelogBefore.match(/^## \[(\d+\.\d+\.\d+)\]/m)?.[1];
     expect(typeof latest).toBe("string");
     expect(pkg.version).toBe(latest as string);
   });
