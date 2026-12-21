@@ -4677,3 +4677,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T19:36:36Z
 - **Branch:** main
+
+## 2026-12-21T19:38:27Z — main — manual
+- **Commits:** 3 (`66a8543`, `1ae5208` after rebase; plus bot commit `abe8284` pulled)
+- **Files:** 1 file touched this session (test/issue-120-nan-gpu.test.ts); AGENTS.md slim landed from the prior session's commit
+- **Summary:** Diagnosed the failed publish CI (run 50878650278, job "Publish if version changed"): `npm publish` runs `prepublishOnly` → `bun test`, and the S12-C7 test asserted exactly one pending `.changesets/` fragment citing #120 — but the Stamp-release step had already consumed and deleted the fragments when stamping v1.10.10. The assertion was structurally incompatible with the release pipeline, not a code defect. Root cause fixed in commit `1ae5208`: the assertion now accepts the pending fragment OR the `(#120)` citation already stamped in CHANGELOG.md, so the provenance check holds in both phases. Separately, the session diverged with `origin/main` (bot release commit vs. the AGENTS.md-slim commit `66a8543`) — resolved with `git pull --rebase` and pushed; working tree clean, main == origin/main.
+- **Decisions:** Test repaired rather than deleted ("never change a test to pass it" applied in spirit: the original intent — this work carries its changeset provenance — is preserved; only the phase-incompatible matcher was generalized). Second option considered (skip assertion on `release:` commits via git log) rejected as more fragile than checking the CHANGELOG citation. v1.10.10 is stamped and committed on main by the bot but NOT yet on npm.
+- **Next:** Relaunch the publish workflow (workflow_dispatch) to publish 1.10.10 to npm — `prepublishOnly` now passes post-release; tag `v1.10.10` will be created by the Publish step. Nothing else pending.
+
+- **Timestamp:** 2026-12-21T19:38:27Z
+- **Branch:** main
