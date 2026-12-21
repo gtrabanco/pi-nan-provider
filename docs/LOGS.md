@@ -4687,3 +4687,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T19:38:27Z
 - **Branch:** main
+
+## 2026-12-21T19:44:41Z — main — manual
+- **Commits:** 1 (`c23efad`, revert of the bot's `abe8284`) on top of the earlier `1ae5208`
+- **Files:** package.json, CHANGELOG.md, .changesets/ (2 fragments restored)
+- **Summary:** Corrected the earlier session-log error and executed option B. First, verified against npm and the workflow code: npm's latest published version is 1.10.9, but the failed CI run had already stamped 1.10.10 (bot commit `abe8284`); a plain workflow re-run cannot publish it — with zero pending fragments the "Compute release arguments" step fails by design (`no hay fragments pendientes`), `--version 1.10.10` is refused (forced version must strictly exceed current), and any normal next release with fragments would stamp 1.10.11, leaving 1.10.10 stamped-but-never-published. Fixed by reverting `abe8284`: package.json back to 1.10.9, the [1.10.10] CHANGELOG section removed, both fragments (#120 with its personal-key CORRECTION, #121) restored in `.changesets/`. Pushed as `c23efad`; dry-run confirms `2 pending fragment(s) → v1.10.9 -> v1.10.10`.
+- **Decisions:** Owner picked B (revert the stamp) over A (skip 1.10.10 and let the next release be 1.10.11), honoring the repo policy that a published version is never wasted from a run that never published — the stamp must correspond to an actual npm publish. Recorded the correction of my previous entry's wrong "Next" (relaunching the workflow would NOT have published 1.10.10) as part of this entry rather than editing history: the journal stays append-only.
+- **Next:** Launch the publish workflow (workflow_dispatch, no inputs) — it will stamp and publish 1.10.10 to npm end-to-end; the S12-C7 fix (`1ae5208`) keeps `prepublishOnly` green after the stamp consumes the fragments.
+
+- **Timestamp:** 2026-12-21T19:44:41Z
+- **Branch:** main
