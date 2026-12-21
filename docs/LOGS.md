@@ -4453,3 +4453,16 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - PR #125 body composed agent-autonomously with `Closes #120` and English sign-off "Automatically generated using AI".
 
 **Next**: Owner external verification of PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125). After merge, `bun run release` consumes the feature changeset (PATCH default unless owner/auto chooses otherwise; package stays 1.10.8 until release).
+
+## 2026-12-21T15:08:24Z — feat/120-nan-gpu — narrative
+
+**Summary:** Applied issue #120 (/nan-gpu) end to end on `feat/120-nan-gpu` from `main` @ `02bcdb2`: froze the unit ledgers (risk tier `high`, resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261220.1`), wrote the RED acceptance corpus `test/issue-120-nan-gpu.test.ts` before implementation (proven failing on base with missing `src/gpu/cli.ts`), implemented `src/gpu/` (policy / cli / approvals / dedicated / operations / tools / command / gate / shell-guard) with the twelve deferred `nan_gpu_*` tools, `/nan-gpu`, `/nan-mcp gpu` gate, `/nan-settings nanGpuShell` shell block and the `/nan-usage` dedicated GPU section, updated the affected exact-list/usage suites plus README EN/ES + AGENTS, shipped one feature changeset (.changesets/2026-12-21-feature-f3a87fed.md), and opened PR #125 with `Closes #120` and the AI sign-off. Gates: `bun test` 1262/0/8423 in 3.68 s, typecheck 146 files clean, README parity clean, base-vs-change differential `DIFF_CLEAN`.
+
+**Decisions:** Approvals are a human-only agent-dir artifact — only `/nan-gpu approve` writes `nan-gpu-approvals.json`, and launch validates quote id, expiry, cap (no increase/mismatch) and consent matrix, never model-supplied flags (prompt injection cannot fabricate spending). `nan_gpu_status` lists dedicated endpoints via `GET /dedicated/v1/models` with the personal `sk-` key so status works without the CLI, while jobs/quote/launch stay CLI-only (≥0.2.14, capabilities gate, custom workloads always STOP). `buildUsageMessage` keeps a backward-compatible `Date` overload — the base-vs-change differential caught the signature break before it became a regression. The shell-block detector is command-position aware, so `echo nan gpu` and `nan --version` stay allowed. D-120-01…D-120-14 recorded in `docs/fix/issue-120-nan-gpu/decisions.md`; PR #125 title/body composed agent-autonomously with "Automatically generated using AI".
+
+**→ Next:** Owner external verification and merge of PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125 — OPEN, forge state read this session); after merge `bun run release` consumes the feature changeset (package.json stays 1.10.8 until release).
+
+- **Timestamp:** 2026-12-21T15:08:24Z
+- **Branch:** feat/120-nan-gpu
+- **Commits:** 5 (`666c8ecd…1f5ec285`)
+- **Files:** 30 files
