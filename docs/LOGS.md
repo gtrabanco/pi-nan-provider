@@ -4488,3 +4488,25 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T15:23:16Z
 - **Branch:** feat/120-nan-gpu
+
+
+## 2026-12-21T16:15:00Z — feat/120-nan-gpu — fold the two external-verify advisories (#120)
+
+**Goal**: owner instruction "Fix the advisories" on the #120 verification receipt (0 blockers, 2 advisories, VERIFIED).
+
+**Done**
+
+- Advisory 1 (`src/gpu/policy.ts#buildGpuApprovalRecord`): approval cap now bounded exactly at the quote's `max_cost_micros` — `max_above_quote` joins `max_below_quote`, equality-only; README EN/ES and AGENTS updated; approval-time pins moved to ceiling-exact values with the decision row in `test/decisions.md`.
+- Advisory 2 (`src/gpu/shell-guard.ts#segmentInvokesNanGpu`): detector covers backtick command substitution, `{ …; }` groups, `!` negation and `timeout`/`watch` wrappers; allowed set unchanged; README EN/ES and AGENTS state the deterministic scope with the launch approval as the remaining spend authority.
+
+**Checks (foreground)**
+
+- RED first (both advisories failing before implementation); after: `bun test` 1275 pass / 0 fail / 8479 expect / 84 files; `bun run typecheck` clean (147 files); README parity clean; receipt's original probes re-run green.
+
+**Decisions**
+
+- Equality-only approval cap (the CLI never bills above `max_cost_micros`; higher cap meaningless, lower leaves the quoted maximum unpaid); launch-side validation unchanged.
+- Guard extension stays deterministic and documented as non-exhaustive; the human approval remains the spend authority.
+- Coordination note: a concurrent session in this workspace repeatedly reverted the in-progress fold while working its own unit; the fold was re-applied and committed (`e1602eb`, `9bc8fce`).
+
+**→ Next:** push on `feat/120-nan-gpu`; PR #125 carries the fold before merge.

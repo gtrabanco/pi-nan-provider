@@ -334,3 +334,7 @@ Owner external verification of PR #125: **done** — `external-verify.md` verdic
   feedbackModel/admission settings.
 - Extension exact registration expectations updated only for the new GPU
   tools/commands and the new gate/persisted keys.
+
+## Progress log (advisory fold)
+
+2026-12-21 — owner instruction "fix the advisories": both receipt advisories folded. Advisory 1 (`src/gpu/policy.ts#buildGpuApprovalRecord`): the approval cap is bounded exactly at the quote's `max_cost_micros` — the `max_above_quote` refusal joins `max_below_quote`, equality is the only accepted value; approval-side pins updated with the decision row in `test/decisions.md`. Advisory 2 (`src/gpu/shell-guard.ts#segmentInvokesNanGpu`): the detector also catches backtick command substitution, `{ …; }` groups, `!` negation and `timeout`/`watch` wrappers; allowed set unchanged. Gates after the fold: `bun test` 1275 pass / 0 fail (the #120 suite 37 pass / 0 fail / 425 expect); `bun run typecheck` clean (147 files); README parity clean. Note: a concurrent session in this workspace repeatedly reverted the in-progress fold while it worked its own unit; the fold was re-applied and committed (`e1602eb`, `9bc8fce`) so the reverts can no longer erase it silently.
