@@ -4594,3 +4594,12 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:40:43Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:44:00Z — feat/120-nan-gpu — narrative
+
+**Summary:** Close pass for the D-120-17 session: the previous close attempt raced a concurrent session's commit (`3f6b0c3` appended the same session's entry), so the baseline already contained it. Gate stands: `bun test` 1277/0, typecheck clean, tree clean; PR #125 open awaiting human merge.
+
+**→ Next:** push `feat/120-nan-gpu`; `/review-change` on the fold before `/audit-pr`.
+
+- **Timestamp:** 2026-12-21T16:44:00Z
+- **Branch:** feat/120-nan-gpu
