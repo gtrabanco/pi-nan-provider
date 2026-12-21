@@ -5,11 +5,11 @@
  * applies on the next extension load or /reload, the same contract as media
  * tools.
  *
- * Credential requirement (owner decision 2026-12-21): the GPU plane is keyed
- * by `NAN_GPU_KEY` ONLY — `NAN_API_KEY` does not authorize GPU resources. An
- * absent variable disables the gate regardless of the toggle, so the twelve
- * `nan_gpu_*` tools never load without a GPU credential and `/nan-gpu`
- * reports unavailability.
+ * Credential note (corrected 2026-12-21): the GPU plane uses the SAME
+ * personal NaN key the package already resolves — NaN support confirmed
+ * `NAN_API_KEY` works for GPU resources, so there is no separate GPU
+ * credential and the gate is the #120 toggle alone. The D-120-17
+ * NAN_GPU_KEY requirement is superseded.
  */
 
 import {
@@ -18,7 +18,6 @@ import {
   resolveBridgeEnabled,
   type BridgeSource,
 } from "../nan-state.ts";
-import { NAN_GPU_KEY_ENV, resolveGpuApiKey } from "../api-key.ts";
 
 export const NAN_GPU_TOOLS_ENV = "NAN_GPU_TOOLS";
 export const NAN_GPU_MCP_ENV = "NAN_GPU_MCP";
@@ -38,20 +37,16 @@ function envOverride(): { explicit: boolean; truthy: boolean } {
 }
 
 export function gpuToolsEnabled(): boolean {
-  if (!resolveGpuApiKey()) return false; // no NAN_GPU_KEY → GPU plane unavailable
   const env = envOverride();
   return resolveBridgeEnabled("gpuTools", env.explicit, env.truthy, true);
 }
 
 /**
  * Why the gate answered as it did: for /nan-mcp status and /nan-gpu — the
- * missing-credential reason wins over the toggle so the message tells the
- * truth about which layer blocked loading.
+ * message names the layer that blocked loading (the #120 toggle; there is no
+ * credential layer since the 2026-12-21 correction).
  */
 export function gpuGateBlockReason(): string | undefined {
-  if (!resolveGpuApiKey()) {
-    return `${NAN_GPU_KEY_ENV} is not set — the GPU plane is unavailable (NAN_API_KEY does not authorize GPU resources); set it and reload.`;
-  }
   if (!gpuToolsEnabled()) {
     const source = gpuToolsSource();
     return source === "env"

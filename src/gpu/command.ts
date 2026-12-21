@@ -9,7 +9,7 @@ import type {
   ExtensionAPI,
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
-import { resolveGpuApiKey } from "../api-key.ts";
+import { resolveNanApiKeyFromRegistry } from "../api-key.ts";
 import { gpuGateBlockReason } from "./gate.ts";
 import { formatMicrosAsEur, formatMicrosSpanish } from "./policy.ts";
 import { NanGpuCli } from "./cli.ts";
@@ -46,8 +46,18 @@ function withCtx(
   if (deps.resolveApiKey) return deps;
   return {
     ...deps,
-    // NAN_GPU_KEY only (owner decision 2026-12-21) — no NAN_API_KEY fallback.
-    resolveApiKey: async () => resolveGpuApiKey(),
+    // The personal NaN key authorizes the GPU plane (2026-12-21 correction,
+    // NaN support): registry → stored credential → NAN_API_KEY.
+    resolveApiKey: async () =>
+      resolveNanApiKeyFromRegistry(
+        ctx.modelRegistry as
+          | {
+              getApiKeyForProvider?(
+                provider: string,
+              ): Promise<string | undefined>;
+            }
+          | undefined,
+      ),
   };
 }
 
@@ -223,9 +233,9 @@ export function registerNanGpuCommand(
       const [rawSubcommand = "status", ...rest] = tokens;
       const subcommand = rawSubcommand.toLowerCase();
       const callDeps = withCtx(deps, ctx);
-      // Credential requirement (owner decision 2026-12-21): without
-      // NAN_GPU_KEY the GPU plane is unavailable — every subcommand is refused
-      // with the honest reason instead of failing later on an auth error.
+      // The GPU plane runs on the personal key (2026-12-21 correction, NaN
+      // support): the only gate is the #120 tools toggle, reported with the
+      // honest reason when the caller disabled it.
       const gateReason = gpuGateBlockReason();
       if (gateReason) {
         ctx.ui.notify(`/nan-gpu unavailable: ${gateReason}`, "warning");

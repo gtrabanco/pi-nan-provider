@@ -48,7 +48,6 @@ import {
 } from "./reasoning-only-stream-guard.ts";
 import { resolveReasoningBreakerThreshold } from "./nan-state.ts";
 import { isObject } from "./value-utils.ts";
-import { resolveGpuApiKey } from "./api-key.ts";
 import { isDedicatedModelId } from "./fetch-models.ts";
 import {
   createCacheAnomalyFileSink,
@@ -536,10 +535,8 @@ export async function createNanCompatibleProvider(
           apiKey: credential?.type === "api_key" ? credential.key : undefined,
           timeoutMs: options.timeoutMs ?? DEFAULT_MODELS_TIMEOUT_MS,
           fetchImpl: options.fetchImpl,
-          // The dedicated endpoint list is keyed by NAN_GPU_KEY only
-          // (owner decision 2026-12-21): NAN_API_KEY never authenticates
-          // a GPU read.
-          gpuApiKey: resolveGpuApiKey(),
+          // The dedicated list rides the SAME personal credential
+          // (2026-12-21 correction, NaN support); no separate GPU key.
         });
         liveIds = resolved.liveIds;
         return resolved.models;

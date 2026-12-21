@@ -35,7 +35,6 @@ import {
 } from "./attribution.ts";
 import {
   NAN_API_KEY_ENV,
-  resolveGpuApiKey,
   resolveNanApiKey,
   tryResolveNanApiKeyViaRegistry,
 } from "./api-key.ts";
@@ -541,8 +540,9 @@ export interface FetchUsageOptions {
   baseUrl?: string;
   /**
    * Bearer key for the dedicated endpoint read (`GET /dedicated/v1/models`);
-   * defaults to `apiKey`. The GPU section renders only when the caller passes
-   * the dedicated `NAN_GPU_KEY` credential here (owner decision 2026-12-21).
+   * defaults to `apiKey` — the SAME personal NaN key authorizes both reads
+   * (2026-12-21 correction, NaN support). Tests inject it to keep the two
+   * reads distinguishable.
    */
   dedicatedApiKey?: string;
 }
@@ -644,9 +644,9 @@ export interface NanUsageCommandOptions {
   /** Injected API-key resolution (tests); defaults to pi's registry + env. */
   resolveApiKey?: (ctx: ExtensionCommandContext) => Promise<string | undefined>;
   /**
-   * Injected GPU-key resolution (tests); defaults to `NAN_GPU_KEY` only —
-   * the dedicated endpoints section and GPU balance/jobs render only when
-   * the GPU credential is present (owner decision 2026-12-21).
+   * Keep `resolveGpuKey` for tests that want to force the no-GPU-read state
+   * (return undefined); the default resolution follows the shared personal
+   * key (2026-12-21 correction, NaN support) — no separate GPU credential.
    */
   resolveGpuKey?: () => string | undefined;
   /** Optional GPU CLI executor for the silent balance/jobs enrichment (issue #120). */
@@ -711,22 +711,19 @@ export function registerNanUsageCommand(
         ctx.ui.notify(buildStaticMessage(), "info");
         return;
       }
-      // GPU section only with the GPU credential (owner decision 2026-12-21):
-      // the dedicated endpoint list and CLI balance/jobs render only when
-      // NAN_GPU_KEY is set; the usage section itself keeps the /login key.
-      const gpuKey = options.resolveGpuKey?.() ?? resolveGpuApiKey();
+      // The dedicated read uses the SAME personal key (2026-12-21 correction,
+      // NaN support); resolveGpuKey only lets tests force the degraded state.
+      const gpuKey = options.resolveGpuKey?.() ?? apiKey;
 
       ctx.ui.notify("Fetching usage from GET /v1/usage ...", "info");
       const result = await fetchUsageReport({
         apiKey,
         window: parsed.window,
-        // The dedicated GET only runs with the GPU credential; without it
-        // the dedicated section is skipped entirely.
         ...(gpuKey ? { dedicatedApiKey: gpuKey } : {}),
         ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
       });
       let gpuStatus: GpuUsageStatus | undefined;
-      if (result.ok && options.gpuExec && gpuKey) {
+      if (result.ok && options.gpuExec) {
         try {
           const cli = new NanGpuCli({
             exec: options.gpuExec,

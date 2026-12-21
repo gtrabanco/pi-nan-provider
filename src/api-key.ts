@@ -43,14 +43,6 @@ export function resolveStoredNanApiKey(): string | undefined {
 export const NAN_MEDIA_MCP_ENV = "NAN_MEDIA_MCP";
 /** The NaN API key env var used everywhere. */
 export const NAN_API_KEY_ENV = "NAN_API_KEY";
-/**
- * The Dedicated GPU credential env var (owner decision 2026-12-21): the GPU
- * plane (tools, /nan-gpu, the dedicated endpoint list for status/usage/model
- * surfacing) is keyed by `NAN_GPU_KEY` ONLY — `NAN_API_KEY` does not
- * authorize GPU resources, so there is no fallback chain. Nothing GPU loads
- * without it (tools skip registration; /nan-gpu reports unavailability).
- */
-export const NAN_GPU_KEY_ENV = "NAN_GPU_KEY";
 /** NaN provider id used for stored-credential lookup. */
 const NAN_PROVIDER_ID = "nan";
 
@@ -100,13 +92,20 @@ export async function resolveNanApiKeyFromRegistry(
 }
 
 /**
- * Resolve the Dedicated GPU key: `NAN_GPU_KEY` only (owner decision
- * 2026-12-21). There is deliberately NO fallback to `NAN_API_KEY` or to a
- * stored pi credential — GPU resources are authorized by the dedicated GPU
- * key, so an absent variable means the GPU plane is unavailable.
+ * Resolve the Dedicated GPU key: the SAME personal NaN key the package already
+ * resolves (NaN support, 2026-12-21: `NAN_API_KEY` works for the GPU plane —
+ * `GET /dedicated/v1/models` accepts the personal `sk-` key with an active
+ * subscription, see https://nan.builders/es/docs/dedicated-gpu). The separate
+ * GPU credential idea (D-120-17/D-121-10) is SUPERSEDED 2026-12-21 by NaN
+ * support's answer; there is no dedicated GPU env var and no NAN_GPU_KEY.
+ * `registryKey` (pi's registry) and `stored` (auth.json) win first, exactly
+ * like the inference key.
  */
-export function resolveGpuApiKey(): string | undefined {
-  return process.env[NAN_GPU_KEY_ENV] || undefined;
+export function resolveGpuApiKey(
+  registryKey?: string | undefined,
+  stored?: string | undefined,
+): string | undefined {
+  return registryKey ?? stored ?? (process.env[NAN_API_KEY_ENV] || undefined);
 }
 
 /** Whether NAN_MEDIA_MCP is explicitly set (any value). */

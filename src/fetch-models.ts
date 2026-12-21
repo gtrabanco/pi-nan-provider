@@ -1080,11 +1080,10 @@ export interface FetchModelsOptions {
   /** Injectable for tests; defaults to global fetch. */
   fetchImpl?: typeof fetch;
   /**
-   * Bearer key for the Dedicated GPU list read (`GET /dedicated/v1/models`);
-   * defaults to `apiKey`. The GPU plane is keyed by `NAN_GPU_KEY` only
-   * (owner decision 2026-12-21) — when the dedicated key is absent the
-   * dedicated merge is skipped entirely and no dedicated chat model
-   * surfaces.
+   * Override for the Dedicated GPU list read's bearer key; defaults to
+   * `apiKey` — the SAME personal NaN key authorizes both reads
+   * (2026-12-21 correction, NaN support). Tests inject it to keep the two
+   * reads distinguishable.
    */
   gpuApiKey?: string;
   /**
@@ -1137,12 +1136,11 @@ export async function resolveCatalog(
 ): Promise<ResolvedCatalog> {
   const baseline = baselineModels(source);
   // Dedicated GPU endpoints (issue #120 S10.3 follow-up): read the dedicated
-  // list, independent of the shared fetch. The GPU plane is keyed by
-  // `NAN_GPU_KEY` only (owner decision 2026-12-21) — without it (or on any
-  // degradation: 401/403 no access, empty list, transport error) the merge is
-  // empty: never a startup failure, never a phantom model, and the personal
-  // `NAN_API_KEY` never authenticates a GPU read.
-  const dedicatedKey = options.gpuApiKey;
+  // list, independent of the shared fetch, with the SAME personal key
+  // (2026-12-21 correction, NaN support). On any degradation (401/403 no
+  // access — e.g. no active subscription, empty list, transport error) the
+  // merge is empty: never a startup failure, never a phantom model.
+  const dedicatedKey = options.gpuApiKey ?? options.apiKey;
   const dedicatedEndpoints: { id: string; base_model?: string }[] = [];
   if (dedicatedKey) {
     try {
