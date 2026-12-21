@@ -78,10 +78,7 @@ import {
 } from "../src/gpu/dedicated.ts";
 import { nanGpuTools, NAN_GPU_TOOL_NAMES } from "../src/gpu/tools.ts";
 import { registerNanGpuCommand } from "../src/gpu/command.ts";
-import {
-  gpuToolsEnabled,
-  gpuToolsSource,
-} from "../src/gpu/gate.ts";
+import { gpuToolsEnabled, gpuToolsSource } from "../src/gpu/gate.ts";
 import {
   isNanGpuShellInvocation,
   registerNanGpuShellGuard,
@@ -1903,6 +1900,9 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
       "env FOO=1 nan gpu status",
       "$(nan gpu status)",
       "echo $(nan gpu status)",
+      'echo "$(nan gpu status)"',
+      "nan$IFS gpu status",
+      "nan${IFS}gpu status",
       "echo `nan gpu status`",
       "bash -c 'echo `nan gpu status`'",
       "{ nan gpu status; }",

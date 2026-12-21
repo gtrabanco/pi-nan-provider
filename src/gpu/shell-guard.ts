@@ -23,16 +23,42 @@ function splitSegments(command: string): string[] {
   const segments: string[] = [];
   let current = "";
   let quote: "'" | '"' | null = null;
+  /** Depth of double-quoted substitution: `$(...)` and backticks run as commands. */
+  let dqSubDepth = 0;
   for (let i = 0; i < command.length; i += 1) {
     const ch = command[i]!;
     if (quote) {
-      current += ch;
       if (ch === "\\" && quote === '"' && i + 1 < command.length) {
-        current += command[i + 1]!;
+        current += ch + command[i + 1]!;
         i += 1;
-      } else if (ch === quote) {
-        quote = null;
+        continue;
       }
+      if (quote === '"' && ch === "$" && command[i + 1] === "(") {
+        // "$( … )" runs as a command even inside double quotes; the payload
+        // becomes its own segment (the prefix before it stays one too), so a
+        // nested `nan gpu` is detected. The `$` is never accumulated.
+        if (current.trim() !== "") segments.push(current.trim());
+        current = "";
+        dqSubDepth += 1;
+        continue;
+      }
+      if (dqSubDepth > 0 && ch === "(") {
+        // The opening '(' of the substitution payload: drop it so the payload
+        // tokenizes as its own command.
+        continue;
+      }
+      if (dqSubDepth > 0 && ch === ")") {
+        if (current.trim() !== "") segments.push(current.trim());
+        current = "";
+        dqSubDepth -= 1;
+        continue;
+      }
+      if (ch === quote) {
+        quote = null;
+        current += ch;
+        continue;
+      }
+      current += ch;
       continue;
     }
     if (ch === "'" || ch === '"') {
@@ -231,6 +257,12 @@ function segmentInvokesNanGpu(segment: string, depth: number): boolean {
       }
       return false;
     }
+    // The command word is data-dependent (unquoted expansion such as
+    // `nan$IFS`, `nan${IFS}` or an unset-variable spacer): a static lexer
+    // cannot resolve the executed program or whether the expansion word-splits
+    // into `nan gpu`. Conservatively treat it as a match — while the block is
+    // on the worst case is an over-blocked shell call, never an escaped one.
+    if (token.includes("$")) return true;
     if (base === "nan") {
       let next = index + 1;
       while (next < tokens.length && tokens[next]!.startsWith("-")) next += 1;
