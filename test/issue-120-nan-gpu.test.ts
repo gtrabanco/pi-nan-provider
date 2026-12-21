@@ -2320,9 +2320,15 @@ describe("issue #120 — docs and release metadata (S12-C7)", () => {
         ),
     );
     expect(matching.length).toBe(1);
+    // La versión la mueve la release workflow (github-actions), no el PR:
+    // un pin exacto rompería con cada release. Lo que este PR debe demostrar
+    // es que package.json va en la última versión estampada en el CHANGELOG.
     const pkg = JSON.parse(
       readFileSync(join(root, "package.json"), "utf8"),
     ) as { version: string };
-    expect(pkg.version).toBe("1.10.8");
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+    const latest = changelog.match(/^## \[(\d+\.\d+\.\d+)\]/m)?.[1];
+    expect(typeof latest).toBe("string");
+    expect(pkg.version).toBe(latest as string);
   });
 });
