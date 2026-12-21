@@ -327,7 +327,7 @@ the template's compressed-lane set, executed in order (P1→P5).
 
 PR for the whole GPU feature line: **open** — https://github.com/gtrabanco/pi-nan-provider/pull/125
 (`feat/120-nan-gpu`; this unit's work is pushed).
-Remaining lane action: `/review-change` **cycle 2 ran at `5eca362` (REVIEW-PASS, 0 material findings)** — the only remaining lane action is the SHA-bound receipt emitter at the head that still carries the review: `runner review-receipt emit --pr 125 --head "$(git rev-parse HEAD)" --scope-base main …` (the terminal `/audit-pr` gate requires it).
+Remaining lane action: **none** — review-change cycle 2 ran (REVIEW-PASS, 0 material findings) and the SHA-bound receipt was posted on PR #125 by `runner review-receipt emit --pr 125 --head "$(git rev-parse HEAD)" --scope-base main …` (re-run verbatim only if a later affecting-path commit moves the head; the terminal `/audit-pr` gate follows).
 
 ## References
 
