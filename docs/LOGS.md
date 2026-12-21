@@ -4544,3 +4544,11 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:18:43Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:31:28Z — feat/120-nan-gpu — narrative
+
+**Summary:** Ran `/log-session` at the natural stopping point of the concurrent work pair on this worktree: the #120 GPU advisory fold is committed (`e1602eb`) and PR #125 carries both #120 and the #121 dedicated-endpoint follow-up. Also this session (same worktree, interleaved sessions): the external jai-inference re-review (its crates unchanged, retries now idempotency-gated + default-off, re-licensed to MITNC-1.0 — no applicable bug for pi-nan-provider, warning recorded), and the D-120-17 credential split applied in the working tree (`NAN_GPU_KEY` only for the GPU plane, no `NAN_API_KEY` fallback: `src/api-key.ts` `resolveGpuApiKey`, `src/gpu/{command,tools,operations,gate}.ts`, `src/fetch-models.ts` `gpuApiKey` option, factory wiring) with its sibling test updates — 13 files, 183 insertions, still uncommitted awaiting the owner's review.
+
+**Decisions:** (1) D-120-17 in the working tree honors the owner's "GPU plane never authenticated by NAN_API_KEY" — absence of `NAN_GPU_KEY` means the GPU tools skip registration and `/nan-gpu` reports unavailability honestly. (2) During gate verification two transient `bun test` failures (`withGpuKey is not defined`, `issue-67` span correlation) appeared and vanished across four full runs — traced to the concurrent session's bulk writes reverting in-progress files mid-suite, not flaky tests; final state is 1277 pass / 0 fail (×3 consecutive). (3) The jai-inference license change (MIT → MITNC-1.0 "NO CLAUDE") is recorded as a future-revision warning: no new material will be taken without re-reading that license; #123's design-inspiration path (re-derive + credit) remains the safe pattern.
+
+**→ Next:** Owner reviews + commits the uncommitted D-120-17 credential split (13 files) on `feat/120-nan-gpu`; then push so PR #125 (open, awaiting human merge) carries everything; `bun run release` still pending on `main` for the 1.10.9 published line.
