@@ -218,9 +218,11 @@ describe("/nan-usage against GET /v1/usage", () => {
 		await recorded[0]!.handler("", ctx);
 		env.restore();
 
-		expect(captured.length).toBe(1);
+		expect(captured.length).toBe(2);
 		const [request] = captured;
 		expect(request!.url.startsWith("https://api.nan.builders/v1/usage?")).toBe(true);
+		expect(captured[1]!.url).toBe("https://api.nan.builders/dedicated/v1/models");
+		expect(captured[1]!.headers.authorization).toBe("Bearer sk-registry");
 		expect(request!.url).toContain(`start_date=${currentMonthWindow().start}`);
 		expect(request!.url).toContain(`end_date=${currentMonthWindow().end}`);
 		expect(request!.headers.authorization).toBe("Bearer sk-registry");

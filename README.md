@@ -6,7 +6,7 @@
 
 [NaN Builders](https://cloud.nan.builders/r/7GK06FX8) model provider + native media tools for [pi](https://github.com/earendil-works/pi).
 
-Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-compatible API (`https://api.nan.builders/v1`), the five native media tools (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) via `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), and the deferred `nan_feedback` tool with its thin published `nan-feedback` skill ([#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)).
+Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-compatible API (`https://api.nan.builders/v1`), the five native media tools (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) via `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), the deferred `nan_feedback` tool with its thin published `nan-feedback` skill ([#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)), and the twelve deferred `nan_gpu_*` tools / `/nan-gpu` command for NaN Dedicated GPU ([#120](https://github.com/gtrabanco/pi-nan-provider/issues/120)).
 
 > [!NOTE]
 > **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.10.0 / pi-ai 1.10.0**; the peer floor only rises on pi minor realigns.
@@ -59,6 +59,7 @@ Get a key from the [NaN platform](https://cloud.nan.builders/r/7GK06FX8) (user s
 | `NAN_ADMISSION_MAX_WAIT_MS` | `30000` | Enforce-only cap on the FIFO wait. A wait that cannot fit fails before the request as `admission_wait_exceeded` (never a fake gateway 429). Non-negative integer; invalid values fail loudly. |
 | `NAN_ADMISSION_MAX_QUEUED` | `32` | Enforce-only cap on simultaneous queued requests. An extra waiter fails before the request as `admission_queue_full`. Positive integer; invalid values fail loudly. |
 | `NAN_MEDIA_MCP` | — | Per-session override (`0` or `false` disables the media tools). |
+| `NAN_GPU_TOOLS` | — | Per-session override (`0` or `false` disables the twelve GPU tools; legacy alias `NAN_GPU_MCP`). `/nan-mcp gpu disable` persists `gpuTools`; applies on next load or `/reload`. |
 | `NAN_BASE_URL` | `https://api.nan.builders/v1` | Inference base for **every NaN surface** — chat, models, images, usage and the media tools. Validated through one shared resolver: `https://` only, with plain `http://` accepted solely for a loopback host (`localhost`, `127.0.0.1`, `::1`) — the Bearer key never travels over plain http. An invalid value fails loudly at provider load. |
 
 ### Per-model overrides (`models.json`)
@@ -105,6 +106,7 @@ The flags the catalog manages (details in the sections below):
 | **Attribution header** | `X-Pi-Provider: gtrabanco/pi-nan-provider@<version>` on every request, removed by `NAN_NO_ATTRIBUTION` (and by pi's install-telemetry opt-out on pi ≤ 1.6). |
 | **Native image models** | `flux-2-klein` and `qwen-image-2.1` registered as pi `type: "image"` models, reachable from codemode and extensions, with pi 1.7's canonical `{ size, aspectRatio }` options. |
 | **Native media tools** | `nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices` registered through `pi.registerTool()` with TypeBox schemas ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), managed with `/nan-mcp`. Works on every host the package loads on, PI WEB included, where MCP servers cannot connect. `nan_stt` uploads only a regular audio file from inside the session directory, ≤25 MB, and every request requires an `https://` base ([#88](https://github.com/gtrabanco/pi-nan-provider/issues/88)). |
+| **Dedicated GPU tools** | Twelve deferred `nan_gpu_*` tools (namespace `nan_gpu`, one per step, `outputSchema` and annotations) plus the human `/nan-gpu` command over the `nan` CLI (≥0.2.14) with deterministic policy: integer-micros `--max-eur` (≤6 decimals, no rounding), quote consent matrix, human approval records in the agent dir, capabilities gating, uncertain-outcome verification, resume/publication preconditions and safe artifact inspection. `/nan-mcp gpu` gates the tools, `/nan-settings nanGpuShell` blocks direct `nan gpu` shell calls, and `/nan-usage` lists dedicated endpoints from `GET /dedicated/v1/models` with optional silent CLI balance/jobs enrichment ([#120](https://github.com/gtrabanco/pi-nan-provider/issues/120)). Active dedicated endpoints also surface as chat models automatically (personal key, `base_model` as the name, dedicated-mode sanitizer, chat over the usual URL) — see “Dedicated endpoints as chat models” below. |
 | **Programmatic media API** | `nanEmbedRaw` / `nanRerankRaw` exported from the package root return the typed payload — vectors, scores and usage — to a consumer that is not a model tool call, on the same `nanRequest` transport and outside the media gate, one request per call ([#107](https://github.com/gtrabanco/pi-nan-provider/issues/107)). |
 | **Credits reporting** | `/nan-usage` shows credits balance with a progress bar, per-model breakdown (input / cached / output in M, credits consumed), and billing period — all from `GET /v1/usage` ([#37](https://github.com/gtrabanco/pi-nan-provider/issues/37)). |
 | **Cache-anomaly evidence** | `cf-ray` capture on the repeated `id` + `created` gateway signature ([#17](https://github.com/gtrabanco/pi-nan-provider/issues/17)) plus the deterministic `/nan-debug` collector ([#35](https://github.com/gtrabanco/pi-nan-provider/issues/35)) with per-error evidence, every response's `cf-ray` joined into `turns.jsonl` (S11), flexible `--interval` windows ([#44](https://github.com/gtrabanco/pi-nan-provider/issues/44)) and the HTTP attempt tap ([#49](https://github.com/gtrabanco/pi-nan-provider/issues/49)): status, whitelisted headers, invisible retries (`attempt_n`), process-scoped concurrency/RPM and `payload_bytes` — the zip carries no prompt or tool content unless you opt in. |
@@ -118,12 +120,13 @@ Commands:
 
 | Command | Purpose |
 | :--- | :--- |
-| `/nan-mcp` | Manage the native media tools (`status` / `enable` / `disable`) |
+| `/nan-mcp` | Manage the native media tools (`status` / `enable` / `disable`) and GPU tools (`gpu status` / `gpu enable` / `gpu disable`) |
 | `/nan-usage [1-90]` | Credits balance with usage bar, per-model breakdown (in / cached / out in M · credits cr), and all-time totals |
 | `/nan-debug [topic] [--window N] [--interval FLEX] [--out path] [--emit] [--include-prompts] [--include-tools] [--all]` | Redacted, reproducible evidence package for NaN; content is opt-in |
 | `/nan-debug --report <turn-id\|last> [--type T] [--reporter human\|agent]` | Compose one call's anonymous feedback report and send it to `POST /v1/feedback` after your confirmation |
 | `/nan-feedback [--yes\|--no] [what to report]` | One bounded LLM call picks the local debug turn and drafts an anonymous feedback report; `--yes` sends, `--no` prints only, no flag confirms |
-| `/nan-settings [status] · /nan-settings feedbackModel <catalog-id\|inherit> · /nan-settings admission <off\|shadow\|enforce>` | Persist the feedback drafting model and the admission mode in `nan-provider.json` (feedback default `qwen4-35b-a3b`, or `inherit` for the session model; admission default `shadow`) |
+| `/nan-gpu [status] · capabilities · quote <model\|kind> [--minutes 5-120] [--spot] … · approve <quote-id> --max-eur EUR [--accept-unverified] [--accept-restricted] · show <job-id> · stop <job-id> [--inference] · download <job-id> --out PATH` | Human deterministic steps over the `nan` GPU CLI; `approve` writes the only spending approval record (quote id + integer micro cap + expiry + consent flags) that `nan_gpu_launch` accepts |
+| `/nan-settings [status] · /nan-settings feedbackModel <catalog-id\|inherit> · /nan-settings admission <off\|shadow\|enforce> · /nan-settings nanGpuShell <block\|allow\|status>` | Persist the feedback drafting model, the admission mode and the direct `nan gpu` shell block in `nan-provider.json` (feedback default `qwen4-35b-a3b`, or `inherit` for the session model; admission default `shadow`; nanGpuShell default allow) |
 
 ---
 
@@ -319,6 +322,32 @@ included) for human review — see `.github/workflows/check-pi-sdk-versions.yml`
 
 ---
 
+## 🎮 Dedicated GPU: `/nan-gpu` and `nan_gpu_*`
+
+The deterministic half of NaN's Dedicated GPU CLI is exposed as twelve **deferred** tools in namespace `nan_gpu` (one tool per step, discoverable through tool_search / codemode, TypeBox schemas, `outputSchema` for structuredContent, and annotations that separate read-only inspection from spending/destructive actions) plus a human slash command ([#120](https://github.com/gtrabanco/pi-nan-provider/issues/120)); auth rides the SAME personal key as chat (`NAN_API_KEY` / `/login nan` — NaN support confirmed the personal key authorizes GPU resources, 2026-12-21) and the `/nan-gpu` unavailable notice only fires when the tools were disabled through `/nan-mcp gpu`.
+
+- **Read-only:** `nan_gpu_status` (lists dedicated endpoints through `GET /dedicated/v1/models` with the personal key even without the CLI, plus CLI balance/jobs when available), `nan_gpu_check` (inference model or managed job kind), `nan_gpu_check_image`, `nan_gpu_check_tensor`, `nan_gpu_quote`, `nan_gpu_jobs`, `nan_gpu_show`.
+- **Local/offline:** `nan_gpu_prepare_python` (packs `job.json` locally; never executes or uploads it).
+- **Spending/destructive:** `nan_gpu_launch`, `nan_gpu_stop`, `nan_gpu_publish` (all annotated `destructiveHint: true`).
+- **Non-spending file action:** `nan_gpu_download` (lists tar entries and reads a bounded root `report.json` directly from the archive bytes — never extracts, never follows links or traversal).
+
+**Deterministic approval.** Quotes are cached in `<agentDir>/nan-gpu-quotes.json`. Only the human command writes an approval to `<agentDir>/nan-gpu-approvals.json`:
+
+```
+/nan-gpu quote Qwen/Qwen2.5-0.5B-Instruct --minutes 15
+/nan-gpu approve <quote-id> --max-eur 2.375
+```
+
+`nan_gpu_launch` refuses without an unexpired approval for that quote, refuses an increased or mismatching cap, and sends only the consent flags derived from the quote's `compatibility × requires_consent × restricted` matrix (`--accept-unverified` / `--accept-restricted`); a model or prompt injection cannot fabricate an approval because no tool creates one. Caps are integer micros (1 EUR = 1,000,000 micros) and `--max-eur` parses/formats at most six decimals without rounding. `max_cost_micros` is the approval ceiling in both directions: `approve` refuses a `--max-eur` below OR above the quote's `max_cost_micros` (the CLI never bills more than it, so equality is the only binding value and a raised cap is refused), and the launch sends exactly the approved cap. Uncertain outcomes (`launch_outcome_unknown`, malformed launch output, `price_changed`, `allocation_failed`, `job_storage_unavailable`, `key_outcome_unknown`) never retry blindly: verify status/jobs and billing state first; release requires terminal rental status plus `billing_ended_at`.
+
+**Gates and safety.** `/nan-mcp gpu disable` (persisted `gpuTools`, env `NAN_GPU_TOOLS` — legacy alias `NAN_GPU_MCP` — wins over persisted over default on, applies next load/`/reload`) disconnects the GPU tools while media tools and `nan_feedback` stay. `/nan-settings nanGpuShell block` persists `nanGpuShellBlocked` and a `tool_call` hook rejects shell invocations of `nan gpu` — compound commands, env assignments, wrappers (`sudo`, `env`, `timeout`, `watch`, `xargs`, …), paths, quoted `"gpu"`, `{ …; }` groups, `!` negation, backtick substitution and nested `bash -c` payloads (a deterministic parser can never cover every shell grammar; `nan --version` and unrelated commands stay allowed, and the launch approval still gates any spend). The CLI wrapper enforces `nan` ≥0.2.14 and `capabilities --json` (version 1, `managed.available`, exact kind, selected spot/on-demand mode) before managed job quotes/launches; missing binary/version/capabilities fail loudly before upload/quote, and arbitrary Python/Docker/custom workloads always STOP. Resume is allowed only for `train`/`finetune`/`simulation` with `has_checkpoint`, terminal rental state and >3 h remaining; private publication requires a done job with positive artifact bytes, a private `OWNER/NAME` repo, explicit `confirm`, `HF_TOKEN` exported (never read or printed), and `--wait` only when `nan gpu jobs publish --help` proves it. The dedicated chat error classifier maps 503+`Retry-After` to one retry, 409 `endpoint_paused` to a resume instruction (no automatic retry), and 410 to terminal.
+
+### Dedicated endpoints as chat models
+
+Every active Dedicated GPU endpoint also **surfaces as a pi chat model automatically** (issue #120 S10.3 follow-up). At each models refresh the provider also reads `GET /dedicated/v1/models` with the SAME personal key (`NAN_API_KEY` / `/login nan` — NaN support confirmed the personal key authorizes GPU resources): each returned `dedicated/<endpoint_uuid>` becomes a select-able model named after its Hugging Face repository (`base_model`), billed to your GPU balance — no `models.json` entry, no CLI, no extra key. When the account has no endpoints, the key has no active subscription, or the endpoint answers 401/403/empty/transport error, nothing appears and startup never depends on this read.
+
+Chat rides the usual `/v1/chat/completions` URL with `model: "dedicated/<endpoint_uuid>"` — the same URL and key as the shared catalog (the dedicated route keeps its own `POST /dedicated/v1/chat/completions` for dedicated account keys, which this package does not manage). Because the dedicated route rejects function tools, reasoning controls, remote image URLs and `response_format` types beyond `text`/`json_object` (OpenAPI `DedicatedChatRequest`/`DedicatedMessage`, verified 2026-12-21), the provider's sanitizer switches to the **dedicated payload mode** by id prefix: `tools`/`tool_choice` are dropped, `reasoning_effort`/`reasoning` are removed, thinking folds to text (the strict pass already does this; the schema accepts and discards assistant `reasoning_content`), image parts must be base64 `data:image/(jpeg|png);base64,` URLs (max 4 MiB decoded) and remote ones are dropped, and an incompatible `response_format` is removed. Shared-catalog payloads are untouched: the mode keys on the `dedicated/` prefix, and no catalog entry carries it. The dedicated chat error table (400 `ambiguous_model` → send the full id, 404 `model_not_found`, 409 paused/stopping, 410 stopped/failed, 413, 429, 502, 503 + `Retry-After`) is the one `src/gpu/policy.ts` ships for the tools.
+
 ## 📊 Credits: `/nan-usage`
 
 Shows your NaN credits balance with a progress bar, per-model breakdown (input / cached / output in millions, credits consumed), billing period, and all-time totals.
@@ -330,6 +359,8 @@ Shows your NaN credits balance with a progress bar, per-model breakdown (input /
 The endpoint returns your usage (rows per date and model) plus totals covering the requested window — at most 90 inclusive days. The command reads those totals and displays them in a credits-first layout: the main progress bar reflects credits consumed vs. your plan's allowance, and each model row shows tokens (in / cached / out) and the credits it cost.
 
 Rate limit: 30 requests per minute for `/usage`, separate from the model endpoints.
+
+**Dedicated GPU section ([#120](https://github.com/gtrabanco/pi-nan-provider/issues/120)).** `fetchUsageReport` also reads `GET /dedicated/v1/models` with the SAME personal key and timeout; when it answers 200 with a non-empty list, `/nan-usage` prints the active dedicated endpoints (id, base_model, date); 401/403, an empty list or a transport error adds nothing. If the user configures `nan` 0.2.14+, the command additionally shows `available_micros` and active jobs from `nan gpu status --json` with a short timeout, degrading silently on any failure — the CLI is never required for `/nan-usage`.
 
 ### Usage
 

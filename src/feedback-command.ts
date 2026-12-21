@@ -36,9 +36,11 @@ import {
 	NAN_STATE_FILE,
 	readAdmissionModeSetting,
 	readFeedbackModelSetting,
+	readNanGpuShellBlocked,
 	readState,
 	writeAdmissionModeSetting,
 	writeFeedbackModelSetting,
+	writeNanGpuShellBlocked,
 } from "./nan-state.ts";
 
 export interface NanFeedbackCommandDeps {
@@ -148,7 +150,7 @@ export function registerNanFeedbackCommand(pi: ExtensionAPI, deps: NanFeedbackCo
 }
 
 const SETTINGS_USAGE =
-	"Usage: /nan-settings [status] · /nan-settings feedbackModel <catalog-id|inherit> · /nan-settings admission <off|shadow|enforce>";
+	"Usage: /nan-settings [status] · /nan-settings feedbackModel <catalog-id|inherit> · /nan-settings admission <off|shadow|enforce> · /nan-settings nanGpuShell <block|allow|status>";
 
 function effectiveAdmissionMode(): { mode: string; source: "env" | "persisted" | "default" } {
 	const envRaw = process.env[NAN_ADMISSION_MODE_ENV]?.trim();
@@ -163,17 +165,19 @@ function settingsStatusMessage(): string {
 	const persisted = readState().feedbackModel;
 	const source = typeof persisted === "string" && persisted.trim() !== "" ? "persisted" : "default";
 	const admission = effectiveAdmissionMode();
+	const shellBlocked = readNanGpuShellBlocked();
 	return [
 		"NaN provider settings:",
 		`  feedbackModel: ${value} (${source})${value === FEEDBACK_MODEL_INHERIT ? " — uses the session model" : ""}`,
 		`  admission: ${admission.mode} (${admission.source}) — off | shadow | enforce`,
+		`  nanGpuShell: ${shellBlocked === true ? "blocked" : "allowed"} (${shellBlocked === undefined ? "default" : "persisted"}) — block | allow`,
 		`  ${SETTINGS_USAGE}`,
 	].join("\n");
 }
 
 export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 	pi.registerCommand("nan-settings", {
-		description: "NaN provider settings persisted in nan-provider.json (feedbackModel, admission)",
+		description: "NaN provider settings persisted in nan-provider.json (feedbackModel, admission, nanGpuShell)",
 		getArgumentCompletions: (argumentPrefix: string) => {
 			const prefix = argumentPrefix.trim().toLowerCase();
 			const items = [
@@ -184,6 +188,9 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 				{ value: "admission off", label: "admission off", description: "Disable the admission layer" },
 				{ value: "admission shadow", label: "admission shadow", description: "Record admission window evidence without waiting" },
 				{ value: "admission enforce", label: "admission enforce", description: "Wait in the bounded admission queue" },
+				{ value: "nanGpuShell", label: "nanGpuShell", description: "Show or set the direct `nan gpu` shell block" },
+				{ value: "nanGpuShell block", label: "nanGpuShell block", description: "Block shell tools from invoking `nan gpu`" },
+				{ value: "nanGpuShell allow", label: "nanGpuShell allow", description: "Allow shell tools to invoke `nan gpu` again" },
 			];
 			const filtered = items.filter((item) => item.value.startsWith(prefix));
 			return filtered.length > 0 ? filtered : null;
@@ -214,6 +221,34 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 				writeAdmissionModeSetting(requested as AdmissionMode);
 				ctx.ui.notify(
 					`admission set to "${requested}" and persisted in <agentDir>/${NAN_STATE_FILE}.${process.env[NAN_ADMISSION_MODE_ENV]?.trim() ? ` Env ${NAN_ADMISSION_MODE_ENV}=${process.env[NAN_ADMISSION_MODE_ENV]} overrides it this session.` : ""}`,
+					"info",
+				);
+				return;
+			}
+			if (tokens[0] === "nanGpuShell") {
+				if (tokens.length === 1 || (tokens.length === 2 && tokens[1]!.toLowerCase() === "status")) {
+					ctx.ui.notify(settingsStatusMessage(), "info");
+					return;
+				}
+				if (tokens.length > 2) {
+					ctx.ui.notify(SETTINGS_USAGE, "warning");
+					return;
+				}
+				const raw = tokens[1]!.toLowerCase();
+				const blocked = raw === "block" || raw === "on" || raw === "true" || raw === "blocked";
+				const allowed = raw === "allow" || raw === "off" || raw === "false" || raw === "allowed";
+				if (!blocked && !allowed) {
+					ctx.ui.notify(
+						`Invalid nanGpuShell value "${tokens[1]}" — use block, allow or status. ${SETTINGS_USAGE}`,
+						"warning",
+					);
+					return;
+				}
+				writeNanGpuShellBlocked(blocked);
+				ctx.ui.notify(
+					blocked
+						? `nanGpuShell set to blocked and persisted in <agentDir>/${NAN_STATE_FILE}. Shell \`nan gpu\` invocations are rejected while blocked.`
+						: `nanGpuShell set to allowed and persisted in <agentDir>/${NAN_STATE_FILE}.`,
 					"info",
 				);
 				return;

@@ -471,6 +471,19 @@ export interface SanitizerOptions {
 	 * from the gateway's 400.
 	 */
 	dropToolsUnlessEffortNone?: boolean;
+	/**
+	 * Dedicated-GPU payload conformance (issue #120 S10.3 follow-up). The
+	 * dedicated chat route (chat with `model: "dedicated/<uuid>"` on the usual
+	 * `/v1/chat/completions` URL, personal key; OpenAPI `DedicatedChatRequest`
+	 * / `DedicatedMessage`, verified 2026-12-21) rejects: function tools and
+	 * `tool_choice` (ride `dropTools`, answered from the id prefix by the
+	 * factory), reasoning controls, remote image URLs and `response_format`
+	 * types outside `text`/`json_object`. When true the dedicated pass runs on
+	 * top of the strict shape: reasoning controls are deleted, image parts
+	 * outside the accepted `data:image/(jpeg|png);base64,` URL form are
+	 * dropped, and an incompatible `response_format` is removed.
+	 */
+	dedicated?: boolean;
 }
 
 /**
@@ -507,6 +520,63 @@ function sanitizeResponsesPayload(payload: Record<string, unknown>): unknown {
 	}
 	if (!sanitizedInput) return payload;
 	return { ...payload, input: sanitizedInput };
+}
+
+/**
+ * Dedicated pass (issue #120 S10.3 follow-up): shape a `/chat/completions`
+ * payload for the Dedicated GPU route's restrictions (OpenAPI
+ * `DedicatedChatRequest`/`DedicatedMessage`: no tools, no reasoning controls,
+ * no remote image URLs, `response_format` text/json_object only). Tool drops
+ * ride `dropTools`, which the factory answers from the id prefix; this pass
+ * covers the fields tool-dropping does not reach.
+ *
+ * Copy-on-change like the responses branch: a payload with no target field is
+ * handed back untouched, so a payload that never carried reasoning controls or
+ * remote images keeps its exact shape — the prefix-cache-friendly behavior
+ * both strict schemas expect.
+ */
+const DEDICATED_IMAGE_DATA_URL_RE = /^data:image\/(jpeg|png);base64,/;
+
+function dedicatedImagePart(part: unknown): Record<string, unknown> | undefined {
+	if (!isPlainObject(part)) return undefined;
+	if (part.type !== "image_url") return part as Record<string, unknown>;
+	const url = isPlainObject(part.image_url) ? part.image_url.url : undefined;
+	if (typeof url === "string" && DEDICATED_IMAGE_DATA_URL_RE.test(url)) return part;
+	// Remote URLs are unsupported on the dedicated route: the part is dropped.
+	// The schema bounds images to base64 PNG/JPEG data URLs (max 4 MiB decoded).
+	return undefined;
+}
+
+function sanitizeDedicatedPayload(payload: Record<string, unknown>): Record<string, unknown> {
+	let out = payload;
+	const drop = (key: string): void => {
+		if (key in out) out = { ...out };
+		delete out[key];
+	};
+	drop("reasoning_effort");
+	drop("reasoning");
+	if (isPlainObject(out.response_format)) {
+		const type = out.response_format.type;
+		if (type !== "text" && type !== "json_object") drop("response_format");
+	}
+	if (Array.isArray(out.messages)) {
+		let sanitized: unknown[] | undefined;
+		for (let index = 0; index < out.messages.length; index += 1) {
+			const message = out.messages[index];
+			if (!isPlainObject(message) || !Array.isArray(message.content)) continue;
+			const parts = message.content;
+			const hasImage = parts.some((part) => isPlainObject(part) && part.type === "image_url");
+			if (!hasImage) continue;
+			const filtered = parts
+				.map(dedicatedImagePart)
+				.filter((part): part is Record<string, unknown> => part !== undefined);
+			if (filtered.length === parts.length) continue;
+			if (!sanitized) sanitized = out.messages.slice(0, index);
+			sanitized.push({ ...message, content: filtered });
+		}
+		if (sanitized) out = { ...out, messages: sanitized };
+	}
+	return out;
 }
 
 /**
@@ -573,6 +643,14 @@ export function sanitizeOpenAICompatPayload(payload: unknown, options: Sanitizer
 	// list is preserved unchanged.
 	if (Array.isArray(out.tools) && out.tools.length === 0) {
 		delete out.tools;
+	}
+
+	// Dedicated route conformance (issue #120 S10.3 follow-up): drop the
+	// reasoning controls and non-base64 image parts the DedicatedChatRequest
+	// schema rejects. Runs after the strict shape so the payload is already
+	// NaN-valid; the dedicated constraints ride on top.
+	if (options.dedicated === true) {
+		return sanitizeDedicatedPayload(out);
 	}
 
 	return out;

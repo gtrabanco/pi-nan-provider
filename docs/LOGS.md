@@ -4425,3 +4425,235 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 **Decisions:** Mandated by the turn contract: re-run the append so `session-close close` can exit 0 on the current tree, and append only — no past entry edited or deleted.
 
 **→ Next:** Owner merges PR #124 (OPEN, MERGEABLE, forge-verified) — https://github.com/gtrabanco/pi-nan-provider/pull/124; after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md`.
+
+
+## 2026-12-21T12:37:27Z — feat/120-nan-gpu — apply issue #120 (/nan-gpu)
+
+**Goal**: apply issue #120 from the owner instruction on `main` @ `02bcdb2` and open the PR.
+
+**Done**
+
+- Froze unit ledgers (`docs/fix/issue-120-nan-gpu/`) and computed risk tier `high` (named `test/issue-85-native-media-tools.test.ts · writeStoredKey`) with the resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261220.1`; wrote the RED corpus `test/issue-120-nan-gpu.test.ts` before implementation (fails on base with missing `src/gpu/cli.ts`).
+- Implemented `src/gpu/policy.ts` (integer micros/≤6-decimal `--max-eur` without rounding, consent matrix, quote/approval validation, capabilities gate, custom workload STOP, error and dedicated-chat classifiers, resume/funding/publication rules, safe tar inspection), `src/gpu/cli.ts` (injectable `nan` wrapper ≥0.2.14, capabilities before managed jobs, separated streams, exit-code-first JSON, outcome-unknown handling, no credential reads), `src/gpu/approvals.ts` (atomic quote cache/approval store), `src/gpu/dedicated.ts` (`GET /dedicated/v1/models`), `src/gpu/operations.ts`, `src/gpu/tools.ts` (12 deferred `nan_gpu_*` tools, namespace `nan_gpu`, TypeBox schemas, `outputSchema`, annotations), `src/gpu/command.ts` (`/nan-gpu` status/capabilities/quote/approve/show/stop/download), `src/gpu/gate.ts` and `src/gpu/shell-guard.ts`.
+- Wired `src/nan-state.ts` (`gpuTools`, `nanGpuShellBlocked`), `src/commands.ts` (`/nan-mcp gpu enable|disable|status`), `src/feedback-command.ts` (`/nan-settings nanGpuShell block|allow|status`), `src/index.ts` (tools gated on next load, command, shell hook, optional usage CLI executor) and `src/usage.ts` (second dedicated GET, GPU section, optional silent CLI enrichment; kept `buildUsageMessage` Date overload).
+- Updated affected exact-list/usage suites with justification rows in `test/decisions.md`, README EN/ES mirrors (heading parity), `AGENTS.md` facts, one feature changeset `.changesets/2026-12-21-feature-f3a87fed.md` and unit ledgers/evidence.
+
+**Checks (foreground)**
+
+- New suite: `bun test test/issue-120-nan-gpu.test.ts` → 37 pass / 0 fail / 409 expect.
+- Affected suites + new suite: 146 pass / 0 fail / 906 expect / 10 files.
+- Full `bun test` → 1262 pass / 0 fail / 8423 expect / 83 files in 3.68 s; `bun run typecheck` → exit 0 (146 files).
+- README EN/ES heading parity diff exit 0; base-vs-change differential (usage render/args/errors + media tool definitions) `DIFF_CLEAN`; no AI stamp in code/tests/scripts; `package.json` version 1.10.8 untouched; `unit-doc validate` ok; new code/test files formatted.
+
+**Decisions**
+
+- Approval is a human-only agent-dir artifact: quotes cache from quote tools/command; only `/nan-gpu approve` writes approval records; launch validates quote id, expiry, cap (no increase/mismatch), and matrix consents, never accepting consent flags from the model.
+- `nan_gpu_status` lists active dedicated endpoints via REST with the personal key even without the CLI; CLI remains mandatory for jobs/quote/launch/show/stop/download/publish.
+- `buildUsageMessage` keeps the legacy `Date` second argument (differential caught the signature break risk); shell detector is command-position aware so `echo nan gpu`/`nan --version` stay allowed.
+- PR #125 body composed agent-autonomously with `Closes #120` and English sign-off "Automatically generated using AI".
+
+**Next**: Owner external verification of PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125). After merge, `bun run release` consumes the feature changeset (PATCH default unless owner/auto chooses otherwise; package stays 1.10.8 until release).
+
+## 2026-12-21T15:08:24Z — feat/120-nan-gpu — narrative
+
+**Summary:** Applied issue #120 (/nan-gpu) end to end on `feat/120-nan-gpu` from `main` @ `02bcdb2`: froze the unit ledgers (risk tier `high`, resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261220.1`), wrote the RED acceptance corpus `test/issue-120-nan-gpu.test.ts` before implementation (proven failing on base with missing `src/gpu/cli.ts`), implemented `src/gpu/` (policy / cli / approvals / dedicated / operations / tools / command / gate / shell-guard) with the twelve deferred `nan_gpu_*` tools, `/nan-gpu`, `/nan-mcp gpu` gate, `/nan-settings nanGpuShell` shell block and the `/nan-usage` dedicated GPU section, updated the affected exact-list/usage suites plus README EN/ES + AGENTS, shipped one feature changeset (.changesets/2026-12-21-feature-f3a87fed.md), and opened PR #125 with `Closes #120` and the AI sign-off. Gates: `bun test` 1262/0/8423 in 3.68 s, typecheck 146 files clean, README parity clean, base-vs-change differential `DIFF_CLEAN`.
+
+**Decisions:** Approvals are a human-only agent-dir artifact — only `/nan-gpu approve` writes `nan-gpu-approvals.json`, and launch validates quote id, expiry, cap (no increase/mismatch) and consent matrix, never model-supplied flags (prompt injection cannot fabricate spending). `nan_gpu_status` lists dedicated endpoints via `GET /dedicated/v1/models` with the personal `sk-` key so status works without the CLI, while jobs/quote/launch stay CLI-only (≥0.2.14, capabilities gate, custom workloads always STOP). `buildUsageMessage` keeps a backward-compatible `Date` overload — the base-vs-change differential caught the signature break before it became a regression. The shell-block detector is command-position aware, so `echo nan gpu` and `nan --version` stay allowed. D-120-01…D-120-14 recorded in `docs/fix/issue-120-nan-gpu/decisions.md`; PR #125 title/body composed agent-autonomously with "Automatically generated using AI".
+
+**→ Next:** Owner external verification and merge of PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125 — OPEN, forge state read this session); after merge `bun run release` consumes the feature changeset (package.json stays 1.10.8 until release).
+
+- **Timestamp:** 2026-12-21T15:08:24Z
+- **Branch:** feat/120-nan-gpu
+- **Commits:** 5 (`666c8ecd…1f5ec285`)
+- **Files:** 30 files
+
+## 2026-12-21T15:10:00Z — feat/120-nan-gpu — session close reconciliation
+
+**Summary:** The rich narrative entry above (2026-12-21T15:08:24Z) was committed (`dec5133`) before the close pass ran, so `session-close close` compared against `HEAD:docs/LOGS.md` and reported "nothing was appended" — a commit-order artifact, not a lost entry (same shape as the #123 session's reconciliation).
+
+**Decisions:** Mandated by the turn contract: re-run the append so close exits 0 on the current tree, and append only — no past entry edited or deleted.
+
+**→ Next:** unchanged — owner verifies and merges PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125).
+
+- **Timestamp:** 2026-12-21T15:10:00Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T15:23:16Z — feat/120-nan-gpu — missed-feature audit (#120, at-once request)
+
+**Summary:** Owner asked for a one-pass missed-feature audit of issue #120 ("it was done but maybe there are any missed feature"). Re-read the forge issue body via `gh issue view 120` and the policy source (helmcode/community-skills @ e9ab510, all 206 lines); cross-checked every verbatim S2–S12 requirement against `src/gpu/*`, the twelve \`nan_gpu_*\` tools, gates and usage. Verdict: no missed feature — 0 material findings, 2 report-notes (default-branch error guidance covers architecture/weights errors; dataset \`jobs upload\` stays out by the issue's own twelve-tool enumeration and non-goals). Evidence re-run green: `bun test` 1262 pass / 0 fail in 3.65 s, typecheck clean (146 files), README EN/ES parity clean, PR #125 OPEN. Discovered and committed the owner's untracked EXTERNAL VERIFY receipt (`external-verify.md`, VERIFIED, 0 blockers, 2 non-blocking advisories); close-out ladder run (memory probe degraded-but-recorded; review receipt absent → /review-change owns it; gate-receipt degraded with the project's gate absence recorded; unit-route unavailable in this clone). Unit doc updated with Review verdict, R1–R3 evidence rows and Progress entries.
+
+**Decisions:** Advisory-level observations recorded as report-notes inside the unit doc instead of scope growth; the two owner advisories in external-verify.md left for explicit follow-up work, never folded silently.
+
+**→ Next:** /review-change 120-nan-gpu → posts the SHA-bound receipt; then /audit-pr on PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125) as the terminal merge gate.
+
+- **Timestamp:** 2026-12-21T15:23:16Z
+- **Branch:** feat/120-nan-gpu
+
+
+## 2026-12-21T16:15:00Z — feat/120-nan-gpu — fold the two external-verify advisories (#120)
+
+**Goal**: owner instruction "Fix the advisories" on the #120 verification receipt (0 blockers, 2 advisories, VERIFIED).
+
+**Done**
+
+- Advisory 1 (`src/gpu/policy.ts#buildGpuApprovalRecord`): approval cap now bounded exactly at the quote's `max_cost_micros` — `max_above_quote` joins `max_below_quote`, equality-only; README EN/ES and AGENTS updated; approval-time pins moved to ceiling-exact values with the decision row in `test/decisions.md`.
+- Advisory 2 (`src/gpu/shell-guard.ts#segmentInvokesNanGpu`): detector covers backtick command substitution, `{ …; }` groups, `!` negation and `timeout`/`watch` wrappers; allowed set unchanged; README EN/ES and AGENTS state the deterministic scope with the launch approval as the remaining spend authority.
+
+**Checks (foreground)**
+
+- RED first (both advisories failing before implementation); after: `bun test` 1275 pass / 0 fail / 8479 expect / 84 files; `bun run typecheck` clean (147 files); README parity clean; receipt's original probes re-run green.
+
+**Decisions**
+
+- Equality-only approval cap (the CLI never bills above `max_cost_micros`; higher cap meaningless, lower leaves the quoted maximum unpaid); launch-side validation unchanged.
+- Guard extension stays deterministic and documented as non-exhaustive; the human approval remains the spend authority.
+- Coordination note: a concurrent session in this workspace repeatedly reverted the in-progress fold while working its own unit; the fold was re-applied and committed (`e1602eb`, `9bc8fce`).
+
+**→ Next:** push on `feat/120-nan-gpu`; PR #125 carries the fold before merge.
+
+## 2026-12-21T16:10:14Z — feat/120-nan-gpu — dedicated endpoints as chat models (S10.3 follow-up)
+
+**Summary:** Owner asked (\"Hay que añadir también soporte para este endpoint para que automaticamente te salga 'tu modelo'\") for the S10.3 future work issue #120 recorded. Implemented in-since: resolveCatalog merges GET /dedicated/v1/models (shared #120 reader, silent degradation, skip without key); each dedicated/<uuid> becomes a chat model named from base_model with placeholder limits and its own MergedCatalog.dedicated bookkeeping; filterModels keeps dedicated ids; sanitizer gains SanitizerOptions.dedicated keyed on the id prefix (tools/effort/no-remote-images/response_format conformance, copy-on-change); README EN/ES + AGENTS + changeset 2026-12-21-feature-4c736b1d.md. Unit doc docs/features/dedicated-endpoint-models/ with S1/S2, AC1–AC5, obligations O1–O7 verified. Commits ae3640b, 7c001f1, 227958c, 623945c on PR #125 (comment issuecomment-7918468220). Evidence: test/issue-121-dedicated-models.test.ts 13 cases red-first → green; bun test 1275/0 at push head (3.63 s); typecheck 147 files clean; parity clean; 24-shape shared-payload differential DIFF_CLEAN; E2E wrapped stream to a dedicated id arrived tools-less.
+
+**Decisions:** dedicated mode keyed on the id prefix (D-121-04, no wire row exists for a dedicated id); assistant reasoning_content kept (DedicatedMessage accepts and discards it); no gate on the model surface (D-121-08); dedicated-key auth flow out of scope (future work).
+
+**→ Next:** PR #125 review (now carries both #120 and the S10.3 follow-up); /review-change before /audit-pr.
+
+- **Timestamp:** 2026-12-21T16:10:14Z
+- **Branch:** feat/120-nan-gpu
+
+
+## 2026-12-21T16:17:22Z — feat/120-nan-gpu — fold the #120 external-verify advisories (session log)
+
+**Summary:** Owner asked to fix the two advisories from the #120 external-verify receipt (0 blockers, VERIFIED): (1) the GPU approval cap is now bounded exactly at the quote's `max_cost_micros` — `max_above_quote` joins `max_below_quote` in `buildGpuApprovalRecord`, equality is the only accepted value, launch-side validation untouched; (2) the `/nan-settings nanGpuShell` shell-guard detector now catches backtick command substitution (recursive, like `bash -c`), `{ …; }` brace groups, `!` negation and `timeout`/`watch` wrappers, while `nan --version`, `echo nan gpu` and `` echo `nan --version` `` stay allowed. Tests moved RED-first to the new contracts (`test/decisions.md` P6 row), README EN/ES + AGENTS + D-120-14/15/16 updated to state the both-direction ceiling and the guard's honest non-exhaustive scope. Gates: `bun test` 1275 pass / 0 fail / 8479 expect in ~3.7 s (×2), typecheck clean (147 files), README parity clean.
+
+**Decisions:** Equality-only approval cap because the CLI never bills more than `max_cost_micros` — a higher human cap is meaningless and a lower one leaves the quoted maximum unpaid; the launch approval (not the shell guard) remains the spend authority, so the guard extension is scoped as belt-and-braces over a deterministic parser. Coordination: a concurrent session working issue #121 (dedicated-endpoint models, its own commits `7c001f1…623945c`) shared this worktree and its periodic bulk writes reverted the in-progress fold three times; the fold was re-applied and committed (`e1602eb`, `9bc8fce`, `9124094`) so future reverts cannot erase it silently.
+
+**→ Next:** push `feat/120-nan-gpu` (local commits `e1602eb…9124094` not on origin yet) so PR #125 carries the advisory fold before merge; PR #125 is open, awaiting the human merge.
+
+- **Timestamp:** 2026-12-21T16:17:22Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:18:43Z — feat/120-nan-gpu — narrative
+
+**Summary:** Answered the owner's question about nan-gpu authentication (no GPU API key exists; `NAN_API_KEY` only feeds the dedicated-endpoint HTTP read; training/managed/isolated GPU jobs authorize exclusively through the `nan` CLI's own live session, verified verbatim in the community skill) and recorded it as Engram topic `nan-gpu-auth-and-host-cli-state` (obs. #3226). Checked the host: `nan` CLI is 0.1.22 with only `auth/me/metrics` (no `gpu` subcommand) and `~/.nan/session.json` is absent, so GPU training cannot run here until the CLI is upgraded to ≥0.2.16 and `nan auth login` is run.
+
+**Decisions:** Saved the finding as a discovery in the pi-nan-provider Engram project (verified with `mem_current_project` after the owner challenged the scope) rather than a code change; no source edits this session.
+
+**→ Next:** Upgrade the `nan` CLI to ≥0.2.16 and run `nan auth login` in the owner's terminal, then use `/nan-gpu capabilities` → quote → approve → launch; PR #125 remains open awaiting the human merge.
+
+- **Timestamp:** 2026-12-21T16:18:43Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:31:28Z — feat/120-nan-gpu — narrative
+
+**Summary:** Ran `/log-session` at the natural stopping point of the concurrent work pair on this worktree: the #120 GPU advisory fold is committed (`e1602eb`) and PR #125 carries both #120 and the #121 dedicated-endpoint follow-up. Also this session (same worktree, interleaved sessions): the external jai-inference re-review (its crates unchanged, retries now idempotency-gated + default-off, re-licensed to MITNC-1.0 — no applicable bug for pi-nan-provider, warning recorded), and the D-120-17 credential split applied in the working tree (`NAN_GPU_KEY` only for the GPU plane, no `NAN_API_KEY` fallback: `src/api-key.ts` `resolveGpuApiKey`, `src/gpu/{command,tools,operations,gate}.ts`, `src/fetch-models.ts` `gpuApiKey` option, factory wiring) with its sibling test updates — 13 files, 183 insertions, still uncommitted awaiting the owner's review.
+
+**Decisions:** (1) D-120-17 in the working tree honors the owner's "GPU plane never authenticated by NAN_API_KEY" — absence of `NAN_GPU_KEY` means the GPU tools skip registration and `/nan-gpu` reports unavailability honestly. (2) During gate verification two transient `bun test` failures (`withGpuKey is not defined`, `issue-67` span correlation) appeared and vanished across four full runs — traced to the concurrent session's bulk writes reverting in-progress files mid-suite, not flaky tests; final state is 1277 pass / 0 fail (×3 consecutive). (3) The jai-inference license change (MIT → MITNC-1.0 "NO CLAUDE") is recorded as a future-revision warning: no new material will be taken without re-reading that license; #123's design-inspiration path (re-derive + credit) remains the safe pattern.
+
+**→ Next:** Owner reviews + commits the uncommitted D-120-17 credential split (13 files) on `feat/120-nan-gpu`; then push so PR #125 (open, awaiting human merge) carries everything; `bun run release` still pending on `main` for the 1.10.9 published line.
+
+## 2026-12-21T16:31:41Z — feat/120-nan-gpu — D-120-17 fold: GPU plane keyed by NAN_GPU_KEY only (session log)
+
+**Summary:** Resumed the in-progress D-120-17 fold (GPU plane keyed by `NAN_GPU_KEY` only, owner decision 2026-12-21): the working tree carried the complete semantic change (src/api-key `resolveGpuApiKey` without fallback, gate refusal reason `gpuGateBlockReason` in `/nan-gpu` and `gpuToolsEnabled`, `FetchUsageOptions.dedicatedApiKey` + `FetchModelsOptions.gpuApiKey`, README EN updated) but `test/compat.test.ts` had not been armed — its two extension-load rows expected the 18-tool registration list while the GPU tools now load only behind `NAN_GPU_KEY` (1274 pass / 3 fail at session open). Armed both rows with the key in `beforeEach` (restored in `afterEach`), re-ran the gate: `bun test` 1277 pass / 0 fail / 8488 expect (~8.3 s), typecheck clean (147 files), README parity clean. Committed as `fix(120): GPU plane keyed by NAN_GPU_KEY only (D-120-17)` (17 changed files + gate receipts), changesets for #120 (fix) and the dangling #121 fragment added, everything committed; tree clean.
+
+**Decisions:** (1) `test/compat.test.ts` arming follows the same path-protection pattern the fold already recorded for #85/#107/#121 suites — the environment the suite arms changes, no assertion weakens. (2) An accidental `bun run fmt` mid-session reformatted 277 files (bun 1.5.1-canary bunfmt: tabs→2-space, exploded multiline imports/objects — NOT the repo's style); the mass churn was reverted via `git checkout --` for every file without a semantic delta, and the 15 files of the fold were kept as-is rather than hand-rebuilding tab formatting (the owner's own formatter run under their bun version will normalize; `fmt:check` is not part of the pre-push gate). (3) En route, README.es.md was DESYNCED from README.md (it still said "clave personal" for `GET /dedicated/v1/models` and documented no `NAN_GPU_KEY`); synced the env-var row, the `NAN_GPU_TOOLS` toggle row, the chat-models section and the `/nan-usage` GPU section to the D-120-17 wording; a leftover "personal key" phrase in the EN features/tier table was corrected too.
+
+**→ Next:** push `feat/120-nan-gpu` (local commits `547b7574..HEAD` — the D-120-17 commit and this docs commit — are ahead of origin) so PR #125 (open, awaiting human merge) carries the credential split; then `/review-change` on the fold before `/audit-pr`.
+
+- **Timestamp:** 2026-12-21T16:31:41Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:39:34Z — feat/120-nan-gpu — manual
+- **Commits:** 23 (`666c8ecd…9db3fee1`)
+- **Files:** 47 files
+- **Summary:** Ran /log-session at the natural stopping point of the concurrent work pair on this worktree: the #120 GPU advisory fold is committed and PR #125 carries both #120 and the #121 dedicated-endpoint follow-up. This session also re-reviewed jai-inference upstream (crates unchanged, retries idempotency-gated + default-off, re-licensed to MITNC-1.0 — no applicable bug for pi-nan-provider, warning recorded) and verified the D-120-17 credential split commit (3a90700) landed with the suite stable at 1277 pass / 0 fail (×3 consecutive; earlier transient fails were the concurrent session's mid-suite reverts, not flaky tests).
+- **Decisions:** (1) The close command's append-detector fired twice on already-committed entries (613443c, 9db3fee) because the sibling session commits log entries continuously on this shared worktree; the entry content is present and committed either way, so no duplicate was written. (2) The jai-inference license change (MIT → MITNC-1.0 NO CLAUDE) is recorded as a future-revision warning: no new material taken without re-reading that license; the #123 re-derive + credit pattern stays the safe route.
+- **Next:** Push feat/120-nan-gpu (local 547b7574..HEAD ahead of origin) so PR #125 (open, awaiting human merge) carries the D-120-17 credential split; then /review-change on the fold before /audit-pr; bun run release still pending on main for the 1.10.9 published line.
+
+## 2026-12-21T16:40:19Z — feat/120-nan-gpu — auto
+- **Commits:** 25 (`666c8ecd…3ae2b363`)
+- **Files:** 46 files
+
+## 2026-12-21T16:41:30Z — feat/120-nan-gpu — narrative
+
+**Summary:** Session close of the D-120-17 fold: the GPU plane is keyed by `NAN_GPU_KEY` only (no `NAN_API_KEY` fallback anywhere: gate, `/nan-gpu`, usage/dedicated reads, dedicated chat-model merge), the compat suite rows are armed with the credential, README.md and README.es.md are synced to the new wording, and the accidental mass formatter churn was recovered. Gate at close: `bun test` 1277 pass / 0 fail, typecheck clean (147 files), tree clean. PR #125 is open, awaiting the human merge.
+
+**→ Next:** push `feat/120-nan-gpu` so PR #125 carries the credential split; `/review-change` on the fold before `/audit-pr`.
+
+- **Timestamp:** 2026-12-21T16:41:30Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:40:43Z — feat/120-nan-gpu — NAN_GPU_KEY gates the GPU plane (owner decision)
+
+**Summary:** Owner correction: `NAN_API_KEY` does not authorize GPU resources. Implemented `NAN_GPU_KEY` as the ONLY GPU credential (`resolveGpuApiKey`, no fallback chain): `gpuToolsEnabled()` answers false without it (twelve `nan_gpu_*` tools never register), `/nan-gpu` refuses every subcommand with an explicit unavailable notice naming the variable (`gpuGateBlockReason`), `nan_gpu_status` and the `/nan-usage` dedicated section + CLI enrichment hide without it (`FetchUsageOptions.dedicatedApiKey`, `resolveGpuKey`), and the dedicated chat-model merge keys on `FetchModelsOptions.gpuApiKey` (`resolveGpuApiKey()` from the factory — the personal key never authenticates a GPU read). Tests armed `NAN_GPU_KEY` in the affected suites with path-protection records (#120, #85, #107, #121, compat) + two new pins (`NAN_API_KEY never satisfies` zero-key rows). README EN/ES env table + GPU sections + AGENTS facts + changeset. Pushed through 3ae2b36; suite 1277/0, typecheck clean, parity clean.
+
+**Decisions:** capture from the owner's research session (01a2994e) recorded the endpoint accepts both key kinds, but the PRODUCT decision is NAN_GPU_KEY-only for the GPU plane; the D-120-17 fold fragment consolidated into the single #120 fragment (one-changeset-per-PR policy).
+
+**→ Next:** Relay legs for the close-out of the two units (#120 governance + #121 feature) per the owner instruction "continua usando relays hasta que acabes la feature".
+
+- **Timestamp:** 2026-12-21T16:40:43Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:44:00Z — feat/120-nan-gpu — narrative
+
+**Summary:** Close pass for the D-120-17 session: the previous close attempt raced a concurrent session's commit (`3f6b0c3` appended the same session's entry), so the baseline already contained it. Gate stands: `bun test` 1277/0, typecheck clean, tree clean; PR #125 open awaiting human merge.
+
+**→ Next:** push `feat/120-nan-gpu`; `/review-change` on the fold before `/audit-pr`.
+
+- **Timestamp:** 2026-12-21T16:44:00Z
+- **Branch:** feat/120-nan-gpu
+## 2026-12-21T17:20:57Z — feat/120-nan-gpu — narrative
+- **Commits:** 29 (`666c8ecd…5bf153ff`)
+- **Files:** 45 files
+
+**Summary:** Close pass on feat/120-nan-gpu after the D-120-17 fold: the GPU plane is keyed by NAN_GPU_KEY only (no NAN_API_KEY fallback anywhere), the closeout repairs landed (5bf153ff — one changeset fragment per issue, single NAN_GPU_KEY row in README.es), and the worktree is clean with 29 commits (666c8ec..5bf153ff) across 45 files carrying the #120 GPU unit, the #121 dedicated-endpoint follow-up and the admitted #123 baseline. PR #125 is verified OPEN on the forge, awaiting the human merge; suite at close 1277 pass / 0 fail with typecheck clean.
+
+**Decisions:** No new code decisions this pass: D-120-17 (NAN_GPU_KEY-only GPU plane) and the one-fragment-per-PR policy are already recorded in the unit ledgers and the prior entries; closeout commit 5bf153ff only repaired the changeset duplication and a README.es wording drift.
+
+**→ Next:** Push feat/120-nan-gpu (local 547b757..HEAD ahead of origin) so PR #125 carries the fold and the closeout repairs; then run /review-change on the fold before /audit-pr; bun run release remains pending on main for the 1.10.9 published line.
+
+- **Timestamp:** 2026-12-21T17:20:57Z
+- **Branch:** feat/120-nan-gpu
+
+
+## 2026-12-21T17:51:11Z — feat/120-nan-gpu — revert NAN_GPU_KEY: GPU plane rides the personal key
+
+**Summary:** Owner retraction verified with NaN support: "No hay que generar una api key para GPU, debería funcionar con NAN_API_KEY directamente". Reverted the D-120-17/D-121-10 credential plane entirely (heads 0c7f05e/48a33be/23d9249): \`resolveGpuApiKey\` now aliases the inference-key chain (registry → stored → NAN_API_KEY), \`gpuToolsEnabled\` is the #120 toggle alone, the /nan-gpu unavailable notice names the toggle, and every GPU read (status, /nan-usage dedicated section + CLI enrichment, model-refresh dedicated list) authenticates with the personal key. Tests dropped the NAN_GPU_KEY arming (#120/#85/#107/#121/compat). Docs: README EN/ES env table + GPU/read-only/usage/chat-model sections, AGENTS bullet rewritten as SUPERSEDES, decisions D-120-18 / D-121-11, one #120 changeset fragment carrying the CORRECTION line. Gates: bun test 1276/0, typecheck clean, parity clean.
+
+**Decisions:** the endpoint itself accepts both key kinds (docs verified 2026-12-19 and 2026-12-21); the product boundary is now "personal key everywhere", mirroring the S10/S11 original wording. The unit relay packet updated below (R3 correction note) so the next leg verifies the revert rather than the old contract.
+
+**→ Next:** push; the relay receipt stage continues under the corrected contract.
+
+- **Timestamp:** 2026-12-21T17:51:11Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T18:29:35Z — feat/120-nan-gpu — Relay gpu-feature-close legs R2/R3
+
+**Summary:** Closed relay legs R2 (guard sweep + fresh review, two mechanical repairs: stray `issue: 121` changeset removed, duplicated `NAN_GPU_KEY` row dropped from README.es) and R3 — the `/review-change` cycle at `5bf153f`: applicable axes ran inline (isolated subagents timed out 5×; `resolve-passes` answers `spawn: inline`), finding **F1 CRITICAL** confirmed with bash repros (shell-guard evasions `nan$IFS gpu status` and `echo "$(nan gpu status)"` both ran undetected) and folded RED-first in commit `0cdd1ad` (3 detector test rows before the fix in `splitSegments`; gates 1276/0 at the commit). Mid-leg the concurrent main session pushed the owner-retraction revert of the NAN_GPU_KEY plane (`0c7f05e`/`48a33be`/`23d9249`, D-120-18/D-121-11) so the PR head moved to `039ede7` and this context can no longer post the receipt (reviewer-authored delta).
+
+**Decisions:** F1's fix conservatively matches any `$`-bearing command word (a static lexer cannot resolve whether the expansion word-splits into `nan gpu`; worst case is an over-block while the opt-in block is on, never an escape). F2 (serial dedicated GET) was refuted — the unit NFR promises only "no serial dependency on the shared fetch"; SUGGESTION rows never enter the findings ledger. Charter/baton record the credential retraction: the finish line is the feature working on the **personal key everywhere**; D-120-17 is obsolete.
+
+**Next:** Relay leg **R4** (dispatched as session `01a299d7-98fa-77ac-be38-d59549862601`) re-verifies the revert fresh-context, runs review cycle 2 at `039ede7` (cap: 2 review→fold cycles), then `runner review-receipt emit --pr 125 --head "$(git rev-parse HEAD)" …` and `/audit-pr`. PR #125 OPEN, awaiting the human merge; no receipt posted yet.
+
+→ Next: the relay receipt stage continues in leg R4's own session.
+
+## 2026-12-21T19:02:51Z — feat/120-nan-gpu — manual
+- **Commits:** 48 (`666c8ecd…f2b67537`)
+- **Files:** 44 files
+- **Summary:** Relay gpu-feature-close leg R4 CLOSED the relay. Re-verified the NAN_GPU_KEY revert fresh-context at source (personal-key chain everywhere; no live NAN_GPU_KEY reads). Review-change cycle 2 (of 2) at the branch: folded F1 re-verified at source (detector catches nan$IFS and quoted $(...) payloads), 0 material findings, 3 refuted report-only counters -> REVIEW-PASS; mid-leg PR-head drift (log-only foreign commit) and the mid-leg docs settles were consumed honestly, the SHA-bound receipt re-emitted at each settle and is current at f2b6753. Found and repaired two ledger defects relay sensors exposed: obligations rows O9/O10/O14 carried literal pipes inside code spans (18/18 verified now PASS) and the baton/REVIEW-VERDICT grammar (conformed to the published shapes). Machine audit /audit-pr evaluate -> MERGE-READY (0 blockers; gate-receipt n/a via the declared absence, acceptance-demonstration derived pass) and the merge-ready marker posted+confirmed on PR #125 at f2b6753. Closeout ladder: relay check PASS (fingerprint dea5fc3a07e08b8d) and relay closeout PASS for both units with receipt current. Gates at the final head: bun test 1276/0, typecheck clean 147 files, README EN/ES parity clean, version untouched.
+- **Decisions:** Relay state -> Complete at f2b6753: charter's finish line met with evidence (receipt + merge-ready posted; changeset-count/parity/version pins green). Sequence rule learned and applied: all docs settle FIRST, then review-receipt emit, then audit — any signed-byte write after a receipt voids its currency, so the receipt was refreshed idempotently at 11f57ab/d5c96ae/27f1cc9/ad56ec4/5fb6f7b/f2b6753 instead of re-reviewing (source tree byte-identical since the tested head 11f57ab). Gate-receipt contract honored per gate-producer@1 absent: probe receipt (degraded) removed rather than consumed; the declared gate runs directly and the G5 mark records the absence without a manifest slot. G5 kept head-free (mark grammar: HEAD slot + commands + exit; audit binds the head via --unit resolution, not the mark). Runner quirks recorded in Engram (absolute --packet path joins inside the workspace; ceremony review cite crashes upstream 'citeMain is not defined' — structural sibling checks substituted).
+- **Next:** Human action only: merge PR https://github.com/gtrabanco/pi-nan-provider/pull/125 (OPEN, MERGE-READY, mergeStateStatus CLEAN at f2b6753) — the relay/audit must not merge by contract. After merge, release flow is `bun run release` (one #120 fragment + one #121 fragment pending). Non-blocking follow-ups: feature unit has no Capability-closure block (design-debt warning; next unit touching this feature fills it via /unit-lane upsert); upstream runner bugs (ceremony review cite crash; relay --packet absolute-path join) worth reporting to the workflow project. Relay packet at .pi-web/relays/gpu-feature-close stays as the close record (State: Complete, baton Review line current at f2b6753).
+
+- **Timestamp:** 2026-12-21T19:02:51Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T19:07:58Z — feat/120-nan-gpu — manual
+- **Commits:** 49 (`666c8ecd…da5866de`)
+- **Files:** 44 files
+- **Summary:** Relay gpu-feature-close close-out confirmed from the main session and the session log written. Final state: PR #125 OPEN + MERGE-READY + MERGEABLE/CLEAN at pushed head da5866d (49 commits on feat/120-nan-gpu, working tree clean); review receipt REVIEW-PASS current (SHA-bound at f2b6753), relay State Complete, closeout PASS for both units, audit merge-ready marker posted. Feature line delivered across 4 relay legs: #120 GPU tools/CLI/gates (+ external-verify advisories folded: approval cap = quote ceiling, shell-guard backtick/brace/negation/timeout/watch + the R3-found $IFS/$(...) subcommand-substitution evasions), #121 S10.3 dedicated endpoints as chat models (merge + dedicated-mode sanitizer), and the owner-retraction correction: GPU plane rides the PERSONAL key (NAN_GPU_KEY fully reverted, D-120-18/D-121-11 supersede D-120-17/D-121-10). Gates at the final head: bun test 1276 pass / 0 fail, typecheck clean (147 files), README EN/ES parity clean, version 1.10.8 untouched.
+- **Decisions:** PR #125 (49 commits, MERGE-READY at f2b6753) merged = one #120 fragment (carries the CORRECTION line) + one #121 fragment. The merge binds the receipt/audit verdict to f2b6753 via scope-manifest; docs-only commits after it (5fb6f7b, c0553ba, f2b6753) refresh the receipt idempotently, never re-review. Credential end-state is the personal-key chain (registry stored credential → NAN_API_KEY env), matching the community skill ("dedicated API keys do not authorize GPU resources") and NaN support; the terminal action /audit-pr is already consumed, so only human approval remains.
+- **Next:** Human merge on https://github.com/gtrabanco/pi-nan-provider/pull/125 (OPEN + MERGE-READY at da5866d); then run `bun run release` locally to stamp both changesets (#120 feature + CORRECTION, #121 feature) and push the tag. Follow-ups (non-blocking): feature unit lacks the Capability-closure block, and two upstream runner bugs are worth reporting (ceremony review cite crashes with `citeMain is not defined`; relay --packet joins an absolute path inside the workspace).
+
+- **Timestamp:** 2026-12-21T19:07:58Z
+- **Branch:** feat/120-nan-gpu

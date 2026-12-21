@@ -27,6 +27,10 @@
  *  3. Deferred `nan_feedback` tool (issue #119), always registered beside the
  *     media tools: the agent-facing route to the deterministic feedback flow
  *     (drafting + sending over POST /v1/feedback).
+ *
+ *  4. Deferred `nan_gpu_*` tools + /nan-gpu command + shell guard (issue
+ *     #120): deterministic policy over the `nan gpu` CLI, human approval for
+ *     spending, /nan-mcp gpu gate and /nan-settings nanGpuShell block.
  */
 
 import type { ExtensionAPI, ProviderConfig } from "@earendil-works/pi-coding-agent";
@@ -42,6 +46,11 @@ import { PROVIDERS } from "./providers.ts";
 import { NAN_API_KEY_ENV } from "./api-key.ts";
 import { mediaToolsEnabled } from "./media-gate.ts";
 import { nanFeedbackTool, nanMediaTools } from "./nan-tool-defs.ts";
+import { createNodeNanGpuExec } from "./gpu/cli.ts";
+import { registerNanGpuCommand } from "./gpu/command.ts";
+import { gpuToolsEnabled } from "./gpu/gate.ts";
+import { registerNanGpuShellGuard } from "./gpu/shell-guard.ts";
+import { nanGpuTools } from "./gpu/tools.ts";
 
 /**
  * Register a provider on any pi version: the native full-Provider overload
@@ -109,6 +118,22 @@ function registerNativeMediaTools(pi: ExtensionAPI): number {
 	return tools.length;
 }
 
+/** Register the twelve deferred GPU tools when the GPU gate allows (issue #120). */
+function registerNativeGpuTools(pi: ExtensionAPI): number {
+	if (!gpuToolsEnabled()) return 0;
+	if (typeof pi.registerTool !== "function") {
+		console.warn(
+			"[pi-nan-provider] pi lacks registerTool — native GPU tools skipped; upgrade pi for nan_gpu_*.",
+		);
+		return 0;
+	}
+	const tools = nanGpuTools();
+	for (const tool of tools) {
+		pi.registerTool(tool);
+	}
+	return tools.length;
+}
+
 /** Register the deferred feedback tool regardless of the media gate (issue #119). */
 function registerFeedbackTool(pi: ExtensionAPI): number {
 	if (typeof pi.registerTool !== "function") {
@@ -138,13 +163,16 @@ export default async function nanProviderExtension(pi: ExtensionAPI): Promise<vo
 		await registerProviderCompat(pi, config);
 	}
 	registerNativeMediaTools(pi);
+	registerNativeGpuTools(pi);
 	registerFeedbackTool(pi);
+	registerNanGpuShellGuard(pi);
 	if (typeof pi.registerCommand === "function") {
 		registerNanMcpCommand(pi);
-		registerNanUsageCommand(pi);
+		registerNanUsageCommand(pi, { gpuExec: createNodeNanGpuExec() });
 		registerNanDebugCommand(pi);
 		registerNanFeedbackCommand(pi);
 		registerNanSettingsCommand(pi);
+		registerNanGpuCommand(pi);
 	}
 }
 
