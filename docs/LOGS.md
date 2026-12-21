@@ -4574,3 +4574,23 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 ## 2026-12-21T16:40:19Z — feat/120-nan-gpu — auto
 - **Commits:** 25 (`666c8ecd…3ae2b363`)
 - **Files:** 46 files
+
+## 2026-12-21T16:41:30Z — feat/120-nan-gpu — narrative
+
+**Summary:** Session close of the D-120-17 fold: the GPU plane is keyed by `NAN_GPU_KEY` only (no `NAN_API_KEY` fallback anywhere: gate, `/nan-gpu`, usage/dedicated reads, dedicated chat-model merge), the compat suite rows are armed with the credential, README.md and README.es.md are synced to the new wording, and the accidental mass formatter churn was recovered. Gate at close: `bun test` 1277 pass / 0 fail, typecheck clean (147 files), tree clean. PR #125 is open, awaiting the human merge.
+
+**→ Next:** push `feat/120-nan-gpu` so PR #125 carries the credential split; `/review-change` on the fold before `/audit-pr`.
+
+- **Timestamp:** 2026-12-21T16:41:30Z
+- **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T16:40:43Z — feat/120-nan-gpu — NAN_GPU_KEY gates the GPU plane (owner decision)
+
+**Summary:** Owner correction: `NAN_API_KEY` does not authorize GPU resources. Implemented `NAN_GPU_KEY` as the ONLY GPU credential (`resolveGpuApiKey`, no fallback chain): `gpuToolsEnabled()` answers false without it (twelve `nan_gpu_*` tools never register), `/nan-gpu` refuses every subcommand with an explicit unavailable notice naming the variable (`gpuGateBlockReason`), `nan_gpu_status` and the `/nan-usage` dedicated section + CLI enrichment hide without it (`FetchUsageOptions.dedicatedApiKey`, `resolveGpuKey`), and the dedicated chat-model merge keys on `FetchModelsOptions.gpuApiKey` (`resolveGpuApiKey()` from the factory — the personal key never authenticates a GPU read). Tests armed `NAN_GPU_KEY` in the affected suites with path-protection records (#120, #85, #107, #121, compat) + two new pins (`NAN_API_KEY never satisfies` zero-key rows). README EN/ES env table + GPU sections + AGENTS facts + changeset. Pushed through 3ae2b36; suite 1277/0, typecheck clean, parity clean.
+
+**Decisions:** capture from the owner's research session (01a2994e) recorded the endpoint accepts both key kinds, but the PRODUCT decision is NAN_GPU_KEY-only for the GPU plane; the D-120-17 fold fragment consolidated into the single #120 fragment (one-changeset-per-PR policy).
+
+**→ Next:** Relay legs for the close-out of the two units (#120 governance + #121 feature) per the owner instruction "continua usando relays hasta que acabes la feature".
+
+- **Timestamp:** 2026-12-21T16:40:43Z
+- **Branch:** feat/120-nan-gpu
