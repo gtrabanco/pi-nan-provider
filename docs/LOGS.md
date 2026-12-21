@@ -4510,3 +4510,14 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - Coordination note: a concurrent session in this workspace repeatedly reverted the in-progress fold while working its own unit; the fold was re-applied and committed (`e1602eb`, `9bc8fce`).
 
 **→ Next:** push on `feat/120-nan-gpu`; PR #125 carries the fold before merge.
+
+## 2026-12-21T16:10:14Z — feat/120-nan-gpu — dedicated endpoints as chat models (S10.3 follow-up)
+
+**Summary:** Owner asked (\"Hay que añadir también soporte para este endpoint para que automaticamente te salga 'tu modelo'\") for the S10.3 future work issue #120 recorded. Implemented in-since: resolveCatalog merges GET /dedicated/v1/models (shared #120 reader, silent degradation, skip without key); each dedicated/<uuid> becomes a chat model named from base_model with placeholder limits and its own MergedCatalog.dedicated bookkeeping; filterModels keeps dedicated ids; sanitizer gains SanitizerOptions.dedicated keyed on the id prefix (tools/effort/no-remote-images/response_format conformance, copy-on-change); README EN/ES + AGENTS + changeset 2026-12-21-feature-4c736b1d.md. Unit doc docs/features/dedicated-endpoint-models/ with S1/S2, AC1–AC5, obligations O1–O7 verified. Commits ae3640b, 7c001f1, 227958c, 623945c on PR #125 (comment issuecomment-7918468220). Evidence: test/issue-121-dedicated-models.test.ts 13 cases red-first → green; bun test 1275/0 at push head (3.63 s); typecheck 147 files clean; parity clean; 24-shape shared-payload differential DIFF_CLEAN; E2E wrapped stream to a dedicated id arrived tools-less.
+
+**Decisions:** dedicated mode keyed on the id prefix (D-121-04, no wire row exists for a dedicated id); assistant reasoning_content kept (DedicatedMessage accepts and discards it); no gate on the model surface (D-121-08); dedicated-key auth flow out of scope (future work).
+
+**→ Next:** PR #125 review (now carries both #120 and the S10.3 follow-up); /review-change before /audit-pr.
+
+- **Timestamp:** 2026-12-21T16:10:14Z
+- **Branch:** feat/120-nan-gpu
