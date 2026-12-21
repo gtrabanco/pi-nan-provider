@@ -47,7 +47,7 @@ import {
   type GpuQuote,
   type GpuQuoteKind,
 } from "./policy.ts";
-import { resolveNanApiKeyFromRegistry } from "../api-key.ts";
+import { resolveGpuApiKey } from "../api-key.ts";
 
 export interface GpuOperationDeps {
   exec?: NanGpuExec;
@@ -78,7 +78,8 @@ function cliOf(deps: GpuOperationDeps): NanGpuCli {
 
 async function resolveKey(deps: GpuOperationDeps): Promise<string | undefined> {
   if (deps.resolveApiKey) return deps.resolveApiKey();
-  return resolveNanApiKeyFromRegistry(undefined);
+  // NAN_GPU_KEY only (owner decision 2026-12-21) — no NAN_API_KEY fallback.
+  return resolveGpuApiKey();
 }
 
 function safeDeployments(raw: unknown): Array<Record<string, unknown>> {

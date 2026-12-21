@@ -1,0 +1,738 @@
+{
+  "contract": "agentic-workflow/gate-receipt",
+  "version": 1,
+  "schema": "gate-receipt@1",
+  "verdict": "degraded",
+  "degraded": ["unrecognized-gate-output"],
+  "provenance": {
+    "head_sha": "07e6f40436c3233483c80f4723343d4509b55e4f",
+    "generated_at": "2026-12-21T15:22:43.247Z",
+    "gate_command": [
+      "/home/agent/.bun/bin/bun",
+      "/home/agent/projects/pi-nan-provider/scripts/local-gate.mjs",
+      "--json",
+      "/tmp/gate-result-dhrczt/result.json"
+    ]
+  },
+  "manifest": {
+    "digest": "77b773d65fae562e75eea2ce7ce373c0de553cb48abbc0f1c1f2c3191a0cce8e",
+    "entries": [
+      {
+        "path": ".github/workflows/check-pi-sdk-versions.yml",
+        "sha256": "d3333ff8ad33f25873ffd2ed3fe7040a6ded655ca5166ce462eaa1da01e9979a"
+      },
+      {
+        "path": ".github/workflows/publish.yml",
+        "sha256": "60b0a58422a9076c4aa1dc40855372d83b309647e7478c1d010ab57852aa808a"
+      },
+      {
+        "path": "bun.lock",
+        "sha256": "09f98369fae07a601c13094ba90862fd211932fa56260038882b1f8ab760c98b"
+      },
+      {
+        "path": "docs/LOGS.md",
+        "sha256": "9d8e8b32f95f2de244bd78162cf89e1130b07e09f2fc2756663c89233846d158"
+      },
+      {
+        "path": "docs/benchmarks/v1.8.2-to-v1.8.3-performance.md",
+        "sha256": "a4606d315b24258c744ef0918956116a0cf6c47fa01786ccb275927e7e815764"
+      },
+      {
+        "path": "docs/features/live-model-capabilities/decisions.md",
+        "sha256": "9b08e2d14e90b8712809acf83ae628b63bb0d4361ff80608ece1b18eb0cb50d7"
+      },
+      {
+        "path": "docs/fix/107-raw-media-api/SPEC.md",
+        "sha256": "ab871fea545a6d745aee29382ee8beff9e557f48c269efa6cdcf91eb17c3fee1"
+      },
+      {
+        "path": "docs/fix/107-raw-media-api/external-verify.md",
+        "sha256": "ed71e8eced268e111dccb2c1ff676b1042979113d08580b3ac3c0ac7e742f0b6"
+      },
+      {
+        "path": "docs/fix/110-gpt-responses-tools/SPEC.md",
+        "sha256": "487b9f42540920eaaeef052c2f751fd9313f42dbdb976dbe07c6b6acb5e504fe"
+      },
+      {
+        "path": "docs/fix/110-gpt-responses-tools/decisions.md",
+        "sha256": "c8fe7b4d74a7ab8914c9bf4a4defc6b385e7662007b7a2a0eb9f3f658bbbb2ab"
+      },
+      {
+        "path": "docs/fix/110-gpt-responses-tools/external-verify.md",
+        "sha256": "a605b71197f584d5182c88f2491f8d7b302c00055b56ac03bf40e46899ab8074"
+      },
+      {
+        "path": "docs/fix/110-gpt-responses-tools/planning-evidence.md",
+        "sha256": "b39cf9937248bfa832f07eea42a73ab8ea934541f1e477833c128b222ea66cd3"
+      },
+      {
+        "path": "docs/fix/110-gpt-responses-tools/planning-obligations.md",
+        "sha256": "2560208b6071c7b83e6bcec11b9d21884002e67a779376ba4ca8022afa672f53"
+      },
+      {
+        "path": "docs/fix/112-responses-reasoning-status/SPEC.md",
+        "sha256": "b5a77d620757b4f629669e10e031d614bc97ffff161592cd0394f5251f3c9843"
+      },
+      {
+        "path": "docs/fix/112-responses-reasoning-status/decisions.md",
+        "sha256": "5a03bb499e6d1278cc938cd6c3e62234461a6ea750497a65e53fb6ff4c86130c"
+      },
+      {
+        "path": "docs/fix/112-responses-reasoning-status/external-verify.md",
+        "sha256": "e7796809edcd9b9052da4598d6576c725e6aff6292d2222c55e4c846697ba750"
+      },
+      {
+        "path": "docs/fix/123-admission-layer/SPEC.md",
+        "sha256": "a7d1bd61e599c759a0f1ee1361ad213c678bf3540f724cfeb95c949f66ab6d26"
+      },
+      {
+        "path": "docs/fix/123-admission-layer/decisions.md",
+        "sha256": "d9ffbab71a8a3f242c4419a6291cf933abc9e441ae782faad8656bcda46b6e41"
+      },
+      {
+        "path": "docs/fix/123-admission-layer/external-verify.md",
+        "sha256": "199196ef317f2ff9153b0878161b2b5cdc9c411b388ddfc1fc1477bb06cce2e5"
+      },
+      {
+        "path": "docs/fix/123-admission-layer/planning-evidence.md",
+        "sha256": "0dd733ea777ab3360f27d7c56df0b7dcdaf7deb32b3bbbadca19eb2a7fa528b6"
+      },
+      {
+        "path": "docs/fix/123-admission-layer/planning-obligations.md",
+        "sha256": "5be4bf60e897d5aed0315a36f74c950c9ec291e77f75c9b21a108377e61061f4"
+      },
+      {
+        "path": "docs/fix/52-session-wedge-empty-tool-call-ids/SPEC.md",
+        "sha256": "9818386a0fb797307bb3a3933e9c8d23f29edb47e87cbb7d51fc2da58a0199b6"
+      },
+      {
+        "path": "docs/fix/52-session-wedge-empty-tool-call-ids/decisions.md",
+        "sha256": "ae73dfe0cca63bef586bacc24fdfb1bce73e6a07b56cb52405717f11f7d18e90"
+      },
+      {
+        "path": "docs/fix/52-session-wedge-empty-tool-call-ids/external-verify.md",
+        "sha256": "80c922d9bf8d38f188f56a3f8a8af6408f97fb44e18a01db54e66f9c1262859a"
+      },
+      {
+        "path": "docs/fix/52-session-wedge-empty-tool-call-ids/planning-evidence.md",
+        "sha256": "534ad6043f2f98e04fae216951529d48b3f9b7a42b956ad86b8908bbb84ff11b"
+      },
+      {
+        "path": "docs/fix/52-session-wedge-empty-tool-call-ids/planning-obligations.md",
+        "sha256": "a2146707fb3f735933f1634c36dc723a8cc5de5a1dabfee83a91e6b7acf7a830"
+      },
+      {
+        "path": "docs/fix/63-reasoning-only-circuit-breaker/SPEC.md",
+        "sha256": "e1cc4cb63184ced9914bab6099c886d5e95bc46e3998246b97af2e32ec3b3735"
+      },
+      {
+        "path": "docs/fix/63-reasoning-only-circuit-breaker/decisions.md",
+        "sha256": "63a68a2799ee3690ce557e08df6b644069d177b194f0fe778f9c5e82bc5f2ac8"
+      },
+      {
+        "path": "docs/fix/63-reasoning-only-circuit-breaker/external-verify.md",
+        "sha256": "660f8abcad46afaa409e5d01306f5b8630ca75ac1f64a11722756e8b66e2bd31"
+      },
+      {
+        "path": "docs/fix/63-reasoning-only-circuit-breaker/planning-evidence.md",
+        "sha256": "1e76f7a4385e805d70a98e701cd9a6afeea01b6568314f99509ea3db37358bb8"
+      },
+      {
+        "path": "docs/fix/63-reasoning-only-circuit-breaker/planning-obligations.md",
+        "sha256": "73979ac63b5062743369a9abe06c520087e876048f93b63d10c27abe76480402"
+      },
+      {
+        "path": "docs/fix/base64-embed-summary-label/SPEC.md",
+        "sha256": "4425cfb2e951ab50a9e3415329feedf38c804262d1f6248825e21f41937127d5"
+      },
+      {
+        "path": "docs/fix/base64-embed-summary-label/decisions.md",
+        "sha256": "32a0f5ae2dd7aed51ab256060fab39904c7e258f78d1a50de96a36e102be6178"
+      },
+      {
+        "path": "docs/fix/env-base-url-all-surfaces/decisions.md",
+        "sha256": "795cff972420e01f9587f14b087bdb8fba61df20496b1fa9f0870bfbe6731e0e"
+      },
+      {
+        "path": "docs/fix/issue-101-live-capability-rows/SPEC.md",
+        "sha256": "861deac6f287fcad3451093f9f462e7aa78f6e87e9c1109a76d05567ca58689e"
+      },
+      {
+        "path": "docs/fix/issue-101-live-capability-rows/decisions.md",
+        "sha256": "08f85851d13e0330e6a14cc0fb7537ef7783146fea926ee6f435b07d646a56bc"
+      },
+      {
+        "path": "docs/fix/issue-101-live-capability-rows/external-verify.md",
+        "sha256": "3a1a762292b729dfe4e3c387ca10797090e530453099b3cefa5511b9a60ed763"
+      },
+      {
+        "path": "docs/fix/issue-101-live-capability-rows/planning-evidence.md",
+        "sha256": "d3f19c1124e9620a64722c1ea6c1c11ae5ebc438beacdbc2c147fb86893b3d47"
+      },
+      {
+        "path": "docs/fix/issue-101-live-capability-rows/planning-obligations.md",
+        "sha256": "65a2dd21d9e637019925e2f36cc223676820a684e91e715dfaeafbfa662ccd7e"
+      },
+      {
+        "path": "docs/fix/issue-103-nan-debug-feedback-report/SPEC.md",
+        "sha256": "4872333cc0fab3eea44dcd0356e77ca6af381c83f4091f577e5851f8e59efd0c"
+      },
+      {
+        "path": "docs/fix/issue-103-nan-debug-feedback-report/planning-evidence.md",
+        "sha256": "6653917391ce3d4021755ddc06c11ce610a6a246ff1eb9b30dfebe69d8927060"
+      },
+      {
+        "path": "docs/fix/issue-103-nan-debug-feedback-report/planning-obligations.md",
+        "sha256": "0936bd20abc3d4a0ce7a5d5bbb824339e246312b7b45052e47eaa8d855b1d1ec"
+      },
+      {
+        "path": "docs/fix/issue-105-pi-sdk-1-10-0-reverify-skill/SPEC.md",
+        "sha256": "2ac5e932cb531076be6d8dd9de1d83df75bb49e61ccf0a109552e2326afacfa1"
+      },
+      {
+        "path": "docs/fix/issue-105-pi-sdk-1-10-0-reverify-skill/decisions.md",
+        "sha256": "c44dc92ca0ecbcda87df3a038e98fd2d90da21e3800b5b6127a2ebe39f1d697c"
+      },
+      {
+        "path": "docs/fix/issue-105-pi-sdk-1-10-0-reverify-skill/external-verify.md",
+        "sha256": "25ea0fa6715f74db386ae3021c55f3fb7340bc9bf9e718ec6492741f91c5396b"
+      },
+      {
+        "path": "docs/fix/issue-105-pi-sdk-1-10-0-reverify-skill/planning-evidence.md",
+        "sha256": "36cdd2165d126b7867facb4b7beed1811240519d4af8ec785e9f1a09fe5d450c"
+      },
+      {
+        "path": "docs/fix/issue-105-pi-sdk-1-10-0-reverify-skill/planning-obligations.md",
+        "sha256": "590bf9ddddba44c667d02488ea0efd36adff58bd806868d29a82a6325813782c"
+      },
+      {
+        "path": "docs/fix/issue-116-responses-stream-terminal-event/SPEC.md",
+        "sha256": "4228628c70faaa619fefbcd60d0d529402ec6f2c4260fa537289f13ed695dcc6"
+      },
+      {
+        "path": "docs/fix/issue-116-responses-stream-terminal-event/decisions.md",
+        "sha256": "7ac11f0f46d862995dd32d57c0ce729f33b6e141d663b0c31bbfb1a0b36f6aa5"
+      },
+      {
+        "path": "docs/fix/issue-116-responses-stream-terminal-event/external-verify.md",
+        "sha256": "443fe235d002e3dba8f5ffa7af0eb1711c136b752b89934e7e29a185f4f4c8b5"
+      },
+      {
+        "path": "docs/fix/issue-116-responses-stream-terminal-event/planning-evidence.md",
+        "sha256": "c941a1bd5a42fa7fa61ae954e79daf9bc35fd998ded79835a060d6e6f2f88e9b"
+      },
+      {
+        "path": "docs/fix/issue-116-responses-stream-terminal-event/planning-obligations.md",
+        "sha256": "4652fba7f3239c9129deec343b46b08797defda140dc776c8a879f84c3a38d57"
+      },
+      {
+        "path": "docs/fix/issue-119-nan-feedback-flow/SPEC.md",
+        "sha256": "26b4ae40ef85a41a09b685af9b4ae9a187fed6b1967a6b45093fa9bd069997cd"
+      },
+      {
+        "path": "docs/fix/issue-119-nan-feedback-flow/decisions.md",
+        "sha256": "2beea7b7e210f9f973575a9ed2289a1243d1533291ade6a51b15b37421b2b5e2"
+      },
+      {
+        "path": "docs/fix/issue-119-nan-feedback-flow/external-verify.md",
+        "sha256": "7b99967a58d84870ef4ca6aa86b878693c6abd8e24c95f7478735f1b7cbf03bb"
+      },
+      {
+        "path": "docs/fix/issue-119-nan-feedback-flow/planning-evidence.md",
+        "sha256": "a5c103bfb9af324aaa425e953540f4cc21c7fd653450a061f38c3feb58776467"
+      },
+      {
+        "path": "docs/fix/issue-119-nan-feedback-flow/planning-obligations.md",
+        "sha256": "4b9241846b36af9c4ca08d538a621ae2f8f1fe38047dcb3710883660282d63af"
+      },
+      {
+        "path": "docs/fix/issue-120-nan-gpu/SPEC.md",
+        "sha256": "c6afaaa9eb3d8c1caf1bc8a880cb691c9c60dcd927a48c6bc2d6447f8eecabfb"
+      },
+      {
+        "path": "docs/fix/issue-120-nan-gpu/decisions.md",
+        "sha256": "08b9f19ed4565c608978827070d679261e18507fd3ed58ff59872163328b64e9"
+      },
+      {
+        "path": "docs/fix/issue-120-nan-gpu/external-verify.md",
+        "sha256": "c1469b7d127040fc7f29c3f0f977326f5e67a5a48ccad5d8d3058f8dac6b2cee"
+      },
+      {
+        "path": "docs/fix/issue-120-nan-gpu/planning-evidence.md",
+        "sha256": "96ed78151696af09d21adb54d7c1ec9793954d50f0bc0cb4aa87408f2754faa0"
+      },
+      {
+        "path": "docs/fix/issue-120-nan-gpu/planning-obligations.md",
+        "sha256": "90655564cfad15010428d70a03b72b3ca5fdffddb169591e5a3ecfdb47a4e3ce"
+      },
+      {
+        "path": "docs/fix/issue-35-cf-ray-cache-evidence/SPEC.md",
+        "sha256": "23b9a7c10b33a95027d7fc6b5d87fb407ecf6af7f7845df629e5429501e235cf"
+      },
+      {
+        "path": "docs/fix/issue-35-cf-ray-cache-evidence/decisions.md",
+        "sha256": "ed198fa9abf691576f58250baa6471ba396136aa5fb62050433e1cace73fa917"
+      },
+      {
+        "path": "docs/fix/issue-35-cf-ray-cache-evidence/external-verify.md",
+        "sha256": "313538984740ccaca2b016c07adf6b8afe2e1abe277288564af32af12436e96d"
+      },
+      {
+        "path": "docs/fix/issue-35-cf-ray-cache-evidence/planning-evidence.md",
+        "sha256": "a4168c10cb6ca681c107d503bb6442aa14c0d73ad4abfb4f9a7ea9cba6b7e6c3"
+      },
+      {
+        "path": "docs/fix/issue-35-cf-ray-cache-evidence/planning-obligations.md",
+        "sha256": "3168d258a8b576633f036b3a640f1a92a4eb8f4964a5392a214816250578a4d4"
+      },
+      {
+        "path": "docs/fix/issue-40-nan-mcp-server-1-5-0/SPEC.md",
+        "sha256": "dc8d62ff33e8d0e526fd4e4f1a7c961014c67665c37086e7b6bac4b36a0fd3a1"
+      },
+      {
+        "path": "docs/fix/issue-40-nan-mcp-server-1-5-0/decisions.md",
+        "sha256": "d2825af461dcfd1745c7ac14a34c1b004c4c89ceca87f99c70c028e2a08d4331"
+      },
+      {
+        "path": "docs/fix/issue-40-nan-mcp-server-1-5-0/external-verify.md",
+        "sha256": "294b5475c7b176ea86922a806ba5215ef4577f71c941bbe6390a0e2c152b9bd5"
+      },
+      {
+        "path": "docs/fix/issue-45-pi-sdk-1-6-0/SPEC.md",
+        "sha256": "3e6c0a1e2c4297024f3def91d636bcd5c696c64e5abee29fa3f308a4d530c26d"
+      },
+      {
+        "path": "docs/fix/issue-47-model-facts-catalog/SPEC.md",
+        "sha256": "a20fb996081ba11eec8d010828765aafa87f9052517957caada4778bf33a6bcf"
+      },
+      {
+        "path": "docs/fix/issue-47-model-facts-catalog/decisions.md",
+        "sha256": "6dbdff1bd5972d4e3287e23cf261b4f8038455ba153b1798e8c7180e4b191871"
+      },
+      {
+        "path": "docs/fix/issue-47-model-facts-catalog/external-verify.md",
+        "sha256": "9eea1b3ab97fff70adddc83d041ab79f36139f813cbd2c6a791e2f9fd7a2ea81"
+      },
+      {
+        "path": "docs/fix/issue-47-model-facts-catalog/planning-evidence.md",
+        "sha256": "d14fa3012cb6a9f190e1b9e3f7d0915d8b275e7bb0825ed56a65ab8ac7077db1"
+      },
+      {
+        "path": "docs/fix/issue-47-model-facts-catalog/planning-obligations.md",
+        "sha256": "53ca73ca5305a0f5059a05bb5f8dfbcab46941c93f4e7a597f0fb27b5e59185c"
+      },
+      {
+        "path": "docs/fix/issue-49-nan-debug-http-attempts/SPEC.md",
+        "sha256": "ff45f1de1918e348328e56462a7919fa7f6240a59b1a61adcf182ad1ad2ecee5"
+      },
+      {
+        "path": "docs/fix/issue-49-nan-debug-http-attempts/decisions.md",
+        "sha256": "5d0a40f011424adbf50a3ddd95a149cf95ac9ab82e39f8a9f3895082902ec967"
+      },
+      {
+        "path": "docs/fix/issue-49-nan-debug-http-attempts/external-verify.md",
+        "sha256": "3cd27fdaab6abbb673e1e76247bdb61bda72745b89df35142ce64bbc8edf40c3"
+      },
+      {
+        "path": "docs/fix/issue-49-nan-debug-http-attempts/planning-evidence.md",
+        "sha256": "8c9c8aacad470ff185053829d3e5cf9535c4e938de1bd933bf2625851378fd17"
+      },
+      {
+        "path": "docs/fix/issue-49-nan-debug-http-attempts/planning-obligations.md",
+        "sha256": "a444483fb29c5a52e21f36007d47469a50e45d1e7496ba068f55253ee89a45fe"
+      },
+      {
+        "path": "docs/fix/issue-54-pi-sdk-1-7-0/decisions.md",
+        "sha256": "a7b89554c57c2bebf923d7df7525dd907cd144409f328fadd29491e586df9303"
+      },
+      {
+        "path": "docs/fix/issue-55-pi-sdk-1-7-0-verification/SPEC.md",
+        "sha256": "0863efbc7d58521223946b2890ca069f09af47e018abf1ff6affc90c61b41bb5"
+      },
+      {
+        "path": "docs/fix/issue-55-pi-sdk-1-7-0-verification/decisions.md",
+        "sha256": "b501c6857e4760d995e6c49b8767a89df72ef93653e736e50f11f2c2941c4c0c"
+      },
+      {
+        "path": "docs/fix/issue-55-pi-sdk-1-7-0-verification/external-verify.md",
+        "sha256": "2d2a642372ec64d0e549b59d48d1a2f6e31a716f1b6f437b1379b76f299aab50"
+      },
+      {
+        "path": "docs/fix/issue-55-pi-sdk-1-7-0-verification/planning-evidence.md",
+        "sha256": "d074679764cc93cdfa09f7a14a5100c8bdb4c2027bc9c62e13ca7df0a3f897af"
+      },
+      {
+        "path": "docs/fix/issue-55-pi-sdk-1-7-0-verification/planning-obligations.md",
+        "sha256": "696baccef3863d2c01dedb8c065a0b509ae480f8f6a94be2b43742e9c2bea168"
+      },
+      {
+        "path": "docs/fix/issue-56-pi-sdk-1-8-0/SPEC.md",
+        "sha256": "8e8d69515589416828a219e45dda8d75ee3075a89d4d3c897126ef674e3f4fb8"
+      },
+      {
+        "path": "docs/fix/issue-56-pi-sdk-1-8-0/decisions.md",
+        "sha256": "89464756d6826a329599cf8facc688ab8c404e9404107672d15c599ba5cf7486"
+      },
+      {
+        "path": "docs/fix/issue-56-pi-sdk-1-8-0/external-verify.md",
+        "sha256": "1597a6dc9442356f3e4e398aa98c56140c5c5b702fd73a3f2bbae16520903d06"
+      },
+      {
+        "path": "docs/fix/issue-56-pi-sdk-1-8-0/planning-evidence.md",
+        "sha256": "1c6c545c008bca78afca96b5dca3bef4979d3afe2402663e235423f6e0869ebf"
+      },
+      {
+        "path": "docs/fix/issue-56-pi-sdk-1-8-0/planning-obligations.md",
+        "sha256": "61d0e87030efcf071908a61979e16a6e07828b27c3bcd9336c307be58b618384"
+      },
+      {
+        "path": "docs/fix/issue-58-mid-convo-system/SPEC.md",
+        "sha256": "b56c0e3930ad2294331d0fa4f59772ce24526790cb690a1cb13f58ebb365251a"
+      },
+      {
+        "path": "docs/fix/issue-58-mid-convo-system/decisions.md",
+        "sha256": "8ec36b91b0660f8097712be84a6fec50c86c1b42a53ad3a5a986e66996aa36e3"
+      },
+      {
+        "path": "docs/fix/issue-58-mid-convo-system/external-verify.md",
+        "sha256": "6434a8bec2f88184946eec7fd8754c912e6968ab92fb8af39309fe5b0877e70c"
+      },
+      {
+        "path": "docs/fix/issue-58-mid-convo-system/planning-evidence.md",
+        "sha256": "7e69f4ba1e7f55247c0b8c78a8a6bdf94a5a9f9bb750c523030914ffbdd59728"
+      },
+      {
+        "path": "docs/fix/issue-58-mid-convo-system/planning-obligations.md",
+        "sha256": "710e1ad3be8379e73d6f1e26c388deec05915f551495dc7e6caa02e853cff756"
+      },
+      {
+        "path": "docs/fix/issue-64-per-turn-serialization/SPEC.md",
+        "sha256": "b2388e86f17130b21d63db4511c05965f2e014bbdbc584032f27851581a4be3c"
+      },
+      {
+        "path": "docs/fix/issue-64-per-turn-serialization/decisions.md",
+        "sha256": "68dd2407c01f758446cf1b0f4b8e19544b71edc9a85b095beeb0980c07c9a529"
+      },
+      {
+        "path": "docs/fix/issue-64-per-turn-serialization/external-verify.md",
+        "sha256": "66ac5f563160d8ae694457a4ede0ac7060a3f40a2fe386cb21092492bf9af21f"
+      },
+      {
+        "path": "docs/fix/issue-64-per-turn-serialization/planning-evidence.md",
+        "sha256": "0bacab606f5dfe513440029c2a180d2f1a601def77994282a5ad3eb310df1924"
+      },
+      {
+        "path": "docs/fix/issue-64-per-turn-serialization/planning-obligations.md",
+        "sha256": "ee485bfb63ba78e18d9faf88698cb57415a7d72a71ddf26b41382859aa2c8388"
+      },
+      {
+        "path": "docs/fix/issue-65-served-set-pipeline/SPEC.md",
+        "sha256": "b13f05da674a653380a54be24e35817a0f819fd9d7618810bafab85d951b779a"
+      },
+      {
+        "path": "docs/fix/issue-65-served-set-pipeline/decisions.md",
+        "sha256": "ba83f1fb8f73c3d757e701224442bf47608fbe1f12ed6579c627c0f0078f3ff0"
+      },
+      {
+        "path": "docs/fix/issue-65-served-set-pipeline/external-verify.md",
+        "sha256": "9ab812ef159e9e102039f42737ac346f5a3f5cb54ed7bbdc9ecce8cd7179aef0"
+      },
+      {
+        "path": "docs/fix/issue-65-served-set-pipeline/planning-evidence.md",
+        "sha256": "89065b16e47c17605d2be0a32f2c2e08e63c5c51419ab74ebc6547e214bf154a"
+      },
+      {
+        "path": "docs/fix/issue-65-served-set-pipeline/planning-obligations.md",
+        "sha256": "33d7889d97e63967c541d54e63eb5ec51318f3dc284b115f5c2e90be77bd0fb7"
+      },
+      {
+        "path": "docs/fix/issue-66-image-base64-decode/SPEC.md",
+        "sha256": "41bfbfddea5481afe92c06a23e564b4ee8b7d4effb95b5d76165659f8270c14b"
+      },
+      {
+        "path": "docs/fix/issue-66-image-base64-decode/external-verify.md",
+        "sha256": "8d8623e263faed08704f0b2411e52f644d0232c1210f43deb28b998c4d4362bb"
+      },
+      {
+        "path": "docs/fix/issue-67-debug-report-indexing/SPEC.md",
+        "sha256": "26f5aac057af6c4baaf554fb396b021511c0ab8bba5936354adc746e5dd09437"
+      },
+      {
+        "path": "docs/fix/issue-67-debug-report-indexing/decisions.md",
+        "sha256": "e958b4cb746704b3a1118b3e22f6d7696bbe4c9d92c988a14873c93d138fce13"
+      },
+      {
+        "path": "docs/fix/issue-67-debug-report-indexing/external-verify.md",
+        "sha256": "644d1dfe8ea85a7bf5ced0e3d5543bcae7fcedcfe8418272099953bea4981266"
+      },
+      {
+        "path": "docs/fix/issue-68-shared-helpers/SPEC.md",
+        "sha256": "c09ba5f39ff996859835310f86a5d9d4f838a493bf659ac85bf0b55b8f6c73f3"
+      },
+      {
+        "path": "docs/fix/issue-68-shared-helpers/decisions.md",
+        "sha256": "0000b355990210e1839c00a826d77496db49b4d12c683f535e655b4329eae236"
+      },
+      {
+        "path": "docs/fix/issue-69-sanitizer-single-pass/SPEC.md",
+        "sha256": "70001d0f9221e284e09ec8a5fac46a6fd031cde49fe4058b8b50125a78c9b6e3"
+      },
+      {
+        "path": "docs/fix/issue-69-sanitizer-single-pass/decisions.md",
+        "sha256": "c47a74027004d135b6b0357d262903ee39b9c83ff854b668c05b6aab7d36b30a"
+      },
+      {
+        "path": "docs/fix/issue-70-skills-perf-ts/SPEC.md",
+        "sha256": "1db434d07570e938f11e26e85c3ba935317836a64c38d0a29f689ba013a8841c"
+      },
+      {
+        "path": "docs/fix/issue-70-skills-perf-ts/decisions.md",
+        "sha256": "fc4b7aa094897d76cfeb895ffa5f22b6744fb55448d08842e5403f9709b0c39b"
+      },
+      {
+        "path": "docs/fix/issue-72-readme-heading-parity/SPEC.md",
+        "sha256": "46e1c46289fb0834d44634f0c144624c07f6c9e2b639c573ffb105c6532d2e2a"
+      },
+      {
+        "path": "docs/fix/issue-73-configurable-reasoning-breaker/SPEC.md",
+        "sha256": "7c936aa48e9e0deba0aeae6748ae9f83bae694f658117acbac85e8502bd2b768"
+      },
+      {
+        "path": "docs/fix/issue-73-configurable-reasoning-breaker/decisions.md",
+        "sha256": "1944d7e6c7ba28b3302cb452b57211564036e249fe6ec62f09d470c9dbfa85c5"
+      },
+      {
+        "path": "docs/fix/issue-73-configurable-reasoning-breaker/planning-evidence.md",
+        "sha256": "68d1350e6e6db8744ffd0847d8bcf1ae760c515f83975901dc704d714f179967"
+      },
+      {
+        "path": "docs/fix/issue-73-configurable-reasoning-breaker/planning-obligations.md",
+        "sha256": "ebb57afa87ef07c1e242be7548e9de7de7a074261058c7a21474d15c267272dc"
+      },
+      {
+        "path": "docs/fix/issue-77-test-suite-budget/SPEC.md",
+        "sha256": "71a007d67a9457b8f85fc6f16137975110c401465280b5b17f7ecb8a68e1d1e4"
+      },
+      {
+        "path": "docs/fix/issue-77-test-suite-budget/decisions.md",
+        "sha256": "187797a137527ca0a42f920a5d482c5429121db5f645db3b5c55601e931cbe93"
+      },
+      {
+        "path": "docs/fix/issue-77-test-suite-budget/external-verify.md",
+        "sha256": "287112dee86c44cbb602a7058403a95a559f94e7d21ccd55779be55624716516"
+      },
+      {
+        "path": "docs/fix/issue-77-test-suite-budget/planning-evidence.md",
+        "sha256": "c4873bf810b50f11651fdc25014631f5badb947ebd6de195a2f6287406d8a574"
+      },
+      {
+        "path": "docs/fix/issue-77-test-suite-budget/planning-obligations.md",
+        "sha256": "5aef00a60132f3c253cf18c08486275c481b6d1d7b7fe7068aa4d311999259ec"
+      },
+      {
+        "path": "docs/fix/issue-84-pi-sdk-1-9-0/SPEC.md",
+        "sha256": "c863ed8965bf6716dfd34d9ad41ebf2b6a11a171fa76196695d9c5dcf326e5a5"
+      },
+      {
+        "path": "docs/fix/issue-84-pi-sdk-1-9-0/decisions.md",
+        "sha256": "56b055ba796101e8272ed9a9f60f2b3de82aa1ead743f2ce37b0ad24d801d2ff"
+      },
+      {
+        "path": "docs/fix/issue-84-pi-sdk-1-9-0/external-verify.md",
+        "sha256": "ef77c436e8260c356f7f017008dabb8cd35795786d7d87af997460516afed22b"
+      },
+      {
+        "path": "docs/fix/issue-84-pi-sdk-1-9-0/planning-evidence.md",
+        "sha256": "f43da18e72526f8e8d71ce933499289a5414268e9a5dbf1246f2b46b761feb06"
+      },
+      {
+        "path": "docs/fix/issue-84-pi-sdk-1-9-0/planning-obligations.md",
+        "sha256": "e6675f1036eeba4e4bc7104ce88f3d5c03e594697acfb8d0e9937f223f34f750"
+      },
+      {
+        "path": "docs/fix/issue-85-native-media-tools/SPEC.md",
+        "sha256": "aab33350b41fee9a09d0af1d1162546988e30e4ef26afb6c7e8e9b321ada13de"
+      },
+      {
+        "path": "docs/fix/issue-85-native-media-tools/decisions.md",
+        "sha256": "a3042393fb9a5a20868c330c570c2364e362762edd6b667cb5902d9e4b846678"
+      },
+      {
+        "path": "docs/fix/issue-85-native-media-tools/external-verify.md",
+        "sha256": "8c301c7e15d5916ff53a2f434d496857a4ef013a893e9b373ab9c613d8608772"
+      },
+      {
+        "path": "docs/fix/issue-85-native-media-tools/planning-evidence.md",
+        "sha256": "6315cdbfb99faf1675986fcd7567d76f74091bb6bc400ad58998d8f6d684ab6e"
+      },
+      {
+        "path": "docs/fix/issue-85-native-media-tools/planning-obligations.md",
+        "sha256": "3eb9f040126dbdfd3391ca4910064e1c709d70b9071723addc789d58c7c3344f"
+      },
+      {
+        "path": "docs/fix/issue-88-media-tool-read-controls/SPEC.md",
+        "sha256": "f8aea41a552e64e4b3d4a22fff7ab70d038753a10979bb6a420ea3a2f7f723a9"
+      },
+      {
+        "path": "docs/fix/issue-88-media-tool-read-controls/external-verify.md",
+        "sha256": "9d61d655fdd36c6e9cced67cce0db492a1cfdca37707bd6f565dc3a40f14f131"
+      },
+      {
+        "path": "docs/fix/issue-89-minted-id-collision/SPEC.md",
+        "sha256": "af16f248b59f7a8f1897156cffc056aca65615e6c3b06b205cc7df4e926cc932"
+      },
+      {
+        "path": "docs/fix/issue-89-minted-id-collision/decisions.md",
+        "sha256": "92aaa09d3e2622bd055625ea0824ffc92db6601586cd21741e275bc4d82d604b"
+      },
+      {
+        "path": "docs/fix/issue-89-minted-id-collision/external-verify.md",
+        "sha256": "60a06ea3718448e6ffa66d93d7980a7c37a1dc0de8f5cc118c0b630de7f1ccd4"
+      },
+      {
+        "path": "docs/fix/issue-90-loader-anchor-failure/SPEC.md",
+        "sha256": "c24844e073e17b9d33c480f549ae7266cb1fedecb787697bf648e2b543fbfade"
+      },
+      {
+        "path": "docs/fix/issue-90-loader-anchor-failure/decisions.md",
+        "sha256": "0c17470b01b0a98688ed62614fb77c272fcbe440dc82def0e37c1c78a6a10fcc"
+      },
+      {
+        "path": "docs/fix/issue-90-loader-anchor-failure/external-verify.md",
+        "sha256": "2aa581423a9e340575739940c213853ce985cc342cad336efc383db28b031bbb"
+      },
+      {
+        "path": "docs/fix/issue-91-ci-report-and-write-state/SPEC.md",
+        "sha256": "eef27670e975328aed597109c702ab04a0230d5b76afea240a52b1ddf178c88c"
+      },
+      {
+        "path": "docs/fix/issue-91-ci-report-and-write-state/external-verify.md",
+        "sha256": "7470ac3f7d7b92aa8fe7a85665e1bdad0d3c60d770a6fab514bf2fa63da2314e"
+      },
+      {
+        "path": "docs/fix/issue-94-typebox-declaration/SPEC.md",
+        "sha256": "eabb6f84fa6d579df0a9f388781fbd1ce0af3fc03cc9d225cb78dc03954250c1"
+      },
+      {
+        "path": "docs/fix/issue-99-seven-new-models/SPEC.md",
+        "sha256": "10fae3282f461abbf2f1513bcada411d4667f1edfbc8d04754f545ac642e19b3"
+      },
+      {
+        "path": "docs/fix/issue-99-seven-new-models/decisions.md",
+        "sha256": "8d01aceb512d5b3a639214fee8cbd13e7fe68e42f752285cf918bf0356fdfe54"
+      },
+      {
+        "path": "docs/fix/issue-99-seven-new-models/external-verify.md",
+        "sha256": "8aefd6b4bae3c5e2cf9c298424e976af75556eea8b988cd674315b3d4b2114b6"
+      },
+      {
+        "path": "docs/fix/issue-99-seven-new-models/planning-evidence.md",
+        "sha256": "afe752241c5b5d2bb2d1af81a9c86a796d0878aa171edde15897f092012c39de"
+      },
+      {
+        "path": "docs/fix/issue-99-seven-new-models/planning-obligations.md",
+        "sha256": "ef9d3702b34edf78e13ae1cca914d87398d07ef8c7ed85e6e01213d94eebe717"
+      },
+      {
+        "path": "docs/fix/layout-docs-code-separation/SPEC.md",
+        "sha256": "879440e94ba268413b19b4b1f11ced443aa3e5b6213bdc7c9ab14fe6b41c6df0"
+      },
+      {
+        "path": "docs/fix/layout-docs-code-separation/decisions.md",
+        "sha256": "feaa270c437438e60cffb49cd978b0852cdf9929b71f981aa7a3cc9770b4bb42"
+      },
+      {
+        "path": "docs/fix/nan-larger-models-2026-11-17/SPEC.md",
+        "sha256": "1c0bd0db2ff54c401ef01f056dc681823d7835013ae3ef5abfda3a2b401a2fe9"
+      },
+      {
+        "path": "docs/fix/nan-larger-models-2026-11-17/decisions.md",
+        "sha256": "499e94583b51b5f68ef08e91afebe2e0fdaa00916226eef51c658bc79ddf317f"
+      },
+      {
+        "path": "docs/fix/qwen4-35b-a3b/decisions.md",
+        "sha256": "bbc3a5d1d10870939aaf30a70990df8661eee56df6fdf0aaef671a717a232d70"
+      },
+      {
+        "path": "docs/fix/release-auto-version-mode-2026-12-19/decisions.md",
+        "sha256": "6ec5ce48f907000a00d6ef43fd1086d5e5f9a754a8460c4c8f894d517592fc3d"
+      },
+      {
+        "path": "docs/generated/code.md",
+        "sha256": "061cfc93476f2dbfce2082d497db383a386e55398a7c27a2399987d9fe36d533"
+      },
+      {
+        "path": "docs/generated/index.md",
+        "sha256": "dea0c3159abddf0e42d9eba84fbd7f0fbde85d55be3950e9c789d60b8e87464c"
+      },
+      {
+        "path": "docs/generated/units.md",
+        "sha256": "b7b6f5f0fdde0e0252afe68f1cb81fb25bf6be1d6dc890da85858e5b52a56a35"
+      },
+      {
+        "path": "docs/journal/2026-12-17-freeze-package-rename.md",
+        "sha256": "fe74e4499e28bd3d4cc4098009dc2a735a30fa68f8a9c8467ff4ad6090e80742"
+      },
+      {
+        "path": "package.json",
+        "sha256": "4e5ba6a5008995e46ccb2d2b6da1284fe31646429baf00a514aa69dc1f833254"
+      },
+      {
+        "path": "scripts/add-changeset.ts",
+        "sha256": "d449209bf4fa735cb48e738af51d6988053482f3b50324b93ed18bd9a41dc6e3"
+      },
+      {
+        "path": "scripts/check-pi-sdk-versions.mjs",
+        "sha256": "2204259fdfcb52b622dfe96c0b5e0aa4ea551a1e8b7456c381c6918e2c878b0e"
+      },
+      {
+        "path": "scripts/generate-models.ts",
+        "sha256": "728f42b68af5c80669abac988e7feef126ca8a5e651ced675e373e5614b35886"
+      },
+      {
+        "path": "scripts/manual-overrides.ts",
+        "sha256": "97a4efa3bb3a28e01e664fb9b0eb548d607124ef47ccce090e5f148f992a45b0"
+      },
+      {
+        "path": "scripts/model-facts.ts",
+        "sha256": "67f17cc0ca66fcff9b415c686cf4905aa57c27c5480b9e95bb073a73055af832"
+      },
+      {
+        "path": "scripts/models.generated.ts",
+        "sha256": "e5a3b44bee20650dc4ab4d394d858545291e4ba7082baa09d9801dc139d2cc5b"
+      },
+      {
+        "path": "scripts/prepare-sdk-update-pr.mjs",
+        "sha256": "b163558ce49e2d2eaed07f37148f9edf1b576e4a72d34c2813799860b9442bb7"
+      },
+      {
+        "path": "scripts/release-changesets.ts",
+        "sha256": "559b5d459ff4b6a742eb7f86dd9d27a4d595443e1403a9afdfe6f7db2f493e36"
+      },
+      {
+        "path": "scripts/release.ts",
+        "sha256": "013699ef3c2b0082969970d0fdf5b4b656631479b32d6ee82ef0cec3dcdfb018"
+      },
+      {
+        "path": "skills/nan-feedback/SKILL.md",
+        "sha256": "9cba7d43ed49e61c57f540f38aba302385772c9407e0ec72672950c3abd976d2"
+      }
+    ]
+  },
+  "gate": {
+    "exit_code": 1,
+    "duration_ms": 35,
+    "log_ref": ".agentic-workflow/gate/gate-receipt.log"
+  },
+  "checks": [
+    {
+      "id": "unrecognized-gate-output",
+      "status": "skipped",
+      "exit_code": 1,
+      "duration_ms": 35,
+      "fragments": [
+        "error: Module not found \"/home/agent/projects/pi-nan-provider/scripts/local-gate.mjs\""
+      ]
+    }
+  ]
+}

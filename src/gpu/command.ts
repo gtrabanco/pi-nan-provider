@@ -9,7 +9,8 @@ import type {
   ExtensionAPI,
   ExtensionCommandContext,
 } from "@earendil-works/pi-coding-agent";
-import { resolveNanApiKeyFromRegistry } from "../api-key.ts";
+import { resolveGpuApiKey } from "../api-key.ts";
+import { gpuGateBlockReason } from "./gate.ts";
 import { formatMicrosAsEur, formatMicrosSpanish } from "./policy.ts";
 import { NanGpuCli } from "./cli.ts";
 import {
@@ -45,16 +46,8 @@ function withCtx(
   if (deps.resolveApiKey) return deps;
   return {
     ...deps,
-    resolveApiKey: () =>
-      resolveNanApiKeyFromRegistry(
-        ctx.modelRegistry as
-          | {
-              getApiKeyForProvider?(
-                provider: string,
-              ): Promise<string | undefined>;
-            }
-          | undefined,
-      ),
+    // NAN_GPU_KEY only (owner decision 2026-12-21) — no NAN_API_KEY fallback.
+    resolveApiKey: async () => resolveGpuApiKey(),
   };
 }
 
@@ -230,6 +223,14 @@ export function registerNanGpuCommand(
       const [rawSubcommand = "status", ...rest] = tokens;
       const subcommand = rawSubcommand.toLowerCase();
       const callDeps = withCtx(deps, ctx);
+      // Credential requirement (owner decision 2026-12-21): without
+      // NAN_GPU_KEY the GPU plane is unavailable — every subcommand is refused
+      // with the honest reason instead of failing later on an auth error.
+      const gateReason = gpuGateBlockReason();
+      if (gateReason) {
+        ctx.ui.notify(`/nan-gpu unavailable: ${gateReason}`, "warning");
+        return;
+      }
       try {
         if (
           subcommand === "help" ||

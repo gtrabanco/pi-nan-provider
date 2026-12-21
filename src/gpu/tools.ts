@@ -11,7 +11,7 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import { capText } from "../nan-tools.ts";
-import { resolveNanApiKeyFromRegistry } from "../api-key.ts";
+import { resolveGpuApiKey } from "../api-key.ts";
 import { NanGpuCli } from "./cli.ts";
 import {
   checkGpu,
@@ -106,16 +106,9 @@ function depsFor(
   if (deps.resolveApiKey) return deps;
   return {
     ...deps,
-    resolveApiKey: () =>
-      resolveNanApiKeyFromRegistry(
-        ctx?.modelRegistry as
-          | {
-              getApiKeyForProvider?(
-                provider: string,
-              ): Promise<string | undefined>;
-            }
-          | undefined,
-      ),
+    // The GPU plane is keyed by NAN_GPU_KEY only (owner decision
+    // 2026-12-21): no registry/stored credential or NAN_API_KEY fallback.
+    resolveApiKey: async () => resolveGpuApiKey(),
   };
 }
 

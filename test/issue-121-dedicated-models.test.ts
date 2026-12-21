@@ -42,6 +42,13 @@ const SOURCE: CatalogSource = {
   baseUrl: "https://api.nan.builders/v1",
 };
 
+const savedGpuKey = process.env["NAN_GPU_KEY"];
+function withGpuKey(value: string | undefined): void {
+  if (value === undefined) delete process.env["NAN_GPU_KEY"];
+  else process.env["NAN_GPU_KEY"] = value;
+}
+afterEach(() => withGpuKey(savedGpuKey));
+
 // ── Fixtures ────────────────────────────────────────────────────────────────
 
 /** OpenAPI-conformant /dedicated/v1/models body (listDedicatedModels, 2026-12-21). */
@@ -108,7 +115,8 @@ describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () =
 
   test("RED resolveCatalog: a 200 dedicated list with one endpoint surfaces it as a chat model", async () => {
     const resolved = await resolveCatalog(SOURCE, {
-      apiKey: "sk-test",
+      // D-120-17: the dedicated read keys on gpuApiKey (NAN_GPU_KEY).
+      gpuApiKey: "sk-gpu-test",
       fetchImpl: routingFetch({
         shared: { object: "list", data: [{ id: "qwen3.6" }] },
         dedicated: dedicatedBody([
@@ -144,7 +152,7 @@ describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () =
       { dedicated: { object: "list", data: [] } },
     ]) {
       const resolved = await resolveCatalog(SOURCE, {
-        apiKey: "sk-test",
+        gpuApiKey: "sk-gpu-test",
         fetchImpl: routingFetch({
           shared: { object: "list", data: [{ id: "qwen3.6" }] },
           ...variation,
@@ -157,9 +165,31 @@ describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () =
     }
   });
 
+  test("RED no gpuApiKey (NAN_GPU_KEY absent) → no dedicated model, shared intact", async () => {
+    let dedicatedRead = false;
+    const resolved = await resolveCatalog(SOURCE, {
+      apiKey: "sk-shared-only",
+      fetchImpl: routingFetch({
+        shared: { object: "list", data: [{ id: "qwen3.6" }] },
+        dedicated: dedicatedBody([{ id: ENDPOINT_A }]),
+      }),
+      dedicatedReader: (async (options: any) => {
+        dedicatedRead = true;
+        throw new Error("must not be called without gpuApiKey");
+      }) as any,
+    });
+    expect(dedicatedRead).toBe(false);
+    expect(
+      resolved.models.find((model) => model.id === ENDPOINT_A),
+    ).toBeUndefined();
+    expect(resolved.dedicatedIds).toEqual([]);
+    expect(resolved.models.length).toBe(1);
+  });
+
   test("RED conservative limits: no limits on the row → placeholder envelope, never invented", async () => {
     const resolved = await resolveCatalog(SOURCE, {
-      apiKey: "sk-test",
+      // D-120-17: the dedicated read keys on gpuApiKey (NAN_GPU_KEY).
+      gpuApiKey: "sk-gpu-test",
       fetchImpl: routingFetch({
         shared: { data: [] },
         dedicated: dedicatedBody([{ id: ENDPOINT_A }]),
@@ -177,6 +207,7 @@ describe("issue #121 — filter/overlay survival (AC2)", () => {
   afterEach(() => resetLiveCapabilities());
 
   test("RED filterModels: a dedicated id survives the live-set availability filter", async () => {
+    withGpuKey("sk-gpu-test"); // D-120-17: the factory reads NAN_GPU_KEY live
     const provider = await createNanCompatibleProvider(NAN_PROVIDER, {
       fetchImpl: routingFetch({
         shared: { object: "list", data: [{ id: "qwen3.6" }] },
