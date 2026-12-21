@@ -65,3 +65,5 @@
   command registration lists gain the twelve GPU tools and `/nan-gpu`; the
   usage suites now assert the additive second GET `/dedicated/v1/models`
   instead of a single fetch. Every change is recorded in `test/decisions.md`.
+- **D-120-13 — `buildUsageMessage` keeps its old `Date` overload (differential).** The issue #120 GPU section needed structured options, so the second parameter accepts `Date | { now?, dedicatedEndpoints?, gpuStatus? }`; a `Date` argument still pins the countdown exactly as before (base-vs-change differential `DIFF_CLEAN` on the untouched usage rendering, argument parser, error formatter and media tool definitions).
+- **D-120-14 — shell-block detector is command-position aware.** `isNanGpuShellInvocation` splits simple-command segments (quotes, escapes, `;|&()`, newlines), skips env assignments and wrappers (`sudo`, `env`, `command`, `exec`, `nohup`, `time`, `nice`, `ionice`, `stdbuf`, `xargs`, including option values), unwraps nested `bash -c`/`sh -c` payloads and only treats a leading `nan` command followed by a `gpu` token as an invocation — `echo nan gpu` and `nan --version` stay allowed.
