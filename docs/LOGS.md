@@ -4603,3 +4603,16 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:44:00Z
 - **Branch:** feat/120-nan-gpu
+## 2026-12-21T17:20:57Z — feat/120-nan-gpu — narrative
+- **Commits:** 29 (`666c8ecd…5bf153ff`)
+- **Files:** 45 files
+
+**Summary:** Close pass on feat/120-nan-gpu after the D-120-17 fold: the GPU plane is keyed by NAN_GPU_KEY only (no NAN_API_KEY fallback anywhere), the closeout repairs landed (5bf153ff — one changeset fragment per issue, single NAN_GPU_KEY row in README.es), and the worktree is clean with 29 commits (666c8ec..5bf153ff) across 45 files carrying the #120 GPU unit, the #121 dedicated-endpoint follow-up and the admitted #123 baseline. PR #125 is verified OPEN on the forge, awaiting the human merge; suite at close 1277 pass / 0 fail with typecheck clean.
+
+**Decisions:** No new code decisions this pass: D-120-17 (NAN_GPU_KEY-only GPU plane) and the one-fragment-per-PR policy are already recorded in the unit ledgers and the prior entries; closeout commit 5bf153ff only repaired the changeset duplication and a README.es wording drift.
+
+**→ Next:** Push feat/120-nan-gpu (local 547b757..HEAD ahead of origin) so PR #125 carries the fold and the closeout repairs; then run /review-change on the fold before /audit-pr; bun run release remains pending on main for the 1.10.9 published line.
+
+- **Timestamp:** 2026-12-21T17:20:57Z
+- **Branch:** feat/120-nan-gpu
+
