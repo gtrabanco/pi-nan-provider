@@ -4627,3 +4627,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T17:51:11Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T18:29:35Z — feat/120-nan-gpu — Relay gpu-feature-close legs R2/R3
+
+**Summary:** Closed relay legs R2 (guard sweep + fresh review, two mechanical repairs: stray `issue: 121` changeset removed, duplicated `NAN_GPU_KEY` row dropped from README.es) and R3 — the `/review-change` cycle at `5bf153f`: applicable axes ran inline (isolated subagents timed out 5×; `resolve-passes` answers `spawn: inline`), finding **F1 CRITICAL** confirmed with bash repros (shell-guard evasions `nan$IFS gpu status` and `echo "$(nan gpu status)"` both ran undetected) and folded RED-first in commit `0cdd1ad` (3 detector test rows before the fix in `splitSegments`; gates 1276/0 at the commit). Mid-leg the concurrent main session pushed the owner-retraction revert of the NAN_GPU_KEY plane (`0c7f05e`/`48a33be`/`23d9249`, D-120-18/D-121-11) so the PR head moved to `039ede7` and this context can no longer post the receipt (reviewer-authored delta).
+
+**Decisions:** F1's fix conservatively matches any `$`-bearing command word (a static lexer cannot resolve whether the expansion word-splits into `nan gpu`; worst case is an over-block while the opt-in block is on, never an escape). F2 (serial dedicated GET) was refuted — the unit NFR promises only "no serial dependency on the shared fetch"; SUGGESTION rows never enter the findings ledger. Charter/baton record the credential retraction: the finish line is the feature working on the **personal key everywhere**; D-120-17 is obsolete.
+
+**Next:** Relay leg **R4** (dispatched as session `01a299d7-98fa-77ac-be38-d59549862601`) re-verifies the revert fresh-context, runs review cycle 2 at `039ede7` (cap: 2 review→fold cycles), then `runner review-receipt emit --pr 125 --head "$(git rev-parse HEAD)" …` and `/audit-pr`. PR #125 OPEN, awaiting the human merge; no receipt posted yet.
+
+→ Next: the relay receipt stage continues in leg R4's own session.
