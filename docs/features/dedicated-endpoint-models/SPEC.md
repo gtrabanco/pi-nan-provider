@@ -296,6 +296,9 @@ the template's compressed-lane set, executed in order (P1→P5).
 
 - **F1** — 2026-12-21, fold of review finding F1 (security · CRITICAL · blocking · source): `shell-guard.ts` catches double-quoted `$(…)` substitution (payload becomes its own segment) and treats a `$`-bearing command word (`nan$IFS`, `nan${IFS}`, unset-variable spacers) as a match, because a static lexer cannot resolve whether the expansion word-splits into `nan gpu`. RED corpus added first (3 new detector rows); repair in `src/gpu/shell-guard.ts#splitSegments`/`segmentInvokesNanGpu`. Evidence: `bun test test/issue-120-nan-gpu.test.ts test/issue-121-dedicated-models.test.ts` 51 pass / 0 fail; full gates at the fold commit 0cdd1ad: 1276 pass / 0 fail, typecheck clean, README parity clean.
 
+- **R5** — 2026-12-21, review-change cycle 2 (fresh context) at PR head `5eca362` (mid-review foreign move `039ede7`→`5eca362` was log-only in `docs/LOGS.md`, affecting-path delta empty). Axes code/security/verify/perf ran report-only inline per `resolve-passes@1` (`spawn: "inline"` degradation recorded; isolated subagent spawns time out on this host); skipped design/a11y/seo/brand (no UI/web surface) and the dependency advisory pass (package.json untouched; pre-existing `ws` GHSA-37g9-w4hg-h9qr stays a report-note). The folded F1 fix re-verified at source at the reviewed head (`isNanGpuShellInvocation("nan$IFS gpu status")` and `'echo "$(nan gpu status)"'` both true; RED corpus rows green). `ceremony review cite` (gate-citation step) crashed upstream (`ReferenceError: citeMain is not defined` — mis-run cited check, recorded); structural sibling checks ran: frozen-acceptance blob `8dbab566` exact-match at `00af4dd`, workspace clean + in-sync, self-supervising-diff finding covered by the owner warranty (AGENTS.md delta = facts-ledger bullets only; lane message `.agentic-workflow/ledger/messages/2026-12-21-r4-review-report-only.md`), receipt state `absent` (verify exit 3), gate-receipt `run` **degraded** (no handshake gate — `scripts/local-gate.mjs` absent; manifest digest `05ab1c33`). 0 material findings; 3 SUGGESTION · report-only counters, each refuted. → REVIEW-PASS; receipt emitter next.
+- `G5` | 2026-12-21 | gate-receipt run (review gate) at `5eca362` | workflow | **degraded** (no handshake gate: `scripts/local-gate.mjs` does not exist — absence recorded, not fabricated) | manifest digest `05ab1c33a478671329ac49dd4b679cdd3a3e55513532b01a03700bfdbef0a6fc` | full spot-gates green the same hour: bun test 1276/0 (4.04 s), typecheck clean (147 files), README parity clean
+
 - **L1** — 2026-12-21, the request, verbatim:
   ```
   Hay que añadir también soporte para este endpoint para que automaticamente te salga "tu modelo" https://nan.builders/es/docs/api#tag/dedicated-gpu
@@ -324,8 +327,7 @@ the template's compressed-lane set, executed in order (P1→P5).
 
 PR for the whole GPU feature line: **open** — https://github.com/gtrabanco/pi-nan-provider/pull/125
 (`feat/120-nan-gpu`; this unit's work is pushed).
-Remaining lane action: `/review-change` to post the SHA-bound review receipt for PR #125
-(the terminal `/audit-pr` gate requires it).
+Remaining lane action: `/review-change` **cycle 2 ran at `5eca362` (REVIEW-PASS, 0 material findings)** — the only remaining lane action is the SHA-bound receipt emitter at the head that still carries the review: `runner review-receipt emit --pr 125 --head "$(git rev-parse HEAD)" --scope-base main …` (the terminal `/audit-pr` gate requires it).
 
 ## References
 
