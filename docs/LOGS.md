@@ -4657,3 +4657,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T19:07:58Z
 - **Branch:** feat/120-nan-gpu
+
+## 2026-12-21T19:14:56Z — main — manual
+- **Commits:** 1 (`8695fed`)
+- **Files:** 1 file (test/issue-120-nan-gpu.test.ts)
+- **Summary:** Unblocked the push gate: git push from main failed because `test/issue-120-nan-gpu.test.ts` pinned package.json to a literal `toBe("1.10.8")`, while the Publish workflow had already stamped and released v1.10.9 (github-actions commit c1579c0) after PR #125 merged. Diagnosed in first line — no code defect, only the brittle version pin. Reworked the assertion to compare package.json against the newest `## [x.y.z]` section in CHANGELOG.md, which the release workflow moves in tandem; the pin now verifies the real intent (a PR must not bump the version by hand) and never expires again. Verified the sibling `toBe("1.10.7")` in release-changesets.test.ts is safe (sandboxed fixtures, not the live package.json).
+- **Decisions:** Kept the pin relative (package.json ↔ CHANGELOG head) instead of deleting the assertion: the test still catches a hand-bumped version, and both files move together on every workflow release. One mid-session slip recorded honestly: `bun run fmt` drifted 266 files and a `git checkout -- .` discarded the first edit — both reverted, re-applied cleanly.
+- **Next:** Push done (8695fed on main, pre-push gate green: generate-models ✓, bun test 1276/0, typecheck ✓). PR #125 merged — pending human step is `bun run release` (or the publish workflow) to stamp the two fragments (#120 + #121) now riding main; the #120 fragment already carries the personal-key CORRECTION line.
+
+- **Timestamp:** 2026-12-21T19:14:56Z
+- **Branch:** main
