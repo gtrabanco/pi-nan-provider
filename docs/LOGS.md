@@ -4521,3 +4521,15 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:10:14Z
 - **Branch:** feat/120-nan-gpu
+
+
+## 2026-12-21T16:17:22Z — feat/120-nan-gpu — fold the #120 external-verify advisories (session log)
+
+**Summary:** Owner asked to fix the two advisories from the #120 external-verify receipt (0 blockers, VERIFIED): (1) the GPU approval cap is now bounded exactly at the quote's `max_cost_micros` — `max_above_quote` joins `max_below_quote` in `buildGpuApprovalRecord`, equality is the only accepted value, launch-side validation untouched; (2) the `/nan-settings nanGpuShell` shell-guard detector now catches backtick command substitution (recursive, like `bash -c`), `{ …; }` brace groups, `!` negation and `timeout`/`watch` wrappers, while `nan --version`, `echo nan gpu` and `` echo `nan --version` `` stay allowed. Tests moved RED-first to the new contracts (`test/decisions.md` P6 row), README EN/ES + AGENTS + D-120-14/15/16 updated to state the both-direction ceiling and the guard's honest non-exhaustive scope. Gates: `bun test` 1275 pass / 0 fail / 8479 expect in ~3.7 s (×2), typecheck clean (147 files), README parity clean.
+
+**Decisions:** Equality-only approval cap because the CLI never bills more than `max_cost_micros` — a higher human cap is meaningless and a lower one leaves the quoted maximum unpaid; the launch approval (not the shell guard) remains the spend authority, so the guard extension is scoped as belt-and-braces over a deterministic parser. Coordination: a concurrent session working issue #121 (dedicated-endpoint models, its own commits `7c001f1…623945c`) shared this worktree and its periodic bulk writes reverted the in-progress fold three times; the fold was re-applied and committed (`e1602eb`, `9bc8fce`, `9124094`) so future reverts cannot erase it silently.
+
+**→ Next:** push `feat/120-nan-gpu` (local commits `e1602eb…9124094` not on origin yet) so PR #125 carries the advisory fold before merge; PR #125 is open, awaiting the human merge.
+
+- **Timestamp:** 2026-12-21T16:17:22Z
+- **Branch:** feat/120-nan-gpu
