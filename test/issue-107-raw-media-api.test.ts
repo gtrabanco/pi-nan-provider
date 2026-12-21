@@ -324,13 +324,13 @@ describe("issue #107 per-request primitives", () => {
 // ── gate ───────────────────────────────────────────────────────────────────
 
 describe("issue #107 media gate governs the tools only", () => {
-	test("gate off registers no media tool (nan_feedback stays), while the raw export still reaches the transport", async () => {
+	test("gate off registers no media tool (nan_feedback and GPU tools stay), while the raw export still reaches the transport", async () => {
 		env.set("NAN_MEDIA_MCP", "0");
 		const { pi, tools } = mockPi();
 
 		await extension(pi);
 
-		expect(tools.map((tool) => tool.name)).toEqual(["nan_feedback"]);
+		expect(tools.map((tool) => tool.name).sort()).toEqual(["nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop"]);
 
 		const { impl, calls } = fetchSpy({ body: EMBED_BODY });
 		const raw = await nanEmbedRaw({ input: ["a"], fetchImpl: impl });
@@ -344,14 +344,7 @@ describe("issue #107 media gate governs the tools only", () => {
 
 		await extension(pi);
 
-		expect(tools.map((tool) => tool.name).sort()).toEqual([
-			"nan_embed",
-			"nan_feedback",
-			"nan_rerank",
-			"nan_stt",
-			"nan_tts",
-			"nan_voices",
-		]);
+		expect(tools.map((tool) => tool.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 	});
 });
 

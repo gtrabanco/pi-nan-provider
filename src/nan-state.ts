@@ -38,6 +38,10 @@ export interface NanProviderState {
 	feedbackModel?: string;
 	/** Persisted admission mode (issue #123): off, shadow or enforce. */
 	admissionMode?: string;
+	/** Persisted enablement of the native GPU tools (issue #120). */
+	gpuTools?: boolean;
+	/** Persisted block of direct `nan gpu` shell invocations (issue #120). */
+	nanGpuShellBlocked?: boolean;
 }
 
 export type BridgeKey = keyof NanProviderState;
@@ -159,4 +163,16 @@ export function readAdmissionModeSetting(): string | undefined {
 /** Persist the admission mode setting (off, shadow or enforce). */
 export function writeAdmissionModeSetting(value: string): void {
 	writeState({ admissionMode: value });
+}
+
+
+/** Persisted GPU shell-block setting; `undefined` means not persisted (default allow). */
+export function readNanGpuShellBlocked(): boolean | undefined {
+	const value = readState().nanGpuShellBlocked;
+	return typeof value === "boolean" ? value : undefined;
+}
+
+/** Persist the GPU shell-block setting (issue #120). */
+export function writeNanGpuShellBlocked(blocked: boolean): void {
+	writeState({ nanGpuShellBlocked: blocked });
 }

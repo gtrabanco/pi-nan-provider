@@ -44,33 +44,35 @@ describe("env base URL on every NaN surface", () => {
 
 	test("fetchUsageReport targets the resolved base URL", async () => {
 		const { fetchUsageReport } = await import("../src/usage.ts");
-		let seen = "";
+		const seen: string[] = [];
 		await withEnv("https://proxy.example/v1", async () => {
 			await fetchUsageReport({
 				apiKey: "k",
 				window: { start: "2026-12-01", end: "2026-12-02", days: 2 },
 				fetchImpl: (async (input) => {
-					seen = String(input);
-					return new Response(JSON.stringify({ object: "usage.report" }), { status: 200 });
+					seen.push(String(input));
+					return new Response(JSON.stringify({ object: "usage.report", totals: { by_model: [] } }), { status: 200 });
 				}) as typeof fetch,
 			});
 		});
-		expect(seen.startsWith("https://proxy.example/v1/usage?")).toBe(true);
+		expect(seen[0]!.startsWith("https://proxy.example/v1/usage?")).toBe(true);
+		expect(seen[1]).toBe("https://proxy.example/dedicated/v1/models");
 	});
 
 	test("usage falls back to the default URL when env is unset", async () => {
 		const { fetchUsageReport } = await import("../src/usage.ts");
-		let seen = "";
+		const seen: string[] = [];
 		await withEnv(undefined, async () => {
 			await fetchUsageReport({
 				apiKey: "k",
 				window: { start: "2026-12-01", end: "2026-12-02", days: 2 },
 				fetchImpl: (async (input) => {
-					seen = String(input);
-					return new Response(JSON.stringify({ object: "usage.report" }), { status: 200 });
+					seen.push(String(input));
+					return new Response(JSON.stringify({ object: "usage.report", totals: { by_model: [] } }), { status: 200 });
 				}) as typeof fetch,
 			});
 		});
-		expect(seen.startsWith("https://api.nan.builders/v1/usage?")).toBe(true);
+		expect(seen[0]!.startsWith("https://api.nan.builders/v1/usage?")).toBe(true);
+		expect(seen[1]).toBe("https://api.nan.builders/dedicated/v1/models");
 	});
 });

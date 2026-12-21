@@ -89,8 +89,8 @@ describe("pi version compatibility (one entrypoint, any runtime)", () => {
 		expect(recorded.legacy).toEqual([]);
 		// Issue #85: the five native media tools replace the nan-media MCP server;
 		// issue #119 adds the deferred nan_feedback tool and its two commands.
-		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
-		expect(recorded.commands.map((c) => c.name)).toEqual(["nan-mcp", "nan-usage", "nan-debug", "nan-feedback", "nan-settings"]);
+		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(recorded.commands.map((c) => c.name)).toEqual(["nan-mcp", "nan-usage", "nan-debug", "nan-feedback", "nan-settings", "nan-gpu"]);
 		// No MCP surface registers anymore.
 		expect(recorded.mcpServers).toEqual([]);
 	});
@@ -126,7 +126,7 @@ describe("pi version compatibility (one entrypoint, any runtime)", () => {
 		await extension(pi);
 		expect(recorded.native.length).toBe(PROVIDERS.length);
 		expect(recorded.commands).toEqual([]);
-		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(recorded.tools.map((t) => t.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 	});
 
 	test("NAN_MEDIA_MCP=0: no media tools register", async () => {

@@ -148,7 +148,7 @@ describe("issue #85 registration", () => {
 
 		// Issue #119 adds the deferred nan_feedback tool beside the five media tools.
 		const names = tools.map((t) => t.tool.name).sort();
-		expect(names).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(names).toEqual(["nan_embed", "nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 		for (const { tool } of tools) {
 			expect(tool.label).toBeTruthy();
 			expect(tool.description).toBeTruthy();
@@ -171,24 +171,24 @@ describe("issue #85 registration", () => {
 		expect(byName.get("nan_feedback")!["exposure"]).toBe("deferred");
 	});
 
-	test("NAN_MEDIA_MCP=0 hides the five media tools (native kill-switch), leaving nan_feedback", async () => {
+	test("NAN_MEDIA_MCP=0 hides the five media tools (native kill-switch), leaving nan_feedback and the GPU tools", async () => {
 		const saved = process.env.NAN_MEDIA_MCP;
 		process.env.NAN_MEDIA_MCP = "0";
 		try {
 			const { pi, tools } = mockPi();
 			await extension(pi);
-			expect(tools.map((t) => t.tool.name)).toEqual(["nan_feedback"]);
+			expect(tools.map((t) => t.tool.name).sort()).toEqual(["nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop"]);
 		} finally {
 			if (saved === undefined) delete process.env.NAN_MEDIA_MCP;
 			else process.env.NAN_MEDIA_MCP = saved;
 		}
 	});
 
-	test("persisted toggle mediaMcp=false hides the media tools, leaving nan_feedback", async () => {
+	test("persisted toggle mediaMcp=false hides the media tools, leaving nan_feedback and the GPU tools", async () => {
 		writeBridgeState("mediaMcp", false);
 		const { pi, tools } = mockPi();
 		await extension(pi);
-		expect(tools.map((t) => t.tool.name)).toEqual(["nan_feedback"]);
+		expect(tools.map((t) => t.tool.name).sort()).toEqual(["nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop"]);
 	});
 });
 
@@ -489,7 +489,7 @@ describe("issue #85 /nan-mcp retargeted to native tools", () => {
 
 		const { pi, tools } = mockPi();
 		await extension(pi);
-		expect(tools.map((t) => t.tool.name)).toEqual(["nan_feedback"]);
+		expect(tools.map((t) => t.tool.name).sort()).toEqual(["nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop"]);
 	});
 
 	test("/nan-mcp enable persists and a fresh extension run registers the tools", async () => {
@@ -500,7 +500,7 @@ describe("issue #85 /nan-mcp retargeted to native tools", () => {
 
 		const { pi, tools } = mockPi();
 		await extension(pi);
-		expect(tools.map((t) => t.tool.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
+		expect(tools.map((t) => t.tool.name).sort()).toEqual(["nan_embed", "nan_feedback", "nan_gpu_check", "nan_gpu_check_image", "nan_gpu_check_tensor", "nan_gpu_download", "nan_gpu_jobs", "nan_gpu_launch", "nan_gpu_prepare_python", "nan_gpu_publish", "nan_gpu_quote", "nan_gpu_show", "nan_gpu_status", "nan_gpu_stop", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 	});
 
 	test("/nan-mcp status reports the native tools gate", async () => {

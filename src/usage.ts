@@ -33,6 +33,9 @@ import {
 import { NAN_API_KEY_ENV, resolveNanApiKey, tryResolveNanApiKeyViaRegistry } from "./api-key.ts";
 import { resolveValidatedBaseUrl } from "./base-url.ts";
 import { formatThousands } from "./value-utils.ts";
+import { fetchDedicatedEndpoints, type DedicatedEndpoint } from "./gpu/dedicated.ts";
+import { NanGpuCli, type NanGpuExec } from "./gpu/cli.ts";
+import { formatMicrosSpanish } from "./gpu/policy.ts";
 
 // ── Known quota limits per model (from NaN docs) ──────────────────────────
 
@@ -140,8 +143,14 @@ export interface UsageFetchError {
 }
 
 export type FetchUsageResult =
-	| { ok: true; report: UsageReport }
+	| { ok: true; report: UsageReport; dedicated?: DedicatedEndpoint[] }
 	| { ok: false; error: UsageFetchError };
+
+export interface GpuUsageStatus {
+	currency?: string;
+	available_micros?: number;
+	active_jobs?: number | unknown[];
+}
 
 /**
  * NaN's usage endpoint path (OpenAPI tag "Usage"), API-key authed. The base
@@ -305,8 +314,41 @@ function modelRow(m: UsageModelTotals): string {
 	return `  ${m.model} · ${inM}M in / ${cacheM}M cached / ${outM}M out · ${cr} (cr)`;
 }
 
+/** Dedicated GPU section for /nan-usage (issue #120): endpoints and optional CLI balance/jobs. */
+export function buildGpuUsageSection(
+	endpoints?: readonly DedicatedEndpoint[],
+	gpuStatus?: GpuUsageStatus,
+): string | undefined {
+	const lines: string[] = [];
+	if (endpoints && endpoints.length > 0) {
+		lines.push("🖥️  Dedicated GPU");
+		lines.push("  Endpoints (GET /dedicated/v1/models):");
+		for (const endpoint of endpoints) {
+			const created = typeof endpoint.created === "number" ? new Date(endpoint.created * 1000).toISOString().slice(0, 10) : "date ?";
+			lines.push(`  ${endpoint.id}${endpoint.base_model ? ` · ${endpoint.base_model}` : " · legacy key"} · ${created}`);
+		}
+	}
+	if (gpuStatus) {
+		if (typeof gpuStatus.available_micros === "number" && Number.isSafeInteger(gpuStatus.available_micros)) {
+			if (lines.length === 0) lines.push("🖥️  Dedicated GPU");
+			lines.push(`  Balance: ${formatMicrosSpanish(gpuStatus.available_micros)} (available_micros ${gpuStatus.available_micros})${gpuStatus.currency ? ` · ${gpuStatus.currency}` : ""}`);
+		}
+		if (gpuStatus.active_jobs !== undefined) {
+			if (lines.length === 0) lines.push("🖥️  Dedicated GPU");
+			const active = Array.isArray(gpuStatus.active_jobs) ? gpuStatus.active_jobs.length : gpuStatus.active_jobs;
+			lines.push(`  active jobs: ${String(active)}`);
+		}
+	}
+	return lines.length > 0 ? lines.join("\n") : undefined;
+}
+
 /** Usage report with credits-first layout. */
-export function buildUsageMessage(report: UsageReport, now = new Date()): string {
+export function buildUsageMessage(
+	report: UsageReport,
+	optionsOrNow: Date | { now?: Date; dedicatedEndpoints?: readonly DedicatedEndpoint[]; gpuStatus?: GpuUsageStatus } = {},
+): string {
+	const options = optionsOrNow instanceof Date ? { now: optionsOrNow } : optionsOrNow;
+	const now = options.now ?? new Date();
 	const totals = report.totals;
 	const byModel = totals?.by_model ?? [];
 	const credits = report.credits;
@@ -359,6 +401,11 @@ export function buildUsageMessage(report: UsageReport, now = new Date()): string
 	if (allTime) {
 		const cached = allTime.cached_at ? ` (as of ${allTime.cached_at.slice(0, 10)})` : "";
 		lines.push(`All time: ${formatTokens(allTime.total_tokens)} tokens · ${formatCount(allTime.api_requests)} requests${cached}`);
+	}
+	const gpuSection = buildGpuUsageSection(options.dedicatedEndpoints, options.gpuStatus);
+	if (gpuSection) {
+		lines.push("");
+		lines.push(gpuSection);
 	}
 	lines.push("💡 Source: GET /v1/usage");
 	return lines.join("\n");
@@ -440,7 +487,17 @@ const url = `${base}${NAN_USAGE_PATH}?start_date=${window.start}&end_date=${wind
 		if (!report || typeof report !== "object" || !report.totals) {
 			return { ok: false, error: { detail: "unexpected payload from /v1/usage (no totals)" } };
 		}
-		return { ok: true, report };
+		const dedicatedResult = await fetchDedicatedEndpoints({
+			apiKey,
+			fetchImpl,
+			timeoutMs,
+			baseUrl: base,
+		});
+		return {
+			ok: true,
+			report,
+			...(dedicatedResult.ok && dedicatedResult.endpoints.length > 0 ? { dedicated: dedicatedResult.endpoints } : {}),
+		};
 	} catch (error) {
 		return { ok: false, error: { detail: error instanceof Error ? error.message : String(error) } };
 	} finally {
@@ -455,6 +512,10 @@ export interface NanUsageCommandOptions {
 	fetchImpl?: typeof fetch;
 	/** Injected API-key resolution (tests); defaults to pi's registry + env. */
 	resolveApiKey?: (ctx: ExtensionCommandContext) => Promise<string | undefined>;
+	/** Optional GPU CLI executor for the silent balance/jobs enrichment (issue #120). */
+	gpuExec?: NanGpuExec;
+	/** Timeout for that optional CLI status read. */
+	gpuTimeoutMs?: number;
 }
 
 export function registerNanUsageCommand(pi: ExtensionAPI, options: NanUsageCommandOptions = {}): void {
@@ -504,8 +565,30 @@ export function registerNanUsageCommand(pi: ExtensionAPI, options: NanUsageComma
 				window: parsed.window,
 				...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
 			});
+			let gpuStatus: GpuUsageStatus | undefined;
+			if (result.ok && options.gpuExec) {
+				try {
+					const cli = new NanGpuCli({ exec: options.gpuExec, timeoutMs: options.gpuTimeoutMs ?? 3000 });
+					const raw = await cli.status();
+					gpuStatus = {
+						...(typeof raw.currency === "string" ? { currency: raw.currency } : {}),
+						...(typeof raw.available_micros === "number" && Number.isSafeInteger(raw.available_micros)
+							? { available_micros: raw.available_micros }
+							: {}),
+						...(raw.active_jobs !== undefined ? { active_jobs: raw.active_jobs as number | unknown[] } : {}),
+					};
+					if (gpuStatus.available_micros === undefined && gpuStatus.active_jobs === undefined) gpuStatus = undefined;
+				} catch {
+					gpuStatus = undefined;
+				}
+			}
 			ctx.ui.notify(
-				result.ok ? buildUsageMessage(result.report) : formatUsageError(result.error),
+				result.ok
+					? buildUsageMessage(result.report, {
+							...(result.dedicated ? { dedicatedEndpoints: result.dedicated } : {}),
+							...(gpuStatus ? { gpuStatus } : {}),
+						})
+					: formatUsageError(result.error),
 				result.ok ? "info" : "warning",
 			);
 		},
