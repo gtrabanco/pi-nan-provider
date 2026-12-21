@@ -4425,3 +4425,31 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 **Decisions:** Mandated by the turn contract: re-run the append so `session-close close` can exit 0 on the current tree, and append only — no past entry edited or deleted.
 
 **→ Next:** Owner merges PR #124 (OPEN, MERGEABLE, forge-verified) — https://github.com/gtrabanco/pi-nan-provider/pull/124; after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md`.
+
+
+## 2026-12-21T12:37:27Z — feat/120-nan-gpu — apply issue #120 (/nan-gpu)
+
+**Goal**: apply issue #120 from the owner instruction on `main` @ `02bcdb2` and open the PR.
+
+**Done**
+
+- Froze unit ledgers (`docs/fix/issue-120-nan-gpu/`) and computed risk tier `high` (named `test/issue-85-native-media-tools.test.ts · writeStoredKey`) with the resolved pin `@gtrabanco/agentic-workflow@5.1.0-canary.20261220.1`; wrote the RED corpus `test/issue-120-nan-gpu.test.ts` before implementation (fails on base with missing `src/gpu/cli.ts`).
+- Implemented `src/gpu/policy.ts` (integer micros/≤6-decimal `--max-eur` without rounding, consent matrix, quote/approval validation, capabilities gate, custom workload STOP, error and dedicated-chat classifiers, resume/funding/publication rules, safe tar inspection), `src/gpu/cli.ts` (injectable `nan` wrapper ≥0.2.14, capabilities before managed jobs, separated streams, exit-code-first JSON, outcome-unknown handling, no credential reads), `src/gpu/approvals.ts` (atomic quote cache/approval store), `src/gpu/dedicated.ts` (`GET /dedicated/v1/models`), `src/gpu/operations.ts`, `src/gpu/tools.ts` (12 deferred `nan_gpu_*` tools, namespace `nan_gpu`, TypeBox schemas, `outputSchema`, annotations), `src/gpu/command.ts` (`/nan-gpu` status/capabilities/quote/approve/show/stop/download), `src/gpu/gate.ts` and `src/gpu/shell-guard.ts`.
+- Wired `src/nan-state.ts` (`gpuTools`, `nanGpuShellBlocked`), `src/commands.ts` (`/nan-mcp gpu enable|disable|status`), `src/feedback-command.ts` (`/nan-settings nanGpuShell block|allow|status`), `src/index.ts` (tools gated on next load, command, shell hook, optional usage CLI executor) and `src/usage.ts` (second dedicated GET, GPU section, optional silent CLI enrichment; kept `buildUsageMessage` Date overload).
+- Updated affected exact-list/usage suites with justification rows in `test/decisions.md`, README EN/ES mirrors (heading parity), `AGENTS.md` facts, one feature changeset `.changesets/2026-12-21-feature-f3a87fed.md` and unit ledgers/evidence.
+
+**Checks (foreground)**
+
+- New suite: `bun test test/issue-120-nan-gpu.test.ts` → 37 pass / 0 fail / 409 expect.
+- Affected suites + new suite: 146 pass / 0 fail / 906 expect / 10 files.
+- Full `bun test` → 1262 pass / 0 fail / 8423 expect / 83 files in 3.68 s; `bun run typecheck` → exit 0 (146 files).
+- README EN/ES heading parity diff exit 0; base-vs-change differential (usage render/args/errors + media tool definitions) `DIFF_CLEAN`; no AI stamp in code/tests/scripts; `package.json` version 1.10.8 untouched; `unit-doc validate` ok; new code/test files formatted.
+
+**Decisions**
+
+- Approval is a human-only agent-dir artifact: quotes cache from quote tools/command; only `/nan-gpu approve` writes approval records; launch validates quote id, expiry, cap (no increase/mismatch), and matrix consents, never accepting consent flags from the model.
+- `nan_gpu_status` lists active dedicated endpoints via REST with the personal key even without the CLI; CLI remains mandatory for jobs/quote/launch/show/stop/download/publish.
+- `buildUsageMessage` keeps the legacy `Date` second argument (differential caught the signature break risk); shell detector is command-position aware so `echo nan gpu`/`nan --version` stay allowed.
+- PR #125 body composed agent-autonomously with `Closes #120` and English sign-off "Automatically generated using AI".
+
+**Next**: Owner external verification of PR #125 (https://github.com/gtrabanco/pi-nan-provider/pull/125). After merge, `bun run release` consumes the feature changeset (PATCH default unless owner/auto chooses otherwise; package stays 1.10.8 until release).
