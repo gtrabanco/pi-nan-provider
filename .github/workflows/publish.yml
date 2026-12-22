@@ -91,13 +91,25 @@ jobs:
           # consumen (stampean CHANGELOG y suben versión PATCH). Sin fragments
           # y sin modo el CLI falla por diseño: una versión publicada nunca se
           # desperdicia en una release vacía.
+          # EXCEPCIÓN ("ya estampado"): si package.json ya supera a la versión
+          # del registro, el commit release: vX.Y.Z está en main y no hay nada
+          # que stampear — skip_changesets=true continúa directo a publicar.
           if [ ${#args[@]} -eq 0 ]; then
             has_pending=$(find .changesets -maxdepth 1 -name '*.md' ! -name 'README.md' | wc -l)
             if [ "${INPUT_SKIP_CHANGESETS:-false}" = "true" ]; then
-              echo "::error::skip_changesets sin versión forzada ni modo: no hay nada que estampar"
-              exit 1
-            fi
-            if [ "$has_pending" = "0" ]; then
+              already_stamped=0
+              LOCAL=$(bun -e "console.log(require('./package.json').version)")
+              REG=$(bunx npm view "$(bun -e "console.log(require('./package.json').name)")" version 2>/dev/null || echo "unpublished")
+              if [ "$REG" != "unpublished" ] \
+                && [ "$(printf '%s\n%s\n' "$REG" "$LOCAL" | sort -V | tail -1)" = "$LOCAL" ] \
+                && [ "$LOCAL" != "$REG" ]; then
+                already_stamped=1
+              fi
+              if [ "$already_stamped" != "1" ]; then
+                echo "::error::skip_changesets sin versión ya estampada (local $LOCAL vs registro $REG): no hay nada que estampar"
+                exit 1
+              fi
+            elif [ "$has_pending" = "0" ]; then
               echo "::error::no hay fragments pendientes; usa version, version_mode=breaking o pi_align"
               exit 1
             fi
