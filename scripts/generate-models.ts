@@ -322,7 +322,10 @@ export const GENERATED_CATALOG_META = {
 `;
 
 	const outputPath = new URL("./models.generated.ts", import.meta.url).pathname;
-	await Bun.write(outputPath, generatedFile);
+	// Emit in the repo's bunfmt style (bunfig [fmt]: tabs, width 120) so the
+	// regenerated file is already stable for `bun run fmt` and the pre-push
+	// catalog check — otherwise every regen re-diffed against the formatted tree.
+	await Bun.write(outputPath, Bun.format(generatedFile, "ts"));
 	console.log(`Wrote ${outputPath} (${entries.length} models: ${entries.map((e) => e.id).join(", ")})`);
 	if (allNotes.length > 0) {
 		console.log("Notes recorded in the generated file:");
