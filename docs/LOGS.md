@@ -4877,3 +4877,14 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** merge PR #129 (forge: OPEN, awaiting human merge); resolve the #128 changeset duplication (branch copy c00b7498 vs the owner's main copy 182e9dbf — same change, keep one); reconcile local main with origin (the bot's 303fb24 is absent locally); then `bun run release` stamps 1.10.11.
 - **Timestamp:** 2026-12-22T18:55:00Z
 - **Branch:** main
+
+## 2026-12-22T20:47:54Z — main — narrative
+
+- **Commits:** 7 (`b236940…2f9ca50`)
+- **Files:** publish.yml, bunfig.toml, .githooks/pre-commit (new), scripts/generate-models.ts, scripts/models.generated.ts, README.md/README.es.md, CHANGELOG.md, package.json, .changesets/
+
+- **Summary:** Diagnosed the 1.10.11-vs-1.11.0 publish mix-up: `pi_align` was left empty in the dispatch form, so `confirm_pi_align` was inert and `version_mode: patch` won. Released the real 1.11.0 (stamped locally as `release: v1.11.0`, published by CI run 51165083230; npm latest + tag v1.11.0). Also normalized the tree to bunfmt (tabs, width 120) with a pre-commit `bun fmt --staged` hook, made generate-models emit pre-formatted catalog output, and taught the publish CI an already-stamped path (skip_changesets=true + local version > registry → publish direct, no stamp, no empty commit). Deleted the stale pi-provider-core/ WIP copy from this workspace (owner-confirmed; real project at ~/projects/pi-provider-core) — typecheck clean again and the pre-push gate passes without --no-verify.
+- **Decisions:** (1) Repaired the changelog state locally via `bun run release -- --pi-align 1.11.0 --confirm-pi-align` then pushed the stamp commit directly, instead of relying on the CI stamp — the CI had no "already stamped, just publish" route until fb9bf00/2f9ca50 added it. (2) One-shot bunfmt normalization (271 files) before the release commit per owner choice, config tabs+width120; the formatter's defaults had no lossless configuration (measured), and docs/LOGS.md:4560 already recorded the same churn precedent. (3) generate-models pipes its output through `bun fmt --stdin-filepath` via async Bun.spawn — spawnSync-with-pipe returns EMPTY stdout from nested bun processes. (4) left skip_changesets semantics strict: error when nothing is pending to publish, per the never-waste-a-version rule.
+- **→ Next:** nothing pending for pi-nan-provider — 1.11.0 is live. Open threads elsewhere: pi-qdiv0-unlimited main lacks the `release: v1.11.0` stamp commit (GH013 ruleset blocks the bot's push; needs a github-actions[bot] bypass in the ruleset or a manual echo of the stamp), and its 4 fragments still sit in .changesets on main while npm carries 1.11.0.
+- **Timestamp:** 2026-12-22T20:47:54Z
+- **Branch:** main
