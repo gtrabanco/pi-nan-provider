@@ -115,26 +115,53 @@ jobs:
         id: stamp
         run: |
           set -euo pipefail
-          if [ -n "${RELEASE_ARGS:-}" ]; then
-            mapfile -t argv <<< "$RELEASE_ARGS"
-            bun run release -- "${argv[@]}"
-          else
-            bun run release
+
+          # "Ya estampado": package.json en main ya supera a la versión del
+          # registro (el commit release: vX.Y.Z se hizo y pusheó por otra vía,
+          # p.ej. localmente). No hay nada que stampear — saltar directo a la
+          # publicación. Sin esto, `bun run release` se niega a re-usar la
+          # versión igual a sí misma y el workflow muere antes de publicar.
+          already_stamped=0
+          LOCAL_VERSION=$(bun -e "console.log(require('./package.json').version)")
+          PACKAGE_NAME=$(bun -e "console.log(require('./package.json').name)")
+          REG_VERSION=$(bunx npm view "$PACKAGE_NAME" version 2>/dev/null || echo "unpublished")
+          if [ "$REG_VERSION" != "unpublished" ] \
+            && [ "$(printf '%s\n%s\n' "$REG_VERSION" "$LOCAL_VERSION" | sort -V | tail -1)" = "$LOCAL_VERSION" ] \
+            && [ "$LOCAL_VERSION" != "$REG_VERSION" ]; then
+            echo "package.json ($LOCAL_VERSION) already exceeds the registry ($REG_VERSION) — skipping the stamp, publishing directly."
+            already_stamped=1
+          elif [ "$LOCAL_VERSION" = "$REG_VERSION" ]; then
+            echo "package.json ($LOCAL_VERSION) equals the registry version — nothing to publish."
+            exit 0
           fi
 
-          STAMPED_VERSION=$(bun -e "console.log(require('./package.json').version)")
+          if [ "$already_stamped" = "0" ]; then
+            if [ -n "${RELEASE_ARGS:-}" ]; then
+              mapfile -t argv <<< "$RELEASE_ARGS"
+              bun run release -- "${argv[@]}"
+            else
+              bun run release
+            fi
+          fi
 
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json CHANGELOG.md
-          # release.ts ya borra los fragments del disco (release-changesets.ts),
-          # así que aquí solo hay que stagear esos borrados: `git rm` fallaría
-          # con "did not match any files" y el `|| true` lo ocultaría, dejando
-          # los fragments acumulados en el árbol después de cada release.
-          git add -- .changesets
-          git commit -m "release: v${STAMPED_VERSION}"
-          git push origin HEAD:"${GITHUB_REF_NAME}"
-          echo "STAMPED_VERSION=${STAMPED_VERSION}" >> "$GITHUB_ENV"
+          # En el camino "ya estampado" no hay delta de versión ni fragments:
+          # el commit release: vX.Y.Z ya está en main; no crear un commit vacío
+          # ni pushear, solo dejar la versión local para el paso de publicación.
+          if [ "$already_stamped" = "0" ]; then
+            STAMPED_VERSION=$(bun -e "console.log(require('./package.json').version)")
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json CHANGELOG.md
+            # release.ts ya borra los fragments del disco (release-changesets.ts),
+            # así que aquí solo hay que stagear esos borrados: `git rm` fallaría
+            # con "did not match any files" y el `|| true` lo ocultaría, dejando
+            # los fragments acumulados en el árbol después de cada release.
+            git add -- .changesets
+            git commit -m "release: v${STAMPED_VERSION}"
+            git push origin HEAD:"${GITHUB_REF_NAME}"
+          fi
+          echo "STAMPED_VERSION=$(bun -e "console.log(require('./package.json').version)")" >> "$GITHUB_ENV"
 
       - name: Publish if version changed
         run: |
