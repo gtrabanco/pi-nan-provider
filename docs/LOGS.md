@@ -4888,3 +4888,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** nothing pending for pi-nan-provider — 1.11.0 is live. Open threads elsewhere: pi-qdiv0-unlimited main lacks the `release: v1.11.0` stamp commit (GH013 ruleset blocks the bot's push; needs a github-actions[bot] bypass in the ruleset or a manual echo of the stamp), and its 4 fragments still sit in .changesets on main while npm carries 1.11.0.
 - **Timestamp:** 2026-12-22T20:47:54Z
 - **Branch:** main
+
+## 2026-12-22T20:49:20Z — main — manual
+
+- **Commits:** 1 (`74045e44…74045e44`)
+- **Files:** docs/LOGS.md
+- **Summary:** Analyzed Pi Roam (apps/p4) plugin compat: the pi-nan-provider extension does NOT load there (plugin.json + facets vs pi extensions; provider composition on server, secrets never reach the worker). Agreed plan: a host/gateway-agnostic core package `@gtrabanco/pi-provider-core-openai-gateway-kit` living in this (nan) repo, published separately to npm, consumed by pi-nan-provider (embedded at build), a future pi-roam-nan-provider (installed via `pi-roam plugin install npm:…`, plugins ship as source, deps install by range with no lockfile) and a future pi-qdiv0 in its own repo. Core scope cut down to the HTTP-defense layer only (sanitizer, streaming guards, context-overflow classifiers, admission) because truly shared code is smaller than it looks.
+- **Decisions:** (1) Separate repos for nan and qdiv0; the core lives in the nan repo and embeds at build. (2) Core admission rule: no `@earendil-works/pi*` imports and no NaN-specific behavior — NaN only as injected config. (3) Extraction deferred to a separate effort; this session was analysis only, no code touched.
+- **→ Next:** the core-kit extraction and the Pi Roam plugin are tracked outside this session; when resuming, start from docs/api-facts and the pure-file inventory (`rg -L @earendil-works/pi src/ scripts/`) before moving any file.
+- **Timestamp:** 2026-12-22T20:49:20Z
+- **Branch:** main
