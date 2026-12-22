@@ -83,7 +83,11 @@ describe("manual overrides in the generated catalog", () => {
 			expect(entry!.maxTokens).toBe(expected.maxTokens);
 			expect(entry!.input).toEqual([...expected.input]);
 			expect(entry!.reasoning).toBe(true);
-			expect(entry!.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+			// The credit rates (maintainer dashboard 2026-12-22) fill
+			// cacheRead/cacheWrite for the credit-billed models; input/output
+			// stay 0 under the credit-pool policy.
+			expect(entry!.cost.input).toBe(0);
+			expect(entry!.cost.output).toBe(0);
 			expect(entry!.reasoningEffortValues).toEqual([...expected.efforts]);
 			expect(entry!.thinkingLevelMap?.off).toBe(expected.off);
 			expect(entry!.compat?.supportsFinishReason).toBe(true);
@@ -264,14 +268,27 @@ describe("manual overrides in the generated catalog", () => {
 			expect(entry, `generated catalog is missing overridden model "${modelId}"`).toBeDefined();
 			const { note, ...fields } = override;
 			for (const [field, value] of Object.entries(fields)) {
-				if (field === "maxTokensField" || field === "midConvoSystemMessages") {
+				if (field === "maxTokensField" || field === "midConvoSystemMessages" || field === "midConvoToolAdditions") {
 					// compat-scoped fields (issue #34 request field, issue #58
-					// mid-conversation flag): ManualModelOverride values that are
-					// applied to the generated entry's compat by the generator's
-					// buildCompat, not to the entry itself.
-					const compatKey = field === "maxTokensField" ? "maxTokensField" : "supportsMidConvoSystemMessages";
+					// mid-conversation flag plus its #58-bis tools half):
+					// ManualModelOverride values applied to the generated entry's
+					// compat by the generator's buildCompat, not to the entry
+					// itself. cacheCompat spreads the cache-family keys the same
+					// way; promptCache lands on the entry verbatim.
+					const compatKey =
+						field === "maxTokensField"
+							? "maxTokensField"
+							: field === "midConvoToolAdditions"
+								? "supportsMidConvoToolAdditions"
+								: "supportsMidConvoSystemMessages";
 					const compat = (entry!.compat ?? {}) as Record<string, unknown>;
 					expect(compat[compatKey], `${modelId}.compat.${compatKey}`).toEqual(value);
+				} else if (field === "cacheCompat") {
+					const compat = (entry!.compat ?? {}) as Record<string, unknown>;
+					const value_ = value as Record<string, unknown>;
+					for (const [key, expected] of Object.entries(value_)) {
+						expect(compat[key], `${modelId}.compat.${key}`).toEqual(expected);
+					}
 				} else {
 					expect((entry as unknown as Record<string, unknown>)[field], `${modelId}.${field}`).toEqual(value);
 				}

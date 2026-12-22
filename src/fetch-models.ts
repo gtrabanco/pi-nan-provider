@@ -105,6 +105,17 @@ export interface GeneratedModelEntry {
   toolsNeverOnChat?: boolean;
   /** Base chat id of a `-responses` twin; the outgoing payload's `model` is rewritten to it (issue #114). */
   twinBaseId?: string;
+  /**
+   * Prompt-cache lifetimes per retention tier in seconds (pi-ai `ModelPromptCache`).
+   * The provider cache-warmer (pi-coding-agent `core/cache-warmer.js`) reads this
+   * to schedule refreshes: without a lifetime, `getPromptCacheTtlMs` returns
+   * undefined and the warmer reports "cache lifetime unavailable". Recorded only
+   * where the gateway's caching behavior was measured (the Claude 5.5 trio, whose
+   * rows document `cache_control` caching on /chat/completions; auto-cache
+   * replays also measured 2026-12-22 on two other models — the timer tiers are
+   * only documented for the Anthropic-native family, so the rest stay unset).
+   */
+  promptCache?: { short: number; long?: number };
   /** Provenance notes for values overriding models.dev or needing manual confirmation. */
   notes?: string[];
   /**
@@ -255,6 +266,7 @@ export function toModel(
     contextWindow: entry.contextWindow,
     maxTokens: entry.maxTokens,
     ...(entry.compat ? { compat: { ...entry.compat } } : {}),
+    ...(entry.promptCache ? { promptCache: { ...entry.promptCache } } : {}),
     ...(entry.thinkingLevelMap
       ? { thinkingLevelMap: { ...entry.thinkingLevelMap } }
       : {}),

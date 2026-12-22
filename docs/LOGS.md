@@ -4707,3 +4707,12 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** PR with the bump + contract suite + receipt; the three adopt-later candidates go to issues when the owner wants them.
 - **Timestamp:** 2026-12-22T00:00:00Z
 - **Branch:** main
+
+## 2026-12-22T16:30:00Z — main — owner-approved adoption batch: cache, credit rates, #58-bis
+- **What:** Executed the probe→adopt sequence the owner approved: (a) D1 probe (cache_control on system/user/tool + prompt_cache_key) on deepseek-v4-flash and qwen4-35b-a3b — every arm HTTP 200 with cached_tokens (1024-1469), TTL probe write→replay@+290s hit (cached 1280); (b) D5 #58-bis (tools first appear mid-conversation, tool-call replay) — 200 + tool_calls + cache kept on both probe models; (c) adopted: Claude 5.5 trio cacheCompat+promptCache typing, dashboard credit rates into cost.cacheRead/cacheWrite (16 credit-billed models; membership ids stay 0), midConvoToolAdditions true on the 3 probed ids, sanitizer passthrough for cache_control labels (assistant part + array-fold + tool passthrough unchanged).
+- **Files:** scripts/manual-overrides.ts (cacheCompat/promptCache/midConvoToolAdditions fields + entries), scripts/generate-models.ts (buildCompat cache family + promptCache emission + NAN_COST_NOTE refinement), src/fetch-models.ts (GeneratedModelEntry.promptCache + toModel passthrough), src/openai-compat-sanitizer.ts (cache_control passthrough), scripts/models.generated.ts (regen), test/nan-cache-affinity-catalog.test.ts (NEW, 13 tests), test updates (58-bis pin, 1.5.1 contract, 99/56/1.x cost pins), docs.
+- **Probes:** run under NAN_API_KEY on /v1/chat/completions, ~16k prompt tokens total, per the owner's model choices (unlimited membership + deepseek). qwen3.6 skipped (being retired today, owner instruction); claude trio NOT probed (no quota, price-of-upstream evidence + OpenAPI prose rows instead).
+- **Gates:** bun test 1297 pass / 0 fail / 4-8s; typecheck clean.
+- **Next:** /v1/messages Anthropic-native for Claude (fallback if LiteLLM-to-Anthropic proxy degrades caching); the remaining 15 ids' midConvoToolAdditions stay unmeasured; NaN support question (D7): NOT worth asking — the gateway already honors cache_control+prompt_cache_key, and session-affinity headers have no schema surface; nothing to enable.
+- **Timestamp:** 2026-12-22T16:30:00Z
+- **Branch:** main

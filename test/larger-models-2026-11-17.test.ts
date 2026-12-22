@@ -148,7 +148,10 @@ describe("2026-11-17 — the two new models reach the catalog", () => {
 			expect(entry!.maxTokens).toBe(expected.maxTokens);
 			expect(entry!.input).toEqual([...expected.input]);
 			expect(entry!.reasoning).toBe(true);
-			expect(entry!.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+			// 2026-12-22: cacheRead/cacheWrite carry the dashboard credit rates
+			// (qwen4-max 3.55, hy4-flash 0.21 cached input per 1M); USD slots stay 0.
+			expect(entry!.cost.input).toBe(0);
+			expect(entry!.cost.output).toBe(0);
 			expect(entry!.reasoningEffortValues).toEqual([...expected.efforts]);
 			// Both bound reasoning + answer in the classic `max_tokens` field.
 			expect(entry!.compat?.maxTokensField).toBe("max_tokens");
@@ -424,13 +427,18 @@ describe("2026-11-17 — cost stays zero on every model", () => {
 	// NaN bills a credit pool, not per-token USD. models.dev provider `nan`
 	// started publishing a derived USD conversion on 2026-11-17; adopting it
 	// would make pi display an estimate as real money, so the generator pins 0
-	// and records why.
-	test("no catalog model carries a per-token price", () => {
+	// and records why. 2026-12-22 refinement (maintainer dashboard HTML): the
+	// per-1M CREDIT rates for cached input (and the cache-write premium) fill
+	// the cost.cacheRead/cacheWrite slots so pi-ai's cache-warming economics
+	// can evaluate refreshes — the USD slots (input/output) stay 0 because pi's
+	// estimator remains inapplicable to a credit pool.
+	test("no catalog model carries a per-token USD price (input/output stay 0)", () => {
 		for (const entry of NAN_GENERATED_MODELS) {
-			expect(entry.cost, entry.id).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+			expect(entry.cost.input, entry.id).toBe(0);
+			expect(entry.cost.output, entry.id).toBe(0);
 		}
 		expect(
-			GENERATED_CATALOG_META.notes.some((note) => note.startsWith("cost 0 on every model")),
+			GENERATED_CATALOG_META.notes.some((note) => note.startsWith("cost: input/output stay 0")),
 			"the cost decision must be recorded in the catalog metadata",
 		).toBe(true);
 	});

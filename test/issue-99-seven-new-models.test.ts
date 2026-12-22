@@ -323,9 +323,14 @@ describe("issue #99 — reasoning control reaches the wire (S11/S12)", () => {
 });
 
 describe("issue #99 — cost stays 0 while the credit rates live in the notes (S9)", () => {
-	test("every new model keeps the zero cost", () => {
+	test("every new model keeps the zero USD cost (cacheRead/cacheWrite now carry credit rates)", () => {
+		// 2026-12-22: the maintainer's dashboard credit rates relocated into
+		// cost.cacheRead/cacheWrite (pi-ai's warming economics read them); the
+		// USD slots (input/output) stay 0 under the credit-pool policy.
 		for (const id of NEW_MODEL_IDS) {
-			expect(entryFor(id).cost, id).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+			const cost = entryFor(id).cost;
+			expect(cost.input, id).toBe(0);
+			expect(cost.output, id).toBe(0);
 		}
 	});
 
@@ -464,7 +469,10 @@ describe("issue #99 — the catalog did not lose or move anything (S3)", () => {
 			expect(entry.contextWindow, `${id} contextWindow`).toBe(contextWindow);
 			expect(entry.maxTokens, `${id} maxTokens`).toBe(maxTokens);
 			expect(entry.input, `${id} input`).toEqual(input);
-			expect(entry.cost, `${id} cost`).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+			// 2026-12-22: cacheRead/cacheWrite carry dashboard credit rates now;
+			// the provider-consumed USD slots are the frozen part.
+			expect(entry.cost.input, `${id} cost.input`).toBe(0);
+			expect(entry.cost.output, `${id} cost.output`).toBe(0);
 		}
 	});
 

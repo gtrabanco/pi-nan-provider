@@ -183,7 +183,9 @@ function mergeToolCalls(existing: unknown[], incoming: Array<Record<string, unkn
 function normalizeAssistantContent(parts: Array<Record<string, unknown>>): string | Array<unknown> | null {
 	if (parts.length === 0) return null;
 	const allText = parts.every((part) => part.type === "text");
-	if (allText) {
+	if (allText && !parts.some((part) => part.cache_control !== undefined)) {
+		// A cache_control label (the Claude trio's injected block) must survive
+		// the fold: keep the part array when any part carries one.
 		const text = parts
 			.map((part) => (typeof part.text === "string" ? part.text : ""))
 			.join("");
@@ -197,7 +199,19 @@ function sanitizeAssistantContentPart(part: unknown): Record<string, unknown> | 
 	if (!isPlainObject(part)) return undefined;
 	const type = part.type;
 	if (type === "text") {
-		return { type: "text", text: typeof part.text === "string" ? part.text : String(part.text ?? "") };
+		const out: Record<string, unknown> = {
+			type: "text",
+			text: typeof part.text === "string" ? part.text : String(part.text ?? ""),
+		};
+		// pi-ai's cacheControlFormat injection (the Claude trio's Anthropic cache
+		// compat) labels the bound text part with cache_control. Dropping it here
+		// would silently kill the prefix cache on every model replay, so the
+		// block rides when present; models without the compat never carry one, so
+		// the strict shape is unchanged for them.
+		if (isPlainObject(part.cache_control)) {
+			out.cache_control = part.cache_control;
+		}
+		return out;
 	}
 	if (type === "image_url") {
 		return { type: "image_url", image_url: part.image_url };

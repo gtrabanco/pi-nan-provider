@@ -103,6 +103,34 @@ export interface ManualModelOverride {
 	 * that was never probed (no measurement, no claim).
 	 */
 	midConvoSystemMessages?: boolean;
+	/**
+	 * Join `midConvoSystemMessages` (issue #58) with its tools half (#58-bis):
+	 * pi-ai only keeps tool definitions/replays in place mid-conversation when
+	 * BOTH flags are true. Measured live 2026-12-22 (owner-approved battery):
+	 * a transcript where tools first appear after tool-free turns answered 200
+	 * with the model emitting tool_calls, and the tool_call+tool-result replay
+	 * kept its prefix cache (deepseek-v4-flash 1024, qwen4-35b-a3b 1280 cached
+	 * tokens). Absent stays OFF (unmeasured), same policy as the system flag.
+	 */
+	midConvoToolAdditions?: boolean;
+	/**
+	 * Per-model addition to the shared NAN_COMPAT (the cache family):
+	 * `cacheControlFormat`, `supportsLongCacheRetention`, `promptCacheKeyMode`.
+	 * Only the Claude 5.5 trio carries it — their rows document `cache_control`
+	 * caching on /chat/completions (verified live 2026-12-22: the gateway
+	 * accepts the block on system/user/tool and reports cached_tokens).
+	 */
+	cacheCompat?: {
+		cacheControlFormat?: "anthropic";
+		supportsLongCacheRetention?: boolean;
+		promptCacheKeyMode?: "auto" | "disabled" | "enabled";
+	};
+	/**
+	 * Prompt-cache lifetimes per retention tier in seconds, emitted to the
+	 * generated entry verbatim (`GeneratedModelEntry.promptCache`). Only for
+	 * models whose cache behavior the catalog documents (see that field's doc).
+	 */
+	promptCache?: { short: number; long?: number };
 	/** Required provenance note; emitted verbatim onto the generated entry. */
 	note: string;
 }
@@ -229,20 +257,23 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		name: "Qwen4 Max",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 3.55, cacheWrite: 0 },
 		contextWindow: 1_000_000,
 		maxTokens: 131_000,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
 		thinkingLevelMap: { ...FULL_THINKING_MAP },
+		midConvoToolAdditions: true,
 		note:
 			"Qwen4 Max, Alibaba's Qwen 4 flagship, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." + LIVE_LIMITS_NOTE + " 1,000,000 context / 131,000 max output, which is what the gateway enforces (the card's '131K' is that same ceiling, written rounded). contextWindow 1,000,000: the card says '1M token context' and both first-party vendor entries on models.dev (vercel/alibaba/qwen4-max and openrouter/qwen/qwen4-max) say 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi), the same rule qwen3.8-max follows. maxTokens 131,000: the card says 'Max answer 131K tokens' and the reasoning section says 'max_tokens bounds the total, reasoning plus answer, up to 131,000' — the gateway's own number, which the live endpoint reports, so no rounding is applied in either direction. input text+image and reasoning true per the card. Reasoning: the card says 'reasoning_effort: none turns it off · minimal to max', and the reasoning section repeats that none turns it off on this model, so reasoningEffortValues declares the documented ladder and thinkingLevelMap { off: 'none' } supplies the off switch when pi maps reasoning:'off' to undefined." +
+			" credit rates (cached input 3.55/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-qwen4-max row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
+			" supportsMidConvoToolAdditions true (#58-bis, owner-approved live probe 2026-12-22): with a tool-free opening turn answered 200, the follow-up turn carrying first tool definitions answered 200 and the model emitted tool_calls, and the earlier tool_call+tool-result replay kept its prefix cache (deepseek-v4-flash 1024/1359 cached, qwen4-35b-a3b 1280/1631) — pi-ai keeps tool additions in place mid-conversation when BOTH supportsMidConvoSystemMessages and this flag are true." +
 			LARGER_MODEL_NOTE_SUFFIX + MID_CONVO_PROBE_2026_12_11,
 	},
 	"hy4-flash": {
 		name: "Hy4 Flash",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 0.21, cacheWrite: 0 },
 		contextWindow: 1_000_000,
 		maxTokens: 64_000,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
@@ -250,45 +281,49 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		midConvoSystemMessages: true,
 		note:
 			"Hy4 Flash, Tencent's fast Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-11-17); models.dev provider nan does not list it." + LIVE_LIMITS_NOTE + " 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536, which is what the docs state. contextWindow 1,048,576: the card says '1M token context' and NaN's 1M convention is 1,048,576 (https://nan.builders/docs/pi), which the first-party models.dev entry openrouter/tencent/hy4-flash also reports. maxTokens 65,536: the card says 'Max answer 64K tokens' (64K = 65,536), and its reasoning section says 'max_tokens bounds reasoning plus answer, up to 64,000', so the classic max_tokens field stays. input text+image and reasoning true per the card ('Tool calling and reasoning'). Reasoning: the docs describe this model as 'reasons by default, with no default level applied ... To turn reasoning off send reasoning_effort: none; the model ignores enable_thinking on its own'. The catalog declares the full documented ladder and `off` maps to 'none'; a level the gateway ignores is harmless, while a missing map entry would make it unselectable in pi. supportsMidConvoSystemMessages true: probed live on 2026-12-11 with the issue #58 §2 battery (4 calls, ~1,150–1,510 prompt tokens, max_tokens 16, deterministic ~170-word system head): warm1 and warm2 answered 200, and the IN-PLACE shape (system B kept mid-conversation) answered 200 with 1,024 cached prompt tokens on a 1,507-token prompt against COLLAPSE's 0 — accepted, and never worse than the collapsed form, so the catalog keeps the ON default instead of the pre-adoption collapse." +
+			" credit rates (cached input 0.21/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-hy4-flash row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 	"kimi-k3.1-pro": {
 		name: "Kimi K3.1 Pro",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 10, cacheWrite: 100 },
 		contextWindow: 1_048_576,
 		maxTokens: 1_048_576,
 		reasoningEffortValues: [...STEERING_EFFORT_LADDER],
 		thinkingLevelMap: { ...STEERING_THINKING_MAP },
 		note:
 			"Kimi K3.1 Pro, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context') and maxTokens 1,048,576 ('Max answer 1M tokens', which models.dev nan reports as limit.output) — pi-ai clamps the outgoing budget with clampMaxTokensToContext, so declaring the documented maximum never sends an over-context max_tokens. input text+image per the card. Reasoning: the card only says 'Reasoning model', and the docs keep this model out of the effort contract while stating that the `none` aliases are NOT mapped on it, so the catalog declares the steering ladder (minimal..max) so pi can select a level, but no `off` entry: `thinking: off` sends no reasoning_effort and the model's own behaviour decides, which is what its docs describe." +
+			" credit rates (cached input 10/Mtok, cache write 100/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-kimi-k3.1-pro row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
 			LARGER_MODEL_NOTE_SUFFIX + MID_CONVO_PROBE_2026_12_11,
 	},
 	"qwen3.8-max": {
 		name: "Qwen3.8 Max",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 15, cacheWrite: 0 },
 		contextWindow: 1_000_000,
 		maxTokens: 131_072,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
 		thinkingLevelMap: { ...FULL_THINKING_MAP },
 		note:
 			"Qwen3.8 Max, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,000,000: the card says '1M token context' and the first-party vendor value on models.dev provider alibaba (qwen3.8-max) is 1,000,000 — the smaller of that and NaN's 1M = 1,048,576 convention (https://nan.builders/docs/pi). maxTokens 131,072: the card says 'Max answer 131K tokens'. maxTokensField: the classic max_tokens field, no override. This entry carried max_completion_tokens from 2026-11-17 on the card's 'max_tokens only bounds the visible answer' sentence; a 32/32 probe (2026-12-11) showed reasoning cut at the ceiling, and NaN support confirmed on 2026-12-14 that their visible_answer value for this model was NOT measured by them and that it should be treated as total until they re-measure (issue #73, item 4; issue #101 S16). The sanitizer's per-model exemption remains for a models.json opt-in, but no catalog entry uses it. input text+image per the card. Reasoning: the docs say 'none turns it off' for this model, so reasoningEffortValues declares 'none' and thinkingLevelMap { off: 'none' } sends it when pi maps reasoning:'off' to undefined." +
+			" credit rates (cached input 15/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-qwen3.8-max row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
 			LARGER_MODEL_NOTE_SUFFIX + MID_CONVO_PROBE_2026_12_11,
 	},
 	"deepseek-v4-pro": {
 		name: "DeepSeek V4-Pro (0813 version)",
 		input: ["text"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 2.87, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 393_216,
 		reasoningEffortValues: [...STEERING_EFFORT_LADDER],
 		thinkingLevelMap: { ...STEERING_THINKING_MAP },
 		note:
 			"DeepSeek V4-Pro (0813 version), documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10). contextWindow 1,048,576 ('1M token context'). maxTokens 393,216: the card says 'Max answer 393K tokens', the same 393,216 the docs clamp deepseek-v4-flash to; models.dev nan reports 384,000, so the docs value wins (maintainer instruction: docs are the source of truth). input text only per the card ('text generation & chat · reasoning'). Reasoning: the card only says 'Reasoning model', and the docs state the `none` aliases are NOT mapped on this model, so the steering ladder is declared (minimal..max) but no `off` entry: `thinking: off` sends no reasoning_effort and the model decides. supportsMidConvoSystemMessages false: upstream pi-ai 1.8.0 keeps `chat:deepseek-v4-pro` out of the flag on purpose while its sibling `chat:deepseek-flash` declares it true (#12658, 'gets one merged leading prompt'), so this model follows upstream instead of the catalog default (issue #58)." +
+			" credit rates (cached input 2.87/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-deepseek-v4-pro row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
 			LARGER_MODEL_NOTE_SUFFIX,
 		midConvoSystemMessages: false,
 	},
@@ -296,7 +331,7 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		name: "Hy4",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 2.1, cacheWrite: 0 },
 		contextWindow: 1_000_000,
 		maxTokens: 64_000,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
@@ -304,6 +339,7 @@ const LARGER_MODELS: Record<string, ManualModelOverride> = {
 		midConvoSystemMessages: true,
 		note:
 			"Hy4, Tencent's Hunyuan 4, documented in https://nan.builders/docs/models (checked 2026-11-17; models.dev provider nan lists it since 2026-11-10)." + LIVE_LIMITS_NOTE + " 1,000,000 context / 64,000 max output; the card's '1M / 64K' rounds up to 1,048,576 / 65,536. contextWindow 1,048,576 ('1M token context'). maxTokens 65,536: the card says 'Max answer 64K tokens' and models.dev provider nan reports the same 65,536, so it is no longer the flat 32,768 default. input text+image, reasoning true. Reasoning: the card says 'Reasons by default; if you send no reasoning_effort (nor an alias) we apply low, and your own value always wins', and the aliases ARE mapped on this model, so `off` maps to 'none' ('To turn reasoning off, send none ... it works on every model except GLM') and the full ladder is declared. The `minimal` entry forwards to the card's documented application `low` — the level the gateway applies when nothing (nor an alias) is sent — per the resolution rule pi reads every level through (issue #99 advisory A1; the #99 receipt records the same reading). supportsMidConvoSystemMessages true: probed live on 2026-12-11 with the issue #58 §2 battery (4 calls, max_tokens 16, deterministic ~170-word system head): warm1 and warm2 answered 200, and the IN-PLACE shape answered 200 with 1,408 cached prompt tokens on a 1,507-token prompt — identical to COLLAPSE's 1,408 — so it is accepted and never worse than the collapsed form. The `off` map is measured too: with `reasoning_effort: none` the same short prompt returned 0 reasoning tokens (completion 2) against 45 for `minimal` and 48 with the parameter omitted (probed 2026-12-11, ~130 tokens), so the endpoint's absent `supports_none_reasoning_effort` is silence, not a negative — `none` really turns reasoning off on this model." +
+			" credit rates (cached input 2.1/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-hy4 row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
 			LARGER_MODEL_NOTE_SUFFIX,
 	},
 };
@@ -330,6 +366,7 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 	maxTokens: 65_536,
 	reasoningEffortValues: [...FULL_EFFORT_LADDER],
 	thinkingLevelMap: { off: "none", minimal: "none", xhigh: "xhigh", max: "max" },
+	midConvoToolAdditions: true,
 	note:
 		"Qwen4 35B A3B (the Qwen 4 small MoE: 35B total, 3B active per token), documented in https://nan.builders/docs/models#qwen4-35b-a3b (checked 2026-12-04) and listed by the live GET https://api.nan.builders/v1/models (checked 2026-12-04); models.dev provider nan does not list it, so it enters as a manual-only entry. " +
 		"contextWindow 262,144: the card's Context row says '262K tokens' and its modalities row repeats '262K token context'; the third-party models.dev row nano-gpt qwen/qwen4-35b-a3b reports 262,144 for the same open-weight model, while the vercel/kilo rows claiming 1M describe other deployments and are not used. " +
@@ -337,6 +374,7 @@ const QWEN4_35B_A3B: ManualModelOverride = {
 		"input text+image per the card ('Vision (image input)'). reasoning true and thinkingLevelMap { off: 'none', minimal: 'none' }: the card says 'Reasons by default (reasoning_effort: none turns it off)' and the reasoning section repeats 'To turn reasoning off, send reasoning_effort: none (or enable_thinking: false)', so `thinking: off` reaches the gateway as reasoning_effort 'none'. The `minimal` entry follows the qwen3.6/gemma4 contract row ('minimal turns it off too') — the same Qwen 4 reasoning family — carried into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `none` instead of the literal alias. reasoningEffortValues declares the full ladder because the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes exactly it for this model (none, minimal, low, medium, high, xhigh, max) with `supports_none_reasoning_effort: true`; the card's 'not in the table below yet' note only means the docs had not caught up. " +
 		"Billing: the card's Billing row reads 'no counter · credits on packs only' and it is 'included in your membership like gemma4', so it is billed like the standard models, not as a larger model. " +
 		"supportsMidConvoSystemMessages stays on the catalog default true: probed live on 2026-12-04 with the issue #58 §2 battery (4 calls on a ~3k-char head and 4 on a ~90k-char head) — the IN-PLACE shape answered 200 with cached prompt tokens 512/624 (small) and 17,152/17,318 (large) against COLLAPSE's 256/624 and 17,152/17,318, so it is accepted and never worse than the collapsed form." +
+		" supportsMidConvoToolAdditions true (#58-bis, owner-approved live probe 2026-12-22): with a tool-free opening turn answered 200, the follow-up turn carrying first tool definitions answered 200 and the model emitted tool_calls, and the earlier tool_call+tool-result replay kept its prefix cache (deepseek-v4-flash 1024/1359 cached, qwen4-35b-a3b 1280/1631) — pi-ai keeps tool additions in place mid-conversation when BOTH supportsMidConvoSystemMessages and this flag are true." +
 		LARGER_MODEL_NOTE_SUFFIX,
 };
 
@@ -374,7 +412,7 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 		name: "GLM 5.4",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 13, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["low", "high", "max"],
@@ -388,13 +426,14 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Reasoning: the card says 'Always reasons (reasoning_effort: low, high, max; none and minimal are applied as low, medium as high, xhigh as max)', so reasoningEffortValues declares exactly those three documented values and thinkingLevelMap maps `off` to 'low' — the level the gateway applies instead of refusing the request — with identity entries for xhigh and max so pi offers them (pi-ai only lists a level a non-null map entry names). `minimal` is mapped to 'low' for the same reason `off` is: the card applies it there. " +
 			"Structured output: json_object and json_schema per the card. Tool calling: function calling with the client's own tools. " +
 			"Billing: the card's Billing row reads 'credits · larger model' and prices it at 70 credits per 1M input tokens, 13 per 1M cached input, 220 per 1M output. cost stays 0 per the 2026-11-17 credit-pool decision (NaN bills credits, not per-token USD); read the rates from this note. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~460-token (the scale retry was not needed) scale §3 requires when a backend reports no cache at ~470 tokens: COLLAPSE answered 200 with 0 cached prompt tokens on a 459-token prompt against IN-PLACE's 448 — a clean gain. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~460-token (the scale retry was not needed) scale §3 requires when a backend reports no cache at ~470 tokens: COLLAPSE answered 200 with 0 cached prompt tokens on a 459-token prompt against IN-PLACE's 448 — a clean gain. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			" credit rates (cached input 13/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-glm5.4 row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth).",
 	},
 	"gpt-6.1-terra": {
 		name: "GPT 6.1 Terra",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 2.5, cacheWrite: 62.5 },
 		contextWindow: 1_050_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["none", "low", "medium", "high", "xhigh"],
@@ -412,13 +451,14 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Billing: 'credits · larger model', 50 credits per 1M input tokens, 2.5 per 1M cached input, 250 per 1M output." +
 			GPT_LONG_PROMPT_NOTE +
 			" (2x: 100 / 5 / 500). Cost stays 0 per the 2026-11-17 credit-pool decision: NaN bills credits, not per-token USD, and this per-model prompt-length tier is not expressible in pi's flat cost. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~5.6k COLLAPSE reported 0 against IN-PLACE's 5,619 cached prompt tokens — a large gain, the deepseek-v4-flash pattern. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~5.6k COLLAPSE reported 0 against IN-PLACE's 5,619 cached prompt tokens — a large gain, the deepseek-v4-flash pattern. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			" credit rates (cached input 2.5/Mtok, cache write 62.5/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-gpt-6.1-terra row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth).",
 	},
 	"gpt-6.1-sol": {
 		name: "GPT 6.1 Sol",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 5, cacheWrite: 125 },
 		contextWindow: 1_050_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
@@ -436,13 +476,14 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Billing: 'credits · larger model', 100 credits per 1M input tokens, 5 per 1M cached input, 500 per 1M output." +
 			GPT_LONG_PROMPT_NOTE +
 			" (200 / 10 / 750). Cost stays 0 per the 2026-11-17 credit-pool decision. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~5.6k COLLAPSE reported 0 against IN-PLACE's 5,619 cached prompt tokens — a large gain. Only the mid-conversation system leg applies: this model answers 400 to client function tools on /v1/chat/completions. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~5.6k COLLAPSE reported 0 against IN-PLACE's 5,619 cached prompt tokens — a large gain. Only the mid-conversation system leg applies: this model answers 400 to client function tools on /v1/chat/completions. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			" credit rates (cached input 5/Mtok, cache write 125/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-gpt-6.1-sol row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth).",
 	},
 	"gpt-6-astra": {
 		name: "GPT 6 Astra",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 50, cacheWrite: 625 },
 		contextWindow: 1_050_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["low", "medium", "high", "xhigh"],
@@ -460,18 +501,25 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Billing: 500 credits per 1M input tokens, 50 per 1M cached input, 2,500 per 1M output, and the card labels it 'credits · larger model'." +
 			GPT_LONG_PROMPT_NOTE +
 			" (1,000 / 100 / 3,750). Cost stays 0 per the 2026-11-17 credit-pool decision. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens and at ~5.6k every arm reported 0 cached prompt tokens, warm-up included, so this model's route does not report the cache metric at either size: acceptance is measured (IN-PLACE 200), the cache delta is unmeasured rather than neutral. Only the mid-conversation system leg applies: this model answers 400 to client function tools on /v1/chat/completions. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~5.6k scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens and at ~5.6k every arm reported 0 cached prompt tokens, warm-up included, so this model's route does not report the cache metric at either size: acceptance is measured (IN-PLACE 200), the cache delta is unmeasured rather than neutral. Only the mid-conversation system leg applies: this model answers 400 to client function tools on /v1/chat/completions. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			" credit rates (cached input 50/Mtok, cache write 625/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-gpt-6-astra row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth).",
 	},
 	"claude-haiku-5-5": {
 		name: "Claude Haiku 5.5",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 0.5, cacheWrite: 6.25 },
 		contextWindow: 1_000_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
 		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
 		midConvoSystemMessages: true,
+		cacheCompat: {
+			cacheControlFormat: "anthropic",
+			supportsLongCacheRetention: true,
+			promptCacheKeyMode: "enabled",
+		},
+		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Haiku 5.5, Anthropic's fast Claude model; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -482,18 +530,26 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Structured output: the 2026-12-11 card said json_schema with json_object unenforced, but the 2026-12-14 wire publishes `supports_response_schema: false` and `supports_json_object: false` for the trio, so the minimal output is text (issue #101 addendum, D-101-15). " +
 			"Caching: 'Prompt caching with cache_control content blocks (5-minute default, or ttl 1h)', and the write is billed on its own rate — the cacheWrite field pi's cost type carries but this catalog never filled. " +
 			"Billing: 5 credits per 1M input tokens, 0.5 per 1M cache reads, 25 per 1M output, 6.25 credits per 1M written to the 5-minute cache (10 for the 1-hour cache). A prompt over 100,000 tokens (cached and cache-write tokens included) bills the whole request at 5x those rates: 25 / 2.5 / 125, cache writes 31.25 (50 for 1 hour). Cost stays 0 per the 2026-11-17 credit-pool decision; read the rates from this note. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.3k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.3k COLLAPSE reported 0 against IN-PLACE's 6,932 cached prompt tokens — a large gain. The prompt carried an explicit `cache_control` block, which this model's caching requires. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.3k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.3k COLLAPSE reported 0 against IN-PLACE's 6,932 cached prompt tokens — a large gain. The prompt carried an explicit `cache_control` block, which this model's caching requires. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			" credit rates (cached input 0.5/Mtok, cache write 6.25/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-claude-haiku-5-5 row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
+			" prompt cache (Claude-only typing): the model's docs/models card and its live OpenAPI description name `cache_control` caching on /chat/completions (not /responses), so the entry carries pi-ai's Anthropic cache compat — cacheControlFormat anthropic (pi-ai injects the {type:ephemeral} block on the system text part, the last conversation text part and the last tool), supportsLongCacheRetention with promptCacheKeyMode enabled (prompt_cache_key rides whenever caching is active; measured 2026-12-22: the gateway accepted it on deepseek-v4-flash and qwen4-35b-a3b with cached_tokens reported) — and promptCache {short:300, long:3600} (the tiers anthropic.json documents for the same backend models): pi-coding-agent's cache-warmer then schedules the max_tokens:1 refresh at 90% of the TTL, gated on the expected-savings threshold.",
 	},
 	"claude-sonnet-5-5": {
 		name: "Claude Sonnet 5.5",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 5, cacheWrite: 125 },
 		contextWindow: 1_000_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
 		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
 		midConvoSystemMessages: true,
+		cacheCompat: {
+			cacheControlFormat: "anthropic",
+			supportsLongCacheRetention: true,
+			promptCacheKeyMode: "enabled",
+		},
+		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Sonnet 5.5, Anthropic's Claude model for agents and coding; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -503,18 +559,26 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400, and the 2026-12-14 wire confirms `/v1/chat/completions` in its `function_calling_endpoints`. Structured output: the same wire publishes `supports_response_schema: false` and `supports_json_object: false`, so text is the only output (issue #101 addendum, D-101-15). " +
 			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
 			"Billing: 'credits · larger model', 100 credits per 1M input tokens, 5 per 1M cache reads, 500 per 1M output, 125 credits per 1M written to the 5-minute cache (200 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			" credit rates (cached input 5/Mtok, cache write 125/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-claude-sonnet-5-5 row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
+			" prompt cache (Claude-only typing): the model's docs/models card and its live OpenAPI description name `cache_control` caching on /chat/completions (not /responses), so the entry carries pi-ai's Anthropic cache compat — cacheControlFormat anthropic (pi-ai injects the {type:ephemeral} block on the system text part, the last conversation text part and the last tool), supportsLongCacheRetention with promptCacheKeyMode enabled (prompt_cache_key rides whenever caching is active; measured 2026-12-22: the gateway accepted it on deepseek-v4-flash and qwen4-35b-a3b with cached_tokens reported) — and promptCache {short:300, long:3600} (the tiers anthropic.json documents for the same backend models): pi-coding-agent's cache-warmer then schedules the max_tokens:1 refresh at 90% of the TTL, gated on the expected-savings threshold.",
 	},
 	"claude-opus-5-5": {
 		name: "Claude Opus 5.5",
 		input: ["text", "image"],
 		reasoning: true,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		cost: { input: 0, output: 0, cacheRead: 10, cacheWrite: 250 },
 		contextWindow: 1_000_000,
 		maxTokens: 128_000,
 		reasoningEffortValues: ["none", "low", "medium", "high", "max"],
 		thinkingLevelMap: { off: "none", minimal: "low", xhigh: "max", max: "max" },
 		midConvoSystemMessages: true,
+		cacheCompat: {
+			cacheControlFormat: "anthropic",
+			supportsLongCacheRetention: true,
+			promptCacheKeyMode: "enabled",
+		},
+		promptCache: { short: 300, long: 3600 },
 		note:
 			"Claude Opus 5.5, Anthropic's most capable Claude model; a NaN chat model " +
 			SEVEN_NEW_MODEL_NOTE_PREFIX +
@@ -524,7 +588,9 @@ const SEVEN_NEW_MODELS: Record<string, ManualModelOverride> = {
 			"Tools: client-side tools only; server tools (web_fetch, code_execution, MCP and the like) answer 400, and the 2026-12-14 wire confirms `/v1/chat/completions` in its `function_calling_endpoints`. Structured output: the same wire publishes `supports_response_schema: false` and `supports_json_object: false`, so text is the only output (issue #101 addendum, D-101-15). " +
 			"Caching: cache_control content blocks, 5-minute default or ttl 1h, written to its own billed rate. " +
 			"Billing: 'credits · larger model', 200 credits per 1M input tokens, 10 per 1M cache reads, 1,000 per 1M output, 250 credits per 1M written to the 5-minute cache (400 for the 1-hour cache). No long-prompt rate. Cost stays 0 per the 2026-11-17 credit-pool decision. " +
-			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree).",
+			"supportsMidConvoSystemMessages true: probed live on 2026-12-11 (issue #59, the issue #58 §2 battery) at the reduced size then re-run at the ~7.2k with explicit `cache_control` scale §3 requires when a backend reports no cache at ~470 tokens: at ~470 tokens both arms reported 0, and at ~7.2k the warm-up reported 6,895 cached tokens (the metric works on this route) while both COLLAPSE and IN-PLACE reported 0 — so the delta is neutral: no cache on either shape, and the in-place form is never worse. The IN-PLACE shape is accepted, so the model keeps system messages in place instead of collapsing them (the 2026-12-14 wire publishes `supports_mid_conversation_system: true` for it, so the catalog and the endpoint now agree)." +
+			" credit rates (cached input 10/Mtok, cache write 250/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-claude-opus-5-5 row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
+			" prompt cache (Claude-only typing): the model's docs/models card and its live OpenAPI description name `cache_control` caching on /chat/completions (not /responses), so the entry carries pi-ai's Anthropic cache compat — cacheControlFormat anthropic (pi-ai injects the {type:ephemeral} block on the system text part, the last conversation text part and the last tool), supportsLongCacheRetention with promptCacheKeyMode enabled (prompt_cache_key rides whenever caching is active; measured 2026-12-22: the gateway accepted it on deepseek-v4-flash and qwen4-35b-a3b with cached_tokens reported) — and promptCache {short:300, long:3600} (the tiers anthropic.json documents for the same backend models): pi-coding-agent's cache-warmer then schedules the max_tokens:1 refresh at 90% of the TTL, gated on the expected-savings threshold.",
 	},
 };
 
@@ -679,6 +745,7 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		name: "GLM 5.3",
 		input: ["text"],
 		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 9.1, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["minimal", "low", "medium", "high", "xhigh", "max"],
@@ -687,12 +754,14 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 			"general catalog model since 2026-11-10: NaN announced it no longer has tier-exclusive models ('a partir de ahora ya NO habrá modelos exclusivos por tier'), and the live GET https://api.nan.builders/v1/models lists glm5.3 for a non-premium key (checked 2026-11-10). " +
 			"input text only: the model card says 'Text only: text in, text out, with no image, audio, video or file input; a request carrying one answers 400, earlier turns of the conversation included', and https://nan.builders/docs/pi declares the same 'input': ['text'] (https://nan.builders/docs/models, checked 2026-11-17). The earlier override declared text+image from the 2026-10-14 card; models.dev also lists it text-only now, so this is a correction of a stale value, not a divergence. " +
 			"contextWindow 1,048,576 ('1M token context'). maxTokens 131,072: models.dev's documented maximum; the docs' own pi/OpenCode blocks publish 32,768 and describe that field as 'a client-side budget rather than a server cap' (https://nan.builders/docs/opencode), so the larger model maximum stays. " +
-			"reasoningEffortValues minimal..max and thinkingLevelMap { off: 'minimal' }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' (checked 2026-11-17), so `thinking: off` sends the shortest reasoning the gateway honours. The previous map sent 'low' because the stale docs listed low as the floor. name 'GLM 5.3' per the docs (models.dev says 'GLM-5.3')." + MID_CONVO_PROBE_2026_12_11,
+			"reasoningEffortValues minimal..max and thinkingLevelMap { off: 'minimal' }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' (checked 2026-11-17), so `thinking: off` sends the shortest reasoning the gateway honours. The previous map sent 'low' because the stale docs listed low as the floor. name 'GLM 5.3' per the docs (models.dev says 'GLM-5.3')." +
+			" credit rates (cached input 9.1/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-glm5.3 row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." + MID_CONVO_PROBE_2026_12_11,
 	},
 	"qwen3.8-flash": {
 		name: "Qwen3.8 Flash",
 		input: ["text", "image"],
 		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 1.08, cacheWrite: 10 },
 		contextWindow: 1_000_000,
 		maxTokens: 131_072,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
@@ -700,27 +769,33 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		note:
 			"contextWindow 1,000,000: the live GET https://api.nan.builders/v1/models reports 1,000,000 max input (checked 2026-12-04) and the catalog keeps the gateway's number so the offline snapshot matches it; the NaN docs state '1M token context (1,048,576 tokens)' and 'Max answer 131K tokens' (https://nan.builders/docs/models, checked 2026-11-17) — models.dev still lists 262,144. The earlier override was withdrawn 2026-09-07 when the docs read '262K token context, the model's native window'; the docs now state 1M and they are the source of truth (maintainer instruction: docs win over models.dev, which a user updates later). maxTokens stays 131,072, which models.dev already matches and the docs confirm as the 131K max answer. " +
 			"maxTokensField: intermediate history only, no override today. Issue #34 (NaN maintainer confirmation 2026-11-11) reported that max_tokens did NOT bound the reasoning phase on this model and that the excess billed against the quota; package 1.5.3 sent max_completion_tokens as the interim bound. NaN support reported the gateway fix deployed and validated (max_tokens honours 1024, received 2026-11-17), so issue #36 removed the override in package 1.5.7 and the generated entry is back on the classic max_tokens field. qwen3.8-max keeps its own maxTokensField override on separate docs evidence (2026-11-17), not on the #34 interim. " +
-			"reasoningEffortValues none..max and thinkingLevelMap { off: 'none' }: the card says 'Reasoning on by default (reasoning_effort: none turns it off · minimal to max)' and the contract table says 'Off. No reasoning tokens' for `none` (https://nan.builders/docs/models, checked 2026-11-17), so `thinking: off` now actually disables reasoning. The earlier note said the parameter was 'accepted, depth not adjustable' with no map, which was true of the 2026-10-14 docs; the model card and the contract table now state the opposite and the docs win." + MID_CONVO_PROBE_2026_12_11,
+			"reasoningEffortValues none..max and thinkingLevelMap { off: 'none' }: the card says 'Reasoning on by default (reasoning_effort: none turns it off · minimal to max)' and the contract table says 'Off. No reasoning tokens' for `none` (https://nan.builders/docs/models, checked 2026-11-17), so `thinking: off` now actually disables reasoning. The earlier note said the parameter was 'accepted, depth not adjustable' with no map, which was true of the 2026-10-14 docs; the model card and the contract table now state the opposite and the docs win." +
+			" credit rates (cached input 1.08/Mtok, cache write 10/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-qwen3.8-flash row prices cached input and the cache-write premium per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." + MID_CONVO_PROBE_2026_12_11,
 	},
 	"deepseek-v4-flash": {
 		name: "DeepSeek V4-Flash",
 		input: ["text", "image"],
 		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0.21, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 393_216,
 		reasoningEffortValues: ["none", "minimal", "low", "medium", "high", "xhigh", "max"],
 		thinkingLevelMap: { off: "none", xhigh: "xhigh", max: "max" },
+		midConvoToolAdditions: true,
 		note:
 			"contextWindow 1,048,576: NaN docs state '1M token context' for this model (https://nan.builders/docs/models, checked 2026-11-17). models.dev lists 1,000,000, a rounded form of the same window; the docs value is authoritative (maintainer instruction: docs win over models.dev, which a user updates later). " +
 			"input includes image: NaN serves the Vision-Exp variant ('takes images as input', https://nan.builders/docs/models; the image_url content-parts in https://nan.builders/openapi.json list deepseek-v4-flash among the vision models). models.dev provider nan also lists text+image, so this stays a pin for the vision capability rather than a divergence. " +
 			"maxTokens 393,216 per the live GET https://api.nan.builders/v1/models (checked 2026-12-04) and the NaN OpenAPI description of max_output_tokens ('lowered to ... 393216 on deepseek-v4-flash'). History: issue #20 pinned 32,768 on 2026-10-02 because the gateway answered 403 permission_error above ~256k (256,000 → 200; 262,143 → 403). That ceiling was LIFTED: re-measured 2026-12-04 with max_tokens 393,216 and a one-line prompt, the gateway answered HTTP 200 (11 total tokens, finish_reason stop), so the old pin only capped the model's output at a fraction of what it now accepts. The live endpoint wins at runtime anyway; this value keeps the offline snapshot in line with it. " +
 			"reasoningEffortValues: the docs say 'none turns it off · minimal to max' and the contract table says the other values 'steer how much it reasons. They are hints the model follows, not hard caps' (https://nan.builders/docs/models#controlling-reasoning, checked 2026-11-17), so the documented ladder is declared. The measurement behind issue #16 stays the load-bearing fact and is unchanged: only \"none\" suppresses reasoning (0 reasoning tokens with a full answer; `low` 57, omitted 63, `minimal` 109 — re-probed live 2026-10-14), which is why thinkingLevelMap.off is \"none\". " +
-			"thinkingLevelMap { off: \"none\" } (issue #16, measured 2026-09-27): when pi maps reasoning:\"off\" to reasoningEffort:undefined, the thinkingLevelMap.off=\"none\" supplies the effort so the gateway receives reasoning_effort:\"none\" and does NOT enter runaway reasoning mode.",
+			"thinkingLevelMap { off: \"none\" } (issue #16, measured 2026-09-27): when pi maps reasoning:\"off\" to reasoningEffort:undefined, the thinkingLevelMap.off=\"none\" supplies the effort so the gateway receives reasoning_effort:\"none\" and does NOT enter runaway reasoning mode." +
+			" credit rates (cached input 0.21/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-deepseek-v4-flash row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth)." +
+			" supportsMidConvoToolAdditions true (#58-bis, owner-approved live probe 2026-12-22): with a tool-free opening turn answered 200, the follow-up turn carrying first tool definitions answered 200 and the model emitted tool_calls, and the earlier tool_call+tool-result replay kept its prefix cache (deepseek-v4-flash 1024/1359 cached, qwen4-35b-a3b 1280/1631) — pi-ai keeps tool additions in place mid-conversation when BOTH supportsMidConvoSystemMessages and this flag are true.",
 	},
 	"glm5.3-flash": {
 		name: "GLM 5.3 Flash",
 		input: ["text", "image"],
 		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 1.05, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: ["none", ...STEERING_EFFORT_LADDER],
@@ -728,12 +803,14 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		note:
 			"contextWindow 1,048,576 ('1M token context') and maxTokens 131,072: the docs state that an output budget above this model's maximum is lowered to 131072, so 131,072 is its documented ceiling (https://nan.builders/docs/models, checked 2026-11-17); models.dev lists the rounded 1,000,000 window. " +
 			"reasoningEffortValues none..max: the card's ladder is minimal..max and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list including `none`, which is what pi should be able to select; `none` is accepted and applied as `minimal` (probed 2026-12-11: HTTP 200, 3 reasoning tokens, against `minimal`'s 0 on the same tiny prompt), so the catalog declares every level the gateway accepts while the map below keeps the applied value. " +
-			"thinkingLevelMap { off: \"minimal\", minimal: \"low\" }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' — the gateway never stops reasoning on this model, and the endpoint's own `supports_none_reasoning_effort: false` (2026-12-11) says the same. The `minimal` entry is an alias forwarding, not a capability claim: pi also reads `minimal` through the same map as every other level (issue #99 advisory A1's resolution rule, `params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`), so an unmapped alias reaches the gateway literally. GLM's shortest reasoning IS `minimal` (issue #16: ~38 tokens), and `low` is where GLM's ladder starts above it, so a `minimal` request forwards to the documented floor `low` the same way `off` forwards to `minimal`. issue #16 measured the effect on 2026-09-27: 'minimal' yields ~38 reasoning tokens with an answer, while 'none' does not suppress it (13,382 tokens).",
+			"thinkingLevelMap { off: \"minimal\", minimal: \"low\" }: the card says 'reasoning_effort: minimal to max; always reasons, none is applied as minimal' — the gateway never stops reasoning on this model, and the endpoint's own `supports_none_reasoning_effort: false` (2026-12-11) says the same. The `minimal` entry is an alias forwarding, not a capability claim: pi also reads `minimal` through the same map as every other level (issue #99 advisory A1's resolution rule, `params.reasoning_effort = model.thinkingLevelMap?.[level] ?? level`), so an unmapped alias reaches the gateway literally. GLM's shortest reasoning IS `minimal` (issue #16: ~38 tokens), and `low` is where GLM's ladder starts above it, so a `minimal` request forwards to the documented floor `low` the same way `off` forwards to `minimal`. issue #16 measured the effect on 2026-09-27: 'minimal' yields ~38 reasoning tokens with an answer, while 'none' does not suppress it (13,382 tokens)." +
+			" credit rates (cached input 1.05/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-glm5.3-flash row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth).",
 	},
 	"mimo-v2.6-flash": {
 		name: "MiMo-V2.6-Flash",
 		input: ["text", "image"],
 		reasoning: true,
+		cost: { input: 0, output: 0, cacheRead: 0.14, cacheWrite: 0 },
 		contextWindow: 1_048_576,
 		maxTokens: 131_072,
 		reasoningEffortValues: [...FULL_EFFORT_LADDER],
@@ -741,7 +818,8 @@ export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 		note:
 			"reasoningEffortValues none..max: the 2026-10-14 card said 'none turns it off · low to max' with 'minimal applied as low and xhigh as max', and the live GET https://api.nan.builders/v1/models (checked 2026-12-11) publishes the full acceptance list — none, minimal, low, medium, high, xhigh, max — so the catalog declares every level the gateway accepts and lets the map below record what each one is applied as. " +
 			"contextWindow 1,048,576, not the endpoint's 1,050,000: the wire advertises that window but does not enforce it — four boundary probes on 2026-12-11 (issue #73, second comment) all answered HTTP 200 with `prompt_tokens: 1,048,570` and a truncated tail, so the gateway clamps input at 2^20 = 1,048,576. The measurement wins over the endpoint for this one cell, and src/fetch-models.ts carries the same number as MEASURED_PINS so the runtime cannot serve the advertised figure. " +
-			"thinkingLevelMap { off: \"none\", minimal: \"low\" } (live re-probe 2026-10-14): the docs at the time called the parameter 'accepted, depth not adjustable', but the gateway makes it effective at the off end — `none` gave 0 reasoning tokens / a full answer, while `low` gave 22 reasoning tokens and omitting the parameter gave 17. Measured behavior wins over the docs, so `thinking: off` sends reasoning_effort:\"none\" and actually disables reasoning. The `minimal` entry carries the card's own application ('minimal is applied as low') into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `low` instead of the literal alias. Billing is membership-included (credit-standard), and its limits are pinned rather than mirrored because a truncated tail is worse than a compacted context.",
+			"thinkingLevelMap { off: \"none\", minimal: \"low\" } (live re-probe 2026-10-14): the docs at the time called the parameter 'accepted, depth not adjustable', but the gateway makes it effective at the off end — `none` gave 0 reasoning tokens / a full answer, while `low` gave 22 reasoning tokens and omitting the parameter gave 17. Measured behavior wins over the docs, so `thinking: off` sends reasoning_effort:\"none\" and actually disables reasoning. The `minimal` entry carries the card's own application ('minimal is applied as low') into the map pi reads for every level (issue #99 advisory A1's resolution rule), so a `minimal` request reaches the gateway as `low` instead of the literal alias. Billing is membership-included (credit-standard), and its limits are pinned rather than mirrored because a truncated tail is worse than a compacted context." +
+			" credit rates (cached input 0.14/Mtok): the maintainer's Credit packs dashboard (HTML supplied 2026-12-22, its data-testid=rate-model-mimo-v2.6-flash row prices cached input per 1M tokens) — cost.cacheRead/cacheWrite carry those credit figures so pi-ai's cache-warming economics can evaluate refreshes on this model, while input/output stay 0 under the NAN_CATALOG_COST credit-pool policy (pi's USD estimator remains inapplicable; /v1/usage remains the billing truth).",
 	},
 	"qwen3.6": {
 		name: "Qwen3.6 35B-A3B",

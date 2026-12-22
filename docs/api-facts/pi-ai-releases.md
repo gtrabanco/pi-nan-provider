@@ -47,7 +47,24 @@
   live in `test/pi-ai-1-11-0-contract.test.ts` (RED on 1.10.0 by construction;
   8 pass). Adopt-later candidates are recorded in the session receipt
   (log-session) and in the docs/LOGS.md entry; the release procedure is
-  codified in `.pi/skills/pi-sdk-reverify`.
+  codified in `.pi/skills/pi-sdk-reverify`. **Adopted same-day (owner-approved
+  live batch, 2026-12-22; probes on deepseek-v4-flash + qwen4-35b-a3b, every
+  arm HTTP 200 with cached_tokens reported, plus the write→replay TTL probe
+  hitting at +290s):** (1) the Claude 5.5 trio carries the Anthropic cache
+  family — cacheCompat (cacheControlFormat anthropic, supportsLongCacheRetention,
+  promptCacheKeyMode enabled) + promptCache {short:300, long:3600} — so
+  pi-coding-agent's cache-warmer schedules its max_tokens:1 refresh and the
+  sanitizer preserves the injected cache_control blocks; (2) cost.cacheRead/
+  cacheWrite carry the dashboard CREDIT rates (18 models; USD slots stay 0)
+  so the warming economics gate opens; (3) midConvoToolAdditions (#58-bis)
+  ON for deepseek-v4-flash, qwen4-35b-a3b, qwen4-max after the tools-appear-
+  mid-conversation arms answered 200 with tool_calls emitted; (4) NOT adopted,
+  with evidence: session-affinity headers catalog-wide (the gateway accepts
+  cache_fields but the affinity headers have no schema surface and no measured
+  benefit) and chatTemplateKwargs thinking variables (the gateway's only
+  documented variable is enable_thinking, an exact alias of reasoning_effort
+  none we already send). The probe battery is pinned in
+  test/nan-cache-affinity-catalog.test.ts.
 
 - **pi 1.10.0 / pi-ai 1.10.0 compat** (verified 2026-12-12; devDependencies
   1.9.1 → 1.10.0, package 1.9.5 → **1.10.0** because pi shipped a minor, peer
