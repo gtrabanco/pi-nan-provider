@@ -8,7 +8,7 @@
 Registers the `nan` provider via `pi.registerProvider()` using NaN's OpenAI-compatible API (`https://api.nan.builders/v1`), the five native media tools (`nan_tts`, `nan_stt`, `nan_embed`, `nan_rerank`, `nan_voices`) via `pi.registerTool()` ([#85](https://github.com/gtrabanco/pi-nan-provider/issues/85)), the deferred `nan_feedback` tool with its thin published `nan-feedback` skill ([#119](https://github.com/gtrabanco/pi-nan-provider/issues/119)), and the twelve deferred `nan_gpu_*` tools / `/nan-gpu` command for NaN Dedicated GPU ([#120](https://github.com/gtrabanco/pi-nan-provider/issues/120)).
 
 > [!NOTE]
-> **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.10.0 / pi-ai 1.10.0**; the peer floor only rises on pi minor realigns.
+> **Requirements:** pi **≥ 1.4.0** (peer range `^1.4.0`). The package is verified against **pi 1.11.0 / pi-ai 1.11.0**; the peer floor only rises on pi minor realigns.
 
 
 ## 🚀 Quick Start
