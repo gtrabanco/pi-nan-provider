@@ -362,10 +362,7 @@ uno cite una versión o requisito que el otro no lleve.
    cualquier divergencia es un error. Solo se comparan los niveles: el texto de
    cada encabezado difiere por traducción (issue #72), así que la versión con
    `.*` nunca puede quedar vacía.
-4. **El badge `[![Version]…)]` en cada README debe cuadrar con `package.json/version`.**
-   El badge es un escudo visual: si el README dice `1.5.3` y `package.json` va en `1.5.4`,
-   alguien lo verá desfasado.
-5. **Cita el peer floor real, no la historia.** El peer range se actualiza con cada
+4. **Cita el peer floor real, no la historia.** El peer range se actualiza con cada
    release de pi: lee `package.json` peerDependencies, no AGENTS.md (que documenta
    releases históricos y puede quedar obsoleto). Para este paquete: el floor es
    `^1.4.0` (desde package 1.5.0), verificado contra pi 1.8.0 / pi-ai 1.8.0.
@@ -392,7 +389,6 @@ uno cite una versión o requisito que el otro no lleve.
 **Checklist antes de push:**
 
 - [ ] `rg -o "^#{2,4} " README.md` ↔ `rg -o "^#{2,4} " README.es.md` (misma estructura de niveles; el texto difiere por traducción, issue #72)
-- [ ] Badge `version-X.Y.Z-blue` coincide con `package.json/version`
 - [ ] Peer range de README = `package.json` `peerDependencies`
 - [ ] Todas las filas de la tabla Features tienen código correspondiente
 - [ ] `bun test` pasa, `bun run typecheck` limpio

@@ -126,5 +126,5 @@ console.log(
 );
 console.log(`release: package.json -> ${decision.version}`);
 console.log(
-  "release: next steps — update both README version badges, run `bun run fmt`, commit, push (pre-push gate) and let CI publish.",
+  "release: next steps — run `bun run fmt`, commit, push (pre-push gate) and let CI publish.",
 );
