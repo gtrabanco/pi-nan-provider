@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.11] - 2026-12-22
+
+### Added
+
+- Adopt pi-ai 1.11.0 cache family for NaN: the Claude 5.5 trio carries Anthropic cache typing (cacheControlFormat anthropic + supportsLongCacheRetention + promptCacheKeyMode enabled) with promptCache {short:300, long:3600} so pi's cache-warmer schedules refreshes; the sanitizer preserves injected cache_control blocks on text parts; cost.cacheRead/cacheWrite carry the dashboard per-1M credit rates on the 16 credit-billed models (USD slots stay 0, /v1/usage remains the billing truth); supportsMidConvoToolAdditions true on the #58-bis-probed ids (deepseek-v4-flash, qwen4-35b-a3b, qwen4-max). (#128)
+- Adopt pi-ai 1.11.0 cache family on NaN: the Claude 5.5 trio carries the Anthropic prompt-cache typing (cacheControlFormat anthropic, supportsLongCacheRetention, promptCacheKeyMode enabled) plus promptCache TTL tiers {short:300, long:3600} so pi's cache-warmer schedules its max_tokens:1 refreshes; cost.cacheRead/cacheWrite now carry the per-1M CREDIT rates from the maintainer's Credit packs dashboard (16 credit-billed models, membership models stay 0, USD slots stay 0) so the warming economics gate opens; midConvoToolAdditions (#58-bis) ON for deepseek-v4-flash, qwen4-35b-a3b and qwen4-max after the owner-approved live probes (cache_control/prompt_cache_key accepted with cached_tokens reported, tools appearing mid-conversation answered 200 with tool_calls); the sanitizer now preserves injected cache_control labels on text parts and tools while keeping the strict shape byte-identical for unlabeled models. (#128)
+
 ## [1.10.10] - 2026-12-21
 
 ### Added
