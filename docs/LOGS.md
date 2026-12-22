@@ -4752,3 +4752,10 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 ## 2026-12-22T18:51:05Z — main — narrative
 - **Commits:** 8 (`2813021f…8409d896`)
 - **Files:** 24 files
+
+## 2026-12-22T18:55:00Z — main — narrative
+- **Summary:** Session wrapped: pi 1.11.0 re-verification + the owner-approved cache-family adoption packaged into PR #129 (#128); issue #73 updated with the 2026-12-22 prompt-cache findings; a local `bun run release` stamp colliding with npm's already-published 1.10.10 was detected and reverted. Gates green throughout (1297 pass / 0 fail, typecheck clean).
+- **Decisions:** compat route over /v1/messages (auto-cache measured vs explicit-block needed); credit rates into cost.cacheRead/cacheWrite (the warming economics reads only those two fields); chatTemplateKwargs $var closed — the gateway's only variable is enable_thinking ≡ reasoning_effort none we already send; the stray local release stamp reverted because npm already carries 1.10.10 from the bot.
+- **→ Next:** merge PR #129 (forge: OPEN, awaiting human merge); resolve the #128 changeset duplication (branch copy c00b7498 vs the owner's main copy 182e9dbf — same change, keep one); reconcile local main with origin (the bot's 303fb24 is absent locally); then `bun run release` stamps 1.10.11.
+- **Timestamp:** 2026-12-22T18:55:00Z
+- **Branch:** main
