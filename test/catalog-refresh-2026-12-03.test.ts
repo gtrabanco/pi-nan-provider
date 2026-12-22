@@ -66,12 +66,14 @@ describe("catalog refresh 2026-12-03 (issue #56 F2)", () => {
 		expect(hy4?.maxTokens).toBe(64_000);
 		expect(hy4?.reasoning).toBe(true);
 		expect(hy4?.input).toEqual(["text", "image"]);
-		expect(hy4?.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+		// 2026-12-22: cacheRead 2.1 carries the dashboard credit rate; USD slots 0.
+		expect(hy4?.cost).toEqual({ input: 0, output: 0, cacheRead: 2.1, cacheWrite: 0 });
 	});
 
-	test("every entry's provider-consumed cost stays pinned to 0 across the refresh", () => {
+	test("every entry's USD cost stays pinned to 0 across the refresh (credit rates fill the cache slots)", () => {
 		for (const entry of NAN_GENERATED_MODELS) {
-			expect(entry.cost).toEqual({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+			expect(entry.cost.input, entry.id).toBe(0);
+			expect(entry.cost.output, entry.id).toBe(0);
 		}
 	});
 

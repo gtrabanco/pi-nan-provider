@@ -1,4 +1,70 @@
-# pi / pi-ai release compat receipts (1.0.0 → 1.10.0)
+# pi / pi-ai release compat receipts (1.0.0 → 1.11.0)
+
+- **pi 1.11.0 / pi-ai 1.11.0 compat** (verified 2026-12-22; devDependencies
+  1.10.0 → 1.11.0; **no release implied yet** — no `src/` or shipped-surface
+  change, so nothing to publish until real user-facing work lands; peer range
+  unchanged at `^1.4.0` because nothing this package consumes needs 1.11.0).
+  **No `src/` change comes from the release and no live probe was run (zero
+  quota):** the tarball diff (`npm pack`, 1.10.0 vs 1.11.0, `cmp` per file)
+  shows pi-ai's wire surface byte-identical — `dist/index.js`,
+  `dist/api/openai-completions.js`, `dist/api/simple-options.js`,
+  `dist/utils/transcript.js`, `dist/utils/overflow.js`, `dist/types.d.ts`,
+  `dist/index.d.ts` — so the #58 re-verification trigger does NOT fire.
+  What moved around it, inert for NaN's `openai-completions` route:
+  (a) pi-ai `dist/utils/retry.js` adds the retryable
+  `schema_enforcement_failed` pattern (Claude 5.6 strict-schema stop reason;
+  `
+  "is not supported, because it is not a JSON Schema keyword"` detection +
+  session-scoped non-strict resend in the new `dist/api/strict-tool-rejections.js`)
+  plus websocket/codex-limit transport wordings — NaN's `qwen3.6` never sends
+  Anthropic strict tools, and our truncated-stream breaker contract is pinned
+  green in `test/pi-ai-1-11-0-contract.test.ts`;
+  (b) `dist/models.js` adds decision/image model entries (`type:` classifier
+  /image, `classifierModelOverrides`/`imageModelOverrides`), exports
+  `mergeHeaders` (case-insensitive header merge, also fixes `models.json`
+  override headers losing to extension headers) and the #11692 fix (checking a
+  provider's auth no longer refreshes an expired OAuth token);
+  (c) `dist/providers/compat-schema.js` adds `thinkingConfig` (`level` /
+  `budget`) and `requiresToolCallId` compat keys and expands the
+  `supportsStrictMode` note — the Gemini served-without-version family
+  (`gemini-helium`, `gemini-pro-latest`) needed all three; NaN routes only
+  `openai-completions`/`openai-responses`, so none is reachable, but the
+  thinkingTokenBudget open candidate (qwen4-35b-a3b) now has a schema-backed
+  field family to probe against;
+  (d) `dist/identity.js` sends a client token in `User-Agent` to pi.dev
+  first-party hosts only — irrelevant to the NaN gateway;
+  (e) pi-coding-agent `core/model-resolver.js` gains provider
+  `getDefaultModelId()` recommendations + `findProviderDefault` (NaN has no
+  built-in row in `defaultModelPerProvider`, so selection stays
+  saved-preference → first available), `core/extensions/loader.js` drops
+  `normalizeUnicodeSpaces` (this package never used it),
+  `core/provider-composer.js` routes classifiers/images by declared
+  implementation (`chatApis`/`imageApis`/`classifierApis`),
+  `core/extensions/types.d.ts` adds `ToolDefinition.directCallError` — useful
+  later for the deferred GPU/feedback tools' codemode UX, not adopted now.
+  Empirically the gate passed with the bump and no `src/` edit: `bun install`
+  + `bun test` (pre-change suite) + `bun run typecheck` exit 0. The new floors
+  live in `test/pi-ai-1-11-0-contract.test.ts` (RED on 1.10.0 by construction;
+  8 pass). Adopt-later candidates are recorded in the session receipt
+  (log-session) and in the docs/LOGS.md entry; the release procedure is
+  codified in `.pi/skills/pi-sdk-reverify`. **Adopted same-day (owner-approved
+  live batch, 2026-12-22; probes on deepseek-v4-flash + qwen4-35b-a3b, every
+  arm HTTP 200 with cached_tokens reported, plus the write→replay TTL probe
+  hitting at +290s):** (1) the Claude 5.5 trio carries the Anthropic cache
+  family — cacheCompat (cacheControlFormat anthropic, supportsLongCacheRetention,
+  promptCacheKeyMode enabled) + promptCache {short:300, long:3600} — so
+  pi-coding-agent's cache-warmer schedules its max_tokens:1 refresh and the
+  sanitizer preserves the injected cache_control blocks; (2) cost.cacheRead/
+  cacheWrite carry the dashboard CREDIT rates (18 models; USD slots stay 0)
+  so the warming economics gate opens; (3) midConvoToolAdditions (#58-bis)
+  ON for deepseek-v4-flash, qwen4-35b-a3b, qwen4-max after the tools-appear-
+  mid-conversation arms answered 200 with tool_calls emitted; (4) NOT adopted,
+  with evidence: session-affinity headers catalog-wide (the gateway accepts
+  cache_fields but the affinity headers have no schema surface and no measured
+  benefit) and chatTemplateKwargs thinking variables (the gateway's only
+  documented variable is enable_thinking, an exact alias of reasoning_effort
+  none we already send). The probe battery is pinned in
+  test/nan-cache-affinity-catalog.test.ts.
 
 - **pi 1.10.0 / pi-ai 1.10.0 compat** (verified 2026-12-12; devDependencies
   1.9.1 → 1.10.0, package 1.9.5 → **1.10.0** because pi shipped a minor, peer

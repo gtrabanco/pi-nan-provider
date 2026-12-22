@@ -266,9 +266,20 @@ describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
 		expect(declaredFalse).toBe(OFF_MODEL_IDS.length);
 	});
 
-	test("no entry declares supportsMidConvoToolAdditions (S3: not adopted)", () => {
+	test("only the #58-bis-probed ids declare supportsMidConvoToolAdditions (2026-12-22 batch)", () => {
+		// The tools half of the gate shipped unadopted in the #58 closure (S3);
+		// the 2026-12-22 owner-approved battery measured it on the two models
+		// the owner named plus the membership flagship qwen4-max. Absent stays
+		// OFF (unmeasured), same policy as the system flag.
+		const BIS_ON_IDS = ["deepseek-v4-flash", "qwen4-35b-a3b", "qwen4-max"];
 		for (const entry of NAN_GENERATED_MODELS) {
-			expect(entry.compat ?? {}).not.toHaveProperty("supportsMidConvoToolAdditions");
+			const declared = (entry.compat ?? {}) as Record<string, unknown>;
+			if (BIS_ON_IDS.includes(entry.id) || BIS_ON_IDS.some((id) => entry.id === `${id}-responses`)) {
+				// twins copy their base's flags (none of the three has one today)
+				expect(declared.supportsMidConvoToolAdditions, entry.id).toBe(true);
+			} else {
+				expect(declared, `${entry.id} stays undeclared`).not.toHaveProperty("supportsMidConvoToolAdditions");
+			}
 		}
 	});
 

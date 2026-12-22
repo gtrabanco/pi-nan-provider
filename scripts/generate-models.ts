@@ -53,11 +53,25 @@ const CATALOG_SOURCE = "scripts/manual-overrides.ts";
  * so the generated entry is the single place that value can come from.
  */
 function buildCompat(override: ManualModelOverride | undefined): typeof NAN_COMPAT {
-	const compat: typeof NAN_COMPAT = { ...NAN_COMPAT };
+	const compat = { ...NAN_COMPAT } as typeof NAN_COMPAT & {
+		supportsMidConvoToolAdditions?: boolean;
+		cacheControlFormat?: "anthropic";
+		supportsLongCacheRetention?: boolean;
+		promptCacheKeyMode?: "auto" | "disabled" | "enabled";
+	};
 	if (override?.maxTokensField) compat.maxTokensField = override.maxTokensField;
 	if (override?.midConvoSystemMessages !== undefined) {
 		compat.supportsMidConvoSystemMessages = override.midConvoSystemMessages;
 	}
+	// The #58-bis half: ABSENT stays off the wire object (pi-ai treats an unset
+	// flag as false; the catalog records only measured claims). The NAN_COMPAT
+	// seed's false placeholder is overwritten only when an override settles it.
+	if (override?.midConvoToolAdditions !== undefined) {
+		compat.supportsMidConvoToolAdditions = override.midConvoToolAdditions;
+	} else {
+		delete (compat as { supportsMidConvoToolAdditions?: boolean }).supportsMidConvoToolAdditions;
+	}
+	if (override?.cacheCompat) Object.assign(compat, override.cacheCompat);
 	return compat;
 }
 
@@ -127,6 +141,13 @@ const NAN_COMPAT = {
 	// three exceptions pin `false` through MANUAL_OVERRIDES: `deepseek-v4-pro`
 	// follows upstream (#12658) and `hy4`/`hy4-flash` were never probed.
 	supportsMidConvoSystemMessages: true,
+	// The tools half of the mid-conversation gate (pi-ai requires BOTH flags for
+	// in-place tool additions). Catalog-wide OFF by default: only models whose
+	// MANUAL_OVERRIDES entry carries midConvoToolAdditions: true declare it
+	// (the #58-bis battery, owner-approved 2026-12-22). Declared here so the
+	// shared type admits the key; the default value is overwritten per model in
+	// buildCompat only when the override sets it.
+	supportsMidConvoToolAdditions: false as boolean,
 };
 
 /**
@@ -140,7 +161,7 @@ const NAN_COMPAT = {
 const NAN_CATALOG_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
 
 const NAN_COST_NOTE =
-	"cost 0 on every model: NaN bills a credit pool (1 credit ≈ 0.026 €) rather than per-token USD, so pi's per-token cost estimate does not apply. GET /v1/usage reports credits consumed per model, not a unit price. A confirmed per-token price overrides this through MANUAL_OVERRIDES.cost (delete NAN_CATALOG_COST in scripts/generate-models.ts to adopt it).";
+	"cost: input/output stay 0 — NaN bills a credit pool (1 credit ≈ 0.026 €), not per-token USD, so pi's USD cost estimate does not apply; GET /v1/usage reports credits consumed per model. 2026-12-22 refinement (maintainer's Credit packs dashboard HTML): cost.cacheRead/cacheWrite carry the per-1M CREDIT rates for cached input and its cache-write premium where the dashboard prices them, because pi-ai's cache-warming economics (evaluateCacheWarming) read exactly those two fields to decide whether a refresh pays for itself; membership-included models keep all four at 0. A confirmed per-token price still overrides through MANUAL_OVERRIDES.cost (delete NAN_CATALOG_COST in scripts/generate-models.ts to adopt it).";
 
 const NAN_COMPAT_NOTE =
 	"compat matches the maintainer's working ~/.pi/agent/models.json LiteLLM config for api.nan.builders (2026-09-04): supportsDeveloperRole false, supportsReasoningEffort true, maxTokensField max_tokens. NaN's docs example sets only supportsDeveloperRole: true and is not battle-tested. supportsFinishReason true (2026-09-13, issue #2): the LiteLLM gateway intermittently closes SSE streams before emitting finish_reason; with true pi-ai raises 'Stream ended without finish_reason', which matches pi-ai's retryable-provider pattern ('ended without') and is retried automatically, whereas false silently synthesized stop/toolUse and stalled the turn mid-answer. supportsUsageInStreaming true (2026-09-16, issue #7): NaN's published schema is silent about stream_options, but the live gateway honors it — two identical streaming calls per model, differing only in stream_options: { include_usage: true }, returned 0 usage chunks without it and exactly 1 with it (prompt/completion/reasoning/cached token counts) on deepseek-v4-flash, glm5.3-flash, qwen3.6, mimo-v2.5 and gemma4, and a real pi session then recorded token counts where it recorded zeros. pi-ai only sends stream_options when this is not false, and the sanitizer forwards it when the model declares true, so chat models opt in by default and usage is reported (issue #4). A model that does not report streaming usage can still opt out per model with a models.json compat override (supportsUsageInStreaming: false); the sanitizer then strips stream_options and the payload stays strict. supportsMidConvoSystemMessages true (issue #58, maintainer-approved probe 2026-12-03): collapsing a mid-conversation system message into the leading prompt rewrites the request head and costs the prompt cache — measured on deepseek-v4-flash at 0/408 cached tokens collapsed vs 256/408 in place, with an offline corpus of 79,948 turns showing 94.3% of delta turns losing more than five cache-hit points against 6.3% of the control — and pi-ai 1.8.0 already declares the flag true in 13 of its own provider families. The three exceptions pin false through MANUAL_OVERRIDES (deepseek-v4-pro follows upstream #12658; hy4 and hy4-flash were not probed). NAN_MIDCONVO_SYSTEM=0 turns the catalog value off at read time and a per-model models.json compat override wins last.";
@@ -189,6 +210,7 @@ function buildEntry(modelId: string, override: ManualModelOverride): GeneratedMo
 			? { reasoningEffortValues: [...override.reasoningEffortValues] }
 			: {}),
 		...(override.thinkingLevelMap ? { thinkingLevelMap: { ...override.thinkingLevelMap } } : {}),
+		...(override.promptCache ? { promptCache: { ...override.promptCache } } : {}),
 		...(override.api !== undefined ? { api: override.api } : {}),
 		...(override.toolsRequireEffortNone !== undefined
 			? { toolsRequireEffortNone: override.toolsRequireEffortNone }

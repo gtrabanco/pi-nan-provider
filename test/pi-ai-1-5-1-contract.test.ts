@@ -119,11 +119,17 @@ describe("pi-ai 1.5.1 contract — empty tools array is never sent to NaN (#1184
 	}
 
 	test("the catalog never sets the 1.5.1 compat opt-outs — pi-ai defaults govern NaN", () => {
+		// 2026-12-22: promptCacheKeyMode "enabled" is SET on the Claude 5.5 trio
+		// (the #58-bis/cache adoption) — these are deliberate cache keys, not the
+		// 1.5.1 opt-outs. The rest of the catalog stays untouched.
+		const CLAUDE_CACHE_IDS = new Set(["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]);
 		for (const id of NAN_GENERATED_MODELS.map((e) => e.id)) {
 			const compat = modelFor(id).compat ?? {};
 			expect(compat.requiresToolsWithToolHistory).toBeUndefined();
 			expect(compat.requiresNonNullAssistantContent).toBeUndefined();
-			expect(compat.promptCacheKeyMode).toBeUndefined();
+			if (!CLAUDE_CACHE_IDS.has(id)) {
+				expect(compat.promptCacheKeyMode, id).toBeUndefined();
+			}
 		}
 	});
 });
