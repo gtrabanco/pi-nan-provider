@@ -50,16 +50,12 @@ describe("provider attribution header", () => {
 			id: "m",
 			api: "openai-completions",
 		} as { id: string; api: string; headers?: Record<string, string> });
-		expect(attributed.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(
-			providerAttributionHeaderValue(),
-		);
+		expect(attributed.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 	});
 
 	test("every baseline chat model carries the header", () => {
 		for (const model of baselineModels(SOURCE)) {
-			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(
-				providerAttributionHeaderValue(),
-			);
+			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 		}
 	});
 
@@ -72,9 +68,7 @@ describe("provider attribution header", () => {
 		expect(merged.matched).toContain(firstCatalogId);
 		expect(merged.unknown).toContain("brand-new-model");
 		for (const model of merged.models) {
-			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(
-				providerAttributionHeaderValue(),
-			);
+			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 		}
 	});
 
@@ -89,9 +83,7 @@ describe("provider attribution header", () => {
 
 	test("baseline image models carry the header and the image request path merges it", () => {
 		for (const model of baselineImageModels(SOURCE)) {
-			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(
-				providerAttributionHeaderValue(),
-			);
+			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 		}
 	});
 
@@ -125,9 +117,7 @@ describe("provider attribution telemetry gate", () => {
 			} as { id: string; api: string; headers?: Record<string, string> });
 			expect(attributed.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBeUndefined();
 			// The version itself is still resolvable — only the header is gated.
-			expect(providerAttributionHeaderValue()).toBe(
-				`gtrabanco/pi-nan-provider@${packageVersion()}`,
-			);
+			expect(providerAttributionHeaderValue()).toBe(`gtrabanco/pi-nan-provider@${packageVersion()}`);
 		} finally {
 			configureProviderAttribution(() => true);
 		}
@@ -157,9 +147,9 @@ describe("provider attribution telemetry gate", () => {
 			baseUrl: NAN_PROVIDER.baseUrl,
 			envVars: NAN_PROVIDER.envVars,
 		});
-		expect(
-			(provider.getAllModels?.() ?? [])[0]?.headers?.[PROVIDER_ATTRIBUTION_HEADER],
-		).toBe(providerAttributionHeaderValue());
+		expect((provider.getAllModels?.() ?? [])[0]?.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(
+			providerAttributionHeaderValue(),
+		);
 
 		try {
 			configureProviderAttribution(() => false);
@@ -198,12 +188,7 @@ describe("attribution opt-out (pi 1.7 removed the telemetry setting)", () => {
 	});
 
 	test("the env opt-out overrides an explicit legacy opt-in", () => {
-		expect(
-			enabled(
-				{ enableInstallTelemetry: true },
-				{ [PROVIDER_ATTRIBUTION_OPTOUT_ENV]: "1" },
-			),
-		).toBe(false);
+		expect(enabled({ enableInstallTelemetry: true }, { [PROVIDER_ATTRIBUTION_OPTOUT_ENV]: "1" })).toBe(false);
 	});
 
 	test("falsy env values leave the header on", () => {

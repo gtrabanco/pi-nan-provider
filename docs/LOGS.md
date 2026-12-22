@@ -79,7 +79,7 @@ premise re-verified against the live endpoint → `proceed`.
   gap the differential caught, since three chat rows publish only the former.
   `NON_CHAT_MODES` gains `image_generation`/`video_generation`.
   `deriveThinkingLevelMap` implements the cited rule (`supports_none_reasoning_
-  effort` → `off: none|minimal`, no flag/ladder → no map, identity entries only
+effort` → `off: none|minimal`, no flag/ladder → no map, identity entries only
   for the opt-in levels the row declares), and placeholders take the wire's
   `reasoning`, `input` and ladder. `MEASURED_PINS` pins `mimo-v2.6-flash` at
   2^20 = 1,048,576 over the advertised 1,050,000.
@@ -200,7 +200,7 @@ carrier.
   the four findings; closes #84 verify advisory 2 (429/520/524/525 shapes now
   pinned) and pins advisory 1's fix (single-source ledger row).
 - **`docs/fix/` unit ledgers tracked by default** (.gitignore negation replaces
-  the per-unit `git add -f` escape hatch — closes #64-A4's *postpone*
+  the per-unit `git add -f` escape hatch — closes #64-A4's _postpone_
   decision): ~9 unit dirs + `docs/features/` committed so clones can audit
   every EXTERNAL VERIFY receipt.
 - 1.9.1 PATCH bump (package, CHANGELOG entry, README badges).
@@ -265,7 +265,7 @@ samples, no regression); `runner docs-generate` PASS (3 unchanged).
   compat" entry + the 1.8.0 bullet relabeled "the baseline before 1.9.0".
 - Gates: `bun test` → **811 pass / 0 fail / 4547 expect / 63 files** (800 before,
   +11); `bun run typecheck` exit 0; README heading parity exit 0; `runner
-  docs-generate` → PASS, 0 files written (no drift).
+docs-generate` → PASS, 0 files written (no drift).
 
 **Next step**: owner verdict (external verify) on the three commits
 (`da5f33f` ledgers, `f34ee47` bump + contract tests, `ad403e8` docs, `65e95d8`
@@ -348,8 +348,8 @@ evidence); then push and release per the version policy.
   advisory 4 split — the `CHANGELOG.md` clause fixed, the run-dependent
   `~190 ms` figures kept with their PE-002 provenance (recorded `n/a`).
 - **Blocker root cause** (`test/nan-images.test.ts:891`): the ratio guard
-  timed one cold subject sample against a best-of-3 reference *and ran the
-  reference first*, so the reference's ~6 MiB of garbage landed inside the
+  timed one cold subject sample against a best-of-3 reference _and ran the
+  reference first_, so the reference's ~6 MiB of garbage landed inside the
   subject's window. `bun test` failed **4 of 10** head runs (724 → 723 pass)
   while `f3b2d48` stayed **3/3 green at 721 pass** under the same load.
 - **Fix**: subject timed first, best-of-5, against a best-of-5 reference with
@@ -381,7 +381,7 @@ evidence); then push and release per the version policy.
 **Done**
 
 - Intent resolved from state first: issue #66 `OPEN` with `Status: proposal — not
-  implemented` and the `Uint8Array.from(atob(...))` loop still at
+implemented` and the `Uint8Array.from(atob(...))` loop still at
   `src/images.ts:408` → `proceed`. Owner instruction: **no `package.json`
   bump** — the change ships inside the in-flight `1.8.3` (`package.json` 1.8.3,
   npm latest 1.8.2).
@@ -428,7 +428,7 @@ evidence); then push and release per the version policy.
 **Done**
 
 - Intent resolved from state first: issue #65 declared `do not start before it
-  merges` for PR #62 and #62 was still open, so the run stopped as `mismatch`
+merges` for PR #62 and #62 was still open, so the run stopped as `mismatch`
   with evidence instead of building on an unmet precondition. After the owner
   merged #62 (`ccc0793`), the unit ran on the rebased `main`.
 - Ledgers cut before code: `docs/fix/issue-65-served-set-pipeline/` (`SPEC.md`
@@ -567,7 +567,7 @@ same audit family are issues #65–#70; the single-pass sanitizer refactor and t
 - **`test/pi-ai-1-8-0-contract.test.ts`** written before the bump (5 failures on
   1.7.0 → 12 green on 1.8.0): version pins, NaN's now-retryable gateway drops
   (`upstream_error: upstream SSE stream failed` #12605, `provider stopped with:
-  malformed_response` #12622), the NaN 400 staying non-retryable, the overflow
+malformed_response` #12622), the NaN 400 staying non-retryable, the overflow
   classifier keeping NaN's 400 opaque, and the mid-conversation system message
   mechanism (collapse without the flag, in place with it).
 - **§4 NOT adopted:** `supportsMidConvoSystemMessages` needs the AGENTS.md
@@ -610,7 +610,7 @@ previous session's A3 (2:1 / 1:2 image canvases) is still an owner call.
   verify receipts recorded; fixed what deserved fixing, everything else
   recorded with dated dispositions in the unit's decisions.
 - A1 fixed (`fix(images): fail with the rule instead of a TypeError for
-  non-strings`): the two exported validators (`validateNanImageSize`,
+non-strings`): the two exported validators (`validateNanImageSize`,
   `nanImageSizeForAspectRatio`) now guard non-strings and raise the rule the
   value broke instead of a `.trim()` TypeError; the resolver's precedence
   tiers untouched and pinned; differential vs the `134a2a8` worktree
@@ -618,7 +618,7 @@ previous session's A3 (2:1 / 1:2 image canvases) is still an owner call.
 - A4 turned out to be a **record error**, not a README misstatement:
   pi-ai 1.7's `openai-completions.streamSimple` (:457-462) runs
   `buildBaseOptions` → `clampMaxTokensToContext(options?.maxTokens ??
-  model.maxTokens)` — real sessions always send a clamped budget; only the
+model.maxTokens)` — real sessions always send a clamped budget; only the
   bare `stream()` leaves it off. The AGENTS.md bullet and the contract-test
   comment that denied this were corrected and the `streamSimple` budget is
   now pinned by a new contract test. README (EN/ES) re-verified correct —
@@ -644,7 +644,7 @@ previous session's A3 (2:1 / 1:2 image canvases) is still an owner call.
   `<agentDir>/nan-cache-anomalies.jsonl` when the #17 signature repeats. Bursts
   record the pair once; a write failure never breaks a stream.
 - New `src/debug-report.ts` + `src/debug-command.ts`: `/nan-debug [topic]
-  [--window N] [--out file] [--emit]` reads session JSONL plus the anomaly
+[--window N] [--out file] [--emit]` reads session JSONL plus the anomaly
   capture, writes a redacted report (`README.md`, `anonymized_usage.jsonl`,
   `turns.jsonl`, `anomalies.jsonl`, `metadata.json`), prints a preview and
   writes the zip only with `--emit`. `--window` is the only network path and
@@ -744,7 +744,7 @@ previous session's A3 (2:1 / 1:2 image canvases) is still an owner call.
   identical 376/0/1662/35 and typecheck 0.
 - Published-surface check: `unpkg.com/nan-mcp-server@1.5.0/server.js` → 10
   tools (`get_usage` the only addition); base-copy `bun run
-  check-nan-mcp-server` reproduces issue #40's `breaking: false` verdict.
+check-nan-mcp-server` reproduces issue #40's `breaking: false` verdict.
 
 **Next**
 
@@ -916,7 +916,7 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Next**
 
 - Owner verdict (external verify) on commits `ed3dbe2`, `dadc6bf`, `48577e7`
-  + this evidence commit; nothing pushed.
+  - this evidence commit; nothing pushed.
 
 ## 2026-11-18 — issue #35 S11 (owner order): cf-ray of every response in the report
 
@@ -949,7 +949,7 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Next**
 
 - Owner verdict (external verify) on commits `5336817`, `b9b61ad`, `f4a951b`
-  + this evidence commit, on top of PR #44's branch; nothing pushed.
+  - this evidence commit, on top of PR #44's branch; nothing pushed.
 
 ## 2026-11-21 — issue #45: pi / pi-ai 1.5.1 → 1.6.0 realign
 
@@ -1079,10 +1079,10 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
   the new frozen-citation case) before implementation.
 - GREEN: same suite → 53 pass / 0 fail / 824 expect; `bun test` → 530 pass /
   0 fail / 3009 expect / 41 files (delta = the 1 new test); `bun run
-  typecheck` → exit 0.
+typecheck` → exit 0.
 - Shared-code differential (the freeze lands in a generator import): scratch
   `bun run generate-models` → exit 0, `model-facts catalog validated (13
-  models)`, regenerated-vs-committed diff identical in shape to the pre-batch
+models)`, regenerated-vs-committed diff identical in shape to the pre-batch
   scratch run (fetchedAt + models.dev family renames only). Live tree never
   touched by the generator.
 - Validators re-run for the ledger: O13 rg pair exit 0, heading diff exit 0,
@@ -1183,7 +1183,7 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
   prompt tokens (`input` 2,075 + `cacheRead` 559,232) against a **1,048,576**
   window on the turn right before the first 400 — 53.5 % of the window. The
   estimator answers 625,484 for the same 2,170,428 payload bytes, i.e. it
-  *over*-estimates at 3.867 real bytes/token, so the ÷2.0 correction the issue
+  _over_-estimates at 3.867 real bytes/token, so the ÷2.0 correction the issue
   proposes would fabricate 1,085,214 tokens for a request that is nowhere near
   the ceiling. Escalated as one focused question with four concrete options
   instead of guessing; the owner answered "Create the PR", recorded as D-52-01
@@ -1381,7 +1381,7 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Checks**
 
 - `bun test` → 635 pass / 0 fail / 3420 expect / 48 files; `bun run
-  typecheck` → exit 0; README parity exit 0; second generator run idempotent.
+typecheck` → exit 0; README parity exit 0; second generator run idempotent.
 - Version 1.8.1, CHANGELOG `## [1.8.1]`, badges 1.8.1 in both READMEs.
 
 **Next**
@@ -1447,7 +1447,7 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 **Live-tree note**
 
 - A concurrent session committed `0df02f3` (`docs(agents): new-model mid-convo
-  checklist; drop CLAUDE.md alias`) at 18:06 while this tree was dirty. That
+checklist; drop CLAUDE.md alias`) at 18:06 while this tree was dirty. That
   commit swept in this unit's `AGENTS.md` text and the `package.json` 1.8.1
   bump, and on its own deletes the `CLAUDE.md` alias and its `package.json#files`
   entry. Nothing was reverted; the owner decides whether both land as one
@@ -1495,12 +1495,12 @@ Gate after the extension: 424 tests pass / 0 fail, typecheck exit 0.
 - **`qwen4-35b-a3b` added to the catalog** (package 1.8.2). The NaN docs
   (`#qwen4-35b-a3b`, checked 2026-12-04) and the live `GET /v1/models` list it;
   models.dev provider `nan` does not, so it enters through `MANUAL_ONLY_MODEL_IDS`
-  + a dedicated `MANUAL_OVERRIDES` entry (not `LARGER_MODELS` — it is billed like
-  `gemma4`: membership-included, credits only on packs). Documented values:
-  262,144 context / 65,536 max output (answer capped, reasoning included),
-  text+image, reasoning on with `none` as the off switch →
-  `reasoningEffortValues: ["none"]`, `thinkingLevelMap { off: "none" }`. Without
-  the entry the live merge would hand it the 128K/4K placeholder.
+  - a dedicated `MANUAL_OVERRIDES` entry (not `LARGER_MODELS` — it is billed like
+    `gemma4`: membership-included, credits only on packs). Documented values:
+    262,144 context / 65,536 max output (answer capped, reasoning included),
+    text+image, reasoning on with `none` as the off switch →
+    `reasoningEffortValues: ["none"]`, `thinkingLevelMap { off: "none" }`. Without
+    the entry the live merge would hand it the 128K/4K placeholder.
 - **`supportsMidConvoSystemMessages` probed live 2026-12-04** with the issue #58
   §2 battery (8 calls, reasoning off, max_tokens 16): small head (~3k chars)
   IN-PLACE 200 with 512/624 cached prompt tokens vs COLLAPSE 256/624; large head
@@ -1719,15 +1719,17 @@ Final close attempt. The session has no work to report.
 **Next**
 
 - Delta external verify over O11–O13: `docs/fix/issue-65-served-set-pipeline/
-  external-verify.md` still records the pre-fix state (base `ccc0793` · head
+external-verify.md` still records the pre-fix state (base `ccc0793` · head
   `38748a5`); the next run verifies the correction batch on the new head.
 
 ## 2026-12-08T06:48:11Z — perf/65-served-set-pipeline — manual
+
 - **Commits:** 11 (`fb126917…56aacdb9`)
 - **Files:** 20 files
 - **Summary:** Verified issue #65 end-to-end (EXTERNAL VERIFY, base ccc0793: VERIFIED, 0 blockers, 3 advisories), then folded all three advisories in one correction batch — RED corpus first (test/issue-65-cross-provider-caps.test.ts: red on head, green on a ccc0793 scratch), the caps fix in baselineModels, the jammed factory line split, PE-005's order corrected — with full gates green (721 pass, typecheck 0) and a byte-identical 13-scenario base-vs-head differential. Pushed the branch through 56aacdb, ran triage-issue over the five remaining findings (#73 postponed with dated comment + postponed label + ## Surfaces; F1-F4 stopped for lack of any findings carrier), and confirmed zero fix-now rows exist (status sensor, findings-corpus, carrier probes, review-state all empty).
 - **Decisions:** 1) The advisory-2 fix went into baselineModels in src/fetch-models.ts, NOT provider-factory.ts, so the O5/C6 rg validator (no withLiveCaps/applyLiveCapabilities in provider-factory) stays green; the capped copy is re-marked because catalogBuilt is a WeakMap keyed by object identity. Baking caps inside toModel was rejected: overlay entries would leak stale endpoint limits after a caps reset. 2) Triage refused to invent carriers: F1-F4 stopped for missing intake (no issue number, no ## Findings, no review-findings.md; receipt ids must survive) rather than fabricating ledger rows; #73 got the full postpone verdict with forge-verified state (OPEN). 3) .pi-web/ was committed rather than gitignored only after evidence: no secret-like strings, watcher pid 84592 dead, and package.json.files keeps it out of the npm tarball; F2 (.gitignore) remains an owner option if the watcher restarts.
 - **Next:** Delta external verify (/aw-local-review) over obligations O11-O13 on head 56aacdb — docs/fix/issue-65-served-set-pipeline/external-verify.md still records the pre-fix state (base ccc0793, head 38748a5), so the next run is a delta verdict. Open owner decisions: (a) force-add this unit's SPEC/ledgers/receipt like issue-35's tracked ledgers or leave them disk-only under the docs/ gitignore rule; (b) F2 (.gitignore for .pi-web) and F4 (mergeLiveWithGenerated caps-sync edge) await an explicit go; (c) issue #73 re-confirmation due 2027-03-08 or when NaN answers. PR #74 is OPEN at 56aacdb awaiting merge.
+
 ## 2026-12-08T16:14 — perf/66-image-base64-decode — external verify & correction
 
 **Summary**
@@ -1736,11 +1738,11 @@ External verified issue #66 on the original commit `cffcd36` against base `f3b2d
 
 **Decisions**
 
-1) The fix was one correction batch on all five external-verify findings: the ratio guard reworked (subject best-of-5 first, reference best-of-5, `loopMs / 2` bound, plus a structural source group pinning the wire byte-pair: no `Uint8Array.from(atob` / `Buffer.from(image.data, "base64")`), the ledger augmented with O11 through O15 and ## Log/Evidence rows, three prose corrections applied to AGENTS.md, CHANGELOG.md and src/images.ts (sniffer comment precision, cold-run qualifier on the ~190 ms figures, PE-002 re-measurement note). Gates on 7 consecutive foreground runs (incl. 2 under synthetic CPU load at 8.06): bun test 725 pass / 0 fail, bun run typecheck exit 0. Branch pushed to PR #75 (OPEN, mergeable).
+1. The fix was one correction batch on all five external-verify findings: the ratio guard reworked (subject best-of-5 first, reference best-of-5, `loopMs / 2` bound, plus a structural source group pinning the wire byte-pair: no `Uint8Array.from(atob` / `Buffer.from(image.data, "base64")`), the ledger augmented with O11 through O15 and ## Log/Evidence rows, three prose corrections applied to AGENTS.md, CHANGELOG.md and src/images.ts (sniffer comment precision, cold-run qualifier on the ~190 ms figures, PE-002 re-measurement note). Gates on 7 consecutive foreground runs (incl. 2 under synthetic CPU load at 8.06): bun test 725 pass / 0 fail, bun run typecheck exit 0. Branch pushed to PR #75 (OPEN, mergeable).
 
-2) Triage of the five post-hoc advisories (F1-F5): all legitimate findings, none from an open issue - F1-F3 fixed as one-shot batch (owner consent, gate only, no unit doc), F4 (recibo NEEDS-DECISION) and F5 (.gitignore policy) deferred to owner.
+2. Triage of the five post-hoc advisories (F1-F5): all legitimate findings, none from an open issue - F1-F3 fixed as one-shot batch (owner consent, gate only, no unit doc), F4 (recibo NEEDS-DECISION) and F5 (.gitignore policy) deferred to owner.
 
-3) No unit-level unit-lane / execute-phase workflow applied (no `.agentic-workflow/journal/` carrier - docs/fix/ lives under the repo's docs/ gitignore). The correction batch and one-shot batch were committed directly.
+3. No unit-level unit-lane / execute-phase workflow applied (no `.agentic-workflow/journal/` carrier - docs/fix/ lives under the repo's docs/ gitignore). The correction batch and one-shot batch were committed directly.
 
 **Next**
 
@@ -1748,6 +1750,7 @@ External verified issue #66 on the original commit `cffcd36` against base `f3b2d
 - F5 (.gitignore policy decision): whether `docs/fix/**` should be force-added to the repo. Your call.
 - Remaining audit candidates #67-70 are open issues; no work deferred.
 - PR #75 is OPEN, mergeable, awaiting a human merge.
+
 ## 2026-12-08T16:53Z — fix/63-reasoning-only-circuit-breaker — implementation
 
 **Summary**
@@ -1769,29 +1772,29 @@ files, `bun run typecheck` exit 0.
 
 **Decisions**
 
-1) The printed count is bounded at threshold+1. A probe against the pinned pi-ai
-showed a raw count equal to `429|500|502|503|504|520|524|525` matches
-`RETRYABLE_PROVIDER_ERROR_PATTERN`'s status-code branch, which would silently
-re-arm the very loop the breaker exists to stop; C3 drives the breaker to all
-eight colliding counts and asserts non-retryability through pi-ai's own
-`isRetryableAssistantError`, not through a substring of our choosing.
-2) The outcome is recorded once per stream (memoized, because `result()` and the
-iterator events all reach the same message) and *before* the `stopReason`
-precondition, so a marker-less stream really clears the counter (S6c).
-3) The retryable branch keeps "timed out" on purpose and only drops the static
-"420 s / 45,000-reasoning-character" summary: the marker reports the reason
-only, and the incident had actually hit the 600 s cap.
-4) No sidecar row for breaker events: the issue asks for behaviour, and the
-repo's `.jsonl` carriers exist where an issue asked for them (#35/#49/#58).
-5) No version bump. The first pass cut 1.8.4; the owner corrected it ("este
-issue forma parte de la versión 1.8.3"), which the registry corroborates (npm
-serves 1.8.2, so 1.8.3 is still unpublished). The 1.8.4 markers were reverted,
-both CHANGELOG bullets moved into the existing `[1.8.3]` section (Added →
-Changed → Fixed → Not done) and C10/O10 rewritten to assert the no-bump
-contract.
-6) Differential against a `git archive a776e1f` scratch copy over 11 scenarios:
-0 structural differences (stopReason, usage, responseId, content, received
-chunks); classification differs only where a breaker trips.
+1. The printed count is bounded at threshold+1. A probe against the pinned pi-ai
+   showed a raw count equal to `429|500|502|503|504|520|524|525` matches
+   `RETRYABLE_PROVIDER_ERROR_PATTERN`'s status-code branch, which would silently
+   re-arm the very loop the breaker exists to stop; C3 drives the breaker to all
+   eight colliding counts and asserts non-retryability through pi-ai's own
+   `isRetryableAssistantError`, not through a substring of our choosing.
+2. The outcome is recorded once per stream (memoized, because `result()` and the
+   iterator events all reach the same message) and _before_ the `stopReason`
+   precondition, so a marker-less stream really clears the counter (S6c).
+3. The retryable branch keeps "timed out" on purpose and only drops the static
+   "420 s / 45,000-reasoning-character" summary: the marker reports the reason
+   only, and the incident had actually hit the 600 s cap.
+4. No sidecar row for breaker events: the issue asks for behaviour, and the
+   repo's `.jsonl` carriers exist where an issue asked for them (#35/#49/#58).
+5. No version bump. The first pass cut 1.8.4; the owner corrected it ("este
+   issue forma parte de la versión 1.8.3"), which the registry corroborates (npm
+   serves 1.8.2, so 1.8.3 is still unpublished). The 1.8.4 markers were reverted,
+   both CHANGELOG bullets moved into the existing `[1.8.3]` section (Added →
+   Changed → Fixed → Not done) and C10/O10 rewritten to assert the no-bump
+   contract.
+6. Differential against a `git archive a776e1f` scratch copy over 11 scenarios:
+   0 structural differences (stopReason, usage, responseId, content, received
+   chunks); classification differs only where a breaker trips.
 
 **Next**
 
@@ -1851,7 +1854,7 @@ rides in the still-unreleased 1.8.3.
    loop the breaker exists to stop; C3 drives all eight colliding counts and asserts
    non-retryability through pi-ai's own `isRetryableAssistantError`.
 2. The outcome is memoized per stream (`result()` + iterator events share the message)
-   and recorded *before* the `stopReason === "length"` check, so a marker-less stream
+   and recorded _before_ the `stopReason === "length"` check, so a marker-less stream
    resets the count as the issue calls for.
 3. The retryable message keeps "timed out" on purpose and only drops the static
    "420 s / 45,000-reasoning-character" summary — the marker reports `reason` only,
@@ -1877,7 +1880,6 @@ rides in the still-unreleased 1.8.3.
 - Owner's merge of PR #76.
 - Open owner decision carried from #65: whether `docs/fix/**` should be force-added
   per unit.
-
 
 ## 2026-12-08T17:38Z — fix/63-reasoning-only-circuit-breaker — correction batch
 
@@ -1910,7 +1912,7 @@ fixed in the same batch; advisories 1 and 3 got dated `wontfix` dispositions
 4. Ledgers were extended BEFORE the code (O13–O16, PE-013–PE-015, C12–C14) and
    every row closed with its validator run in the foreground: unit suite
    `21 pass / 0 fail / 116 expect`, full `bun test` `746 pass / 0 fail /
-   4087 expect / 54 files`, `bun run typecheck` exit 0, `D-63-07` recorded.
+4087 expect / 54 files`, `bun run typecheck` exit 0, `D-63-07` recorded.
 5. No version bump (S9 — this issue rides in the still-unreleased 1.8.3), no
    README/AGENTS change needed: neither surface claims anything about the
    report classifier, and both already describe the breaker conditionally.
@@ -2062,6 +2064,7 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
   suspicion 3).
 
 ## 2026-12-08T19:14:34Z — perf/77-test-suite-budget — narrative
+
 - **Commits:** 6 (`8b5591f7…a41b1709`)
 - **Files:** 15 files
 
@@ -2074,12 +2077,12 @@ attempt. The suite cost (~68 s per push) is noted as issue #77.
   proving RED each time before coding (4/8 shim failures, real-sidecar write in
   base, two hook cases failing).
 - Three code units: `src/jsonl-sink.ts` (new, 10 % watermark), `test/agent-dir-
-  isolation.ts` (preload env guard), `.githooks/log-only-push.sh` (strict
+isolation.ts` (preload env guard), `.githooks/log-only-push.sh` (strict
   whitelist).
 - Measured best: 5.62 s on the push window (6.23 s best of 3 on the previous
   window); host load 5.7–7.5 on 6 cores. Issue's 5 s target → not met.
 - PR #78: `perf(suite): amortize the bounded sidecars and isolate the test agent
-  dir (#77)` — `OPEN`, base `main`, head `perf/77-test-suite-budget`, MERGEABLE.
+dir (#77)` — `OPEN`, base `main`, head `perf/77-test-suite-budget`, MERGEABLE.
   Body documents the open item and the two levers.
 
 **Decisions**
@@ -2447,12 +2450,12 @@ span-based walk for failed turns (runs only on errored turns).
 
 **Commits** (local → pushed, 4 on branch `perf/67-debug-report-indexing`):
 
-| sha | message |
-| :--- | :--- |
+| sha     | message                                                                     |
+| :------ | :-------------------------------------------------------------------------- |
 | 4706d60 | perf(debug): index the attempt join and group the report aggregations (#67) |
-| ebf5d53 | docs: record issue #67 planning ledgers, evidence and session entry |
-| fc400b2 | docs(unit): keep issue #67 evidence free of scratch paths |
-| 854426d | docs(release): keep issue #67 in the unreleased 1.8.3 line |
+| ebf5d53 | docs: record issue #67 planning ledgers, evidence and session entry         |
+| fc400b2 | docs(unit): keep issue #67 evidence free of scratch paths                   |
+| 854426d | docs(release): keep issue #67 in the unreleased 1.8.3 line                  |
 
 **PR #79** — https://github.com/gtrabanco/pi-nan-provider/pull/79 (state:
 OPEN, mergeable: MERGEABLE, mergeStateStatus: CLEAN). Body updated via the
@@ -2463,7 +2466,7 @@ Body states 1.8.3, not 1.8.4.
 
 ---
 
-*Automated written using an AI.*
+_Automated written using an AI._
 
 ## 2026-12-09T01:05Z — issue #67: external-verify correction batch (advisories)
 
@@ -2556,7 +2559,7 @@ same-scale re-measurement (PE-009). Docs-only: no `src/`, `test/` or
 
 ---
 
-*Automated written using an AI.*
+_Automated written using an AI._
 
 ## 2026-12-09 — issues #67 and #68
 
@@ -2748,7 +2751,7 @@ then open the PR.
   measurement, native base64 decode with `atob` as the validator, early-exit
   capture, index-over-scan, one composition pass per served set, sidecar
   watermark, a breaker that cannot re-arm, one helper per concern, plus the two
-  measured *non*-wins — #69's fused pass and #52's innocent estimator) and
+  measured _non_-wins — #69's fused pass and #52's innocent estimator) and
   `.pi/skills/typescript-patterns` (SKILL.md + T1–T8: closed value sets,
   tuple-derived unions, exhaustive provenance maps, the required-note override
   table, `satisfies` over an annotation, narrowed `unknown`, bounded recursion,
@@ -2785,7 +2788,7 @@ then open the PR.
   (13 missing sections) and `phase-lint` refused the bold phase bullets
   (`BLOCKED: no-phases`). The unit doc now carries the `legacy` section list and
   the `- [x] P<n> — label` grammar: `unit-doc validate` → `{"ok": true,
-  "violations": []}`, `phase-lint` → `verdict PASS` with `6/6` on P1–P4.
+"violations": []}`, `phase-lint` → `verdict PASS` with `6/6` on P1–P4.
 
 - **PR [#83](https://github.com/gtrabanco/pi-nan-provider/pull/83)** opened on
   the owner's instruction (`docs/70-skills-perf-ts` → `main`, 11 files,
@@ -2805,6 +2808,7 @@ then open the PR.
 Moved the README into a first-run flow: the user sees Install first, then Commands summary, then a trimmed Features table, then Auth → Models → Reasoning → MCP → `/nan-usage` → `/nan-debug` → How it Works → Model facts → Development. The Spanish README was restructured identically (heading-level parity enforced).
 
 **Decisions**
+
 - Promoted Quick Start from `###` to a top-level `## ⚡ Install` so it is the first thing a reader sees (was `###` buried under the Features table).
 - Extracted the Commands table from inside Features and promoted to its own `## 🎛️ Comandos`/`Commands` section with a note pointing to the detailed sections below.
 - Trimmed the Features table from 17 rows to 13 by: merging the three catalog rows into one, merging truncated-stream + streaming-usage into **Reliable streaming**, collapsing the evidence sidecars row (internal test detail, not user-visible), and shortening all row descriptions.
@@ -2812,13 +2816,14 @@ Moved the README into a first-run flow: the user sees Install first, then Comman
 - Moved `/nan-usage`, `/nan-debug` and the full **How it works** section after the surface features, so a reader who wants to know "what this package does" gets it in the first viewport, and the internals come later.
 
 **Next**
+
 - Owner review of the restructured README on the `docs/70-skills-perf-ts` branch.
 
 ## 2026-12-09T05:04Z — issue #70 — session close
 
 **What was done**
 
-Issue #70 (chore(skills): port the JS/TS performance-pattern skills from agentic-workflow #870/#871). Both upstream proposals landed on 2026-12-08; the port was applied as two repo-local skills under `.pi/skills/` — one performance-catalogue (twelve rows drawn from this repo's audit issues #64–#69, #77, plus two *rejected* measurements) and one TypeScript guidance page (eight type-level patterns grounded in `src/model-facts-core.ts` and `scripts/manual-overrides.ts`). A structural test suite (8 cases) pins the location, frontmatter, links, provenance citations and the absence of the upstream web-centric half.
+Issue #70 (chore(skills): port the JS/TS performance-pattern skills from agentic-workflow #870/#871). Both upstream proposals landed on 2026-12-08; the port was applied as two repo-local skills under `.pi/skills/` — one performance-catalogue (twelve rows drawn from this repo's audit issues #64–#69, #77, plus two _rejected_ measurements) and one TypeScript guidance page (eight type-level patterns grounded in `src/model-facts-core.ts` and `scripts/manual-overrides.ts`). A structural test suite (8 cases) pins the location, frontmatter, links, provenance citations and the absence of the upstream web-centric half.
 
 **How the location was decided**
 
@@ -2927,6 +2932,7 @@ harnesses to `bench/<unit>/`, type-check them, pin the rule with a test, update
 every citation. No version bump (rides in the still-unpublished `1.8.3`).
 
 Two commits pushed to `main`:
+
 - `4607c4e refactor(bench): move every harness out of docs/ into a typechecked bench/`
   — 24 files changed, +905/−79
 - `fe4ea33 docs(changelog): summarise the 1.8.3 release and rename Not done to Known limitations`
@@ -2936,6 +2942,7 @@ Two commits pushed to `main`:
 PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed**.
 
 **Decisions**
+
 - `bench/<unit>/` as the home of every harness: tracked, typechecked, unshipped.
   The 10 type errors surfaced by moving them into the compile gate are fixed by
   typing the fixtures, not by re-excluding from `tsconfig`.
@@ -2947,12 +2954,12 @@ PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed
   snapshot and carries the fresh figure with date/engine/load beside it.
 - `CHANGELOG.md` also received a non-own fix: the file was already modified on
   disk with a new top-level summary for 1.8.3 and a `Not done` → `Known
-  limitations` rename. Committed and pushed alongside.
+limitations` rename. Committed and pushed alongside.
 
 **Next**
+
 - No action needed on this repo. PRs are merged, all gates green, tree clean.
   If you want to pick up another issue or fix, this repo is at a stable point.
-
 
 ## 2026-12-09 — session: benchmark v1.8.2 → v1.8.3 (Bun + Node.js) + CHANGELOG polish
 
@@ -2979,6 +2986,7 @@ PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed
   in both environments to verify baseline readings.
 
 **Decisions**
+
 - The "Not done" section in the CHANGELOG was a poor UX: it duplicated issue #64's
   description (already in "Changed") and buried the actual blocker (#73 — capabilities
   blocked on NaN team) in a section that read like a todo list. Renamed to "Known
@@ -2989,6 +2997,7 @@ PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed
   same level under `docs/benchmarks/`.
 
 **Next**
+
 - 1.8.3 is ready for publishing. The CHANGELOG highlights the performance improvements.
   If the owner wants, a draft release notes post could cite the benchmark figures.
 
@@ -3009,39 +3018,49 @@ PR #83 (the skill port from the prior session) is **merged**, issue #70 **closed
 - PR #86 created (`chore/84-pi-sdk-1-9-0`), merged by owner.
 
 **Decisions**
+
 - `rank`/`label` not adopted: cosmetic, no real motive today (issue §3). The one
   future candidate (label uncatalogued-live placeholders) waits.
 - The 1.8.0 contract suite kept all its NaN-facing pins; only the two version
   pins moved, with the reason in the header comment.
 
 **Next**
+
 - Issue #85 (replace `nan-mcp-server` with native `pi.registerTool()` tools) is
   the remaining item from the same analysis session. Ready to apply on request.
+
 ---
+
 ## 2026-12-10T01:32:09Z — main — narrative
 
 **Summary**
 Se cerró Issue #84 (adopción pi 1.9.0 / pi-ai 1.9.0) verificando que el checklist estaba completo (11 pass / 0 fail en la suite de contrato, 6/6 probes del verificador externo, VERIFIED 0 blockers). Se aplicó la corrección #64-A4 al memo de `memoizedRequestTokens` en `src/context-overflow-classifier.ts` para que invalida la cache por `message count + timestamp de último mensaje` en lugar de solo count, y se cerró Issue #84 en el forge. Se pushear `0cba6a0` (entry de log que no estaba en remoto).
 
 **Decisions**
+
 - La firma de la cache memo se hace con string template (`${count}|${timestamp}`) en lugar de tupla numérica — medido: 42 ns vs 90 ns del segundo, es la versión currente más rápida, el delta está bajo el ruido del host (load 3–4), lección P11 de la skill aplicada sin tocar.
 - Delta heap tras 1M hits: 16.8 KB, sin presión de GC.
 - Issue #84 checklist: los 7 ticks se pusieron en el body con gh issue edit + `python3` post-procesado.
 - Issue #73 y #59 se dejan abiertas (blocked on NaN), #85 queda como feature propuesta sin acción.
 
 **Next**
+
 - Issue #85 (reemplazar bridge MCP por `pi.registerTool()`) si el owner quiere avanzar con ella.
+
 ---
+
 ## 2026-12-10T01:41:28Z — main — narrative
 
 **Summary**
 Limpieza de ficheros huérfanos en la raíz del repo: `decisions.md` (ledger suelto del workflow agentic) y des-trackeo del watcher de pi-web. Verificado que no había más ficheros que debieron ser eliminados o movidos y no se hizo. Working tree limpio, 818 tests verdes, typecheck clean.
 
 **Decisions**
+
 - `decisions.md` de raíz eliminado: las 3 entradas que contenía (incluida la de issue-#20 del 2026-12-04) ya viven en sus unidades canónicas de `docs/fix/` o `docs/features/live-model-capabilities/`. No se movió a `test/decisions.md` porque esa tabla es para path-protection de tests y issue-#20 no es un test protegido, sino la unit doc del fix/feature donde se ejecutó.
 - `.pi-web/github-pr/` des-trackeado y `.gitignore` actualizado: eran 13 ficheros de estado runtime del watcher de pi-web (PID muerto, scripts `watch.sh`/`probe.sh`, `pr.json` vacío). `.pi-web/` ahora ignorado como `.pi/`.
 
 **Next**
+
 - Revisar si hay cambios pendientes en `README.md` / `README.es.md` en el working tree de la sesión que los generó (estaban fuera de stage; se descartaron para dejar el tree limpio).
 
 ## 2026-12-10 — issue #74: README reordering — installation + configuration up front
@@ -3080,7 +3099,7 @@ stays at 1.9.1 (no bump), and everything lives on a branch.
   decisions D-85-01…D-85-09 + path-protection records.
 - RED corpus first: `test/issue-85-native-media-tools.test.ts` (22 cases)
   failed on the unmodified tree (missing `src/nan-tools.ts`), baseline `bun
-  test` 818 pass / 0 fail.
+test` 818 pass / 0 fail.
 - Native tool core: `src/nan-tools.ts` (request core with Bearer + timeout,
   `safeName`/`writeUnique` collision-safe writes under `NAN_OUTPUT_DIR` with
   `wx` + `-2/-3`, static kokoro VOICES catalog; the upstream `list_voices`
@@ -3107,6 +3126,7 @@ docs-generate --check` PASS (3 unchanged, 0 stale); `git branch
 still `1.9.1`.
 
 **Decisions**
+
 - Tool names `nan_tts`/`nan_stt`/`nan_embed`/`nan_rerank`/`nan_voices` (D-85-03).
 - Tools register at load regardless of API key presence (D-85-05) — the old
   skip-without-key behavior died with the bridge; `nan_voices` needs no key.
@@ -3128,16 +3148,19 @@ título descriptivo y cuerpo en español detallando los cambios, la verificació
 typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 
 **Decisions**
+
 - PR titulada en español siguiendo la política del repo (interacción en español).
 - `Closes #85` en la descripción para cierre automático al merge.
 - El bump 1.9.0 (versión, CHANGELOG `## [1.9.0]`, badges, `typebox` devDependency directa)
   queda explícitamente separado en la PR: no forma parte de esta unidad.
 
 **Next**
+
 - El owner revisa la PR #87. Cuando la apruebe, mergea y se abre la unidad del bump 1.9.0
   para versionar y publicar.
 
 ## 2026-12-10T05:34:02Z — feat/85-native-media-tools — manual
+
 - **Commits:** 10 (`2262e671…e9e53093`)
 - **Files:** 29 files
 - **Summary:** Correction batch P5 on issue #85 per the external-verify receipt: B1 fixed test-first (media tools now resolve stored /login nan credential -> NAN_API_KEY env, matching provider envApiKeyAuth, base bridge and the shipped docs), A2 orphaned mock fixture deleted, A3 stale compat label/env-key corrected, A1 typebox stays deferred to the 1.9.0 bump per D-85-02.
@@ -3145,6 +3168,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner re-verify: one blockers-only recheck is expected to close B1; A1 lands with the 1.9.0 version bump unit.
 
 ## 2026-12-10T14:59:28Z — feat/85-native-media-tools — manual
+
 - **Commits:** 13 (`2262e671…15ca3135`)
 - **Files:** 31 files
 - **Summary:** P6 on issue #85 per owner decision S3: auth for the media tools is now env-only (NAN_API_KEY); the stored /login nan credential is not consulted — the P5 stored layer was reverted, the three doc claims (README x2, CHANGELOG) corrected to env-only, and the auth test group rewritten to the new invariant (RED 4 fail -> green). Provider keeps pi's envApiKeyAuth; /nan-usage and /nan-debug untouched. Gates: 797 pass / 0 fail, typecheck 0, parity 0.
@@ -3152,6 +3176,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner merge of PR #87; A1 (typebox devDependency) lands with the 1.9.0 bump unit; the /nan-usage stored-layer observation stays open at owner discretion (now more coherent with env-only policy).
 
 ## 2026-12-10T16:36:07Z — feat/85-native-media-tools — manual
+
 - **Commits:** 15 (`2262e671…d8595f48`)
 - **Files:** 31 files
 - **Summary:** P6 on issue #85: media tools auth is now env-only (NAN_API_KEY only). Owner decision S3 reverted the P5 stored-credential layer. Auth test group rewritten to the new invariant (RED 4 fail → green). E2E on local server confirms: stored+no-env → rejected, stored+env → Bearer sk-env. Three doc claims corrected (README ×2, CHANGELOG). Pre-push gate green, fast-forward push `15ca313..d8595f4`, PR #87 OPEN MERGEABLE/CLEAN.
@@ -3159,6 +3184,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner merge of PR #87 (head d8595f4); if approved, formal B1 closure as env-only invariant verified + doc claims aligned. A1 (typebox devDependency) folds into the 1.9.0 bump unit.
 
 ## 2026-12-10T16:42:34Z — feat/85-native-media-tools — auto
+
 - **Commits:** 17 (`2262e671…9676a1d7`)
 - **Files:** 31 files
 - **Summary:** Ship PR #87 (media tools nativas, issue #85) bajo su propia versión 1.9.2. 1.9.1 ya había sido lanzada a npm, así que el trabajo de PR #85 no puede empaquetarse dentro de 1.9.1 sin un nuevo PATCH; el encabezado `[Unreleased]` de la CHANGELOG se convierte en `## [1.9.2] - 2026-12-10` con la nota de procedencia del issue #85 y se añade la línea `### Changed` indicando el bump 1.9.1 → 1.9.2. Badges de versión actualizados a 1.9.2 en ambos READMEs.
@@ -3166,12 +3192,15 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner aprueba y mergea la PR #87; post-merge se publica el tag 1.9.2 a npm.
 
 ## 2026-12-10T21:20:17Z — main — narrative
+
 - **Commits:** 0
 - **Files:** —
 - **Summary:** Auditoría de seguridad full (skill security-audit, perfil standard, snapshot 15ca313) sobre el repo: 26 unidades de cobertura (21 cubiertas, 5 candidatas cerradas), 3 hallazgos confirmados (1 HIGH: nan_stt lee cualquier fichero elegido por el modelo y lo sube con Bearer a NAN_BASE_URL sin scopes ni tope; 2 LOW: ids minted de tool_call colisionables, loader pi-ai re-anclaje silencioso), 1 needs_validation (CI interpola JSON del registry en bash/JS con permisos de escritura) y 1 rechazado (reconocimiento del overflow #3 refutado 27/27 por reproducción). Ejecución íntegra en sandbox (sin red externa, snapshot read-only, NAN_API_KEY real jamás heredado); interrupciones por reinicio de pi-web se recuperaron cosechando la evidencia de scratch y re-ejecutando las pruebas decisivas idénticamente. Artefactos fuera del repo en ~/security-audit-skill/pi-nan-provider/run-1/. Issues de reparación creadas: #88 (P0, HIGH), #89, #90 (requiere decisión del owner sobre revertir pin de test), #91.
 - **Decisions:** División del trabajo en 4 issues en vez de un mega-PR: perfiles de riesgo distintos (la reversión del pin del loader es una decisión de contrato, no un bug mecánico), bisectabilidad, y política versión por PR. Sin blocked-by formales: conjuntos de archivos disjuntos (nan-tools vs sanitizer vs loader vs workflow+nan-state) ⇒ totalmente paralelizables; orden solo por prioridad (#88 primero) y #90 al final como puerta de decisión. El pulido de media tools (AbortSignal, caps 8 KiB, nombre TTS hash) se plegó en #88 (mismo fichero), no en issue propia. Sin issue paraguas: contexto inline en cada cuerpo. La severidad del hallazgo del sanitizer se corrigió honestamente de medium a low en verificación (el contenido ya lo controla el gateway); el candidato de overflow boundary se rechazó por reproducción y queda en findings.json para no re-afirmarlo sin evidencia nueva.
 - **Next:** Implementar el PR de #88 (tests primero: fichero-clave rechazado sin red, >25 MiB, no regular, ruta relativa, http rechazado; luego gates isFile + 25 MiB + sniff audio + scoping + NAN_BASE_URL https-only y AbortSignal). Decisión pendiente del owner en #90: aceptar revertir el pin de test/issue-8-pi-ai-instance.test.ts o dejar el fix en warn-only.
+
 ## 2026-12-10T21:27:00Z — fix/88-media-tool-read-controls — manual
+
 - **Commits:** 4 on `fix/88-media-tool-read-controls` (PR #92)
 - **Files:** 12 files (2 `src/`, 2 suites, `test/decisions.md`, READMEs EN/ES, `CHANGELOG.md`, `package.json`, `AGENTS.md`, the unit dir)
 - **Summary:** Issue #88 (audit run-1 HIGH `media-nanstt-arbitrary-file-read-exfil`) applied test-first. `nan_stt` now requires an absolute path inside the session cwd (lexical `resolve` + `realpath` containment, so `..` and planted symlinks fail), a regular file, ≤25 MiB checked before the read, and a magic-byte audio container; `NAN_BASE_URL` is validated per request (https only, plain http for a loopback host), pi's abort signal is forwarded alongside a timeout that now actually fires, and every remote text is capped at 8 KiB at the transcript boundary. TTS default name is `tts-<12 hex of sha256(text)>` written `0640`; all five tools declare `ToolAnnotations`; `nan_stt`'s description states the real scope. Version 1.9.3.
@@ -3179,6 +3208,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner external verification of the diff (nothing pushed, no PR opened). Pre-change RED was 9 pass / 26 fail; post-change gates are 832 pass / 0 fail (3.36 s) and typecheck exit 0, with a byte-identical differential against `8992730` for every untouched behaviour.
 
 ## 2026-12-10T21:34:00Z — fix/88-media-tool-read-controls — manual
+
 - **Commits:** 6 on `fix/88-media-tool-read-controls` (see PR #92)
 - **Files:** 13 files
 - **Summary:** PR **#92** created (https://github.com/gtrabanco/pi-nan-provider/pull/92) after the owner's "Crea la PR": branch pushed through `.githooks/pre-push` green (catalog regen no drift, 832 pass / 0 fail, typecheck exit 0), PR OPEN/MERGEABLE/CLEAN with `Closes #88`, 12 files +1208/−54. No CI check runs on a PR branch in this repo (workflows trigger on `main`), so the local gate is the whole receipt.
@@ -3186,6 +3216,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner review of PR #92; merge and the 1.9.3 publish stay the owner's (CI publishes only when `package.json` differs from npm).
 
 ## 2026-12-10T21:57:05Z — fix/89-91-run1-hardening — manual
+
 - **Goal:** Apply audit run-1 findings #89 and #91 (owner instruction: triage and fix what deserves fixing; #90 held behind its owner decision gate).
 - **Commits:** 6 (`e2a5fb9…0ff2cef`)
 - **Files:** 9 files
@@ -3194,6 +3225,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner decision on #90 (approve fix / warn-only / reject→close); PR for this branch after your verdict; merge order vs PR #92 is free (disjoint files).
 
 ## 2026-12-10T22:22:30Z — fix/89-91-run1-hardening — manual
+
 - **Goal:** Loop iteration 2 (S1 standing): triage and fix the remaining open symbol-level item — issue #94 (typebox phantom dependency), with context understood before fixing.
 - **Commits:** this unit (see git log)
 - **Files:** package.json, bun.lock, test/issue-94-typebox-declaration.test.ts, docs/fix/issue-94-typebox-declaration/SPEC.md, CHANGELOG.md
@@ -3202,6 +3234,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner verdict on PR #93 (now carries run-1 hardening + this unit); merge order vs PR #92 free; #90 still postponed on the owner's pin-reversal decision.
 
 ## 2026-12-10T22:23:32Z — fix/89-91-run1-hardening — manual
+
 - **Goal:** Loop follow-up: the 1.9.4/1.9.5 bumps had missed the README version badges (rule 4 of the README-maintenance checklist); both mirrors updated to 1.9.5.
 - **Commits:** badge fix commit
 - **Files:** README.md, README.es.md
@@ -3209,12 +3242,15 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner verdict on PR #93.
 
 ## 2026-12-10T22:28:52Z — fix/89-91-run1-hardening — manual
+
 - **Goal:** Owner instruction: both PRs are release 1.9.3 — rewrite the changelog as one 1.9.3 entry covering PRs #92 and #93, and square version/badges/ledgers to 1.9.3.
 - **Commits:** renumber commit(s)
 - **Files:** CHANGELOG.md, package.json, README.md, README.es.md, docs/fix/{issue-89-minted-id-collision,issue-91-ci-report-and-write-state,issue-94-typebox-declaration}/SPEC.md
 - **Summary:** CHANGELOG now carries a single `## [1.9.3]` section: PR #92's Security/Changed subsections verbatim, PR #93's hardening bullets merged into Security, the #94 deps fixes into Fixed, one version line `1.9.2 → 1.9.3`; the separate 1.9.4/1.9.5 sections are gone. package.json → 1.9.3, both README badges → 1.9.3 (lockfile untouched). The three unit ledgers' version validators re-pointed to 1.9.3 with a dated amendment note and re-run green. Gates: 814 pass / 0 fail; wall 3.38 s inside budget on a settled host (two earlier 7.9-8.6 s runs at load ~7.5 were contention — user time 3.5-3.7 s matched the envelope throughout); typecheck 0.
 - **Next:** Owner verdict on PR #93; merge order vs PR #92 free (CHANGELOG will conflict trivially — this branch's single 1.9.3 entry supersedes; resolve by taking this branch's CHANGELOG).
+
 ## 2026-12-10T22:33:06Z — fix/89-91-run1-hardening — auto
+
 - **Commits:** 13 (`e2a5fb91…92971474`)
 - **Files:** 18 files
 - **Summary:** Owner directed both PRs #92 (media-tool read/transport) and PR #93 (run-1 hardening: #89 minted-id collisions, #91 CI/state-write, #94 typebox) ship as a single 1.9.3 release. Rewrote the CHANGELOG as one `## [1.9.3]` section — grafted PR #92's verbatim, merged PR #93 bullets into Security and Fixed subsections, deleted the 1.9.4/1.9.5 sections. Squared version to 1.9.3 in package.json, both README badges, and all three unit ledgers (#89/#91/#94), re-pointing and re-running their version validators. Updated PR #93 title/body. 814 tests pass (3.4 s), typecheck clean.
@@ -3222,6 +3258,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner verdict on PR #92 and PR #93 — order of merge free (trivial CHANGELOG conflict resolves to the latest-merged branch); Issue #90 still pending owner decision on the test pin reversal.
 
 ## 2026-12-10T23:10:00Z — main — manual
+
 - **Goal:** Continue issue #89 to a complete delivery surface without moving the version (owner: "continua pero no actualices versión, 1.9.3 aún no fue lanzada así que los cambios de esta issue van con 1.9.3").
 - **Commits:** this unit (docs-only closing pass; code shipped earlier in `e2a5fb9`)
 - **Files:** README.md, README.es.md, AGENTS.md, docs/fix/issue-89-minted-id-collision/SPEC.md, docs/LOGS.md
@@ -3230,11 +3267,13 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner external verification of this docs-only diff. Nothing pushed, no forge mutation. Open items outside this unit: #89 and #91 still OPEN on the forge (both shipped in 1.9.3, closed only by the owner's merge/publish), #90 still parked on the owner's test-pin decision.
 
 ## 2026-12-10T23:05:40Z — docs/89-sanitizer-collision-docs — auto (log-session skill)
+
 - **Summary:** Cierre de la superficie documental de #89: el código y corpus ya entraron en PR #93, pero los READMEs EN/ES y AGENTS.md no nombraban la garantía anti-colisión del desambiguador. Se añadieron los bullets espejados con la recolección transcript-wide, el sufijo numérico libre más pequeño, la estabilidad replay y el invariante de que transcripts sin colisión salen byte-idénticos. La versión se mantuvo en 1.9.3 (no publicada aún). Se re-probó el defecto en scratch (base `unique:false` → HEAD `unique:true`), diff-probe 4152 casos idénticos, benches dentro de la envolvente. Se cortó y validó O6+C7 en el ledger. PR #95 creada (MERGEABLE/CLEAN).
 - **Decisions:** No batch de corrección — no existía bloque EXTERNAL VERIFY para #89, la pasada fue la fase de docs faltante. Se reprobó el defecto en scratch en lugar de confiar solo en el ledger. `unit-doc validate` falla en TODO el repo (drift pre-existente), no se migra aquí. `docs/LOGS.md` append directo porque `.agentic-workflow/journal/` no existe (su ausencia es el opt-in).
 - **Next:** Review de PR #95 por el owner. #89 y #91 permanecen OPEN en el forge (cerrarán con merge); #90 sigue aparcada a la espera de la decisión del owner sobre revertir el pin de test.
 
 ## 2026-12-10T23:59:00Z — docs/89-sanitizer-collision-docs — manual
+
 - **Goal:** Owner S1 loop continuation: the only pending item of the run-1 loop reachable without a gate is tracking #89's external-verify receipt into its unit dir (the receipt was left untracked by the verification session's read-only protocol).
 - **Commits:** this commit (docs, unit bookkeeping)
 - **Files:** docs/fix/issue-89-minted-id-collision/external-verify.md (new), docs/LOGS.md
@@ -3243,6 +3282,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner verdict on PR #95 (the receipt commit will re-run the pre-push gate; the diff is now unit-bookkeeping, still not log-only, so the gate stays on). #90 stays parked on the owner's test-pin decision (approve / warn-only / reject).
 
 ## 2026-12-10T23:49:00Z — docs/89-sanitizer-collision-docs — manual
+
 - **Goal:** Re-verify the pi 1.9.1 / pi-ai 1.9.1 baseline for pi-nan-provider (devDependencies currently at 1.9.0 in the tree; npm has 1.9.1).
 - **Commits:** 3 (`3796eab`, `28d2e26` + pre-push re-attempt that was blocked by transient test timeouts — `b7fbe826` was never created because the pre-push gate fired on the stale working tree from another session's WIP)
 - **Files:** 5 (package.json, README.md, README.es.md, CHANGELOG.md, AGENTS.md) + `test/pi-ai-1-9-0-contract.test.ts`
@@ -3251,6 +3291,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** PR #95 on branch `docs/89-sanitizer-collision-docs` now pushed with devDeps at 1.9.1 and package.json at 1.9.3. Owner external verification of the diff is the only remaining item; the #90 test-pin decision still sits pending.
 
 ## 2026-12-10T23:53:03Z — docs/89-sanitizer-collision-docs — auto
+
 - **Goal:** Owner S9 correction batch (2026-12-10, "Arregla 2 y 3 en esta unidad, reporta lo que falte en #917 sobre el número 5") + log-session before context reset.
 - **Commits:** 8 (`4f3c52d` → `8a6a9b6`)
 - **Files:** 12 files changed (src/ fix, test/ echo corpus, docs/ specs, README EN/ES, AGENTS.md, CHANGELOG, bun.lock)
@@ -3259,6 +3300,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner verdict on PR #95 (carries both baseline 1.9.1 verification and S9 correction batch). Issue #90 still parked on the test-pin decision (approve fix / warn-only / reject→close). /clear is now safe.
 
 ## 2026-12-11T00:11:00Z — fix/90-loader-anchor-failure — manual
+
 - **Goal:** Issue #90 (audit run-1, LOW `loader-silent-stale-binding`): the pi-ai loader must fail loudly when the host-anchored resolve fails, instead of re-resolving extension-relative and silently binding a stale pi-ai copy. Owner instruction: `Apply to this repository: issue #90 this implementation of this issue it is part of 1.9.3 as well which wasn't deployed yet`.
 - **Commits:** 2 (`8a62515` fix+tests, `aedeff9` docs+ledgers) + this log commit
 - **Files:** 8 — `src/pi-ai-loader.ts`, `test/issue-8-pi-ai-instance.test.ts`, `AGENTS.md`, `CHANGELOG.md`, `README.md`, `README.es.md`, `test/decisions.md`, `docs/fix/issue-90-loader-anchor-failure/{SPEC,decisions}.md`
@@ -3267,11 +3309,13 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner external verification of the diff (nothing pushed, no forge mutation: #90 stays OPEN until merge). Open obligation: O7 — `bun test` is 858 pass / 1 fail on this host, the failure being the pre-existing #77 child-process case SIGKILLed by Bun's 5 s per-test timeout at host load 18–28 on 6 cores, reproduced identically on the base archive (`8b971ef`), so the ≤5 s budget cannot be measured here; typecheck is green and the version check passes.
 
 ## 2026-12-11T00:32:00Z — fix/90-loader-anchor-failure — log-session
+
 - **Summary:** Applied issue #90 (audit run-1, LOW `loader-silent-stale-binding`) through the full agentic-workflow protocol: unit dir cut, RED corpus first (5/14 cases failing on base), implementation (anchor-authoritative resolver, warn-once no-anchor branch, typed-error rethrow), differential probe on scratch trees, ledgers frozen, and the pin reversal with its reason. Result: with a host anchor present, `resolvePiAiSpecifier` makes exactly one attempt — any failure raises `PiAiStreamingApiResolutionError` carrying anchor + specifier, and the extension-relative retry that the audit reproduced binding `STALE-0.85-DECOY` with zero notices is gone. Without an anchor, the branch warns once and reads the extension tree (the only one it can name). The pin that froze the silent fallback as desired behaviour is reverted (owner instruction read as approval, recorded as A1 in unit SPEC). PR #96 created and MERGEABLE.
 - **Decisions:** (1) A1 — the owner's "Apply to this repository: issue #90" is read as approval of the pin reversal, since reversal is its first listed task; the issue explicitly forbids choosing a warn-only middle ground inside the PR. (2) `createRequire(anchor).resolve("@earendil-works/pi-ai")` cannot anchor this package (measured: pi-ai 1.9.1 publishes only `types`/`import` export conditions, so `require.resolve` throws `MODULE_NOT_FOUND`); the issue's "throw or warn" split is therefore the only viable shape, not a preference. (3) Node v26 gates the resolver's parent argument behind `--experimental-import-meta-resolve` — documented in the module header as a bounded-reach fact; Node-mode pi aliases the bare root to `/compat`, so the hole does not reopen. (4) `bun test` hit the pre-push gate's `bun test` step on a first attempt at load ~21: the pre-existing `#77` child-process case was SIGKILLed by Bun's 5 s per-test wall; second attempt at load ~24 was clean (859 pass / 0 fail). Not change-caused — reproduces on the base archive `8b971ef`.
 - **Next:** Owner reviews PR #96 at https://github.com/gtrabanco/pi-nan-provider/pull/96 (open, MERGEABLE, not a draft). A1 was stated in the PR body as an assumption bound to the owner's instruction — if the owner disagrees, the branch is deleted and #90 is re-parked. Otherwise, merge publishes 1.9.3 (npm latest 1.9.2, so the version bump fires automatically).
 
 ## 2026-12-11T04:57:55Z — fix/90-loader-anchor-failure — manual
+
 - **Commits:** 11 (`8a625152…bbdbe37b`)
 - **Files:** 14 files
 - **Summary:** Correction batch 2 on #90: O10 wall verified (quiet-window measurement 2.99-3.40s), archive-proof #94 (realpath guard), no-anchor notice channel console.warn→console.log (stdout, never stderr). Finding 4 ignored by owner decision; O12 rule reverted.
@@ -3279,6 +3323,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner merge of PR #96 (fix/90-loader-anchor-failure → main, head bbdbe37, CLEAN/MERGEABLE), which closes issue #90. Branch ready to ship 1.9.3.
 
 ## 2026-12-11T05:17:54Z — main — manual
+
 - **Commits:** 1 (`8ee71d25…8ee71d25`)
 - **Files:** docs/fix/issue-89-minted-id-collision/SPEC.md, docs/fix/issue-91-ci-report-and-write-state/SPEC.md
 - **Summary:** Owner directive on issue #91: do not update the version in package.json. Resolved the state before acting: the unit's three code commits (`c647137` semver gate, `791cb91` writeState temp+rename, `ef0b5f5` artifact transport) never touched package.json, the version sits at the unpublished 1.9.3 while npm answers 1.9.2, and `git diff origin/main -- package.json` is empty. What contradicted the directive was the frozen ledger: C5 read "Version moves to the next free patch in the same PR", a rule the release commits had already satisfied. Amended C5/O6 to the no-bump invariant, added PE-007 recording where the version movement really came from, and mirrored the amendment into the sibling ledger that inherited the rule from #91 (`docs/fix/issue-89-minted-id-collision`, S10/C6/O5) so the two units cannot disagree. Both earlier wordings stay in the Logs as history rather than being rewritten.
@@ -3286,6 +3331,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner external verification of commit `8ee71d2` (docs-only, not pushed). Note the host contention: `bun test` wall reads 12.6–17.5 s at load 8.8–13.7 with user time 3.72–3.82 s, and the base tree (`origin/main` 18d4cc7) measures 13.8 s at load 13.65 — no regression, but the 5 s budget cannot be measured in this window; the wall reproduced below the budget only in the quiet windows recorded for #90 O10. Nothing is blocked: #91's code obligations were already verified.
 
 ## 2026-12-11T05:26:00Z — docs/91-no-version-bump — auto
+
 - **Commits:** 2 (`8ee71d25…26b2e42f`)
 - **Files:** docs/LOGS.md, docs/fix/issue-89-minted-id-collision/SPEC.md, docs/fix/issue-91-ci-report-and-write-state/SPEC.md
 - **Summary:** Owner instructed "issue #91 don't update version in package.json". Resolved the state before acting: the unit's three code commits never touched package.json, version sits at the unpublished 1.9.3 (npm 1.9.2), and `git diff origin/main -- package.json` is empty. What contradicted the directive was the frozen ledger — C5 still read "Version moves to the next free patch in the same PR" and the sibling #89 ledger inherited the same bump rule. Amended both ledgers (C5/O6 in #91, C6/O5 in #89) to the no-bump invariant, added PE-007 recording where the version movement really came from (release commits, not code). Both earlier wordings stay in the Logs as history.
@@ -3293,6 +3339,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner reviews PR #97 at https://github.com/gtrabanco/pi-nan-provider/pull/97 (open, MERGEABLE, not a draft). The unit's code obligations were already verified earlier; this PR only repairs the ledger. Say "merge" and I'll handle it. The ≤5 s `bun test` budget is not verifiable on this host (load 22, wall 21.6–26.0 s, user time 3.72–3.82 s), but the differential proves no regression and the gate itself passed.
 
 ## 2026-12-11T06:00:00Z — feat/env-base-url-all-surfaces — manual
+
 - **Commits:** 8 (feat/env-base-url-all-surfaces branch, commit 16764f3c)
 - **Files:** src/base-url.ts (new), src/providers.ts, src/nan-tools.ts, src/usage.ts, test/env-base-url.test.ts (new), test/nan-usage-command.test.ts, test/path-protection-records@1, README.md, README.es.md, CHANGELOG.md, docs/fix/env-base-url-all-surfaces/ (new unit dir)
 - **Summary:** Unified `NAN_BASE_URL` across every NaN surface (chat, models, images, usage and media tools). Previously only media tools respected the env var and validated transport security; now one shared resolver (`src/base-url.ts`) feeds all surfaces, applies the issue #88 https-only rule at provider load, and fails loudly instead of shipping credentials insecurely on any surface. Chat/models/images now receive the same validated value through the provider config getter; usage accepts an optional `baseUrl` parameter with the same fallback; media tools delegate to the shared resolver.
@@ -3300,6 +3347,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner review of branch `feat/env-base-url-all-surfaces` (commit 16764f3c). PR not yet opened. Run `bun test` (865 pass), `bun run typecheck` (clean) to verify. Manual e2e probe confirmed: provider baseUrl, chat model baseUrl, usage URL, media tools all use env value; insecure URL fails at load; unset env defaults everywhere.
 
 ## 2026-12-11T15:26:00Z — feat/99-seven-new-models — log-session
+
 - **Commits:** 2 (`dfd3f82a…b340d5ea`)
 - **Branch:** `feat/99-seven-new-models` (pushed, PR #100)
 - **Files touched:** 19 files (7 source/manifest + 4 README/changelog + 1 LOGS + 5 test suites + 1 generated catalog + 4 unit dir ledgers)
@@ -3308,8 +3356,8 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Verification:** `bun test` → 934 pass / 0 fail / 67 files; typecheck exit 0; generator → 21 models (deterministic apart from `fetchedAt`); base-vs-head differential → 0 of 14 pre-existing models changed, exactly 7 added; README EN/ES heading parity verified (diff empty). The ≤5 s `bun test` budget is host-load-bound on this machine (head 13.9 s, pre-change tree 20.3 s in the same window).
 - **Next:** Owner external verification of PR #100 (https://github.com/gtrabanco/pi-nan-provider/pull/100). Then the #59 probe for the seven (and `hy4`/`hy4-flash`) when credits allow.
 
-
 ## 2026-12-11T16:40:00Z — feat/99-seven-new-models — manual
+
 - **Commits:** 1 (este)
 - **Branch:** `feat/99-seven-new-models` (PR #100, MERGEABLE)
 - **Files touched:** docs/fix/issue-99-seven-new-models/external-verify.md (nuevo), docs/LOGS.md
@@ -3318,6 +3366,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner mergea PR #100 (squash mantiene main lineal); la sonda mid-convo de los siete vive en #59.
 
 ## 2026-12-11T17:30:00Z — feat/99-seven-new-models — manual
+
 - **Commits:** 1 (este)
 - **Branch:** `feat/99-seven-new-models` (PR #100)
 - **Files touched:** scripts/manual-overrides.ts, scripts/models.generated.ts, test/issue-99-advisories-a1-a2.test.ts (nuevo), README.md, README.es.md, AGENTS.md, CHANGELOG.md, docs/fix/issue-99-seven-new-models/{SPEC,decisions,external-verify}.md, docs/LOGS.md
@@ -3326,6 +3375,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner revisa y mergea PR #100 (squash mantiene `main` lineal). La sonda mid-convo de los siete sigue en #59.
 
 ## 2026-12-11T17:00:00Z — feat/99-seven-new-models — log-session
+
 - **Commits:** 2 (`7b63af7a`→`6ff6864c`, 2 commits)
 - **Branch:** `feat/99-seven-new-models` (PR #100, MERGEABLE)
 - **Summary:** External verify de la unidad #99: VERIFIED (0 blockers, 4 advisories). Se foldée A1 (los siete modelos proyectan `minimal`→`low` en el mapa de `thinkingLevelMap`) y A2 (prosa contradictoria heredada de la nota `qwen4-max`). Corpus RED primero (3 grupos fallando en el suite nuevo), verificación gates (940/0, typecheck 0), push, PR #100 verde. Issue #99 cerrado; PR abierto esperando merge del owner.
@@ -3333,6 +3383,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Owner mergea PR #100 (squash); la sonda mid-convo de los siete vive en #59 (label `postponed`).
 
 ## 2026-12-11T17:45:00Z — main — issue #91 apply
+
 - **Commits:** 0 (no se necesitó código)
 - **Branch:** `main` (HEAD == origin/main, árbol limpio)
 - **Summary:** Se aplicó "Apply issue #91" al repo. El trabajo ya estaba completo: PR #93 mergeado (`c647137` writeState temp+rename, `791cb91` semver gate, `ef0b5f5` artifact transport), PR #97 mergeado (S9 no-bump amendment), verificación externa VERIFIED (0 blockers, 2 advisories no-defecto), las 6 obligaciones del ledger `verified`. El flujo resolvió la intención del usuario mediante el contrato `empty`: no phase P<n> incompleto, no bloqueos en el external-verify, issue ya cerrada por el owner. Se cerró #91 en GitHub con comentario citando PR #93 (sin mención a versión 1.9.3, per owner: era verdad en merge pero ya no lo es en HEAD 1.9.4). Queda pendiente un re-pin docs-only de `C5/O6` al baseline `8992730` (el validador literal sigue leyendo `1.9.3` mientras HEAD va en `1.9.4`), decisión del owner.
@@ -3348,6 +3399,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 **Summary:** Applied issue #101 (phase A of #73) — the `/v1/models` endpoint now publishes a full capability row per model, so the provider reads it at runtime instead of only the two token limits. An uncatalogued live id reaches a session with its real reasoning, vision and effort ladder, no package release needed.
 
 **What changed:**
+
 - `src/fetch-models.ts`: `parseLiveRow` now reads `display_name`, `context_window`, `max_tokens_semantics`, `reasoning_effort_levels` and all ten `supports_*` flags with **tri-state** semantics (`true`/`false` measured, `null`/absent/ill-typed → key omitted, **never** coerced to `false`). `context_window` fills the window when `max_input_tokens` is absent (3 chat rows carry only the former). `NON_CHAT_MODES` gains `image_generation`/`video_generation`. `deriveThinkingLevelMap` applies the cited rule; placeholders take the wire's capabilities. `MEASURED_PINS` pins `mimo-v2.6-flash` at 2^20 over the advertised 1,050,000 (4 boundary probes, 2026-12-11).
 - Catalog: `glm5.3-flash` and `mimo-v2.6-flash` declare the full acceptance ladder. `qwen4-35b-a3b`'s ladder confirmed.
 - `NAN_MODEL_FACTS`: new `live-models` provenance id; `parallelToolCalls` (7 models) and `structuredOutput` (11 models) measured.
@@ -3362,6 +3414,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 **Reported, not hidden:** (1) `unit-doc` writer refuses this repo (pre-existing); (2) no `.agentic-workflow/journal/` (opt-in absent); (3) no `docs/ROADMAP.md`; (4) D-101-07: one corpus assertion contradicted the frozen payload, corrected to the payload with reason recorded.
 
 **Decisions:**
+
 1. Tri-state semantics: a `null` on the wire is "unmeasured", not "false". A measurement beats an advertised value (`mimo` pin).
 2. `context_window` fallback prevents sending a new model to the 128K placeholder — one of the core #73 grievances.
 3. Identity entries for `thinkingLevelMap` only appear for opt-in levels the row declares, preventing phantom aliases on the wire.
@@ -3528,7 +3581,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - Surface verification: `FeedbackRequest` re-leído hoy de
   `https://nan.builders/openapi.json` (`additionalProperties: false`; `type` +
   `message` requeridos; `client`/`model`/`request_id` opcionales; `201 {id,
-  message}`; `403 entitlement_required` terminal; `429`/`503` con
+message}`; `403 entitlement_required` terminal; `429`/`503` con
   `Retry-After`; límites 20/h · 100/día para `agent`, 10/h · 50/día para
   `human`). `request_id` es el id de la respuesta **o** su cabecera
   `x-litellm-call-id`; el UUID cliente del tap HTTP nunca se envía.
@@ -3540,7 +3593,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   en `nan-feedback-sends.jsonl` a través de `createBoundedJsonlSink`.
 - Tests first: `test/issue-103-nan-report-feedback.test.ts` (15 casos) falló
   sobre una copia `git archive c7c6247` con `Cannot find module
-  '../src/nan-feedback.ts'` y quedó verde después. Differential base-vs-change
+'../src/nan-feedback.ts'` y quedó verde después. Differential base-vs-change
   sobre el mismo fixture: filas JSONL y `metadata.json` idénticas tras borrar
   las dos celdas nuevas declaradas; solo cambian el README del artefacto y la
   nueva línea de preview.
@@ -3568,6 +3621,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
   `clientVersion` de los tests también dicen 1.9.5.
 - Next: verificación externa del diff (commits `bce0c80`, `427b33c`, la
   corrección de versión); sin push.
+
 ### 2026-12-11 — #103 apply + PR creation + owner correction
 
 - **Objetivo:** aplicar Issue #103 (`/nan-debug --report` → `POST /v1/feedback`).
@@ -3598,7 +3652,9 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 
 - `bun test` 1011 pass / 0 fail, 71 files (5.71 s); `bun run typecheck` exit 0; `rg "three (evidence|bounded) sidecars|three JSONL" src/ test/ README.md README.es.md` → 0 residual (drift fully eliminated).
 - 3 files changed (2 advisories, no behaviour change).
+
 ## 2026-12-12T00:17:33Z — main — manual
+
 - **Commits:** 0
 - **Files:** —
 - **Summary:** pi 1.10.0 verificado contra el paquete (diff de tarballs 1.9.1→1.10.0 + gate empírico devDeps temporal, todo byte-idéntico en lo consumido, sin trigger #58 ni probes live); auditoría de rendimiento P1–P12 contra performance-patterns (sin regresiones; bench re-run 7.77 ms/turno a 562k tokens); creada la issue única #105 con la adopción MINOR 1.10.0, la skill interna pi-sdk-reverify (10 capas + postura proactiva) y los hallazgos menores del sweep (chars-vs-bytes en estimateRequestTokens, memoSignature, ruido de host en P11)
@@ -3606,6 +3662,7 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Aplicar issue #105: crear .pi/skills/pi-sdk-reverify/ (EXPECTED_SKILLS 2→3 en test/issue-70-repo-skills.test.ts con justificación registrada, screen SL-01…SL-09 PASS vía bun bench/issue-70-skills-perf-ts/probe.ts), contrato RED-first test/pi-ai-1-10-0-contract.test.ts, bump devDeps+versión a 1.10.0, READMEs EN/ES badge+verified line, CHANGELOG, AGENTS.md bullet de compat; gates bun test ≤5s + typecheck antes de push
 
 ## 2026-12-12T00:28:19Z — main — manual
+
 - **Commits:** 2 (`2cda0a5b…a0b2df8f`)
 - **Files:** 21 files
 - **Summary:** El merge de #104 en `main` (`e2baa4f`) no cerró el issue #103 porque su mensaje decía «Cierra #103» sin el keyword `Closes #103`; se verificaron los criterios C1–C6 contra el árbol actual (suite #103: 15 pass / 0 fail en 0,78 s; versión 1.9.5 según O11) y se cerró #103 manualmente con un comentario que mapea cada criterio a su fila de evidence (O2–O7, O11, O12). En la misma sesión quedó confirmado el estado de la adopción pi 1.10.0 (#105): commit `a0b2df8` en `main`, paquete en 1.10.0, badge README cuadrado, gates re-verificados (1020 tests / 0 fail en 4,82 s, typecheck exit 0), pero la rama está 2 commits ahead de `origin/main` y la issue #105 sigue OPEN.
@@ -3613,23 +3670,29 @@ typecheck 0, paridad README), y el note sobre el bump 1.9.0 pendiente.
 - **Next:** Push de `main` a `origin/main` (2 commits ahead: `2cda0a5` log + `a0b2df8` adopción 1.10.0) y cerrar #105 tras el push — verificar con `gh pr view`/`gh issue view 105 --json state` antes de escribir cualquier estado como cerrado.
 
 ## 2026-12-12T00:29:30Z — feat/105-pi-sdk-1-10-0 — manual
+
 - **Commits:** 3 (`2cda0a5b…26258a18`)
 - **Files:** 21 files
 - **Summary:** Sesión de exploración de la API pública de NaN (feedback, MCP oficial, workspaces, runs) y creación de la issue #103 para /nan-debug --report; el owner ya implementó y mergeó PR #104 (issue #103 CLOSED), y en paralelo la rama feat/105-pi-sdk-1-10-0 adopta pi 1.10.0 (issue #105 OPEN, gates verdes localmente: 1020 tests / 3.59 s)
 - **Decisions:** REST directo en vez del MCP oficial de NaN (https://api.nan.builders/mcp): solo Inference/Premium, no conecta en hosts pi-web y fuerza reporter=agent — D-103-01 del SPEC; confirmación humana obligatoria antes del POST (D-103-03); screenshots fuera de scope (D-103-04); workspaces/runs/approvals quedan como fase 2 dependiente de tener workspace contratado; la renumeración del SPEC quedó alineada a #103 tras crear el issue
 - **Next:** Terminar la rama feat/105-pi-sdk-1-10-0: push + PR para la adopción pi 1.10.0 (issue #105 OPEN); después, si se quiere, la fase 2 de workspaces read-only (--workspaces) anotada en #103
+
 ## 2026-12-12T00:30:45Z — feat/105-pi-sdk-1-10-0 — manual
+
 - **Commits:** 4 (`2cda0a5b…aa42069e`)
 - **Files:** 21 files
 - **Summary:** Sesión de aplicación de la issue #105 en pi-nan-provider (workflow aw-local-apply, local y sin publicar): adopción de pi 1.10.0 / pi-ai 1.10.0 (devDeps 1.9.1→1.10.0, paquete 1.9.5→1.10.0 por MINOR de pi, peer ^1.4.0 intacto), contrato RED-first test/pi-ai-1-10-0-contract.test.ts (7 pass; RED en 1.9.1: 5 pass / 2 fail) y re-pin del caso pi-coding-agent en el contrato 1.9.0 a un floor >= 1.9.0; tercera skill repo-local .pi/skills/pi-sdk-reverify/ (SKILL.md + references/CONSUMED_SURFACE.md, EXPECTED_SKILLS 2→3 con justificación, screen PASS con 0 hallazgos); y fix C.2.1 del estimador de overflow a bytes UTF-8 con Buffer.byteLength manteniendo el divisor 3.47 derivado de bytes (ASCII idéntico, no-ASCII deja de sub-contar). Diff de tarballs 1.9.1 vs 1.10.0: todo lo consumido byte-idéntico en pi-ai → sin trigger #58, cero cuota gastada. Gates finales: bun test 1020 pass / 0 fail / 72 files en 3.91 s, typecheck exit 0, probe PASS. Commit a0b2df8 (20 files, +892/-67) y PR #106 abierto contra main (Closes #105); estado verificado en el forge: OPEN, mergedAt null.
 - **Decisions:** Orden B→A→C según D-105-01 (la skill primero para que la adopción la use). Versión 1.10.0 como MINOR realineamiento (pi lanzó minor) — D-105-02; peer range se queda en ^1.4.0 porque nada consumido exige 1.10.0. La versión real es 1.10.0: 'pi.dev/changelog/releases/1.10.1' da 404 y npm no publica ese número (lección incorporada a la skill: resolver release por npm primero). Sin probes live: los archivos del trigger #58 (utils/transcript.js, api/openai-completions.js) son byte-idénticos entre 1.9.1 y 1.10.0. El cambio codemode reachesTools de pi 1.10.0 NO aplica: cada tool se registra síncronamente dentro de la factory awaitada (D-105-03). C.2.2 (memoSignature dead branch) y C.2.3 (bench host-noise) quedan como no-ops deliberados con razón escrita (D-105-06). Part C resuelto midiendo bytes UTF-8 con Buffer.byteLength (la métrica payload_bytes) conservando el divisor 3.47 derivado de bytes — no una nueva suposición. Los tests protegidos tocados (context-overflow-classifier, issue-52, issue-18, issue-70, pi-ai-1-9-0) llevan su registro de protección en decisions.md; el corpus de regresión (#52/#18) sigue byte-idéntico salvo el import renombrado.
 - **Next:** El owner verifica externamente el diff del PR #106 (abierto, no mergeado). Tras su aprobación: merge a main (el mensaje del merge debe llevar 'Closes #105' para cerrar la issue automáticamente), y después la fase 2 de workspaces read-only (--workspaces) anotada en #103 si se quiere. Nada más pendiente en esta rama.
+
 ## 2026-12-12T00:45:51Z — feat/105-pi-sdk-1-10-0 — manual
+
 - **Commits:** 6 (`2cda0a5b…60e47a87`)
 - **Files:** 24 files
 - **Summary:** Verificación externa read-only del diff de la issue #105 (aw-local-review, rama feat/105-pi-sdk-1-10-0): veredicto VERIFIED con 0 blockers y 1 advisory; todos los validadores O1–O12 re-ejecutados en verde y tres sondas independientes derivadas de las claims del cambio (diff de tarballs npm pack 1.9.1 vs 1.10.0 — todo lo consumido byte-idéntico salvo el re-export aditivo AnthropicMessagesSettings; diferencial del estimador ASCII idéntico 58=58 y no-ASCII sube 67→79; invariantes retry/overflow probeados contra el runtime 1.10.0 instalado; S13 confirmado en registry: 1.10.1 E404). Receipt persistida en docs/fix/issue-105-pi-sdk-1-10-0-reverify-skill/external-verify.md. En una segunda pasada el owner pidió reparar el advisory y el sibling sweep: AGENTS.md:640 ahora dice bytes/3.47 (métrica payload_bytes desde #105), CHARS_PER_TOKEN → BYTES_PER_TOKEN en test/issue-3-model-switch-overflow.test.ts (fixtures ASCII, expectativas idénticas) con su fila path-protection en decisions.md, comentario bytes/3.47 en test/2026-12-09-arregla-todos.test.ts; sweep post-reparación limpio y gate verde (bun test 1020 pass / typecheck exit 0).
 - **Decisions:** El modo aw-local-review es estrictamente read-only salvo la receipt: solo se escribió external-verify.md (y tras petición explícita del owner, la reparación del advisory en un lote). El advisory AGENTS.md:640 ('chars/3.47') se reclasificó como advisory porque el texto ya existía en base y precede: precedent issue-58 receipt advisory 3. La gate de paths protegidos exige la fila path-protection-records@1 con authority execute-phase ANTES del edit — cualquier otra authority es rechazada (aprendido a costa de dos intentos fallidos). Las menciones chars/3.47 del CHANGELOG 0.6.x quedan como historia de release, no se tocan. Push fast-forward sin conflicts ni rebase: origin/main era ancestro directo de HEAD.
 - **Next:** PR #106 sigue OPEN (mergedAt null, verificado en forge esta sesión): el owner revisa y mergea con 'Closes #105'. Nada más pendiente en esta rama; la próxima sesión puede hacer delta-verdict si llegan commits nuevos que toquen las claims del receipt.
+
 ## 2026-12-08 — session: live-model-capabilities refactoring (#44 + MidConvo #58 + qwen4-35b-a3b #61)
 
 **Done**
@@ -3794,6 +3857,7 @@ test/pi-ai-1-8-0-contract.test.ts,
 - Nothing pending on this unit. The live-model-capabilities PR (#62) is open,
   waiting for the NaN team to run the #59 probes. The next log entry should
   cover any work from the next session.
+
 ## 2026-12-07 — issue #64: per-turn serialization tax removed
 
 **Done**
@@ -3827,7 +3891,7 @@ test/pi-ai-1-8-0-contract.test.ts,
   hashing" reasoning; CHANGELOG `[1.8.3]`; version 1.8.3 + both badges.
 - Gates: `bun test` → **674 pass / 0 fail / 3782–3783 expect / 50 files** (661
   before, +13; one suite has a data-dependent `expect` count); `bun run
-  typecheck` → exit 0; `git diff --name-only -- test/` lists only the new file.
+typecheck` → exit 0; `git diff --name-only -- test/` lists only the new file.
 - Differential: the anomaly and attempt records are **byte-identical** between
   the base commit and the change (same scripted scenario, `diff` empty).
 - Benchmark (own wrapper chain, 1,200-message payload, 3,000 chunks, medians of
@@ -3905,6 +3969,7 @@ test/pi-ai-1-8-0-contract.test.ts,
 this change, per the inline workflow). Remaining out-of-scope items from the
 same audit family are issues #65–#70; the single-pass sanitizer refactor and the
 `/nan-debug` cold-path joins stay tracked separately (S9).
+
 - **Published** on merge (CI publishes because the version differs from npm).
 
 ## 2026-12-08 — perf/64: per-turn serialization tax removed
@@ -3918,6 +3983,7 @@ same audit family are issues #65–#70; the single-pass sanitizer refactor and t
   4. **P4 — capture-hook early exit:** los hooks de `http-attempts` y `cache-anomaly` establecen flags por-stream (`idCaptured`, `createdCaptured`, etc.) y omiten las ramas de hook vacías tras la primera captura completa; el guard reasoning-only sigue escaneando cada chunk (necesario). ~6 ms/3k chunks → ~2-3 ms.
 
   Resultados medidos en micro-benchmark (562k-token turn, 1200 msgs): CPU por turno ~90 ms → ~18 ms, memoria transitoria ~10 MB → ~4 MB.
+
 - **Tests:** se añadió `test/issue-64-per-turn-serialization.test.ts` (694 líneas): corpus rojo → verde por cada item; pruebas de identidad de objetos, WeakMap memo, early-exit, equivalencia de registros de anomalía, `Buffer.byteLength` vs `TextEncoder`. `bun test` 674 pass / `bun run typecheck` limpio.
 - **Version bump:** `package.json` `1.8.2` → `1.8.3` en el mismo PR; CHANGELOG y READMEs (EN/ES) sincronizados.
 - **AGENTS.md:** se documentaron los números medidos y el patrón lazy/early-exit para futuras sesiones; se añadió la tabla de ganancia esperada y la referencia a PR futura #65 (models single pass).
@@ -3941,7 +4007,6 @@ same audit family are issues #65–#70; the single-pass sanitizer refactor and t
 - **Commits:** 4 (`deefb973…fe35f72f`)
 - **Files:** 12 files
 - **Summary:** Issue #64: remove the per-turn serialization tax (4 commits: RED corpus, 3 implementation slices, 1.8.3 release); external verify: identified 1 blocker + 4 advisories, fixed the blocker (tsconfig.json exclude for docs/), opened issue #72 for a pre-existing AGENTS.md checklist parity command; triaged all 6 lines.
-
 
 **Decisions**
 
@@ -4060,28 +4125,34 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - Issue #77 unit complete: all 12 obligation rows verified, PR #78 merged, all findings from the second correction batch closed. No pending action on this unit.
 - If a new issue is picked up, run `EXTERNAL VERIFY` against `origin/main` as the read-only gate, then follow the same correction-batch loop.
+
 ## 2026-12-10T21:44:16Z — fix/88-media-tool-read-controls — auto
+
 - **Commits:** 6 (`5fa3ef98…304a8b6c`)
 - **Files:** 12 files
 - **Summary:** Issue #88 (audit run-1 HIGH `media-nanstt-arbitrary-file-read-exfil`) applied end-to-end: test-first RED corpus, implementation in `src/nan-tools.ts` and `src/nan-tool-defs.ts`, two READMEs mirrored, CHANGELOG 1.9.3, version bump, unit ledgers, and PR #92 pushed against `main`. A branch-base correction caught `main@` having a single unpublished commit (`8e1dac4`, the audit's session log) that the pre-push push had inadvertently pulled in; rebased the PR branch to `origin/main`'s `8992730` with a force-with-lease on the own branch so the PR is exactly the unit with no extraneous work.
 - **Decisions:** D-88-09 the read root is `process.cwd()` with `realpath` on both sides (no new env var, PATCH scope); D-88-02 the size cap precedes the read while the sniff follows it; D-88-03 the 8 KiB cap lives at the two transcript-boundary helpers, not inside every runtime; D-88-11 the read gate is path-based and the residual TOCTOU race is documented, not hidden. PR body in Spanish with `Automatically generated using AI` sign-off.
 - **Next:** Owner review of PR #92 (https://github.com/gtrabanco/pi-nan-provider/pull/92); merge and the 1.9.3 publish stay the owner's. `main` local still carries `8e1dac4 docs(log): Auditoría de seguridad full …` — the audit's own session log — waiting for its own PR or direct merge.
+
 ## 2026-12-12T05:14:00Z — feat/107-raw-media-api — manual
+
 - **Commits:** 4 (test corpus + ledgers, implementation, docs/version, session log)
 - **Files:** 8 (src 2, test 2, docs 4)
 - **Summary:** Issue #107 applied end-to-end. `nanEmbedRaw`/`nanRerankRaw` now own the POST + parse that `nan_embed`/`nan_rerank` already performed and return the gateway's parsed payload (vectors + usage, typed rerank rows); both tool runtimes delegate to them, so one transport and one auth path serve the conversation surface and the programmatic one. The pair is re-exported from `src/index.ts` (the bare-root import consumers already use for `NAN_MODEL_FACTS`) and sits outside `mediaToolsEnabled()`, because the gate governs the tools a model can call. Per-request by design: one POST per call, no batching, no pacing, no retry. Both READMEs got the mirrored section and feature row, CHANGELOG and `package.json` moved to 1.10.1, and `AGENTS.md` records the durable fact. Unit dir: `docs/fix/107-raw-media-api/`.
 - **Decisions:** D-107-01 the raw functions are the implementation and the tools are consumers (zero duplicated transport); D-107-02 `encoding_format` decides the vector type at compile time via `NanEncodingFormat`/`NanEmbeddingVector<F>`; D-107-03 the wire shape is pinned by the published schema while the tool-side reads keep their `?? []` guard; D-107-05 the export surface is the package root, no `exports` map (it would change how pi's loader resolves the entrypoint). No live probe was run: the base64 payload shape is the request schema's claim, not a measurement, and a pass-through does not justify quota.
 - **Checks:** `bun test` → 1038 pass / 0 fail / 73 files (3.59 s at host load 2.84); `bun run typecheck` → exit 0; the #85 and #88 media suites are absent from the diff and green; the RED corpus failed on the pre-change tree with `SyntaxError: Export named 'nanEmbedRaw' not found`; a differential against `c601c4d` over every untouched behaviour (both bodies, the Bearer header, the embed summary including its base64 quirk, the rerank lines, `No results`, the no-key and 401 messages) is byte-identical.
 - **Next:** Owner review of the PR against `main`. Branch base: the unit was cut on top of a log-only commit another session left on local `main` (`af056d0`, its own journal entry); the branch was rebased onto `origin/main`'s `c601c4d` before the push so the PR is exactly this unit, and `af056d0` stays on local `main` for its owner to push.
+
 ## 2026-12-12T05:18:37Z — feat/107-raw-media-api — manual
+
 - **Commits:** 4 (`b9481d31…c30f57d7`)
 - **Files:** 11 files
 - **Summary:** Applied issue #107 end-to-end and opened PR #108: nanEmbedRaw/nanRerankRaw now own the POST + parse behind nan_embed/nan_rerank and return the parsed gateway payload, both tools delegate to them, and the pair is re-exported from the bare package root so a package consumer stops hand-rolling its own client. Branch rebased onto origin/main (c601c4d) before the push so the PR is exactly this unit; af056d0 (a log-only commit another session left unpublished on local main) was dropped from the branch and stays there.
 - **Decisions:** D-107-01 raw functions are the implementation, tools are consumers (one transport); D-107-02 encoding_format decides the vector type at compile time via NanEncodingFormat/NanEmbeddingVector<F>; D-107-03 wire shape pinned by the published schema while tool reads keep their ?? [] guard; D-107-05 export surface is the package root, no exports map (it would move pi loader resolution); no NanMediaApi wrapper; no live probe (base64 payload shape is the request schema claim, not a measurement). Rebase policy: a foreign log-only commit on local main is never swept into a feature PR.
 - **Next:** Owner (external verifier): review PR #108 (https://github.com/gtrabanco/pi-nan-provider/pull/108, OPEN, mergeable, head c30f57d), then merge and publish 1.10.1. Separate: local main still carries the unpublished log-only commit af056d0 and is 1 commit ahead of origin/main — its owner pushes it. No CI workflow triggers on feature branches, so the local gate (bun test 1038 pass / 0 fail, bun run typecheck exit 0) is the whole receipt.
 
-
 ## 2026-12-12T05:40:00Z — fix/base64-embed-summary-label — manual
+
 - **Commits:** 1 (`6b1d1d7` fix(media): label the base64 embed summary as a payload, not dimensions (#107))
 - **Files:** 12 (src 2, test 2, docs 6, package.json)
 - **Summary:** Known-1 of issue #107 fixed in its own PATCH unit (`docs/fix/base64-embed-summary-label`, package 1.10.2): the nan_embed summary no longer prints the base64 blob's character length as "dimensions" — with `encoding_format: "base64"` it reads `base64 payload (N chars)`. Float-mode literal byte-identical; `nanEmbedRaw` untouched (no decoding, PE-012 stays unknown); NaN docs report `fb_01m9mbkt2m61bb7w2j92m2fzhj` (2026-12-12) may add the measured shape later. Corpus extended red-first in `test/issue-107-raw-media-api.test.ts` (new describe block, 2 cases; pre-fix 18 pass / 2 fail), sibling sweep over the tool description, both README tool rows, AGENTS.md #107 bullet, CHANGELOG 1.10.2 and badges.
@@ -4090,26 +4161,33 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner review of the fix branch (stacked on PR #108's branch, not pushed yet); the NaN schema answer may add a measured base64 note in a later release.
 
 ## 2026-12-12T06:05:28Z — fix/base64-embed-summary — manual
+
 - **Commits:** 7 (`b9481d31…83e519ca`)
 - **Files:** 15 files
 - **Summary:** External-verify of PR #108 (issue #107, programmatic media API): full verdict VERIFIED (0 blockers, 3 advisories) with gates re-run, RED corpus reproduced in scratch and an independent byte-identical differential; receipt persisted to docs/fix/107-raw-media-api/external-verify.md. Then the known-1 fix: the nan_embed base64 summary no longer prints the blob's char length as dimensions (now 'base64 payload (N chars)'), red-first corpus, sibling sweep, 1.10.2 — committed on fix/base64-embed-summary stacked on feat/107-raw-media-api and pushed. Also sent the NaN docs report for the /embeddings schema contradiction via POST /v1/feedback (fb_01m9mbkt2m61bb7w2j92m2fzhj).
 - **Decisions:** D-107-K1-01 honest label over decoding or dropping the segment (PE-012 stays unknown; the label is correct under every wire answer); D-107-K1-02 separate PATCH unit instead of folding into PR #108 (the #107 unit froze no-tool-change and its receipt pins the old text); D-107-K1-03 presentation-only scope. Verify protocol stayed read-only: provenance op reverted, all scratch removed.
 - **Next:** Owner review + PR for fix/base64-embed-summary (pushed, not yet opened); when NaN answers fb_01m9mbkt2m61bb7w2j92m2fzhj, add the measured base64 shape note if it contradicts the request schema.
+
 ## 2026-12-14T02:00:25Z — feat/101-function-calling-endpoints — narrative
+
 - **Commits:** 2 (`2aafe721…a9272c25`)
 - **Files:** 23 files
 
 ## 2026-12-14T02:00:19Z — feat/101-function-calling-endpoints — narrative
+
 - **Commits:** 2 (`2aafe721…a9272c25`)
 - **Files:** 23 files
 - **Summary:** External verify (delta) of the issue #101 addendum on feat/101-function-calling-endpoints: re-ran every gate and validator myself (bun test 1063 pass / 0 fail / 74 files, typecheck clean, generate-models idempotent, heading parity, badges 1.10.2), reproduced C10-C14 with writer-independence probes from /tmp scratch (S15 null/false precedence hook verbatim, tools-less serving over a tool history, D-101-17 off-map movement), spot check matched the receipt (62 pass). Verdict VERIFIED, persisted as the delta receipt in docs/fix/issue-101-live-capability-rows/external-verify.md; then folded the one advisory (AGENTS.md:575 stale max_completion_tokens clause).
 - **Decisions:** Delta verdict scope: corrections since the 2026-12-11 phase-A receipt landed inside this branch's addendum, so the receipt covers the full unit as extended rather than only the S14-S16 diff. Advisory folded by editing AGENTS.md's Larger-models bullet to past tense + retired marker pointing at the #101 addendum bullet; Known 1 (the 2026-12-04 bullet) deliberately left to its owning surface per the already-recorded defect filter. Receipt appended to the unit's external-verify.md (the only tree write during verification, per the mode's contract); no commit/push/branch — the implementer owns corrections.
 - **Next:** Commit the two uncommitted files (AGENTS.md advisory fold + the delta receipt in docs/fix/issue-101-live-capability-rows/external-verify.md) as part of the 1.10.2 release line, then open/refresh PR for feat/101-function-calling-endpoints against main.
+
 ## 2026-12-14T02:00:58Z — feat/101-function-calling-endpoints — narrative
+
 - **Commits:** 4 (`2aafe721…f0a72148`)
 - **Files:** 25 files
 
 ## 2026-12-15T20:29:32Z — fix/112-responses-reasoning-status — narrative
+
 - **Branch:** `fix/112-responses-reasoning-status` (cut from `main` @ `799a72c` after `git fetch` brought the squashed #111 merge)
 - **Commits:** 3 (`1e1b3de3…0ac559ba`), pushed; PR **#113 open, awaiting human merge** (forge-verified `state: OPEN, mergedAt: null`)
 - **Files:** 12 (src 2, test 2, docs 7, package.json)
@@ -4119,6 +4197,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner review of PR #113 (https://github.com/gtrabanco/pi-nan-provider/pull/113 — open, not merged): merge and the 1.10.4 publish stay the owner's. Local `main` still sits 3 commits ahead of `origin/main`; the unit's `## Next` names the same handoff.
 
 ## 2026-12-15T20:09:41Z — feat/110-gpt-tools-responses — manual
+
 - **Commits:** 7 (`5e6b88ce…9cd9874a`)
 - **Files:** 31 files
 - **Summary:** External-verified the issue #110 unit (terra effort-conditional chat tools + the four /v1/responses twins, release 1.10.3): full VERIFIED receipt at docs/fix/110-gpt-responses-tools/external-verify.md with writer-independent probes from /tmp (effort grid, policy tri-state, twin catalog/merge/loader contract). Applied the receipt's single advisory — the stray '// …' comment in the provider api map (commit 9cd9874) — with a clean sibling sweep, full gate green (1099 pass, typecheck 0). Classified the unmeasured /v1/responses surface as PE-007 (owner: maintainer, recorded), no unfixed code findings; valued against agentic-workflow issue history and the typed-receipts contract. Committed and pushed the branch (linear history, no rebase, no conflicts with origin/main).
@@ -4126,6 +4205,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Open a PR from feat/110-gpt-tools-responses to main (owner's call; branch is pushed at 9cd9874). The one standing work item is PE-007: a #59-style probe battery over the NaN gateway's /v1/responses route, permission-gated; owner may also want it as a tracked issue.
 
 ## 2026-12-15T20:11:05Z — feat/110-gpt-tools-responses — manual
+
 - **Commits:** 8 (`5e6b88ce…fd5c9cd6`)
 - **Files:** 32 files
 - **Summary:** Applied issue #110 end-to-end on feat/110-gpt-tools-responses (release 1.10.3): terra keeps chat function tools only at reasoning_effort none (chatCompletionsToolPolicyFor + sanitizer dropToolsUnlessEffortNone), four -responses twins with api openai-responses dispatched by a createProvider api map, facts updated (openai-tools-reasoning-only / openai-responses). RED corpus first (20 tests), ledgers cut, docs mirrored EN/ES, CHANGELOG 1.10.3, unit dir renamed to the NN-slug convention so unit-doc and docs-generate discover it. Gates green: 1099 pass / 0 fail, typecheck exit 0, generate-models idempotent modulo timestamps, catalog differential clean.
@@ -4133,6 +4213,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** PR #111 is open awaiting owner review/merge (https://github.com/gtrabanco/pi-nan-provider/pull/111). Standing work item after merge: PE-007 probe battery over the NaN gateway /v1/responses route (permission-gated, #59-style).
 
 ## 2026-12-15T20:33:48Z — main — manual
+
 - **Commits:** 0 (HEAD `0ac559ba` on `main`, 3 commits ahead of `origin/main` from the apply session; this session added no commit — it is strictly read-only)
 - **Files:** 1 new, uncommitted (`docs/fix/112-responses-reasoning-status/external-verify.md` — the receipt itself; editing the tree was forbidden, so it is left for the owner or the apply route)
 - **Summary:** External-verified the issue #112 unit (`docs/fix/112-responses-reasoning-status/`, release 1.10.4) in read-only mode on `main`: full VERIFIED receipt with 0 blockers / 0 advisories / 1 Known pointer. Evidence beyond the writer's own suite: own probes derived from S5's isolation wording (status stripped only on `reasoning` items, `message`/`function_call` untouched, no caller mutation, copy-on-change identity when nothing needs stripping), a base-vs-head differential re-run against `git archive 86416d2` in `mktemp -d` (500 seeded-fuzz payloads; 55 diffs, every one exactly the reasoning-item `status` removal, zero other deltas, scratch removed), full gate re-run (1105 pass / 0 fail / typecheck exit 0), `unit-doc validate` ok, obligations O1–O6 closure, sibling sweep clean.
@@ -4140,6 +4221,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** The receipt at `docs/fix/112-responses-reasoning-status/external-verify.md` is deliberately uncommitted (read-only run) — the owner or `/aw-local-apply` should commit it and push with the 3 pending `main` commits; PR #113 (open, awaiting human merge) covers the fix itself.
 
 ## 2026-12-15T21:27:58Z — fix/110-twin-model-id-and-cached-tool-pins — manual
+
 - **Commits:** 4 (`daf5696…0dc20fc` on `fix/110-twin-model-id-and-cached-tool-pins`; session range `daf56965…0dc20fca`)
 - **Files:** 11 files (PR #115: `scripts/generate-models.ts`, `scripts/manual-overrides.ts`, `scripts/models.generated.ts`, `src/fetch-models.ts`, `src/provider-factory.ts`, `test/issue-101-tool-endpoints-precedence.test.ts`, `test/issue-110-gpt-tools-responses.test.ts`, unit-dir ledgers + SPEC, plus the pre-existing untracked #112 receipt)
 - **Summary:** Applied PR #114 (socramreysa's fix/110-twin-model-id-and-cached-tool-pins) onto current main via aw-local-apply, rebased so its `docs/LOGS.md` revert was excluded; opened **PR #115 (open, awaiting human merge)** with 3 commits: the twin `model` rewrite (`twinBaseId` pins, `responsesTwinBaseId()`, rewrite in `wrapApiForStrictSanitization` before the caller's onPayload), cached-catalog tool pins (`toolsNeverOnChat` on sol/astra + `catalogFallbackToolPolicy()`), and the follow-up guard (openai-responses models never take the chat tools policy — test-first with a patched wire row). Ledgers updated: obligations O11–O14 verified, PE-012 appended, correction-batch evidence rows in the SPEC.
@@ -4147,6 +4229,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner verdict on PR #115 (open, awaiting human merge; merge closes #114's request and the #111 comment). Whenever applied in a pin that carries it, run `ceremony unit-doc validate docs/fix/110-gpt-responses-tools/SPEC.md` to machine-prove the hand-edited ledgers. The untracked `docs/fix/112-responses-reasoning-status/external-verify.md` receipt still awaits its owner commit (its own record names this session's route as the eligible committer).
 
 ## 2026-12-15T23:01:04Z — fix/110-twin-model-id-and-cached-tool-pins — manual
+
 - **Commits:** 11 (`daf56965…ee55b4d7`), pushed; branch updates open PR #114 (state OPEN, mergeStateStatus CLEAN at its head `f6d18f6` — the PR page preview lags the pushed head `ee55b4d7`)
 - **Files:** 21 files (src, tests, scripts, README EN/ES, CHANGELOG, AGENTS, unit ledgers)
 - **Summary:** External-verified the #110/#114 correction batch and folded everything it flagged, then repaired all three open project findings on the twins: O3's silent-row clause superseded (catalog pins answer when the wire publishes no endpoint list), stale old-truth surfaces synced, release 1.10.5 documented (package 1.10.5, npm already at 1.10.4), persisted `-responses` twins now overlay from the generated catalog and inherit their base id's live `/v1/models` capabilities, and the `/v1/responses` surface was measured live (PE-007) with the guard fixed for the nested `response.nan_truncation` marker.
@@ -4154,6 +4237,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Ask the external verifier for the post-fold delta re-verify of `docs/fix/110-gpt-responses-tools` (blockers-only recheck + delta `daf5696..ee55b4d`), then merge PR #114 and run the publish workflow for 1.10.5; the #112 receipt (`9149fce`) travels on this branch.
 
 ## 2026-12-17T00:00:00Z — main (no branch work; session was read-only on the tree) — manual
+
 - **Commits:** 0 (nothing to commit: the outcome is a freeze decision, not code)
 - **Files:** 1 new uncommitted fragment (`docs/journal/2026-12-17-freeze-package-rename.md` — journal carrier `.agentic-workflow/journal/` does not exist in this clone, so the fragment sits under `docs/journal/`)
 - **Summary:** Evaluated renaming the npm package `@gtrabanco/pi-nan-provider` → `pi-nan-provider` (uns scoped; name free, npm 404 verified) and DESIGNED the full migration before the owner froze it: manual lockstep double publish (no CI changes), 47 reference rewrites (package.json, both READMEs, CONTRIBUTING, src/index.ts, src/model-facts.ts, `PACKAGE_IDENTITY` in attribution + its test, fix-unit docs), a `/nan-migrate` command in the OLD package only (registry version check → owner-confirmed `ctx.ui.confirm` → settings `packages` entry update → `/reload` suggestion), then `npm deprecate`. npm download metrics (≈3,337/week) were explored and discarded by the owner. Freezing reason: helmcode has an organization and may adopt the package officially as `@helmcode/pi-nan-provider`, which would force a second migration on users; an unscooped name also transplants less easily into an org.
@@ -4161,6 +4245,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Resolve the helmcode question (adoption? destination scope `@helmcode/…`?); if resumed, decide the settings write mechanism, measure the double-`nan` coexistence, implement test-first.
 
 ## 2026-12-17T17:54:08Z — main — manual
+
 - **Commits:** 0
 - **Files:** —
 - **Summary:** Evaluated renaming the npm package @gtrabanco/pi-nan-provider to pi-nan-provider (unscooped; name free, npm 404 verified), designed the full migration (manual lockstep double publish, 47 reference rewrites, /nan-migrate command in the old package confirm-gated, then npm deprecate; npm download metrics explored and discarded), then froze it before any implementation.
@@ -4168,6 +4253,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Resolve the helmcode question (adoption? destination scope @helmcode/...); if resumed, decide the settings write mechanism (setPackages vs direct settings.json edit), measure the double-nan coexistence window, implement test-first with the new destination name.
 
 ## 2026-12-17T22:08:44Z — fix/73-configurable-reasoning-breaker — narrative
+
 - **Commits:** 3 (`c2f0101f…8ecebc60`)
 - **Files:** 12 files plus 1 uncommitted receipt edit (`docs/fix/issue-73-configurable-reasoning-breaker/SPEC.md` — the EXV block)
 - **Summary:** External-verified issue #73 (configurable reasoning-only circuit-breaker threshold + provider scope, unit `docs/fix/issue-73-configurable-reasoning-breaker`) at head 8ecebc6 vs base 16a4736 on this branch: VERIFIED, 0 blockers. The receipt was persisted into the unit doc's SPEC (## External verify section) — gates re-run green (`bun test` 1167/0/7530/78 files in 4.77 s; `bun run typecheck` clean), the runner pin resolved (`bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261217.2`, matching the SPEC's recorded pin), the `unit-doc validate` refusal reproduced as the recorded D-73-07 disposition, and verifier-own probes (RED-derived, /tmp scratch, removed) covered threshold boundaries, collision-safe printed bounds (524 → prints 523) and odd persisted values — all pass. Advisory triage with the owner: #63 receipt's advisory 1 (model id interpolated unquoted; a hypothetical `qwen-500` id would re-arm pi-ai's retry loop) stays wontfix per D-63-07.
@@ -4175,6 +4261,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** No code work pending on this unit. Merge the branch when ready (the release consumes `.changesets/2026-12-17-fix-25a91f47.md`); if a future receipt lands corrections, the next verify on this unit is a delta verdict.
 
 ## 2026-12-17T22:34:48Z — fix/73-configurable-reasoning-breaker — narrative
+
 - **Commits:** 4 (`c2f0101f…8340318f`)
 - **Files:** 13 files (branch `fix/73-configurable-reasoning-breaker` off `main` @ `16a4736`)
 - **Summary:** Applied issue #73's 2026-12-17 addendum + scope correction locally (§ aw-apply projection, ceremony-free): configurable reasoning-only circuit-breaker threshold — `NAN_REASONING_BREAKER_THRESHOLD` env + persisted `reasoningBreakerThreshold` in `nan-provider.json`, precedence env → persisted → default 2, `0`/`off` disables — and the owner's provider-scope directive pinned as invariant (guard skips any model whose `provider` differs from the registering provider id, checked on both the model and the terminal message; no new public export). RED-first corpus `test/issue-73-configurable-reasoning-breaker.test.ts` (28 cases, proven RED on `16a4736` for the missing surface), unit ledger under `docs/fix/issue-73-configurable-reasoning-breaker/` (obligations 12/12 verified), then branch + PR.
@@ -4182,6 +4269,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** PR **#117** is OPEN and MERGEABLE (forge-verified), awaiting the owner's external review/merge — no self-approval claimed. On merge, `bun run release` consumes `.changesets/2026-12-17-fix-25a91f47.md` (PATCH) and stamps the changelog.
 
 ## 2026-12-17T23:59:00Z — main — manual
+
 - **Commits:** 1 (`e073846d` — docs(policy): forge sign-off covers agent-composed PR/issue bodies, with session-log provenance; push a origin/main, gates verdes: 1167 tests/0 fail, typecheck limpio)
 - **Files:** AGENTS.md, CONTRIBUTING.md
 - **Summary:** Diagnóstico del issue #116 (stream cerrado sin evento terminal, HTTP 200, en `gpt-6.1-sol-responses`): confirmado lado servidor — pi-ai exige evento terminal en /v1/responses y el intento quedó 200 sin error_type; no encaja 524, ni 400, ni reasoning-only (0 en la ventana), ni overflow (62% de 1M); la hipótesis fuerte es muerte del upstream durante ~488 s de razonamiento silencioso (thinking high) sin el evento que el corte de ~420 s sí emite. Respuesta publicada en el issue (#issuecomment-7823786914, firmada) declarando el fallo del lado de NaN y comprometiendo: (a) extender el breaker #63/#73 a esta clase con mensaje que siempre atribuye al servidor y lleva cf-ray/attempt_n/request_id, (b) subtipo de clasificación en /nan-debug separando "cierre silencioso post-200" de timeout de proxy y reasoning-only. Mitigación mientras: bajar thinking en turnos gigantes.
@@ -4189,12 +4277,15 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Implementar el breaker extendido de #116 (RED primero, unidad bajo docs/fix/116-), no reabre el wontfix D-63-07; cierre del #116 queda del lado gateway si NaN emite response.failed/incomplete en cortes.
 
 ## 2026-12-17T23:09:55Z — main — narrative
+
 - **Commits:** 2 (`e073846d` — docs(policy): forge sign-off covers agent-composed PR/issue bodies, with session-log provenance; log entry `docs/LOGS.md` 23:59Z append — push a origin/main, gates verdes)
 - **Files:** AGENTS.md, CONTRIBUTING.md, docs/LOGS.md
 - **Summary:** Diagnosed issue #116 (HTTP 200, SSE closed with no terminal event on `gpt-6.1-sol-responses`) as a NaN-server-side fault — upstream died during ~488 s of silent high-effort reasoning without the terminal event the documented ~420 s cut emits — and answered on the issue (comment 7823786914) attributing the fault to the server and committing to extend the #63/#73 breaker to this class (terminal message always names the NaN gateway, keeps pi-ai's text plus cf-ray/attempt_n/request_id, only decides when to stop retrying) and add a `/nan-debug` subtype separating silent-close-post-200 from proxy timeout and reasoning-only. Separately audited the AI sign-off policy on the forge: PR bodies #111/#113/#114 and issue comments 2026-12-08..17 (#84, #65, #66, #68, #94, #99, #91, #59, #101, #110, #112, #73) lack the sign-off; the compositions were agent-autonomous per the logs, so AGENTS.md and CONTRIBUTING.md were reinforced (commit `e073846`): every agent-composed forge text (PR/issue bodies included) carries the sign-off, checked in the same pass as the gates, and the session log records per-published-text provenance (agent vs owner's own words, the only unsigned exception); no retro-edits of published content.
 - **Decisions:** Breaker extension never hides the server fault: attribution to NaN stays verbatim in the terminal message; the breaker only gates retries. The new `/nan-debug` class is distinguishable without re-probing (throw post-200 vs 524 pre-headers vs marker-carrying incomplete). Sign-off misses corrected via docs only; published forge content not retro-edited; the 23:59Z entry in this log already carries the full #116 manual record — this narrative entry is the /log-session invocation's own record.
 - **Next:** Implement the #116 breaker extension RED-first under a unit doc (`docs/fix/116-`): count terminal-event-less closes per model in `src/reasoning-only-stream-guard.ts`, non-retryable message names the NaN gateway plus cf-ray/attempt_n/request_id; add the `/nan-debug` error subtype; the issue closes plugin-side if NaN starts emitting `response.failed`/`response.incomplete` on cuts. PR state verified this session: #115 and #117 merged (forge-checked 2026-12-17).
+
 ## 2026-12-17T23:09:31Z — main — manual
+
 - **Commits:** 1 (`16a4736` — feat(release): lightweight changesets — fragment per PR, release stamp script and CI release override; pushed to origin/main, pre-push gate green: 1139 tests/0 fail, typecheck clean)
 - **Files:** scripts/release.ts, scripts/release-changesets.ts, scripts/add-changeset.ts, test/release-changesets.test.ts, .changesets/README.md, .github/workflows/publish.yml, AGENTS.md, package.json, test/decisions.md
 - **Summary:** Adopted a lightweight (dependency-free) changesets flow: every PR that changes the RELEASED surface (`src/`, shipped `scripts/`, catalog, user docs) leaves ONE `.changesets/*.md` fragment via `bun run changeset --type <t> --issue <n> --text "..."` and never bumps the version; `bun run release` (scripts/release.ts) consumes pending fragments, stamps CHANGELOG.md with Keep-a-Changelog sections and bumps — PATCH by default, `--pi-align x.y.z --confirm-pi-align` (refused unless confirmed, after the pi re-verify gate), `--breaking`, or `--version x.y.z` (forced, must strictly exceed current). Corpus: 25 cases in test/release-changesets.test.ts; type-level set pin repaired per TS2769. CI (publish.yml workflow_dispatch) gained inputs version / version_mode / pi_align+confirm_pi_align / skip_changesets, stamps CHANGELOG+package.json, commits `release: vX.Y.Z`, pushes, then publishes through the npm diff gate and tags.
@@ -4202,6 +4293,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** First real dispatch of publish.yml must verify the stamp step's `git push` works with the default GITHUB_TOKEN (protected-main caveat: grant the bot or move the stamp to an auto-PR). The `bun run fmt` full-tree reformat (~250 historical files) keeps breaking the issue #67 regex pin and was hand-checked-out twice this session — scoping fmt to touched files remains open. Next released change (src/ or catalog) stamps this tooling line transitively (pending-fragments rule means it waits for that next stamp).
 
 ## 2026-12-17T23:21:09Z — fix/116-responses-stream-terminal-event — manual
+
 - **Commits:** 2 (`22421d53…77b344a8`)
 - **Files:** 13 files
 - **Summary:** Applied issue #116 (owner resolution comment 7823786914): extended the #63/#73 circuit breaker to /v1/responses streams that return HTTP 200 and close without a terminal event, and added the /nan-debug responses_stream_without_terminal_event error subtype. RED-first corpus test/issue-116-responses-stream-terminal-event.test.ts (16 cases, proven RED on ab196a5: 6 pass/9 fail) covers the guard thresholds/reset/scope/message metadata, non-retryable safety, real pi-ai provider wiring, /nan-debug subtype rows/metadata/preview/README and /nan-debug --report subtype. Unit ledgers under docs/fix/issue-116-responses-stream-terminal-event/ (obligations 11/11 verified), README EN/ES + AGENTS updated, PATCH changeset fragment added; package.json stays 1.10.6.
@@ -4209,6 +4301,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner external verification of branch fix/116-responses-stream-terminal-event (commits 22421d5, 77b344a); no push/PR created. Issue #116 closes plugin-side if NaN starts emitting response.failed/response.incomplete on cuts.
 
 ## 2026-12-18T00:17:06Z — fix/116-responses-stream-terminal-event — manual
+
 - **Commits:** 3 (`22421d53…d51d8e05`)
 - **Files:** 14 files
 - **Summary:** Pushed branch fix/116-responses-stream-terminal-event and opened PR #118 (https://github.com/gtrabanco/pi-nan-provider/pull/118) against main. PR title "fix(116): guard /v1/responses streams closed without terminal event". Pre-push gate green (catalog regen + bun test 1183 pass/0 fail + typecheck clean). PR body and title were agent-composed autonomously (not owner words) and carry the English sign-off "Automatically generated using AI". PR references issue #116 with Refs #116 (no auto-close).
@@ -4216,6 +4309,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner review/merge of PR #118; issue #116 closes plugin-side if NaN starts emitting response.failed/response.incomplete on cuts.
 
 ## 2026-12-18T00:18:09Z — fix/116-responses-stream-terminal-event — manual
+
 - **Commits:** 4 (`22421d53…b5a6582d`)
 - **Files:** 14 files
 - **Summary:** /log-session invoked: recorded the session that applied issue #116 locally (extended #63/#73 breaker to /v1/responses silent closes with attributed non-retryable message + captured metadata, additive /nan-debug responses_stream_without_terminal_event subtype, unit ledgers 11/11 verified, gates 1183/0 in 3.94-4.20 s), pushed branch fix/116-responses-stream-terminal-event and opened PR #118 (https://github.com/gtrabanco/pi-nan-provider/pull/118) against main — agent-composed body with the English AI sign-off, Refs #116 so the issue stays open for the owner. PR #118 verified OPEN on the forge this turn; no live API probes and no tree edits beyond log entries.
@@ -4223,6 +4317,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner review/merge of PR #118 (forge state OPEN at b5a6582, awaiting human verdict); after merge, bun run release consumes .changesets/2026-12-17-fix-5e42e319.md (PATCH); issue #116 stays open until NaN ships response.failed/response.incomplete on cuts.
 
 ## 2026-12-18T00:26:18Z — fix/116-responses-stream-terminal-event — manual
+
 - **Commits:** 1 (`840f8a0`)
 - **Files:** 1 file (docs/fix/issue-116-responses-stream-terminal-event/external-verify.md)
 - **Summary:** Local-apply triage over the unit's latest EXTERNAL VERIFY (VERIFIED, 0 blockers, 2 advisories): both advisories re-triaged to keep-as-advisory (RED-count drift is environment-dependent abort points; errors.jsonl null→real cells are the requested D-116-04 behavior), so no correction batch exists — outcome 'empty' on fixes, loop closed with fresh gates instead. Fresh gates on head d51d8e0: bun test 1183 pass/0 fail/7659 expect, typecheck clean (130 files), generate-models regen byte-neutral even in the timestamp line, and a scratch differential (src/reasoning-only-stream-guard.ts, debug-report.ts, nan-feedback.ts, provider-factory.ts copied onto a git-archive ab196a5 copy) shows the 10 guarded neighbor suites identical 139/0/719 at base and head — no collateral break found. The verified receipt landed as commit 840f8a0 (repo convention: receipts are committed artifacts); 'bun run fmt' was invoked once repo-wide, hit the documented baseline-rewrite trap (D-116-05: 257 files formatted), and was fully reverted — tree back to pre-fmt state before any commit.
@@ -4230,6 +4325,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner merge of PR #118 (forge OPEN at 840f8a0); a future delta verify against the 840f8a0 receipt reruns only the touched obligation validators.
 
 ## 2026-12-18T00:38:29Z — main-sweep triage of open findings — manual
+
 - **Commits:** 0 (triage-only sweep; this entry rides the next push)
 - **Files:** docs/LOGS.md
 - **Summary:** Classified every non-folded receipt finding against forge state (this repo + gtrabanco/agentic-workflow) and current code. Verdicts: (1) 63-receipt advisory 1 (model id interpolated unquoted in the reasoning-only breaker message —/pi-ai status-token lookarounds re-arm the retry on a hypothetical id like 'qwen-500'; probe-confirmed today, retryable=true) → **fix-now, low** — no catalog id (25/25 checked) can fire it, but the fix aborts a latent class and mirrors the immunity the #116 breaker already has via its billing clause; route: fold into the next guard-touching change (align with D-116-02's clause). (2) 77/90 'open by instruction' (TTY hook branch untested, O6 byte-validator half) → **postpone** (owner assessed as ceremony; pty not portable, util-linux-only). (3) Stale NEEDS-DECISION verdict lines in 5 receipts whose fixes landed (#110, #85, #63, #49, #35-cf) → **postpone** with this dated note: the blockers are provably in-tree (fbdad6a, dadc6bf, 2f10668, f332306, D-85-11); only the verdict lines lag — a delta re-verify updates them, never re-reported as findings. (4) 13 units without external-verify receipts (103, 94, 68, 69, 70, 72, 45, 54, layout-docs, nan-larger-models, qwen4-35b, base64-embed-label, env-base-url) → **postpone** (owner is the external verifier; full gates green today, 1183/0). (5) #64 A4 (docs/fix gitignored) → **disputed/closed**: the owner already tracked docs/fix on 2026-12-09 (.gitignore negations), the finding is stale. (6) #107 A2 (pre-rebase shas in SPEC progress log) + A1 (unit-doc validate template refusal, repo-wide) → **wontfix/known**: recorded as D-116-06/D-73-07/D-103-12; shas resolve as objects and LOGS carries the real range. None of these are agentic-workflow bugs: upstream search (issues 205, 178, 651, 993, 728, 825 — all closed) shows the framework already owns the classes (delta review, verdict landing, doc retention, receipt-gate); the residue is this repo's verification discipline, not framework defects.
@@ -4237,6 +4333,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Fold 63-A1 (escape/quote the model id, or add the non-retryable clause) into the next guard-touching change; delta re-verify of the 5 stale receipts whenever their units are touched again.
 
 ## 2026-12-18T04:14:50Z — fix/116-responses-stream-terminal-event — manual
+
 - **Commits:** 9 (`ab196a52…9dcca064`)
 - **Files:** 15 files
 - **Summary:** Session ran the full #116 arc: local-apply (RED-first corpus, breaker extension to /v1/responses silent closes + /nan-debug subtype, docs/PR #118), external verification (VERIFIED, 0 blockers, 2 advisories — receipt committed as 840f8a0), empty correction batch with fresh gates re-run green (1183/0, typecheck 0, catalog regen byte-neutral, 10 neighbor suites identical 139/0 in a base-vs-head scratch differential), push with linear history (main unmoved at a7f72f1, fast-forward, pre-push gate OK), and a final triage sweep of every non-folded receipt finding against the forge and current code: the only real code-class residue is 63-receipt advisory 1 (model id interpolated unquoted in the reasoning-only breaker message; probe-confirmed retryable=true with a hypothetical 'qwen-500' id, but no catalog id can fire it — 25/25 checked) routed fix-now/low into the next guard-touching fold; #116/#73 stay OPEN on the forge (73 blocked on NaN), PR #118 OPEN + MERGEABLE, awaiting the owner's merge.
@@ -4244,6 +4341,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner merges PR #118 (forge OPEN at 9dcca06, MERGEABLE) → then `bun run release` consumes `.changesets/2026-12-17-fix-5e42e319.md` (PATCH). Fold 63-A1 (quote/sanitize the model id or add the non-retryable clause in `src/reasoning-only-stream-guard.ts:260`) in the next guard-touching unit, RED-first. Issue #116 stays open until NaN emits response.failed/response.incomplete on cuts; #73 blocked on NaN. A future delta verify reads the receipt at 840f8a0 and only re-checks touched obligations.
 
 ## 2026-12-18T04:15:15Z — main (no commits; investigation session) — manual
+
 - **Commits:** 0 (read-only investigation + local debug artifacts; nothing landed in the repo)
 - **Files:** 0 in-repo (local-only: /home/agent/nan-debug-out/qwen4-35b-a3b-loops/ + /home/agent/qwen4-35b-a3b-loops-debug.zip)
 - **Summary:** Investigated the qwen4-35b-a3b verification loops the owner reported as stuck sessions. Scanned all pi session transcripts (1,175 active under ~/.pi/agent/sessions + 441 archived in ~/.pi-web/archived-sessions), filtering assistant messages to provider=nan, model=qwen4-35b-a3b, and detected repetition by consecutive identical (tool, normalized args, text) signatures — 1,517 loop turns across 7 major cases (2026-12-04..12-16), worst: 460 identical `git log` calls in 35 min on dotSloth (case A), 680 `gh issue view 935` variants on agentic-workflow (case B). Key findings: HTTP layer healthy in every case (200s, no truncation, perfect prefix cache — this is a model-side repetition attractor in the verify phase, not transport); signature fingerprint = identical assistant text block re-emitted every turn + byte-identical tool result re-read; all loop turns ran reasoning_effort=none; recovery is human-interrupt (4/7, immediate) or late self-diagnosis (3/7 at turn 20-65). Produced a redacted debug package (timestamps, truncated commands, per-turn usage, result byte-sizes; no user prompts or file contents) and verified against the live openapi.json that POST /v1/feedback cannot carry a zip (files parts are PNG/JPEG/WebP only, 5×5 MB; attachments mime enum closed; JSON 8 MB / multipart 26 MB caps) — the package must travel as a summarized model_quality report (message ≤4000 chars) plus an external link, or per-case reports (agent limit 20/h).
@@ -4251,6 +4349,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner decides whether to implement the loop-breaker (would be RED-first tests + summary.json-compatible detection bench); send the NaN feedback report referencing cases A-G from /home/agent/nan-debug-out/ (message-sized summary + external link for the zip); optionally re-test loop-prone workflows with thinking level above none to see if reasoning suppresses the attractor.
 
 ## 2026-12-18T04:21:39Z — main (typecheck/fmt migration + PR #114 conflict repair) — narrative
+
 - **Commits:** 2 by this conversation — `f4b7ff6` (main: typecheck → `bun check --incremental`, formatter as `bun fmt`/`fmt:check`, version 1.10.6) and `df55e9f` (merge of origin/main into PR #114's branch, pushed to the contributor fork)
 - **Files:** `package.json`, `.githooks/pre-push`, `.github/workflows/{publish,check-pi-sdk-versions}.yml`, README.md/README.es.md, CONTRIBUTING.md, AGENTS.md, CHANGELOG.md, `.pi/skills/typescript-patterns/SKILL.md`
 - **Summary:** Migrated typechecking from `bunx tsc --noEmit` to `bun check --incremental` (warm tree ~17–42 ms vs a full tsc pass; the script name `bun run typecheck` is unchanged because the hook, CI and every citation invoke it), added `bun run fmt`/`fmt:check` (bun fmt) documented across README/CONTRIBUTING/AGENTS/CHANGELOG with the version badge bumped to 1.10.6, then resolved PR #114's merge conflicts: both conflicted files were "main is a superset" — `test/issue-110-gpt-tools-responses.test.ts` takes main's version (the #114/#115 test batches) and `scripts/models.generated.ts` was regenerated after taking main's base (idempotent, timestamp-only). Merged commit `df55e9f` pushed directly onto `socramreysa`'s fork branch (the local pre-push gate ran green there too), turning PR #114 MERGEABLE/CLEAN again.
@@ -4281,6 +4380,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 **Next**: owner external verification of the diff (commits `9e27ab8` ledgers/RED corpus, `1912d7c` implementation, and the docs/evidence commit including this entry). No push/PR created; no live probe or credit spent.
 
 ## 2026-12-18T00:55:00Z — fix/119-nan-feedback-flow — manual
+
 - **Commits:** 4 (`9e27ab8`, `1912d7c`, `55f08d0`, `2854c0e`) plus this log entry
 - **Files:** 25 files (unit ledgers, RED corpus + implementation, skill, README EN/ES, AGENTS, changeset, docs/LOGS)
 - **Summary:** Pushed branch `fix/119-nan-feedback-flow` (pre-push gate green: catalog regen + `bun test` 1199 pass / 0 fail / 7857 expect in 3.60 s + typecheck clean 133 files) and opened PR #121 (https://github.com/gtrabanco/pi-nan-provider/pull/121) against `main` with `Closes #119`. PR title and body were composed agent-autonomously (not owner words) and carry the English sign-off "Automatically generated using AI".
@@ -4288,6 +4388,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner review/merge of PR #121; after merge `bun run release` consumes `.changesets/2026-12-19-fix-48a423ea.md` (PATCH, version stays 1.10.7 until release).
 
 ## 2026-12-19T04:41:36Z — fix/119-nan-feedback-flow — external verify + A1 fold — narrative
+
 - **Commits:** 5 this session's base range (`9e27ab85…726a32a6`, the #119 unit) + UNCOMMITTED work below (no new commit; tree intentionally left dirty for owner review)
 - **Files (uncommitted):** `src/nan-feedback.ts`, `README.md`, `README.es.md`, `AGENTS.md`, `docs/fix/issue-119-nan-feedback-flow/decisions.md`, new `docs/fix/issue-119-nan-feedback-flow/external-verify.md`
 - **Summary:** Ran the read-only EXTERNAL VERIFY over the #119 diff (base `52b8520`, head `726a32a`): gates re-run green (bun test 1199/0, typecheck clean, README parity, unit-doc validate), independent probes on every S3–S8 claim (burst/in-flight/503-busy-retry/403 via injected fetch; core with a synthetic agent-dir fixture proving one LLM call, no content leak, evidence-only fields, strict validation; model resolution loud failures), issue #119 confirmed OPEN on the forge. Verdict VERIFIED with 1 advisory (A1) and the receipt persisted to `docs/fix/issue-119-nan-feedback-flow/external-verify.md`. The owner then said "Fix it": A1 was folded — `feedbackBurstWaitMs` rewritten from the token bucket (refill anchored to the FIRST send) to a trailing-run check anchored to the MOST RECENT send.
@@ -4295,13 +4396,16 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Owner reviews the 6 uncommitted files on `fix/119-nan-feedback-flow`, commits them (suggest `fix(119): anchor burst wait to the latest send (EV A1)`), and pushes so PR #121 picks up the fold; PR #121 (https://github.com/gtrabanco/pi-nan-provider/pull/121) is OPEN awaiting the human merge — verify state with `gh pr view 121 --json state,mergeable` before any claim. Nothing else pending in the unit.
 
 ## 2026-12-19T04:47:33Z — fix/119-nan-feedback-flow — idempotent re-apply of updated issue #119 — narrative
+
 - **Commits:** 2 this session (`291856a`, `2f5f140`) on top of `8c4763f`; branch `fix/119-nan-feedback-flow`
 - **Files:** 7 (`src/nan-feedback.ts`, `README.md`, `README.es.md`, `AGENTS.md`, `docs/fix/issue-119-nan-feedback-flow/decisions.md`, new `external-verify.md`, new `.changesets/2026-12-19-fix-burst-anchor-119.md`)
 - **Summary:** Owner asked to re-apply issue #119 idempotently because the issue was updated. Read the live issue: the update is the EV-2026-12-19 A1 burst interpretation, and the working tree already carried the uncommitted fold from the external-verify session. Verified it against the new semantics with ad-hoc probes, added the missing lightweight changeset fragment for the code change, and committed both.
 - **Decisions:** (1) Probes first: 5 sends 1 s apart at +4 s → waits the full 10 s since the LATEST send (the token bucket would have said ~2 s); a gap ≥ 10 s closes the run → 0; slow history never arms → 0; <5 sends → 0. Proceeded only after they matched the issue's new wording. (2) Resisted re-implementing anything: the committed diff was already the A1 semantics (trailing-run check, newest-first sort), so the idempotent pass was verify + commit + missing changeset, not new code. (3) A second changeset fragment was required by the repo's one-fragment-per-code-PR rule (owner decision 2026-12-17) because `.changesets/2026-12-19-fix-48a423ea.md` covered the previous #119 code change — the burst-anchor fix is its own PATCH line even though both cite issue 119.
 - **Checks:** `bun test test/issue-119-nan-feedback-flow.test.ts` → 16 pass / 0 fail / 191 expect; full `bun test` → 1199 pass / 0 fail / 7857 expect / 80 files in 3.67 s; `bun run typecheck` → 0 errors / 133 files; README heading parity → identical.
 - **Next:** Push `fix/119-nan-feedback-flow` (`291856a`, `2f5f140`) so PR #121 (still OPEN, awaiting human merge — re-check with `gh pr view 121 --json state,mergeable`) picks up the burst-anchor fold; `bun run release` will then consume both pending #119 fragments.
+
 ## 2026-12-19T04:48:19Z — fix/119-nan-feedback-flow — manual
+
 - **Commits:** 9 (`9e27ab85…e79b1478`)
 - **Files:** 27 files
 - **Summary:** Idempotent re-apply of updated issue #119 (EV-2026-12-19 A1): verified the uncommitted burst-anchor fold with probes, committed it + a second changeset fragment.
@@ -4380,7 +4484,6 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** fix/123-admission-layer
 - **Files:** 13 (src/admission.ts, src/debug-report.ts, src/jsonl-sink.ts, test/issue-123-admission.test.ts, test/issue-123-corrections.test.ts new, README EN/ES, AGENTS, unit ledgers ×4)
 
-
 ## 2026-12-20T23:59:59Z — fix/123-admission-layer — owner ratifies `shadow` as the final default (D-123-01)
 
 **Goal**: record the owner's decision "Okey, pues shadow como modo por defecto" on the unit's one truly pending decision (D-123-01, issue #123 left the default open).
@@ -4412,6 +4515,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **PR state (forge-verified):** #124 OPEN, MERGEABLE — awaiting the human merge
 
 ## 2026-12-20T23:39:52Z — fix/123-admission-layer — narrative
+
 - **Commits:** 7 (`94345f0d…7ef4493e`)
 - **Files:** 21 files
 - **Summary:** Applied issue #123 (in-process admission layer: per-key 60 s exact window, shadow + enforce, throttle/quota 429 classification, `admission_wait_ms` evidence, fail-loud config, NaN-only, README dual + jai-inference credit, changeset, unit ledgers) and opened PR #124 against `main` with `Closes #123`; branch pushed with the pre-push gate green, then folded the owner's external-verify corrections (fleet count, refusal token, AGENTS staleness) and the owner's ratification of shadow as the final admission default.
@@ -4425,7 +4529,6 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 **Decisions:** Mandated by the turn contract: re-run the append so `session-close close` can exit 0 on the current tree, and append only — no past entry edited or deleted.
 
 **→ Next:** Owner merges PR #124 (OPEN, MERGEABLE, forge-verified) — https://github.com/gtrabanco/pi-nan-provider/pull/124; after merge `bun run release` consumes `.changesets/2026-12-20-fix-edd20df7.md`.
-
 
 ## 2026-12-21T12:37:27Z — feat/120-nan-gpu — apply issue #120 (/nan-gpu)
 
@@ -4489,7 +4592,6 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Timestamp:** 2026-12-21T15:23:16Z
 - **Branch:** feat/120-nan-gpu
 
-
 ## 2026-12-21T16:15:00Z — feat/120-nan-gpu — fold the two external-verify advisories (#120)
 
 **Goal**: owner instruction "Fix the advisories" on the #120 verification receipt (0 blockers, 2 advisories, VERIFIED).
@@ -4521,7 +4623,6 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:10:14Z
 - **Branch:** feat/120-nan-gpu
-
 
 ## 2026-12-21T16:17:22Z — feat/120-nan-gpu — fold the #120 external-verify advisories (session log)
 
@@ -4565,6 +4666,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** feat/120-nan-gpu
 
 ## 2026-12-21T16:39:34Z — feat/120-nan-gpu — manual
+
 - **Commits:** 23 (`666c8ecd…9db3fee1`)
 - **Files:** 47 files
 - **Summary:** Ran /log-session at the natural stopping point of the concurrent work pair on this worktree: the #120 GPU advisory fold is committed and PR #125 carries both #120 and the #121 dedicated-endpoint follow-up. This session also re-reviewed jai-inference upstream (crates unchanged, retries idempotency-gated + default-off, re-licensed to MITNC-1.0 — no applicable bug for pi-nan-provider, warning recorded) and verified the D-120-17 credential split commit (3a90700) landed with the suite stable at 1277 pass / 0 fail (×3 consecutive; earlier transient fails were the concurrent session's mid-suite reverts, not flaky tests).
@@ -4572,6 +4674,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Next:** Push feat/120-nan-gpu (local 547b7574..HEAD ahead of origin) so PR #125 (open, awaiting human merge) carries the D-120-17 credential split; then /review-change on the fold before /audit-pr; bun run release still pending on main for the 1.10.9 published line.
 
 ## 2026-12-21T16:40:19Z — feat/120-nan-gpu — auto
+
 - **Commits:** 25 (`666c8ecd…3ae2b363`)
 - **Files:** 46 files
 
@@ -4603,7 +4706,9 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T16:44:00Z
 - **Branch:** feat/120-nan-gpu
+
 ## 2026-12-21T17:20:57Z — feat/120-nan-gpu — narrative
+
 - **Commits:** 29 (`666c8ecd…5bf153ff`)
 - **Files:** 45 files
 
@@ -4615,7 +4720,6 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 
 - **Timestamp:** 2026-12-21T17:20:57Z
 - **Branch:** feat/120-nan-gpu
-
 
 ## 2026-12-21T17:51:11Z — feat/120-nan-gpu — revert NAN_GPU_KEY: GPU plane rides the personal key
 
@@ -4639,6 +4743,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 → Next: the relay receipt stage continues in leg R4's own session.
 
 ## 2026-12-21T19:02:51Z — feat/120-nan-gpu — manual
+
 - **Commits:** 48 (`666c8ecd…f2b67537`)
 - **Files:** 44 files
 - **Summary:** Relay gpu-feature-close leg R4 CLOSED the relay. Re-verified the NAN_GPU_KEY revert fresh-context at source (personal-key chain everywhere; no live NAN_GPU_KEY reads). Review-change cycle 2 (of 2) at the branch: folded F1 re-verified at source (detector catches nan$IFS and quoted $(...) payloads), 0 material findings, 3 refuted report-only counters -> REVIEW-PASS; mid-leg PR-head drift (log-only foreign commit) and the mid-leg docs settles were consumed honestly, the SHA-bound receipt re-emitted at each settle and is current at f2b6753. Found and repaired two ledger defects relay sensors exposed: obligations rows O9/O10/O14 carried literal pipes inside code spans (18/18 verified now PASS) and the baton/REVIEW-VERDICT grammar (conformed to the published shapes). Machine audit /audit-pr evaluate -> MERGE-READY (0 blockers; gate-receipt n/a via the declared absence, acceptance-demonstration derived pass) and the merge-ready marker posted+confirmed on PR #125 at f2b6753. Closeout ladder: relay check PASS (fingerprint dea5fc3a07e08b8d) and relay closeout PASS for both units with receipt current. Gates at the final head: bun test 1276/0, typecheck clean 147 files, README EN/ES parity clean, version untouched.
@@ -4649,6 +4754,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** feat/120-nan-gpu
 
 ## 2026-12-21T19:07:58Z — feat/120-nan-gpu — manual
+
 - **Commits:** 49 (`666c8ecd…da5866de`)
 - **Files:** 44 files
 - **Summary:** Relay gpu-feature-close close-out confirmed from the main session and the session log written. Final state: PR #125 OPEN + MERGE-READY + MERGEABLE/CLEAN at pushed head da5866d (49 commits on feat/120-nan-gpu, working tree clean); review receipt REVIEW-PASS current (SHA-bound at f2b6753), relay State Complete, closeout PASS for both units, audit merge-ready marker posted. Feature line delivered across 4 relay legs: #120 GPU tools/CLI/gates (+ external-verify advisories folded: approval cap = quote ceiling, shell-guard backtick/brace/negation/timeout/watch + the R3-found $IFS/$(...) subcommand-substitution evasions), #121 S10.3 dedicated endpoints as chat models (merge + dedicated-mode sanitizer), and the owner-retraction correction: GPU plane rides the PERSONAL key (NAN_GPU_KEY fully reverted, D-120-18/D-121-11 supersede D-120-17/D-121-10). Gates at the final head: bun test 1276 pass / 0 fail, typecheck clean (147 files), README EN/ES parity clean, version 1.10.8 untouched.
@@ -4659,6 +4765,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** feat/120-nan-gpu
 
 ## 2026-12-21T19:14:56Z — main — manual
+
 - **Commits:** 1 (`8695fed`)
 - **Files:** 1 file (test/issue-120-nan-gpu.test.ts)
 - **Summary:** Unblocked the push gate: git push from main failed because `test/issue-120-nan-gpu.test.ts` pinned package.json to a literal `toBe("1.10.8")`, while the Publish workflow had already stamped and released v1.10.9 (github-actions commit c1579c0) after PR #125 merged. Diagnosed in first line — no code defect, only the brittle version pin. Reworked the assertion to compare package.json against the newest `## [x.y.z]` section in CHANGELOG.md, which the release workflow moves in tandem; the pin now verifies the real intent (a PR must not bump the version by hand) and never expires again. Verified the sibling `toBe("1.10.7")` in release-changesets.test.ts is safe (sandboxed fixtures, not the live package.json).
@@ -4669,6 +4776,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-21T19:36:36Z — main — auto
+
 - **Commits:** 1 (`84d9cee5…84d9cee5`)
 - **Files:** 19 files
 - **Summary:** Slimmed AGENTS.md from 1,803 to 398 lines with progressive loading. The "Verified API facts" record (1,456 lines, 52 top-level bullets) was split programmatically (bullet-split with full-coverage assertion, zero orphans) into 16 topic files under `docs/api-facts/` (force-added past the docs/* gitignore), with a short index table in AGENTS.md and an explicit read-on-demand rule. Created the fourth repo-local skill `.pi/skills/model-catalog-facts` (catalog authority chain, MANUAL_OVERRIDES provenance, #58/#59 new-model checklist, tri-state live rows #101) per the owner's pick to skill-ize the catalog docs; `docs/features/live-model-capabilities/decisions.md` stays as audit evidence, referenced from the skill.
@@ -4679,6 +4787,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-21T19:38:27Z — main — manual
+
 - **Commits:** 3 (`66a8543`, `1ae5208` after rebase; plus bot commit `abe8284` pulled)
 - **Files:** 1 file touched this session (test/issue-120-nan-gpu.test.ts); AGENTS.md slim landed from the prior session's commit
 - **Summary:** Diagnosed the failed publish CI (run 50878650278, job "Publish if version changed"): `npm publish` runs `prepublishOnly` → `bun test`, and the S12-C7 test asserted exactly one pending `.changesets/` fragment citing #120 — but the Stamp-release step had already consumed and deleted the fragments when stamping v1.10.10. The assertion was structurally incompatible with the release pipeline, not a code defect. Root cause fixed in commit `1ae5208`: the assertion now accepts the pending fragment OR the `(#120)` citation already stamped in CHANGELOG.md, so the provenance check holds in both phases. Separately, the session diverged with `origin/main` (bot release commit vs. the AGENTS.md-slim commit `66a8543`) — resolved with `git pull --rebase` and pushed; working tree clean, main == origin/main.
@@ -4689,6 +4798,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-21T19:44:41Z — main — manual
+
 - **Commits:** 1 (`c23efad`, revert of the bot's `abe8284`) on top of the earlier `1ae5208`
 - **Files:** package.json, CHANGELOG.md, .changesets/ (2 fragments restored)
 - **Summary:** Corrected the earlier session-log error and executed option B. First, verified against npm and the workflow code: npm's latest published version is 1.10.9, but the failed CI run had already stamped 1.10.10 (bot commit `abe8284`); a plain workflow re-run cannot publish it — with zero pending fragments the "Compute release arguments" step fails by design (`no hay fragments pendientes`), `--version 1.10.10` is refused (forced version must strictly exceed current), and any normal next release with fragments would stamp 1.10.11, leaving 1.10.10 stamped-but-never-published. Fixed by reverting `abe8284`: package.json back to 1.10.9, the [1.10.10] CHANGELOG section removed, both fragments (#120 with its personal-key CORRECTION, #121) restored in `.changesets/`. Pushed as `c23efad`; dry-run confirms `2 pending fragment(s) → v1.10.9 -> v1.10.10`.
@@ -4699,6 +4809,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-22T00:00:00Z — main — pi SDK 1.11.0 re-verification (skill pi-sdk-reverify)
+
 - **What:** Full re-verification pass for pi/pi-ai 1.11.0 (both published on npm 2026-12-21, dist-tags.latest). Tarball diff (`npm pack` 1.10.0 vs 1.11.0, `cmp` per CONSUMED_SURFACE.md file): pi-ai wire surface byte-identical (`index.js`, `api/openai-completions.js`, `api/simple-options.js`, `utils/transcript.js`, `utils/overflow.js`, `types.d.ts`, `index.d.ts`) → **#58 probe trigger does NOT fire, zero quota spent**. Moved around it: retry.js adds `schema_enforcement_failed` retryable + new `api/strict-tool-rejections.js` (Claude 5.6); models.js adds decision/image model types, exported `mergeHeaders`, per-type `*ModelOverrides`, #11692 auth-check no-refresh fix; compat-schema.js adds `thinkingConfig`/`requiresToolCallId` + expanded `supportsStrictMode` note (Gemini-served-without-version family); identity.js first-party-only client token; pi-coding-agent model-resolver.js gains `getDefaultModelId()`/`findProviderDefault` (no NaN row in `defaultModelPerProvider`), loader.js drops `normalizeUnicodeSpaces`, extensions/types.d.ts adds `ToolDefinition.directCallError`, provider-composer.js `chatApis`/`imageApis`/`classifierApis` routing.
 - **Files:** package.json + bun.lock (devDeps 1.10.0→1.11.0), test/pi-ai-1-11-0-contract.test.ts (NEW, 8 tests, RED-first on 1.10.0), test/decisions.md (corpus row), docs/fix/pi-sdk-1-11-0-reverify/decisions.md (path-protection records), docs/api-facts/pi-ai-releases.md (1.11.0 receipt, title says 1.0.0 → 1.11.0).
 - **Gates:** bun install + bun test (pre-change suite 1276 pass / 3.86s) + typecheck clean with the bump and ZERO src/ edits; post-change suite 1284 pass / 0 fail / 3.98s; `bun run fmt` NOT run tree-wide (claimed files only, #123 precedent).
@@ -4709,6 +4820,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-22T16:30:00Z — main — owner-approved adoption batch: cache, credit rates, #58-bis
+
 - **What:** Executed the probe→adopt sequence the owner approved: (a) D1 probe (cache_control on system/user/tool + prompt_cache_key) on deepseek-v4-flash and qwen4-35b-a3b — every arm HTTP 200 with cached_tokens (1024-1469), TTL probe write→replay@+290s hit (cached 1280); (b) D5 #58-bis (tools first appear mid-conversation, tool-call replay) — 200 + tool_calls + cache kept on both probe models; (c) adopted: Claude 5.5 trio cacheCompat+promptCache typing, dashboard credit rates into cost.cacheRead/cacheWrite (16 credit-billed models; membership ids stay 0), midConvoToolAdditions true on the 3 probed ids, sanitizer passthrough for cache_control labels (assistant part + array-fold + tool passthrough unchanged).
 - **Files:** scripts/manual-overrides.ts (cacheCompat/promptCache/midConvoToolAdditions fields + entries), scripts/generate-models.ts (buildCompat cache family + promptCache emission + NAN_COST_NOTE refinement), src/fetch-models.ts (GeneratedModelEntry.promptCache + toModel passthrough), src/openai-compat-sanitizer.ts (cache_control passthrough), scripts/models.generated.ts (regen), test/nan-cache-affinity-catalog.test.ts (NEW, 13 tests), test updates (58-bis pin, 1.5.1 contract, 99/56/1.x cost pins), docs.
 - **Probes:** run under NAN_API_KEY on /v1/chat/completions, ~16k prompt tokens total, per the owner's model choices (unlimited membership + deepseek). qwen3.6 skipped (being retired today, owner instruction); claude trio NOT probed (no quota, price-of-upstream evidence + OpenAPI prose rows instead).
@@ -4718,6 +4830,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-22T16:30:00Z — main — owner-approved adoption batch: cache, credit rates, #58-bis
+
 - **What:** Executed the probe\u2192adopt sequence the owner approved: (a) D1 probe (cache_control on system/user/tool + prompt_cache_key) on deepseek-v4-flash and qwen4-35b-a3b \u2014 every arm HTTP 200 with cached_tokens (1024-1469), TTL probe write\u2192replay@+290s hit (cached 1280); (b) D5 #58-bis (tools first appear mid-conversation, tool-call replay) \u2014 200 + tool_calls + cache kept on both probe models; (c) adopted: Claude 5.5 trio cacheCompat+promptCache typing, dashboard credit rates into cost.cacheRead/cacheWrite (16 credit-billed models; membership ids stay 0), midConvoToolAdditions true on the 3 probed ids, sanitizer passthrough for cache_control labels (assistant part + array-fold + tool passthrough unchanged).
 - **Files:** scripts/manual-overrides.ts (cacheCompat/promptCache/midConvoToolAdditions fields + entries), scripts/generate-models.ts (buildCompat cache family + promptCache emission + NAN_COST_NOTE refinement), src/fetch-models.ts (GeneratedModelEntry.promptCache + toModel passthrough), src/openai-compat-sanitizer.ts (cache_control passthrough), scripts/models.generated.ts (regen), test/nan-cache-affinity-catalog.test.ts (NEW, 13 tests), test updates (58-bis pin, 1.5.1 contract, 99/56/1.x cost pins), docs/api-facts receipt.
 - **Probes:** run under NAN_API_KEY on /v1/chat/completions, ~16k prompt tokens total, per the owner's model choices (unlimited membership + deepseek). qwen3.6 skipped (being retired today, owner instruction); Claude trio NOT probed (no quota \u2014 the OpenAPI description rows + upstream anthropic.json tiers are the provenance).
@@ -4728,6 +4841,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-22T18:26:36Z — main — pi 1.11.0 re-verify + cache-family adoption + #73 update
+
 - **Summary:** Full re-verification pass for pi/pi-ai 1.11.0, then the owner-approved adoption batch it enabled. Probes (NAN_API_KEY, /v1/chat/completions) measured: cache_control accepted on system/user/tool with cached_tokens (1024-1469), auto-cache without any block (1024/1280), TTL ~5min confirmed via write→replay@+290s hit, prompt_cache_key accepted, /v1/messages Claude-only (200 native / 400 non-Claude) and NOT auto-caching — compat route stays. Adopted: Claude 5.5 trio cacheCompat + promptCache {short:300,long:3600}, dashboard credit rates into cost.cacheRead/cacheWrite on 16 credit-billed models (membership ids stay 0), midConvoToolAdditions (#58-bis) ON on the 3 probed ids, sanitizer passthrough for cache_control labels. Everything packaged into PR #129 with issue #128; a dated update recording the new unpublished prompt-cache surface went to issue #73.
 - **Decisions:** (1) /v1/messages NOT adopted despite NaN documenting it — the compat route auto-caches prefixes (measured) while native requires explicit cache_control; no reason to switch transports, native stays the documented fallback if the LiteLLM proxy ever degrades caching. Owner question "if NaN documents it, use it" answered with the measurement: both routes serve Claude; the better one is the one we already use. (2) Credit rates in the cache slots answer D3: pi-ai's evaluateCacheWarming reads only cacheRead/cacheWrite, so the economics gate opens with input/output at 0 under the credit-pool policy — pinned green in test. (3) The chatTemplateKwargs $var family closed as not-applicable: the gateway's only documented variable is enable_thinking, an exact alias of reasoning_effort none we already send. (4) PR #129 branched FROM origin/main because the release bot stamped v1.10.10 underneath mid-session; the 3 local commits cherry-picked cleanly, README badges (stale at 1.10.8 even on origin) synced in the PR, and later superseded by the owner's badge-removal commit 3fffaaf on main. (5) Issue #73 got the dated update: prompt-cache capabilities are the new unpublished surface (extends ask #3), with the schema re-check receipt (Model schema now 22 props matching the live row union field-for-field, all parsed by parseLiveRow; still no required array, still no cache fields).
 - **Files:** package.json/bun.lock (devDeps 1.10.0→1.11.0), scripts/manual-overrides.ts, scripts/generate-models.ts, scripts/models.generated.ts, src/fetch-models.ts (promptCache + toModel), src/openai-compat-sanitizer.ts (cache_control passthrough), test/pi-ai-1-11-0-contract.test.ts + test/nan-cache-affinity-catalog.test.ts (NEW) + 6 updated pin suites, docs/api-facts/pi-ai-releases.md, docs/LOGS.md. On the feat branch also .changesets/2026-12-22-feature-c00b7498.md.
@@ -4737,6 +4851,7 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-22T19:00:00Z — main — external verify of the cache-family head + advisory repairs
+
 - **Summary:** Ran the aw-review EXTERNAL VERIFY (read-only, base 303fb24 = origin/main · head 0558a3c) over the pi-ai 1.11.0 cache-family adoption branch state: full verdict VERIFIED with 0 blockers — `bun test` 1297/0 re-run, typecheck clean, generate-models regeneration byte-stable (timestamp-only drift), base-vs-head scratch diff proving the sanitizer's cache_control passthrough is strictly additive (base folds a labeled part to a plain string, head keeps the block), own derived probes (non-object labels dropped, mixed labeled/unlabeled arrays folded intact, labels survive tool-call repair, system labels untouched) all green, README EN↔ES heading parity ok. Two advisories, both fixed same-session in commit 3fffaaf: (1) the feature commit carried no changeset → fragment created via `bun run changeset --type feature --issue 128` (issue #128 was already open on the forge for exactly this batch); (2) the stale version badges (1.10.8 vs package 1.10.9, pre-existing drift) removed from both READMEs with the sibling sweep through scripts/release.ts next-steps hint, AGENTS.md rule 4 and its push-checklist row. Note: `bun run fmt` ran tree-wide as part of the gate and was immediately reverted (`git checkout -- .`), tree stayed clean — verification effect read-only, disclosed.
 - **Decisions:** (1) Version badges removed rather than resynced: they were the only README surface needing re-edit every release and had drifted twice; npm's published version is authoritative. The dead rule text (release hint, AGENTS rule 4, checklist row) removed in the same commit so no surface asserts the badge contract anymore. Historical unit docs (docs/fix/issue-40-…/SPEC.md S13/C8) left untouched — frozen receipt, not live surface. (2) The changeset cites #128 (the open forge issue created by the adoption batch) instead of inventing a number. (3) The verify found mid-convo-system.md silent (not asserting the old truth) on supportsMidConvoToolAdditions, so no sibling blocker — only SPEC.md C7 asserts the overturned premise, a historical unit doc.
 - **Files:** .changesets/2026-12-22-feature-182e9dbf.md (new), README.md, README.es.md (badges −1 line each), scripts/release.ts, AGENTS.md.
@@ -4746,14 +4861,17 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Branch:** main
 
 ## 2026-12-22T18:47:27Z — main — auto
+
 - **Commits:** 7 (`2813021f…933a1b82`)
 - **Files:** 24 files
 
 ## 2026-12-22T18:51:05Z — main — narrative
+
 - **Commits:** 8 (`2813021f…8409d896`)
 - **Files:** 24 files
 
 ## 2026-12-22T18:55:00Z — main — narrative
+
 - **Summary:** Session wrapped: pi 1.11.0 re-verification + the owner-approved cache-family adoption packaged into PR #129 (#128); issue #73 updated with the 2026-12-22 prompt-cache findings; a local `bun run release` stamp colliding with npm's already-published 1.10.10 was detected and reverted. Gates green throughout (1297 pass / 0 fail, typecheck clean).
 - **Decisions:** compat route over /v1/messages (auto-cache measured vs explicit-block needed); credit rates into cost.cacheRead/cacheWrite (the warming economics reads only those two fields); chatTemplateKwargs $var closed — the gateway's only variable is enable_thinking ≡ reasoning_effort none we already send; the stray local release stamp reverted because npm already carries 1.10.10 from the bot.
 - **→ Next:** merge PR #129 (forge: OPEN, awaiting human merge); resolve the #128 changeset duplication (branch copy c00b7498 vs the owner's main copy 182e9dbf — same change, keep one); reconcile local main with origin (the bot's 303fb24 is absent locally); then `bun run release` stamps 1.10.11.

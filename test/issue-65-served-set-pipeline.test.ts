@@ -270,7 +270,9 @@ describe("issue #65 — precedence keeps the strip last", () => {
 		const deps = countingDeps({ attributionEnabled: () => false }).deps;
 		const compose = createServedSetComposer(overlayMap, deps);
 		const base = [...baselineModels(SOURCE)] as Served[];
-		expect(base.every((m) => (m as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER])).toBe(true);
+		expect(base.every((m) => (m as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER])).toBe(
+			true,
+		);
 
 		const served = compose(base) as { headers?: Record<string, string> }[];
 
@@ -292,10 +294,7 @@ describe("issue #65 — precedence keeps the strip last", () => {
 	});
 
 	test("an entry rebuilt by the overlay is stripped too, not only untouched ones", () => {
-		const compose = createServedSetComposer(
-			overlayMap,
-			countingDeps({ attributionEnabled: () => false }).deps,
-		);
+		const compose = createServedSetComposer(overlayMap, countingDeps({ attributionEnabled: () => false }).deps);
 		// `glm5.3` is catalogued, so the overlay rebuilds it; the rebuild bakes a
 		// header only when the gate is on, which is exactly the case a strip that
 		// ran BEFORE the overlay would miss.
@@ -320,13 +319,19 @@ describe("issue #65 — mid-session flips reach the next read", () => {
 		});
 		const base = [...baselineModels(SOURCE)] as Served[];
 
-		expect((compose(base)[0] as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBeDefined();
+		expect(
+			(compose(base)[0] as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER],
+		).toBeDefined();
 
 		enabled = false;
-		expect((compose(base)[0] as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBeUndefined();
+		expect(
+			(compose(base)[0] as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER],
+		).toBeUndefined();
 
 		enabled = true;
-		expect((compose(base)[0] as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBeDefined();
+		expect(
+			(compose(base)[0] as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER],
+		).toBeDefined();
 	});
 
 	test("the kill-switch flip applies both ways", () => {
@@ -336,8 +341,7 @@ describe("issue #65 — mid-session flips reach the next read", () => {
 			resolveMidConvoSetting: () => setting,
 		});
 		const base = [...baselineModels(SOURCE)] as Served[];
-		const compatOf = (models: readonly Served[]) =>
-			(models[0] as { compat?: Record<string, unknown> }).compat;
+		const compatOf = (models: readonly Served[]) => (models[0] as { compat?: Record<string, unknown> }).compat;
 
 		const catalog = compatOf(base);
 		expect(compatOf(compose(base))).toStrictEqual(catalog);
@@ -355,8 +359,7 @@ describe("issue #65 — mid-session flips reach the next read", () => {
 	test("a live-caps change is applied on the next read", () => {
 		const compose = createServedSetComposer(overlayMap, countingDeps().deps);
 		const base = [...baselineModels(SOURCE)] as Served[];
-		const catalogWindow = (base.find((m) => m.id === "deepseek-v4-flash") as Model<"openai-completions">)
-			.contextWindow;
+		const catalogWindow = (base.find((m) => m.id === "deepseek-v4-flash") as Model<"openai-completions">).contextWindow;
 
 		setLiveCapabilities([{ id: "deepseek-v4-flash", contextWindow: 2_000_000, maxTokens: 400_000 }]);
 		const raised = compose(base).find((m) => m.id === "deepseek-v4-flash") as Model<"openai-completions">;
@@ -461,7 +464,9 @@ describe("issue #65 — live caps stay inside the overlay stage", () => {
 		const base = [staleChatEntry("glm5.3")];
 
 		const [served] = compose(base) as Model<"openai-completions">[];
-		const viaStages = applyLiveCapabilities(applyOverlay(base[0] as never, overlayMap) as never) as Model<"openai-completions">;
+		const viaStages = applyLiveCapabilities(
+			applyOverlay(base[0] as never, overlayMap) as never,
+		) as Model<"openai-completions">;
 
 		expect(served!.contextWindow).toBe(1_500_000);
 		expect(served).toStrictEqual(viaStages);

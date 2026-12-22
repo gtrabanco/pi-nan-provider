@@ -59,7 +59,8 @@ describe("issue #68 — one bounded sink, three delegating creators", () => {
 			const targets: Array<{ file: string; record: (entry: unknown) => void }> = [
 				{
 					file: join(dir, "rays.jsonl"),
-					record: (entry) => createResponseRayFileSink(join(dir, "rays.jsonl"), { maxLines: 50 }).record(entry as never),
+					record: (entry) =>
+						createResponseRayFileSink(join(dir, "rays.jsonl"), { maxLines: 50 }).record(entry as never),
 				},
 				{
 					file: join(dir, "attempts.jsonl"),
@@ -75,7 +76,9 @@ describe("issue #68 — one bounded sink, three delegating creators", () => {
 			for (const target of targets) {
 				target.record({ n: 1 });
 				target.record({ n: 2 });
-				const lines = readFileSync(target.file, "utf8").split("\n").filter((line) => line.length > 0);
+				const lines = readFileSync(target.file, "utf8")
+					.split("\n")
+					.filter((line) => line.length > 0);
 				expect(lines.map((line) => JSON.parse(line))).toEqual([{ n: 1 }, { n: 2 }]);
 			}
 		} finally {

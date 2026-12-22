@@ -65,20 +65,20 @@ band. Read P11 first if the change is a rewrite of a working loop.
 The twelve rows, their measured evidence and their before/after code live in
 [`references/PATTERNS.md`](references/PATTERNS.md). Short form:
 
-| id | pattern | measured in |
-|---|---|---|
-| P1 | lazy evidence: hash or serialize only when a consumer fires | issue #64 |
-| P2 | memoize a pure per-request value by object identity | issue #64 |
-| P3 | measure bytes natively instead of copying them | issue #64 |
-| P4 | decode base64 natively, keep `atob` as the validator | issue #66 |
-| P5 | stop extracting from a stream once the terminal fields are captured | issue #64 |
-| P6 | index instead of scanning; group once instead of per row | issue #67 |
-| P7 | one composition pass per served set; return the provider's own array | issue #65 |
-| P8 | compact a sidecar below its cap so the next append is cheap | issue #77 |
-| P9 | a retry loop needs a breaker that cannot re-arm itself | issue #63 |
-| P10 | one helper per concern; rounding stays at the call site | issue #68 |
-| P11 | the fused pass was measured and rejected | issue #69 |
-| P12 | an estimator was blamed for a payload defect | issue #52 |
+| id  | pattern                                                              | measured in |
+| --- | -------------------------------------------------------------------- | ----------- |
+| P1  | lazy evidence: hash or serialize only when a consumer fires          | issue #64   |
+| P2  | memoize a pure per-request value by object identity                  | issue #64   |
+| P3  | measure bytes natively instead of copying them                       | issue #64   |
+| P4  | decode base64 natively, keep `atob` as the validator                 | issue #66   |
+| P5  | stop extracting from a stream once the terminal fields are captured  | issue #64   |
+| P6  | index instead of scanning; group once instead of per row             | issue #67   |
+| P7  | one composition pass per served set; return the provider's own array | issue #65   |
+| P8  | compact a sidecar below its cap so the next append is cheap          | issue #77   |
+| P9  | a retry loop needs a breaker that cannot re-arm itself               | issue #63   |
+| P10 | one helper per concern; rounding stays at the call site              | issue #68   |
+| P11 | the fused pass was measured and rejected                             | issue #69   |
+| P12 | an estimator was blamed for a payload defect                         | issue #52   |
 
 ## What a hit means
 

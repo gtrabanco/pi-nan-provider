@@ -70,20 +70,37 @@ function buildToolTurnPayload(): Json {
 	while (messages.length < MESSAGE_COUNT) {
 		const callId = `call_${index}`;
 		messages.push({ role: "user", content: filler(index, FILLER_CHARS) });
-		messages.push({ role: "assistant", content: filler(index + 1, FILLER_CHARS), reasoning_content: filler(index + 2, 200) });
+		messages.push({
+			role: "assistant",
+			content: filler(index + 1, FILLER_CHARS),
+			reasoning_content: filler(index + 2, 200),
+		});
 		messages.push({
 			role: "assistant",
 			content: null,
 			tool_calls: [
-				{ id: callId, type: "function", function: { name: "bash", arguments: JSON.stringify({ command: `echo ${index}` }) } },
-				{ id: `${callId}_b`, type: "function", function: { name: "read", arguments: JSON.stringify({ path: `/tmp/${index}` }) } },
+				{
+					id: callId,
+					type: "function",
+					function: { name: "bash", arguments: JSON.stringify({ command: `echo ${index}` }) },
+				},
+				{
+					id: `${callId}_b`,
+					type: "function",
+					function: { name: "read", arguments: JSON.stringify({ path: `/tmp/${index}` }) },
+				},
 			],
 		});
 		messages.push({ role: "tool", tool_call_id: callId, content: filler(index + 3, FILLER_CHARS) });
 		messages.push({ role: "tool", tool_call_id: `${callId}_b`, content: filler(index + 4, FILLER_CHARS) });
 		index += 6;
 	}
-	return { model: "qwen3.6", messages: messages.slice(0, MESSAGE_COUNT), stream_options: { include_usage: true }, max_completion_tokens: 4096 };
+	return {
+		model: "qwen3.6",
+		messages: messages.slice(0, MESSAGE_COUNT),
+		stream_options: { include_usage: true },
+		max_completion_tokens: 4096,
+	};
 }
 
 /** Three announced calls per assistant message, each answered by its own result. */
@@ -108,7 +125,12 @@ function buildToolDensePayload(): Json {
 		for (const id of callIds) messages.push({ role: "tool", tool_call_id: id, content: filler(index, FILLER_CHARS) });
 		index += 5;
 	}
-	return { model: "qwen3.6", messages: messages.slice(0, MESSAGE_COUNT), stream_options: { include_usage: true }, max_completion_tokens: 4096 };
+	return {
+		model: "qwen3.6",
+		messages: messages.slice(0, MESSAGE_COUNT),
+		stream_options: { include_usage: true },
+		max_completion_tokens: 4096,
+	};
 }
 
 /** `content` as block arrays: not the wire shape, the most expensive shape for the block-folding path. */
@@ -133,7 +155,11 @@ function buildArrayHeavyPayload(): Json {
 			],
 			reasoning_details: [{ type: "reasoning.text", text: "sig" }],
 		});
-		messages.push({ role: "tool", tool_call_id: callId, content: [{ type: "text", text: filler(index + 4, FILLER_CHARS) }] });
+		messages.push({
+			role: "tool",
+			tool_call_id: callId,
+			content: [{ type: "text", text: filler(index + 4, FILLER_CHARS) }],
+		});
 		index += 5;
 	}
 	return { model: "qwen3.6", messages: messages.slice(0, MESSAGE_COUNT), stream_options: { include_usage: true } };
@@ -146,7 +172,9 @@ function min(values: number[]): number {
 function median(values: number[]): number {
 	const sorted = [...values].sort((a, b) => a - b);
 	const middle = Math.floor(sorted.length / 2);
-	return sorted.length % 2 === 1 ? (sorted[middle] as number) : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
+	return sorted.length % 2 === 1
+		? (sorted[middle] as number)
+		: ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
 }
 
 async function loadSanitizer(file: string): Promise<Sanitizer> {
@@ -177,16 +205,25 @@ function assertRealWork(shape: string, payload: Json, shipped: Sanitizer, candid
 	const shippedOut = shipped(payload) as Json;
 	const messages = Array.isArray(shippedOut.messages) ? (shippedOut.messages as Json[]) : [];
 	if (messages.length !== (payload.messages as Json[]).length) {
-		throw new Error(`${shape}: the shipped module changed the message count (${messages.length}) — the bench would time a degraded path`);
+		throw new Error(
+			`${shape}: the shipped module changed the message count (${messages.length}) — the bench would time a degraded path`,
+		);
 	}
-	const callIds = messages.flatMap((message) => (message.role === "assistant" && Array.isArray(message.tool_calls) ? (message.tool_calls as Json[]) : [])).map((call) => call.id);
+	const callIds = messages
+		.flatMap((message) =>
+			message.role === "assistant" && Array.isArray(message.tool_calls) ? (message.tool_calls as Json[]) : [],
+		)
+		.map((call) => call.id);
 	const resultIds = messages.filter((message) => message.role === "tool").map((message) => message.tool_call_id);
-	if (callIds.length === 0 || resultIds.length === 0) throw new Error(`${shape}: payload has no tool calls/results — wrong shape for this bench`);
+	if (callIds.length === 0 || resultIds.length === 0)
+		throw new Error(`${shape}: payload has no tool calls/results — wrong shape for this bench`);
 	if ([...callIds, ...resultIds].some((id) => typeof id !== "string" || id.length === 0)) {
 		throw new Error(`${shape}: a tool id is empty after sanitizing — the repair path did not run`);
 	}
 	if (JSON.stringify(shippedOut) !== JSON.stringify(candidate(payload))) {
-		throw new Error(`${shape}: the candidate's output differs from the shipped module — time them only after bench/issue-69-sanitizer-single-pass/diff-probe.ts prints identical`);
+		throw new Error(
+			`${shape}: the candidate's output differs from the shipped module — time them only after bench/issue-69-sanitizer-single-pass/diff-probe.ts prints identical`,
+		);
 	}
 }
 
@@ -274,12 +311,20 @@ async function main(): Promise<void> {
 		);
 	}
 
-	lines.push("", "median: central sample; min: least-interrupted run (the host is shared, so min is the cleaner CPU figure).", "");
+	lines.push(
+		"",
+		"median: central sample; min: least-interrupted run (the host is shared, so min is the cleaner CPU figure).",
+		"",
+	);
 	process.stdout.write(`${lines.join("\n")}\n`);
 }
 
 function osCpus(): number {
-	return Number(readFileSync("/proc/cpuinfo", "utf8").split("\n").filter((line) => line.startsWith("processor")).length);
+	return Number(
+		readFileSync("/proc/cpuinfo", "utf8")
+			.split("\n")
+			.filter((line) => line.startsWith("processor")).length,
+	);
 }
 
 if (import.meta.main) await main();

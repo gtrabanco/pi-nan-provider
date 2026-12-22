@@ -1,7 +1,7 @@
 # Decisions — `docs/` is documentation, code lives in `bench/`
 
-Owner instruction (2026-12-09): *"Nada de código debe vivir en `docs` pues es
-documentación"* — and *"Arreglalo"* after the review of merge `22258ba` found the
+Owner instruction (2026-12-09): _"Nada de código debe vivir en `docs` pues es
+documentación"_ — and _"Arreglalo"_ after the review of merge `22258ba` found the
 performance skill instructing a `bun` command whose file was not in the clone.
 
 ## Path protection records
@@ -61,7 +61,7 @@ depends on one workstation's absolute path.
 
 The harnesses ship nothing: `package.json` `files` lists `src/`, `scripts/`, the
 READMEs, `AGENTS.md`, `CONTRIBUTING.md` and `LICENSE` — not `bench/`, not
-`test/`. The Development section of both READMEs *is* shipped, though, so the
+`test/`. The Development section of both READMEs _is_ shipped, though, so the
 change is documented: one bullet under the existing `[1.8.3]` `### Changed`
 section, next to the performance entries it belongs with. No version bump —
 npm serves `1.8.2`, so `1.8.3` is unpublished, and the owner's recorded

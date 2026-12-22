@@ -305,24 +305,24 @@ When a task contradicts a recorded fact, verify against the live gateway or the
 called code before trusting the file (stale overrides encode past measurements,
 not guarantees — see `docs/api-facts/model-catalog-authority.md`).
 
-| Fact bucket | File (read on demand) |
-|---|---|
-| pi-ai loading & binding, extension API, virtual models, `modelRegistry` | [`pi-ai-loading.md`](docs/api-facts/pi-ai-loading.md) |
-| Catalog authority order, live `/v1/models` capability rows, model roster/"larger models", `thinkingLevelMap`, cost=0, non-chat ids | [`model-catalog-authority.md`](docs/api-facts/model-catalog-authority.md) |
-| GPT trio `/v1/responses` twins, tools-effort policy, reasoning `status` strip (#110/#112) | [`gpt-responses-tools.md`](docs/api-facts/gpt-responses-tools.md) |
-| `NAN_MODEL_FACTS` public surface | [`model-facts-surface.md`](docs/api-facts/model-facts-surface.md) |
-| Sanitizer tool-call repair, minted-id collisions, measured perf (issues #52/#69/#89) | [`sanitizer-history-repair.md`](docs/api-facts/sanitizer-history-repair.md) |
-| Native media tools #85/#88/#107 (TTS/STT/embed/rerank) | [`media-tools.md`](docs/api-facts/media-tools.md) |
-| Reasoning-only stream limit, circuit breakers, responses terminal-event breaker | [`streaming-guards.md`](docs/api-facts/streaming-guards.md) |
-| pi / pi-ai per-release compat receipts (1.0.0 → 1.10.0) and the #58 probe procedure | [`pi-ai-releases.md`](docs/api-facts/pi-ai-releases.md) |
-| Mid-conversation system messages (issues #58/#59) and kill-switch | [`mid-convo-system.md`](docs/api-facts/mid-convo-system.md) |
-| Image models, reference-image base64 decode | [`images.md`](docs/api-facts/images.md) |
-| Context-overflow classifiers, cold-cache 524 ceiling | [`context-overflow.md`](docs/api-facts/context-overflow.md) |
-| Stale-catalog overlay, served-set pipeline (issues #19/#65) | [`served-set-pipeline.md`](docs/api-facts/served-set-pipeline.md) |
-| Diagnostics: sidecars, HTTP attempt tap, `/nan-debug` (issues #35/#49/#67/#77/#68/#64) | [`diagnostics-sidecars.md`](docs/api-facts/diagnostics-sidecars.md) |
-| Feedback surface, `/nan-feedback`/`nan_feedback`/`/nan-settings` (issues #103/#119) | [`feedback.md`](docs/api-facts/feedback.md) |
-| In-process admission layer (issue #123) | [`admission.md`](docs/api-facts/admission.md) |
-| GPU dedicated endpoints, `nan_gpu_*` tools, `/nan-gpu` (issues #120/#121) | [`gpu-dedicated.md`](docs/api-facts/gpu-dedicated.md) |
+| Fact bucket                                                                                                                        | File (read on demand)                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| pi-ai loading & binding, extension API, virtual models, `modelRegistry`                                                            | [`pi-ai-loading.md`](docs/api-facts/pi-ai-loading.md)                       |
+| Catalog authority order, live `/v1/models` capability rows, model roster/"larger models", `thinkingLevelMap`, cost=0, non-chat ids | [`model-catalog-authority.md`](docs/api-facts/model-catalog-authority.md)   |
+| GPT trio `/v1/responses` twins, tools-effort policy, reasoning `status` strip (#110/#112)                                          | [`gpt-responses-tools.md`](docs/api-facts/gpt-responses-tools.md)           |
+| `NAN_MODEL_FACTS` public surface                                                                                                   | [`model-facts-surface.md`](docs/api-facts/model-facts-surface.md)           |
+| Sanitizer tool-call repair, minted-id collisions, measured perf (issues #52/#69/#89)                                               | [`sanitizer-history-repair.md`](docs/api-facts/sanitizer-history-repair.md) |
+| Native media tools #85/#88/#107 (TTS/STT/embed/rerank)                                                                             | [`media-tools.md`](docs/api-facts/media-tools.md)                           |
+| Reasoning-only stream limit, circuit breakers, responses terminal-event breaker                                                    | [`streaming-guards.md`](docs/api-facts/streaming-guards.md)                 |
+| pi / pi-ai per-release compat receipts (1.0.0 → 1.10.0) and the #58 probe procedure                                                | [`pi-ai-releases.md`](docs/api-facts/pi-ai-releases.md)                     |
+| Mid-conversation system messages (issues #58/#59) and kill-switch                                                                  | [`mid-convo-system.md`](docs/api-facts/mid-convo-system.md)                 |
+| Image models, reference-image base64 decode                                                                                        | [`images.md`](docs/api-facts/images.md)                                     |
+| Context-overflow classifiers, cold-cache 524 ceiling                                                                               | [`context-overflow.md`](docs/api-facts/context-overflow.md)                 |
+| Stale-catalog overlay, served-set pipeline (issues #19/#65)                                                                        | [`served-set-pipeline.md`](docs/api-facts/served-set-pipeline.md)           |
+| Diagnostics: sidecars, HTTP attempt tap, `/nan-debug` (issues #35/#49/#67/#77/#68/#64)                                             | [`diagnostics-sidecars.md`](docs/api-facts/diagnostics-sidecars.md)         |
+| Feedback surface, `/nan-feedback`/`nan_feedback`/`/nan-settings` (issues #103/#119)                                                | [`feedback.md`](docs/api-facts/feedback.md)                                 |
+| In-process admission layer (issue #123)                                                                                            | [`admission.md`](docs/api-facts/admission.md)                               |
+| GPU dedicated endpoints, `nan_gpu_*` tools, `/nan-gpu` (issues #120/#121)                                                          | [`gpu-dedicated.md`](docs/api-facts/gpu-dedicated.md)                       |
 
 Rules of the facts record:
 
@@ -340,7 +340,6 @@ Rules of the facts record:
   (the rejected fused implementation is kept, non-imported, at
   `bench/issue-69-sanitizer-single-pass/single-pass-candidate.ts`), and the
   per-turn wrapper chain with `bun bench/issue-64-per-turn-serialization/bench.ts`.
-
 
 ## README (EN/ES) — mantener sincronizado
 
@@ -366,22 +365,22 @@ uno cite una versión o requisito que el otro no lleve.
    release de pi: lee `package.json` peerDependencies, no AGENTS.md (que documenta
    releases históricos y puede quedar obsoleto). Para este paquete: el floor es
    `^1.4.0` (desde package 1.5.0), verificado contra pi 1.8.0 / pi-ai 1.8.0.
-6. **Las cifras de catálogo van contra `scripts/models.generated.ts`, no contra AGENTS.md.**
+5. **Las cifras de catálogo van contra `scripts/models.generated.ts`, no contra AGENTS.md.**
    AGENTS.md es documentación de releases y puede contener floor o ranges ya antiguos;
    el catálogo generado es la fuente viva de `contextWindow`/`maxTokens`/`reasoningEffortValues`
    / `thinkingLevelMap` / `compat` — cada valor tiene una nota de procedencia (`notes` en la
    entry). Re-check: `bun run generate-models` (recarga desde models.dev + manual-overrides)
    y diffa el resultado.
-7. **Modelos nuevos o eliminados:** si la feature añade/elimina un modelo del catálogo,
+6. **Modelos nuevos o eliminados:** si la feature añade/elimina un modelo del catálogo,
    la tabla "## 📊 Models" de ambos READMEs debe actualizarse: la tabla de chat (id,
    contextWindow, maxTokens, input, reasoning) y la tabla de imagen (id, input, purpose).
    No inventes valores: usa `scripts/models.generated.ts` o `scripts/manual-overrides.ts`.
-8. **Algunas secciones solo existen en inglés.** `src/images.ts`, `src/fetch-models.ts`,
+7. **Algunas secciones solo existen en inglés.** `src/images.ts`, `src/fetch-models.ts`,
    `src/reasoning-only-stream-guard.ts` y los tests correspondientes están documentados en
    el README inglés; el español puede tener la sección omitida o truncada si no tiene
    contrapartida real (especialmente con features internas como el sanitizer). Al añadir
    código nuevo, comprueba que la sección correspondiente existe en ambos.
-9. **Al actualizar una sección, actualiza la contrapartida.** Si cambias la tabla de
+8. **Al actualizar una sección, actualiza la contrapartida.** Si cambias la tabla de
    `reasoning_effort` en inglés porque un modelo cambió su `reasoningEffortValues`,
    aplica el mismo split/merge en español con los mismos datos y las mismas notas de
    procedencia (el issue #16, la medición, las notas de `MANUAL_OVERRIDES`).

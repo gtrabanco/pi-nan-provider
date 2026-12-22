@@ -108,7 +108,11 @@ describe("issue #112 — responses reasoning item status is stripped before repl
 		};
 		const payload = {
 			model: "gpt-6.1-terra-responses",
-			input: [reasoningItem({ status: "completed" }), withoutStatus, reasoningItem({ id: "rs_pi_3", status: "incomplete" })],
+			input: [
+				reasoningItem({ status: "completed" }),
+				withoutStatus,
+				reasoningItem({ id: "rs_pi_3", status: "incomplete" }),
+			],
 		};
 
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
@@ -151,7 +155,11 @@ describe("issue #112 — responses reasoning item status is stripped before repl
 			return undefined;
 		};
 		const api = {
-			stream: async (_m: unknown, _c: unknown, options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> }) => {
+			stream: async (
+				_m: unknown,
+				_c: unknown,
+				options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> },
+			) => {
 				await options.onPayload?.(original, { id: "gpt-6.1-sol-responses", api: "openai-responses" });
 				return undefined;
 			},

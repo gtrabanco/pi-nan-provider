@@ -118,7 +118,9 @@ describe("pi-ai 1.9.0 contract — Google AI Ultra patterns do not capture NaN m
 	test("a NaN message mentioning a limit is not captured by the Google patterns", () => {
 		// The NaN 400 carries no allowance/limit wording; the guard is that the
 		// patterns stay inert for NaN's failure modes.
-		expect(isRetryableAssistantError(failedAssistant("400: Invalid request. Check your request parameters."))).toBe(false);
+		expect(isRetryableAssistantError(failedAssistant("400: Invalid request. Check your request parameters."))).toBe(
+			false,
+		);
 	});
 });
 

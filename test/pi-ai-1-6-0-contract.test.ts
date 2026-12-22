@@ -193,7 +193,13 @@ describe("pi-ai 1.6.0 contract — NaN never takes the strict-schema path (#1204
 });
 
 describe("pi-ai 1.6.0 contract — NaN's mid-stream drop texts are retryable (#12064, #12128)", () => {
-	const newlyRetryable = ["Connection closed.", "read ECONNRESET", "write EPIPE", "connect ETIMEDOUT 1.2.3.4:443", "connection reset by peer"];
+	const newlyRetryable = [
+		"Connection closed.",
+		"read ECONNRESET",
+		"write EPIPE",
+		"connect ETIMEDOUT 1.2.3.4:443",
+		"connection reset by peer",
+	];
 
 	for (const message of newlyRetryable) {
 		test(`"${message}" is retryable`, () => {

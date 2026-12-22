@@ -170,23 +170,23 @@ in `## Integration surfaces` (the residual-promise rows live in decisions.md).
 
 ```json
 {
-  "contract": "risk-tier-verdict@1",
-  "tier": "high",
-  "reason": "1 path(s) touch a named high-risk surface: destructive (test/issue-85-native-media-tools.test.ts · writeStoredKey)",
-  "reason_kind": "named-high-risk",
-  "task_size": {
-    "understood": true,
-    "contained_risk": "named",
-    "resumable_from_diff": true,
-    "ceremony": "unit-doc+review-change",
-    "verification": "review-change"
-  },
-  "signals": [
-    {
-      "path": "test/issue-85-native-media-tools.test.ts",
-      "signal": "destructive"
-    }
-  ]
+	"contract": "risk-tier-verdict@1",
+	"tier": "high",
+	"reason": "1 path(s) touch a named high-risk surface: destructive (test/issue-85-native-media-tools.test.ts · writeStoredKey)",
+	"reason_kind": "named-high-risk",
+	"task_size": {
+		"understood": true,
+		"contained_risk": "named",
+		"resumable_from_diff": true,
+		"ceremony": "unit-doc+review-change",
+		"verification": "review-change"
+	},
+	"signals": [
+		{
+			"path": "test/issue-85-native-media-tools.test.ts",
+			"signal": "destructive"
+		}
+	]
 }
 ```
 
@@ -252,27 +252,27 @@ schema pinned) touches `src/gpu/dedicated.ts` parsing + tests together.
 
 ### Planning evidence
 
-| claim | evidence |
-|---|---|
-| Red corpus proven failing on base | pre-P2 run: `SyntaxError: Export named 'modelToolDropOptions' not found` (the merge and sanitizer seams were the failures; existing-surface rows passed) |
-| AC1 | suite “dedicated endpoints surface as chat models” — resolve/merge/degradation/limits rows green |
-| AC2 | suite “filter/overlay survival” — dedicated id kept through refresh+filter; stale dedicated entry dropped when its authority empties |
-| AC3 | suite “dedicated-mode sanitizer” — tools/effort drop, thinking fold, remote-image drop, base64 survival, shared-identity differential, prefix-keyed options |
-| AC4 | `classifyDedicatedChatError` re-used from #120 (policy.ts covers 400/404/409/410/413/429/502/503) — suite rows green |
-| Differential (shared ids) | 4 shared ids × 6 payload shapes × (pass off vs on) → DIFF_CLEAN, 24 checks identical (probe scratch removed) |
-| E2E wrapped stream | dedicated id through refresh → filter → stream → onPayload: assistant text returned; payload arrived without `tools`/`tool_choice`/`reasoning_effort`, `model: "dedicated/e1"` kept (probe scratch removed) |
+| claim                             | evidence                                                                                                                                                                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Red corpus proven failing on base | pre-P2 run: `SyntaxError: Export named 'modelToolDropOptions' not found` (the merge and sanitizer seams were the failures; existing-surface rows passed)                                                    |
+| AC1                               | suite “dedicated endpoints surface as chat models” — resolve/merge/degradation/limits rows green                                                                                                            |
+| AC2                               | suite “filter/overlay survival” — dedicated id kept through refresh+filter; stale dedicated entry dropped when its authority empties                                                                        |
+| AC3                               | suite “dedicated-mode sanitizer” — tools/effort drop, thinking fold, remote-image drop, base64 survival, shared-identity differential, prefix-keyed options                                                 |
+| AC4                               | `classifyDedicatedChatError` re-used from #120 (policy.ts covers 400/404/409/410/413/429/502/503) — suite rows green                                                                                        |
+| Differential (shared ids)         | 4 shared ids × 6 payload shapes × (pass off vs on) → DIFF_CLEAN, 24 checks identical (probe scratch removed)                                                                                                |
+| E2E wrapped stream                | dedicated id through refresh → filter → stream → onPayload: assistant text returned; payload arrived without `tools`/`tool_choice`/`reasoning_effort`, `model: "dedicated/e1"` kept (probe scratch removed) |
 
 ### Obligations
 
-| obligation-id | authority-source | affected-use-case-or-invariant             | phase | task | implementation-owner   | validator                                          | required-evidence  | status |
-| ------------- | ---------------- | ------------------------------------------ | ----- | ---- | ---------------------- | -------------------------------------------------- | ------------------ | ------ |
-| O1 | S1 | dedicated endpoints surface as chat models | P2 | P2 | fetch-models merge | `bun test test/issue-121-dedicated-models.test.ts` | refresh group rows | verified |
-| O2 | S2 | dedicated payload conformance | P3 | P3 | sanitizer mode | same suite, sanitizer group | sanitizer rows | verified |
-| O3 | S2 | shared models untouched (byte-identical) | P3 | P3 | sanitizer differential | differential probe (24 checks) | DIFF_CLEAN | verified |
-| O4 | S1/S2 | no startup dependency / silent degradation | P2 | P2 | fetch degradation | same suite, degradation rows | rows | verified |
-| O5 | AC5 | docs/READMEs/changeset parity | P4–P5 | P4 | docs | parity diff + rg checks | parity output | verified |
-| O6 | S2 | tools never reach the dedicated route end-to-end | P5 | P3 | provider e2e | wrapped-stream probe (payload without tools/tool_choice) | E2E OK line | verified |
-| O7 | AC5 | suite budget + typecheck at head | P5 | P5 | gate | `bun test` ≤5 s; `bun run typecheck` | counts | verified |
+| obligation-id | authority-source | affected-use-case-or-invariant                   | phase | task | implementation-owner   | validator                                                | required-evidence  | status   |
+| ------------- | ---------------- | ------------------------------------------------ | ----- | ---- | ---------------------- | -------------------------------------------------------- | ------------------ | -------- |
+| O1            | S1               | dedicated endpoints surface as chat models       | P2    | P2   | fetch-models merge     | `bun test test/issue-121-dedicated-models.test.ts`       | refresh group rows | verified |
+| O2            | S2               | dedicated payload conformance                    | P3    | P3   | sanitizer mode         | same suite, sanitizer group                              | sanitizer rows     | verified |
+| O3            | S2               | shared models untouched (byte-identical)         | P3    | P3   | sanitizer differential | differential probe (24 checks)                           | DIFF_CLEAN         | verified |
+| O4            | S1/S2            | no startup dependency / silent degradation       | P2    | P2   | fetch degradation      | same suite, degradation rows                             | rows               | verified |
+| O5            | AC5              | docs/READMEs/changeset parity                    | P4–P5 | P4   | docs                   | parity diff + rg checks                                  | parity output      | verified |
+| O6            | S2               | tools never reach the dedicated route end-to-end | P5    | P3   | provider e2e           | wrapped-stream probe (payload without tools/tool_choice) | E2E OK line        | verified |
+| O7            | AC5              | suite budget + typecheck at head                 | P5    | P5   | gate                   | `bun test` ≤5 s; `bun run typecheck`                     | counts             | verified |
 
 ## Triaged steps
 
@@ -289,8 +289,8 @@ the template's compressed-lane set, executed in order (P1→P5).
 
 ## Findings
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
 
 ## Log
 

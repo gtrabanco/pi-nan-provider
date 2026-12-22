@@ -55,8 +55,10 @@ function cloudflare524MessageBody(): string {
  * A Cloudflare HTML-page error body for 524 (occurs for very large bodies).
  */
 function cloudflare524HtmlMessage(): string {
-	return '<!DOCTYPE html><html><head><title>Error 524</title></head>' +
-		'<body><h1>Error 524</h1><p>A timeout occurred</p></body></html>';
+	return (
+		"<!DOCTYPE html><html><head><title>Error 524</title></head>" +
+		"<body><h1>Error 524</h1><p>A timeout occurred</p></body></html>"
+	);
 }
 
 function errorMessage(overrides: Partial<AssistantMessage> = {}): AssistantMessage {
@@ -129,7 +131,11 @@ describe("issue #18 — COLD-cache 524 classifier", () => {
 			model: "qwen3.6" as const,
 			content: [] as never[],
 			usage: {
-				input: 300_000, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 300_000,
+				input: 300_000,
+				output: 0,
+				cacheRead: 0,
+				cacheWrite: 0,
+				totalTokens: 300_000,
 				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 			},
 			stopReason: "error",
@@ -152,11 +158,15 @@ describe("issue #18 — COLD-cache 524 classifier", () => {
 			model: "qwen3.6" as const,
 			content: [] as never[],
 			usage: {
-				input: 300_000, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 300_000,
+				input: 300_000,
+				output: 0,
+				cacheRead: 0,
+				cacheWrite: 0,
+				totalTokens: 300_000,
 				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 			},
 			stopReason: "error",
-			errorMessage: "400: {\"message\":\"" + GENERIC_400 + "\",\"type\":\"invalid_request_error\"}",
+			errorMessage: '400: {"message":"' + GENERIC_400 + '","type":"invalid_request_error"}',
 			timestamp: 1,
 		} as AssistantMessage;
 
@@ -222,7 +232,11 @@ describe("issue #18 — COLD-cache 524 classifier", () => {
 			model: "qwen3.6" as const,
 			content: [] as never[],
 			usage: {
-				input: 300_000, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 300_000,
+				input: 300_000,
+				output: 0,
+				cacheRead: 0,
+				cacheWrite: 0,
+				totalTokens: 300_000,
 				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 			},
 			stopReason: "error",

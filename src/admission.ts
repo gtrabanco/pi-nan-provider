@@ -129,9 +129,13 @@ export function resolveAdmissionConfig(
 		mode,
 		rpm: rpmRaw === undefined ? DEFAULT_ADMISSION_RPM : parsePositiveInt(NAN_ADMISSION_RPM_ENV, rpmRaw),
 		maxWaitMs:
-			waitRaw === undefined ? DEFAULT_ADMISSION_MAX_WAIT_MS : parseNonNegativeInt(NAN_ADMISSION_MAX_WAIT_MS_ENV, waitRaw),
+			waitRaw === undefined
+				? DEFAULT_ADMISSION_MAX_WAIT_MS
+				: parseNonNegativeInt(NAN_ADMISSION_MAX_WAIT_MS_ENV, waitRaw),
 		maxQueued:
-			queuedRaw === undefined ? DEFAULT_ADMISSION_MAX_QUEUED : parsePositiveInt(NAN_ADMISSION_MAX_QUEUED_ENV, queuedRaw),
+			queuedRaw === undefined
+				? DEFAULT_ADMISSION_MAX_QUEUED
+				: parsePositiveInt(NAN_ADMISSION_MAX_QUEUED_ENV, queuedRaw),
 	};
 }
 
@@ -317,9 +321,21 @@ export function classifyAdmission429(input: Admission429Input, nowMs = Date.now(
 		return { classification: "throttle", uncertain: false, reason: "retry-after", retryAfterSeconds, xShouldRetry };
 	}
 	if (hasRateLimitHeader(input.headers)) {
-		return { classification: "throttle", uncertain: false, reason: "rate-limit-headers", retryAfterSeconds, xShouldRetry };
+		return {
+			classification: "throttle",
+			uncertain: false,
+			reason: "rate-limit-headers",
+			retryAfterSeconds,
+			xShouldRetry,
+		};
 	}
-	return { classification: "throttle", uncertain: true, reason: "unclassified-throttle-default", retryAfterSeconds, xShouldRetry };
+	return {
+		classification: "throttle",
+		uncertain: true,
+		reason: "unclassified-throttle-default",
+		retryAfterSeconds,
+		xShouldRetry,
+	};
 }
 
 // ── shadow sidecar ────────────────────────────────────────────────────────
@@ -368,10 +384,7 @@ export function defaultAdmissionShadowPath(): string {
 }
 
 /** Bounded best-effort shadow sidecar (reuses the issue #77 writer). */
-export function createAdmissionShadowFileSink(
-	filePath?: string,
-	options: { maxLines?: number } = {},
-): AdmissionSink {
+export function createAdmissionShadowFileSink(filePath?: string, options: { maxLines?: number } = {}): AdmissionSink {
 	return createBoundedJsonlSink({
 		resolvePath: () => filePath ?? defaultAdmissionShadowPath(),
 		maxLines: options.maxLines ?? ADMISSION_SHADOW_MAX_LINES,
@@ -424,15 +437,11 @@ export const ADMISSION_WAIT_EXCEEDED_CODE = "admission_wait_exceeded";
 export const ADMISSION_QUEUE_FULL_CODE = "admission_queue_full";
 
 export class AdmissionWaitError extends Error {
-	readonly code:
-		| typeof ADMISSION_WAIT_EXCEEDED_CODE
-		| typeof ADMISSION_QUEUE_FULL_CODE;
+	readonly code: typeof ADMISSION_WAIT_EXCEEDED_CODE | typeof ADMISSION_QUEUE_FULL_CODE;
 	readonly waitedMs: number;
 	readonly wouldWaitMs: number;
 	constructor(
-		code:
-			| typeof ADMISSION_WAIT_EXCEEDED_CODE
-			| typeof ADMISSION_QUEUE_FULL_CODE,
+		code: typeof ADMISSION_WAIT_EXCEEDED_CODE | typeof ADMISSION_QUEUE_FULL_CODE,
 		message: string,
 		waitedMs = 0,
 		wouldWaitMs = 0,
@@ -621,12 +630,7 @@ async function acquireAdmission(options: AcquireOptions): Promise<AdmissionOutco
 
 	const initialWait = wouldWaitMs(gate, nowMs, config.rpm);
 	if (queuedTotal >= config.maxQueued) {
-		throw new AdmissionWaitError(
-			ADMISSION_QUEUE_FULL_CODE,
-			queueFullMessage(model, config.maxQueued),
-			0,
-			initialWait,
-		);
+		throw new AdmissionWaitError(ADMISSION_QUEUE_FULL_CODE, queueFullMessage(model, config.maxQueued), 0, initialWait);
 	}
 
 	queuedTotal += 1;

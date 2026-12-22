@@ -85,7 +85,13 @@ function frontmatter(text: string): Map<string, string> {
 		if (current !== null && line.trim() !== "") fields.set(current, `${fields.get(current) ?? ""} ${line.trim()}`);
 	}
 	for (const [key, value] of fields) {
-		fields.set(key, value.replace(/^[>|][-+]?\s*/, "").replace(/\s+/g, " ").trim());
+		fields.set(
+			key,
+			value
+				.replace(/^[>|][-+]?\s*/, "")
+				.replace(/\s+/g, " ")
+				.trim(),
+		);
 	}
 	return fields;
 }

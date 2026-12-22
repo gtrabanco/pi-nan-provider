@@ -42,7 +42,7 @@ Verification notes (this receipt):
   `bun test test/pi-ai-1-8-0-contract.test.ts test/context-overflow-classifier.test.ts`
   → 23 pass / 0 fail; `bun run typecheck` → exit 0; README `$schema` counts → 1/1,
   header parity diff exit 0; `rg supportsMidConvoSystemMessages
-  scripts/models.generated.ts` → 0 matches; CHANGELOG `## [1.8.0]`, README
+scripts/models.generated.ts` → 0 matches; CHANGELOG `## [1.8.0]`, README
   "verified against pi 1.8.0 / pi-ai 1.8.0" ×2, badges `version-1.8.0-blue` ×2,
   AGENTS.md compat entry ×1 — all as reported.
 - Independent probes (writer's tests are not evidence): extracted the installed

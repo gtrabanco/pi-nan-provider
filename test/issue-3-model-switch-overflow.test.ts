@@ -208,7 +208,10 @@ interface MockGateway {
  * real gateway does today); everything else succeeds. `alwaysFail` forces the
  * generic 400 even for within-window requests (a non-overflow 400).
  */
-function createGateway(model: ReturnType<typeof baselineModels>[number], options: { alwaysFail?: boolean } = {}): MockGateway {
+function createGateway(
+	model: ReturnType<typeof baselineModels>[number],
+	options: { alwaysFail?: boolean } = {},
+): MockGateway {
 	let bodyChars = 0;
 	let body: Record<string, unknown> = {};
 	const fetchImpl = (async (_url: unknown, init?: RequestInit) => {

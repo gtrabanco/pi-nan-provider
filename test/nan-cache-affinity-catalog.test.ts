@@ -42,9 +42,9 @@ const CLAUDE_CACHE_IDS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-
 
 describe("catalog cache typing — the Claude 5.5 trio carries the Anthropic cache family", () => {
 	test("only the three Claude ids declare promptCache {short:300, long:3600}", () => {
-		const withPromptCache = NAN_GENERATED_MODELS.filter(
-			(entry) => entry.promptCache !== undefined,
-		).map((entry) => entry.id);
+		const withPromptCache = NAN_GENERATED_MODELS.filter((entry) => entry.promptCache !== undefined).map(
+			(entry) => entry.id,
+		);
 		expect(withPromptCache.sort()).toEqual([...CLAUDE_CACHE_IDS].sort());
 		for (const id of CLAUDE_CACHE_IDS) {
 			expect(entryFor(id).promptCache).toEqual({ short: 300, long: 3600 });
@@ -82,8 +82,14 @@ describe("catalog cache typing — the Claude 5.5 trio carries the Anthropic cac
 	test("each cache entry's notes cite the live probe and the pricing source", () => {
 		for (const id of CLAUDE_CACHE_IDS) {
 			const notes = entryFor(id).notes ?? [];
-			expect(notes.some((note) => note.includes("cache_control") && note.includes("2026-12-22")), id).toBe(true);
-			expect(notes.some((note) => note.includes("promptCache")), id).toBe(true);
+			expect(
+				notes.some((note) => note.includes("cache_control") && note.includes("2026-12-22")),
+				id,
+			).toBe(true);
+			expect(
+				notes.some((note) => note.includes("promptCache")),
+				id,
+			).toBe(true);
 		}
 	});
 });
@@ -148,15 +154,14 @@ describe("catalog credit rates — the maintainer's dashboard HTML (2026-12-22)"
 		// economics for the models the owner actually warms (deepseek first).
 		// pi-ai ships the policy module without a subpath export; the compiled
 		// file resolves through the package's real layout (1.11.0).
-		const { evaluateCacheWarming } = (await import(
-			"../node_modules/@earendil-works/pi-ai/dist/cache-warming.js"
-		)) as unknown as {
-			evaluateCacheWarming: (
-				model: { cost: { cacheRead: number; cacheWrite: number; input: number } },
-				promptTokens: number,
-				phase: string,
-			) => { economicsAvailable: boolean; action: string };
-		};
+		const { evaluateCacheWarming } =
+			(await import("../node_modules/@earendil-works/pi-ai/dist/cache-warming.js")) as unknown as {
+				evaluateCacheWarming: (
+					model: { cost: { cacheRead: number; cacheWrite: number; input: number } },
+					promptTokens: number,
+					phase: string,
+				) => { economicsAvailable: boolean; action: string };
+			};
 		const model = toModel(entryFor("deepseek-v4-flash"), SOURCE);
 		const decision = evaluateCacheWarming(model, 120_000, "streaming");
 		// economicsAvailable (cost data readable) is the contract the credit
@@ -168,7 +173,6 @@ describe("catalog credit rates — the maintainer's dashboard HTML (2026-12-22)"
 		// $0.05 expected-savings threshold: miss = (write 0.25? no — deepseek
 		// cacheWrite is 0) so miss uses input pricing (0.295-ish USD/Mtok in
 		// pi-ai's credit-as-USD read here) minus cache read, expecting warm.
-		
 	});
 });
 

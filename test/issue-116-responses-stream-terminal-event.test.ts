@@ -32,10 +32,7 @@ import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
 import { composeFeedbackDraft } from "../src/nan-feedback.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
-import {
-	resetReasoningOnlyStreamBreaker,
-	withReasoningOnlyStreamGuard,
-} from "../src/reasoning-only-stream-guard.ts";
+import { resetReasoningOnlyStreamBreaker, withReasoningOnlyStreamGuard } from "../src/reasoning-only-stream-guard.ts";
 
 const MODEL_A = "gpt-6.1-sol-responses";
 const MODEL_B = "gpt-6.1-terra-responses";
@@ -113,8 +110,7 @@ function clockFor(durationMs: number): () => number {
 async function attempt(spec: GuardAttemptSpec = {}): Promise<AssistantMessage> {
 	const modelId = spec.modelId ?? MODEL_A;
 	const modelProvider = spec.modelProvider === null ? undefined : (spec.modelProvider ?? "nan");
-	const messageError =
-		spec.errorMessage === null ? undefined : (spec.errorMessage ?? ORIGINAL_PI_AI_ERROR);
+	const messageError = spec.errorMessage === null ? undefined : (spec.errorMessage ?? ORIGINAL_PI_AI_ERROR);
 	const message = makeMessage({
 		provider: spec.messageProvider ?? modelProvider ?? "nan",
 		model: modelId,
@@ -145,10 +141,9 @@ async function attempt(spec: GuardAttemptSpec = {}): Promise<AssistantMessage> {
 					}
 				}
 				if (spec.responseId && typeof streamOptions?.onProviderStreamEvent === "function") {
-					await streamOptions.onProviderStreamEvent(
-						{ type: "response.created", response: { id: spec.responseId } },
-						{ id: modelId } as never,
-					);
+					await streamOptions.onProviderStreamEvent({ type: "response.created", response: { id: spec.responseId } }, {
+						id: modelId,
+					} as never);
 				}
 			})();
 			return prepared;
@@ -184,8 +179,7 @@ async function attempt(spec: GuardAttemptSpec = {}): Promise<AssistantMessage> {
 			: { id: modelId, name: modelId, provider: modelProvider };
 	const context = { messages: [], systemPrompt: "", tools: [] };
 
-	const fetchImpl = (async () =>
-		new Response(null, { status, headers })) as unknown as typeof fetch;
+	const fetchImpl = (async () => new Response(null, { status, headers })) as unknown as typeof fetch;
 
 	const stream = await (spec.via === "streamSimple" ? wrapped.streamSimple : wrapped.stream)(
 		model as never,
@@ -422,7 +416,13 @@ function makeSessionFixture(breakerError: string): string {
 			},
 		});
 	const lines = [
-		JSON.stringify({ type: "session", version: 3, id: "s116", cwd: "/home/agent/project", timestamp: "2026-12-17T19:30:00.000Z" }),
+		JSON.stringify({
+			type: "session",
+			version: 3,
+			id: "s116",
+			cwd: "/home/agent/project",
+			timestamp: "2026-12-17T19:30:00.000Z",
+		}),
 		assistant("2026-12-17T19:37:46.375Z", {
 			errorMessage: ORIGINAL_PI_AI_ERROR,
 			responseId: "resp_raw_116",
@@ -434,7 +434,8 @@ function makeSessionFixture(breakerError: string): string {
 		}),
 		assistant("2026-12-17T19:46:00.000Z", {
 			api: "openai-completions",
-			errorMessage: "NaN timed out the stream before any answer content (reasoning-only stream guard: attempt 1 of 2; NaN's reasoning-only cap closed the turn and it was not billed). Original finish_reason: length.",
+			errorMessage:
+				"NaN timed out the stream before any answer content (reasoning-only stream guard: attempt 1 of 2; NaN's reasoning-only cap closed the turn and it was not billed). Original finish_reason: length.",
 		}),
 		assistant("2026-12-17T19:47:00.000Z", {
 			errorMessage: "fetch failed: ETIMEDOUT waiting 120s for proxy headers",
@@ -564,7 +565,6 @@ describe("issue #116 — feedback draft subtype (S4)", () => {
 		expect(withoutSubtype.body.message).toContain("Outcome: error=invalid_request · status=400");
 	});
 });
-
 
 // ── End-to-end provider wiring through the real pi-ai responses api ──────
 

@@ -1,0 +1,16 @@
+#!/bin/sh
+# Pre-commit: format the staged files with the repo's bunfmt config
+# (bunfig.toml [fmt]: tabs, printWidth 120) and re-stage them. A formatting
+# failure blocks the commit rather than committing unformatted content.
+# Skip with `git commit --no-verify`.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+# Nothing staged (e.g. `git commit --allow-empty`): nothing to format.
+if [ -z "$(git diff --cached --name-only)" ]; then
+	exit 0
+fi
+
+bun fmt --staged
+
+

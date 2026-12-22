@@ -12,11 +12,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import {
-	DEFAULT_DEBUG_WINDOW_DAYS,
-	parseDebugArgs,
-	type DebugWindow,
-} from "../src/debug-report.ts";
+import { DEFAULT_DEBUG_WINDOW_DAYS, parseDebugArgs, type DebugWindow } from "../src/debug-report.ts";
 import { registerNanDebugCommand } from "../src/debug-command.ts";
 import { debugReportDirName, debugReportZipName } from "../src/debug-report.ts";
 
@@ -124,7 +120,16 @@ describe("issue #35 — /nan-debug argument parsing", () => {
 	});
 
 	test("rejects malformed input with a usage message", () => {
-		for (const input of ["--window", "--window 0", "--window 91", "--window nope", "--out", "two topics", "--bogus", "topic --emit x"]) {
+		for (const input of [
+			"--window",
+			"--window 0",
+			"--window 91",
+			"--window nope",
+			"--out",
+			"two topics",
+			"--bogus",
+			"topic --emit x",
+		]) {
 			const parsed = parseDebugArgs(input);
 			expect(parsed.ok, input).toBe(false);
 			if (!parsed.ok) expect(parsed.error).toContain("Usage: /nan-debug");

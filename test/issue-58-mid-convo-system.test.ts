@@ -108,9 +108,7 @@ const MID_CONVO_PROBE_DATES: Record<string, string> = {
  * models (issue #99) join this set under the #58/#59 policy: never probed, so no
  * ON claim — `false` means "unmeasured", not "rejected".
  */
-const OFF_MODEL_IDS = [
-	"deepseek-v4-pro",
-] as const;
+const OFF_MODEL_IDS = ["deepseek-v4-pro"] as const;
 
 /** The seven ids added by issue #99, all OFF and all unmeasured for this flag. */
 const UNMEASURED_OFF_MODEL_IDS = [
@@ -303,7 +301,8 @@ describe("issue #58 — the catalogue declares the flag (S2/S6/S9)", () => {
 		for (const id of ["hy4", "hy4-flash"]) {
 			expect(
 				(entryFor(id).notes ?? []).some(
-					(note) => note.includes("supportsMidConvoSystemMessages") && /not (probed|measured)|sin sonda|unmeasured/i.test(note),
+					(note) =>
+						note.includes("supportsMidConvoSystemMessages") && /not (probed|measured)|sin sonda|unmeasured/i.test(note),
 				),
 				`${id} must record that it was never probed`,
 			).toBe(true);
@@ -411,12 +410,7 @@ describe("issue #58 — the self-repairing guard (S8)", () => {
 
 	test("a generic 400 with mid-conversation system messages is collapsed and retried once", async () => {
 		const gateway = scriptedGateway([() => errorResponse(400, NAN_GENERIC_400_BODY), () => okResponse()]);
-		const { message } = await runTurn(
-			modelFor("deepseek-v4-flash"),
-			midConversationContext(),
-			gateway.fetchImpl,
-			sink,
-		);
+		const { message } = await runTurn(modelFor("deepseek-v4-flash"), midConversationContext(), gateway.fetchImpl, sink);
 
 		expect(gateway.calls()).toBe(2);
 		// First attempt: the mid-conversation system message went out in place.
@@ -446,12 +440,7 @@ describe("issue #58 — the self-repairing guard (S8)", () => {
 			() => errorResponse(400, NAN_GENERIC_400_BODY),
 			() => errorResponse(400, NAN_GENERIC_400_BODY),
 		]);
-		const { message } = await runTurn(
-			modelFor("deepseek-v4-flash"),
-			midConversationContext(),
-			gateway.fetchImpl,
-			sink,
-		);
+		const { message } = await runTurn(modelFor("deepseek-v4-flash"), midConversationContext(), gateway.fetchImpl, sink);
 		expect(gateway.calls()).toBe(2);
 		expect(message.stopReason).toBe("error");
 		expect(sink.rows).toHaveLength(1);
@@ -521,11 +510,7 @@ describe("issue #58 — guard mechanics and the sidecar", () => {
 		expect(hasMidConversationSystemMessages({ messages: [] })).toBe(false);
 		expect(
 			hasMidConversationSystemMessages({
-				messages: [
-					{ role: "system" },
-					{ role: "system" },
-					{ role: "user" },
-				] as never,
+				messages: [{ role: "system" }, { role: "system" }, { role: "user" }] as never,
 			}),
 		).toBe(false);
 	});
@@ -557,11 +542,9 @@ describe("issue #58 — guard mechanics and the sidecar", () => {
 			streamSimple: ((_model: unknown, context: TranscriptContext) => staged(context.messages.length)) as never,
 		} as ProviderStreams;
 		const guarded = withMidConvoSystemGuard(api, { sink: memorySink() });
-		const stream = guarded.stream(
-			modelFor("deepseek-v4-flash"),
-			midConversationContext(),
-			{ apiKey: "sk-test" } as never,
-		);
+		const stream = guarded.stream(modelFor("deepseek-v4-flash"), midConversationContext(), {
+			apiKey: "sk-test",
+		} as never);
 		const message = await stream.result();
 		expect(calls).toBe(1);
 		expect(message.errorMessage).toContain("something else");
@@ -579,7 +562,9 @@ describe("issue #58 — guard mechanics and the sidecar", () => {
 					collapsed: true,
 				});
 			}
-			const lines = readFileSync(file, "utf8").split("\n").filter((line) => line.length > 0);
+			const lines = readFileSync(file, "utf8")
+				.split("\n")
+				.filter((line) => line.length > 0);
 			expect(lines).toHaveLength(3);
 			const kept = lines.map((line) => (JSON.parse(line) as MidConvoCollapseRecord).model);
 			expect(kept).toEqual(["model-2", "model-3", "model-4"]);
@@ -633,5 +618,4 @@ describe("issue #58 — the #3 classifier composes above the guard", () => {
 		expect(guardSink.rows).toHaveLength(0);
 		expect(message.errorMessage).toContain("exceeds the model's maximum context length");
 	});
-
 });

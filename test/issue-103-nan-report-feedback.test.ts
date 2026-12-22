@@ -17,7 +17,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { debugReportDirName, buildDebugReport, parseDebugArgs, type DebugTurn } from "../src/debug-report.ts";
-import { HTTP_ATTEMPTS_FILE, pickResponseHeaders, type HttpAttemptRecord, type HttpResponseRecord } from "../src/http-attempts.ts";
+import {
+	HTTP_ATTEMPTS_FILE,
+	pickResponseHeaders,
+	type HttpAttemptRecord,
+	type HttpResponseRecord,
+} from "../src/http-attempts.ts";
 import { registerNanDebugCommand } from "../src/debug-command.ts";
 import {
 	NAN_FEEDBACK_FILE,
@@ -285,7 +290,12 @@ describe("issue #103 — arguments (C1, C7)", () => {
 describe("issue #103 — draft composition (C1, C2, C3)", () => {
 	test("the body carries only the schema keys, the gateway call id and no content", async () => {
 		const fixture = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir: fixture.agentDir, now: NOW, windowDays: 1, attemptsFile: join(fixture.agentDir, HTTP_ATTEMPTS_FILE) });
+		const report = await buildDebugReport({
+			agentDir: fixture.agentDir,
+			now: NOW,
+			windowDays: 1,
+			attemptsFile: join(fixture.agentDir, HTTP_ATTEMPTS_FILE),
+		});
 		const turn = findFeedbackTurn(report.turns, fixture.failedTurnId)!;
 		expect(turn).not.toBeNull();
 
@@ -357,7 +367,9 @@ describe("issue #103 — transport and error mapping (C1, C3, C4)", () => {
 		let calls = 0;
 		const forbidden = (async () => {
 			calls += 1;
-			return new Response(JSON.stringify({ error: { code: "entitlement_required", message: "no plan" } }), { status: 403 });
+			return new Response(JSON.stringify({ error: { code: "entitlement_required", message: "no plan" } }), {
+				status: 403,
+			});
 		}) as unknown as typeof fetch;
 		const denied = await sendFeedback({ apiKey: "sk-test", body, fetchImpl: forbidden });
 		expect(denied.ok).toBe(false);

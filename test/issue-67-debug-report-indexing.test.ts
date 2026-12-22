@@ -106,12 +106,7 @@ function anomaly(overrides: Partial<CacheAnomalyRecord>): CacheAnomalyRecord {
 	};
 }
 
-function writeSession(
-	agentDir: string,
-	name: string,
-	cwd: string,
-	turns: Array<Record<string, unknown>>,
-): void {
+function writeSession(agentDir: string, name: string, cwd: string, turns: Array<Record<string, unknown>>): void {
 	const dir = join(agentDir, "sessions", "--scratch--");
 	mkdirSync(dir, { recursive: true });
 	const lines = [JSON.stringify({ type: "session", version: 3, id: name, cwd })];
@@ -221,9 +216,8 @@ function legacyTerminalAttempt(
 	responseRow: HttpResponseRecord,
 ): HttpAttemptRecord | null {
 	return (
-		attempts.find(
-			(entry) => entry.request_id === responseRow.request_id && entry.attempt_n === responseRow.attempts,
-		) ?? null
+		attempts.find((entry) => entry.request_id === responseRow.request_id && entry.attempt_n === responseRow.attempts) ??
+		null
 	);
 }
 
@@ -248,9 +242,7 @@ describe("issue #67 — no per-turn scan in the response join (S3, S6, S10)", ()
 	test("a request with several attempts joins the terminal one, and a duplicate key keeps the first", async () => {
 		const agentDir = fixtureAgentDir();
 		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const attempts = report.httpAttempts.filter(
-			(entry): entry is HttpAttemptRecord => entry.kind === "attempt",
-		);
+		const attempts = report.httpAttempts.filter((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
 		const responseRow = report.httpAttempts.find(
 			(entry): entry is HttpResponseRecord => entry.kind === "response" && entry.response_id === "resp-1",
 		)!;
@@ -284,10 +276,11 @@ describe("issue #67 — anomalies grouped once (S4, S7, S10)", () => {
 		}
 		const qwenRows = report.rows.filter((row) => row.model === "qwen3.6");
 		expect(qwenRows).toHaveLength(2);
-		for (const row of qwenRows) expect(row.anomalies.map((entry) => entry.detected_at)).toEqual([
-			"2026-12-09T09:30:00.000Z",
-			"2026-12-09T11:30:00.000Z",
-		]);
+		for (const row of qwenRows)
+			expect(row.anomalies.map((entry) => entry.detected_at)).toEqual([
+				"2026-12-09T09:30:00.000Z",
+				"2026-12-09T11:30:00.000Z",
+			]);
 		const gemmaRow = report.rows.find((row) => row.model === "gemma4")!;
 		expect(gemmaRow.anomalies.map((entry) => entry.detected_at)).toEqual(["2026-12-09T11:30:00.000Z"]);
 	});

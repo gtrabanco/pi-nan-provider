@@ -52,18 +52,18 @@ authority over the payload's evidence fields.
 
 ## Acceptance criteria
 
-| id | S# | Criterion | Check |
-| :--- | :--- | :--- | :--- |
-| C1 | S9-C1 | `/nan-feedback --yes` sends without asking; `--no` prints the draft and neither asks nor sends; no flag asks with `ctx.ui.confirm` before sending; a missing free argument prompts with `ctx.ui.input`, and a cancelled prompt sends nothing | `bun test test/issue-119-nan-feedback-flow.test.ts` exits 0 (`command` group) |
-| C2 | S9-C2, S4, S8 | The feedback body carries no conversation content; `request_id` is never taken from LLM output (it comes from the selected turn's captured call id and is omitted when absent); `model`, `client` and `reporter` come from code/evidence, never the LLM; an LLM payload attempting to set them is ignored | same suite (`core` + `payload` groups) |
-| C3 | S9-C3, S3 | One in-flight request is allowed per local process; after five sends the next is spaced by 10 s; `503 busy` gets exactly one retry after `Retry-After` (never on `403`/`429` or `attachments_unavailable`); the `403` message states that token packs without a subscription do not grant access | same suite (`contract` group); `bun test test/issue-103-nan-report-feedback.test.ts` exits 0 |
-| C4 | S9-C4, S7, S8 | Default feedback model is `qwen4-35b-a3b`; `/nan-settings feedbackModel <catalog-id\|inherit>` persists in `nan-provider.json`; `inherit` uses `ctx.model`; an unavailable/unauthenticated configured model fails explicitly before any LLM call | same suite (`settings` + `model` groups) |
-| C5 | S9-C5, S6 | `nan_feedback` registers with `exposure: "deferred"` through the shared deterministic core; a thin `skills/nan-feedback/SKILL.md` is published via `pi.skills` and `files`; `AGENTS.md` records the facts; both READMEs document the feature with exact heading parity | same suite (`tool` + `skill` groups); `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0 |
-| C6 | S9-C6 | The full suite stays within the existing budget, typecheck is clean, no test touches the network (`network-guard` intact) and the LLM call is injected in tests | `bun test` exits 0 in ≤ 5 s on an unloaded host; `bun run typecheck` exits 0; tests inject `complete` and `fetchFeedback` |
-| C7 | S4 | The core makes exactly one LLM call (no agent loop), gives it only a compact turn index (id, model, timestamp, error, status, finish reason — no prompt/completion), validates the response strictly (`type` in `DEBUG_FEEDBACK_TYPES`, `message` 1–4000, selected turn exists, secret-like `sk-` rejected) | same suite (`core` validation group) |
-| C8 | S3, S7, S8 | Existing `/nan-debug --report` and other debug/report behaviour is byte-compatible against the base commit except for the requested shared transport corrections; existing #103/#35/#44/#49/#116 suites stay green | scratch differential + listed suites exit 0 |
-| C9 | S1, §2 | The frozen-failure corpus is written RED first and fails on unmodified `52b8520` for the requested reasons | new suite fails on a `git archive 52b8520` scratch copy before implementation and passes after |
-| C10 | S1, repo AGENTS.md | Code/test/docs ship together: README EN/ES mirrors, `AGENTS.md`, one PATCH changeset fragment citing #119, no `package.json` version bump, unit ledgers complete and no AI stamp in code | `rg` checks in Evidence; `git diff 52b8520 -- package.json \| rg -q '^[+-].*"version"'` exits 1 |
+| id  | S#                 | Criterion                                                                                                                                                                                                                                                                                                   | Check                                                                                                                     |
+| :-- | :----------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------ |
+| C1  | S9-C1              | `/nan-feedback --yes` sends without asking; `--no` prints the draft and neither asks nor sends; no flag asks with `ctx.ui.confirm` before sending; a missing free argument prompts with `ctx.ui.input`, and a cancelled prompt sends nothing                                                                | `bun test test/issue-119-nan-feedback-flow.test.ts` exits 0 (`command` group)                                             |
+| C2  | S9-C2, S4, S8      | The feedback body carries no conversation content; `request_id` is never taken from LLM output (it comes from the selected turn's captured call id and is omitted when absent); `model`, `client` and `reporter` come from code/evidence, never the LLM; an LLM payload attempting to set them is ignored   | same suite (`core` + `payload` groups)                                                                                    |
+| C3  | S9-C3, S3          | One in-flight request is allowed per local process; after five sends the next is spaced by 10 s; `503 busy` gets exactly one retry after `Retry-After` (never on `403`/`429` or `attachments_unavailable`); the `403` message states that token packs without a subscription do not grant access            | same suite (`contract` group); `bun test test/issue-103-nan-report-feedback.test.ts` exits 0                              |
+| C4  | S9-C4, S7, S8      | Default feedback model is `qwen4-35b-a3b`; `/nan-settings feedbackModel <catalog-id\|inherit>` persists in `nan-provider.json`; `inherit` uses `ctx.model`; an unavailable/unauthenticated configured model fails explicitly before any LLM call                                                            | same suite (`settings` + `model` groups)                                                                                  |
+| C5  | S9-C5, S6          | `nan_feedback` registers with `exposure: "deferred"` through the shared deterministic core; a thin `skills/nan-feedback/SKILL.md` is published via `pi.skills` and `files`; `AGENTS.md` records the facts; both READMEs document the feature with exact heading parity                                      | same suite (`tool` + `skill` groups); `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0       |
+| C6  | S9-C6              | The full suite stays within the existing budget, typecheck is clean, no test touches the network (`network-guard` intact) and the LLM call is injected in tests                                                                                                                                             | `bun test` exits 0 in ≤ 5 s on an unloaded host; `bun run typecheck` exits 0; tests inject `complete` and `fetchFeedback` |
+| C7  | S4                 | The core makes exactly one LLM call (no agent loop), gives it only a compact turn index (id, model, timestamp, error, status, finish reason — no prompt/completion), validates the response strictly (`type` in `DEBUG_FEEDBACK_TYPES`, `message` 1–4000, selected turn exists, secret-like `sk-` rejected) | same suite (`core` validation group)                                                                                      |
+| C8  | S3, S7, S8         | Existing `/nan-debug --report` and other debug/report behaviour is byte-compatible against the base commit except for the requested shared transport corrections; existing #103/#35/#44/#49/#116 suites stay green                                                                                          | scratch differential + listed suites exit 0                                                                               |
+| C9  | S1, §2             | The frozen-failure corpus is written RED first and fails on unmodified `52b8520` for the requested reasons                                                                                                                                                                                                  | new suite fails on a `git archive 52b8520` scratch copy before implementation and passes after                            |
+| C10 | S1, repo AGENTS.md | Code/test/docs ship together: README EN/ES mirrors, `AGENTS.md`, one PATCH changeset fragment citing #119, no `package.json` version bump, unit ledgers complete and no AI stamp in code                                                                                                                    | `rg` checks in Evidence; `git diff 52b8520 -- package.json \| rg -q '^[+-].*"version"'` exits 1                           |
 
 ## Impact
 
@@ -85,7 +85,7 @@ authority over the payload's evidence fields.
   `test/decisions.md` records each test change.
 - `README.md`, `README.es.md`, `AGENTS.md`, `.changesets/` fragment, this unit.
 - **Named high-risk item (computed tier):** `destructive
-  (test/issue-85-native-media-tools.test.ts · writeStoredKey)` — that existing
+(test/issue-85-native-media-tools.test.ts · writeStoredKey)` — that existing
   suite is the fixture with the `writeStoredKey` helper and must be adjusted
   because `nan_feedback` now registers beside the five media tools.
 
@@ -190,23 +190,23 @@ Computed with the resolved CLI over the planned set:
 
 ```json
 {
-  "contract": "risk-tier-verdict@1",
-  "tier": "high",
-  "reason": "1 path(s) touch a named high-risk surface: destructive (test/issue-85-native-media-tools.test.ts · writeStoredKey)",
-  "reason_kind": "named-high-risk",
-  "task_size": {
-    "understood": true,
-    "contained_risk": "named",
-    "resumable_from_diff": true,
-    "ceremony": "unit-doc+review-change",
-    "verification": "review-change"
-  },
-  "signals": [
-    {
-      "path": "test/issue-85-native-media-tools.test.ts",
-      "signal": "destructive"
-    }
-  ]
+	"contract": "risk-tier-verdict@1",
+	"tier": "high",
+	"reason": "1 path(s) touch a named high-risk surface: destructive (test/issue-85-native-media-tools.test.ts · writeStoredKey)",
+	"reason_kind": "named-high-risk",
+	"task_size": {
+		"understood": true,
+		"contained_risk": "named",
+		"resumable_from_diff": true,
+		"ceremony": "unit-doc+review-change",
+		"verification": "review-change"
+	},
+	"signals": [
+		{
+			"path": "test/issue-85-native-media-tools.test.ts",
+			"signal": "destructive"
+		}
+	]
 }
 ```
 
@@ -220,15 +220,15 @@ Computed with the resolved CLI over the planned set:
 
 ## Evidence
 
-| date | work | proof | checks |
-| :--- | :--- | :--- | :--- |
-| 2026-12-18 | P0 — state + ledgers | baseline `bun test` 1183 pass / 0 fail / 79 files (8.49 s loaded host); `bun run typecheck` exit 0; unit ledgers frozen before code; risk tier computed `high` (named signal `test/issue-85-native-media-tools.test.ts · writeStoredKey`); `unit-doc issue-119-nan-feedback-flow validate` → `{"ok": true, "violations": []}` | ok |
-| 2026-12-18 | O1 — RED corpus first | `test/issue-119-nan-feedback-flow.test.ts` copied onto a `git archive 52b8520` scratch copy → `0 pass / 1 fail / 1 error` (`Cannot find module '../src/feedback-flow.ts'`); on the change the suite is `16 pass / 0 fail / 191 expect` | ok |
-| 2026-12-18 | O2, O3, O4, O5, O6, O7 — implementation | new suite + existing report/media/compat gates: `bun test test/issue-119-nan-feedback-flow.test.ts test/issue-103-nan-report-feedback.test.ts test/compat.test.ts test/issue-85-native-media-tools.test.ts test/issue-107-raw-media-api.test.ts test/issue-70-repo-skills.test.ts test/issue-94-typebox-declaration.test.ts` → **102 pass / 0 fail / 604 expect / 7 files**; covers burst/in-flight/503/403, compact index, one LLM call, validation/secret rejection, evidence-only fields, settings/model failures, command modes/flags/ui.input, deferred tool, skill packaging, shared flow | ok |
-| 2026-12-18 | O8, O9 — skill + docs | `skills/nan-feedback/SKILL.md` published via `package.json` `pi.skills: ["./skills/nan-feedback"]` and `files: ["skills/"]`; `.pi` skills unshipped; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exit 0 (parity-ok); README/AGENTS carry `/nan-feedback`, `nan_feedback`, `/nan-settings`; `bun test test/issue-70-repo-skills.test.ts test/repo-layout.test.ts test/issue-119-nan-feedback-flow.test.ts` → all pass (included in 102/4) | ok |
-| 2026-12-18 | O10 — release metadata + docs state | `.changesets/2026-12-19-fix-48a423ea.md` cites `issue: 119`; `git diff 52b8520 -- package.json \| rg -q '^[+-].*"version"'` exits 1 (version 1.10.7 unchanged); `rg -n "Author: Pi\|Generated by AI\|Co-authored-by" src skills test scripts` no match; `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261218.2 docs-generate` → `verdict: PASS` (2 files written, degraded mode without docs site block) | ok |
-| 2026-12-18 | O11 — deterministic gates | foreground `bun test` → **1199 pass / 0 fail / 7857 expect / 80 files** in **3.55 s** on the first foreground run (later re-runs measured 6.16–6.68 s under host load, user CPU ~4.2 s); `bun run typecheck` → exit 0 (133 files, no type errors); `bun test test/issue-103-nan-report-feedback.test.ts` → 15 pass / 0 fail; report/debug regression subset `test/issue-35-debug-report.test.ts test/issue-44-nan-debug-interval.test.ts test/issue-49-debug-report.test.ts test/issue-116-responses-stream-terminal-event.test.ts` → 55 pass / 0 fail / 373 expect | ok |
-| 2026-12-18 | O12 — differential | base `52b8520` vs change over a shared fixed fixture: `parseDebugArgs`, `buildDebugReport` rows/turns/errors/metadata, `composeFeedbackDraft`, success/429 `formatFeedbackResult`, and full `/nan-debug --report last` draft→confirm→POST flow → **DIFF_CLEAN** (0 differences); the only intentional difference is the requested 403 wording (`token packs bought without a subscription do not grant access`); base copy `bun test test/issue-103-nan-report-feedback.test.ts` → 15 pass / 0 fail; scratch removed | ok |
+| date       | work                                    | proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | checks |
+| :--------- | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
+| 2026-12-18 | P0 — state + ledgers                    | baseline `bun test` 1183 pass / 0 fail / 79 files (8.49 s loaded host); `bun run typecheck` exit 0; unit ledgers frozen before code; risk tier computed `high` (named signal `test/issue-85-native-media-tools.test.ts · writeStoredKey`); `unit-doc issue-119-nan-feedback-flow validate` → `{"ok": true, "violations": []}`                                                                                                                                                                                                                                                                   | ok     |
+| 2026-12-18 | O1 — RED corpus first                   | `test/issue-119-nan-feedback-flow.test.ts` copied onto a `git archive 52b8520` scratch copy → `0 pass / 1 fail / 1 error` (`Cannot find module '../src/feedback-flow.ts'`); on the change the suite is `16 pass / 0 fail / 191 expect`                                                                                                                                                                                                                                                                                                                                                          | ok     |
+| 2026-12-18 | O2, O3, O4, O5, O6, O7 — implementation | new suite + existing report/media/compat gates: `bun test test/issue-119-nan-feedback-flow.test.ts test/issue-103-nan-report-feedback.test.ts test/compat.test.ts test/issue-85-native-media-tools.test.ts test/issue-107-raw-media-api.test.ts test/issue-70-repo-skills.test.ts test/issue-94-typebox-declaration.test.ts` → **102 pass / 0 fail / 604 expect / 7 files**; covers burst/in-flight/503/403, compact index, one LLM call, validation/secret rejection, evidence-only fields, settings/model failures, command modes/flags/ui.input, deferred tool, skill packaging, shared flow | ok     |
+| 2026-12-18 | O8, O9 — skill + docs                   | `skills/nan-feedback/SKILL.md` published via `package.json` `pi.skills: ["./skills/nan-feedback"]` and `files: ["skills/"]`; `.pi` skills unshipped; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exit 0 (parity-ok); README/AGENTS carry `/nan-feedback`, `nan_feedback`, `/nan-settings`; `bun test test/issue-70-repo-skills.test.ts test/repo-layout.test.ts test/issue-119-nan-feedback-flow.test.ts` → all pass (included in 102/4)                                                                                                                              | ok     |
+| 2026-12-18 | O10 — release metadata + docs state     | `.changesets/2026-12-19-fix-48a423ea.md` cites `issue: 119`; `git diff 52b8520 -- package.json \| rg -q '^[+-].*"version"'` exits 1 (version 1.10.7 unchanged); `rg -n "Author: Pi\|Generated by AI\|Co-authored-by" src skills test scripts` no match; `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261218.2 docs-generate` → `verdict: PASS` (2 files written, degraded mode without docs site block)                                                                                                                                                                                     | ok     |
+| 2026-12-18 | O11 — deterministic gates               | foreground `bun test` → **1199 pass / 0 fail / 7857 expect / 80 files** in **3.55 s** on the first foreground run (later re-runs measured 6.16–6.68 s under host load, user CPU ~4.2 s); `bun run typecheck` → exit 0 (133 files, no type errors); `bun test test/issue-103-nan-report-feedback.test.ts` → 15 pass / 0 fail; report/debug regression subset `test/issue-35-debug-report.test.ts test/issue-44-nan-debug-interval.test.ts test/issue-49-debug-report.test.ts test/issue-116-responses-stream-terminal-event.test.ts` → 55 pass / 0 fail / 373 expect                             | ok     |
+| 2026-12-18 | O12 — differential                      | base `52b8520` vs change over a shared fixed fixture: `parseDebugArgs`, `buildDebugReport` rows/turns/errors/metadata, `composeFeedbackDraft`, success/429 `formatFeedbackResult`, and full `/nan-debug --report last` draft→confirm→POST flow → **DIFF_CLEAN** (0 differences); the only intentional difference is the requested 403 wording (`token packs bought without a subscription do not grant access`); base copy `bun test test/issue-103-nan-report-feedback.test.ts` → 15 pass / 0 fail; scratch removed                                                                            | ok     |
 
 ## Progress log
 
@@ -265,10 +265,10 @@ Empty — independent unit.
 - `/nan-debug --report` draft, confirmation, local hour/day limits and sidecar
   shape: `bun test test/issue-103-nan-report-feedback.test.ts` exits 0.
 - `/nan-debug` report classification and output: `bun test
-  test/issue-35-debug-report.test.ts test/issue-44-nan-debug-interval.test.ts
-  test/issue-49-debug-report.test.ts
-  test/issue-116-responses-stream-terminal-event.test.ts` exits 0.
+test/issue-35-debug-report.test.ts test/issue-44-nan-debug-interval.test.ts
+test/issue-49-debug-report.test.ts
+test/issue-116-responses-stream-terminal-event.test.ts` exits 0.
 - Media tools and gate: `bun test test/issue-85-native-media-tools.test.ts
-  test/issue-94-typebox-declaration.test.ts` exits 0.
+test/issue-94-typebox-declaration.test.ts` exits 0.
 - Repo layout and skill discovery: `bun test test/repo-layout.test.ts
-  test/issue-70-repo-skills.test.ts` exits 0.
+test/issue-70-repo-skills.test.ts` exits 0.

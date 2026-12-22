@@ -34,7 +34,7 @@ const SDK_PACKAGES = ["@earendil-works/pi-ai", "@earendil-works/pi-coding-agent"
  * package.json as a dependency range. Exported for the unit test.
  */
 export function npmSemverShape(value) {
-  return typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
+	return typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
 }
 
 function npmLatest(packageName) {
@@ -66,8 +66,7 @@ function npmLatest(packageName) {
 
 async function main() {
 	const bodyFileArg = process.argv.indexOf("--body-file");
-	const bodyFile =
-		bodyFileArg !== -1 ? process.argv[bodyFileArg + 1] : "/tmp/sdk-update-pr-body.md";
+	const bodyFile = bodyFileArg !== -1 ? process.argv[bodyFileArg + 1] : "/tmp/sdk-update-pr-body.md";
 
 	const packageUrl = new URL("../package.json", import.meta.url);
 	const raw = readFileSync(packageUrl, "utf-8");

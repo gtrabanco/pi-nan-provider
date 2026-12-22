@@ -65,7 +65,7 @@ not call the gateway; a probe is a separate, maintainer-approved step.
 3. Only then read the narrative page for that exact version, e.g.
    [`https://pi.dev/changelog/releases/1.10.0`](https://pi.dev/changelog/releases/1.10.0)
    and the npm page [`https://www.npmjs.com/package/@earendil-works/pi-ai/v/1.10.0`](https://www.npmjs.com/package/@earendil-works/pi-ai/v/1.10.0).
-   The page explains *why* a file changed; it does not decide *whether* it did.
+   The page explains _why_ a file changed; it does not decide _whether_ it did.
 
 ## The ten layers
 
@@ -155,14 +155,14 @@ a NaN capability nobody wired:
 
 The release this skill was written from. Reproduce the shape, not the numbers.
 
-| Layer | What the 1.10.0 run found |
-| :--- | :--- |
-| release | both packages publish `1.10.0`; `1.10.1` is `E404` on both (the owner had named it) |
-| tarball diff | every consumed pi-ai file byte-identical to 1.9.1; pi-ai `index.d.ts` adds one Anthropic type. pi-coding-agent changes `core/extensions/loader.js` (pending namespaces, path-key dedup), `types.d.ts` (`PendingNamespace`), `index.d.ts`; `provider-composer.js` and `model-resolver.js` are identical |
-| probe trigger | `utils/transcript.js` and `api/openai-completions.js` identical → no live probe, no quota spent |
-| gate | `bun install` + `bun test` + `bun run typecheck` pass with the bump and no `src/` edit |
-| breaking | `codemode` `reachesTools` does not apply: every tool here registers synchronously inside the awaited factory |
-| decision | pi shipped a MINOR → package `1.10.0`, peer range unchanged |
+| Layer         | What the 1.10.0 run found                                                                                                                                                                                                                                                                              |
+| :------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| release       | both packages publish `1.10.0`; `1.10.1` is `E404` on both (the owner had named it)                                                                                                                                                                                                                    |
+| tarball diff  | every consumed pi-ai file byte-identical to 1.9.1; pi-ai `index.d.ts` adds one Anthropic type. pi-coding-agent changes `core/extensions/loader.js` (pending namespaces, path-key dedup), `types.d.ts` (`PendingNamespace`), `index.d.ts`; `provider-composer.js` and `model-resolver.js` are identical |
+| probe trigger | `utils/transcript.js` and `api/openai-completions.js` identical → no live probe, no quota spent                                                                                                                                                                                                        |
+| gate          | `bun install` + `bun test` + `bun run typecheck` pass with the bump and no `src/` edit                                                                                                                                                                                                                 |
+| breaking      | `codemode` `reachesTools` does not apply: every tool here registers synchronously inside the awaited factory                                                                                                                                                                                           |
+| decision      | pi shipped a MINOR → package `1.10.0`, peer range unchanged                                                                                                                                                                                                                                            |
 
 The full canonical file list, the symbol checklist and the compat-key table are
 in [`references/CONSUMED_SURFACE.md`](references/CONSUMED_SURFACE.md).

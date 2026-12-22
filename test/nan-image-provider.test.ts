@@ -15,9 +15,7 @@ import type { ImageModel } from "@earendil-works/pi-ai";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
-const PNG_B64 = Buffer.from([
-	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-]).toString("base64");
+const PNG_B64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString("base64");
 
 /** Injected fetch capturing the request and returning one PNG. */
 function createGateway(): {
@@ -46,10 +44,7 @@ describe("NaN provider image model wiring", () => {
 		const all = provider.getAllModels?.() ?? [];
 		const images = all.filter((model) => model.type === "image");
 
-		expect(images.map((model) => model.id).sort()).toEqual([
-			"flux-2-klein",
-			"qwen-image-2.1",
-		]);
+		expect(images.map((model) => model.id).sort()).toEqual(["flux-2-klein", "qwen-image-2.1"]);
 		for (const model of images) {
 			expect(model.api).toBe("nan-images");
 			expect(model.provider).toBe("nan");
@@ -85,17 +80,10 @@ describe("NaN provider image model wiring", () => {
 			{ apiKey: "sk-test" },
 		);
 
-		expect(gateway.lastUrl()).toBe(
-			"https://api.nan.builders/v1/images/generations",
-		);
+		expect(gateway.lastUrl()).toBe("https://api.nan.builders/v1/images/generations");
 		expect(gateway.lastInit()!.method).toBe("POST");
-		expect(
-			(gateway.lastInit()!.headers as Record<string, string>).Authorization,
-		).toBe("Bearer sk-test");
-		const body = JSON.parse(gateway.lastInit()!.body as string) as Record<
-			string,
-			unknown
-		>;
+		expect((gateway.lastInit()!.headers as Record<string, string>).Authorization).toBe("Bearer sk-test");
+		const body = JSON.parse(gateway.lastInit()!.body as string) as Record<string, unknown>;
 		expect(body.model).toBe("flux-2-klein");
 		expect(body.response_format).toBe("b64_json");
 

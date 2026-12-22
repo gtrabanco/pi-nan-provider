@@ -108,12 +108,9 @@ describe("listLiveModels", () => {
 
 describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 	test("an unknown chat model gets the endpoint's real limits, never the placeholder", () => {
-		const merged = mergeLiveWithGenerated(
-			["future-model"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[{ id: "future-model", mode: "chat", contextWindow: 2_097_152, maxTokens: 262_144 }],
-		);
+		const merged = mergeLiveWithGenerated(["future-model"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "future-model", mode: "chat", contextWindow: 2_097_152, maxTokens: 262_144 },
+		]);
 		expect(merged.unknown).toEqual(["future-model"]);
 		const model = merged.models[0]!;
 		expect(model.contextWindow).toBe(2_097_152);
@@ -124,12 +121,7 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 	});
 
 	test("a live model with no reported limits keeps the placeholder defaults", () => {
-		const merged = mergeLiveWithGenerated(
-			["bare-model"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[{ id: "bare-model" }],
-		);
+		const merged = mergeLiveWithGenerated(["bare-model"], SOURCE, NAN_GENERATED_MODELS, [{ id: "bare-model" }]);
 		expect(merged.models[0]!.contextWindow).toBe(UNKNOWN_MODEL_LIMITS.contextWindow);
 		expect(merged.models[0]!.maxTokens).toBe(UNKNOWN_MODEL_LIMITS.maxTokens);
 	});
@@ -138,12 +130,9 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 		// hy4: the snapshot (docs, 2026-11-17) says 1,048,576 / 65,536; the
 		// endpoint answers 1,000,000 / 64,000. Both are "real", the endpoint's
 		// is the one the gateway enforces, and it is the smaller pair.
-		const merged = mergeLiveWithGenerated(
-			["hy4"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[{ id: "hy4", mode: "chat", contextWindow: 1_000_000, maxTokens: 64_000 }],
-		);
+		const merged = mergeLiveWithGenerated(["hy4"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "hy4", mode: "chat", contextWindow: 1_000_000, maxTokens: 64_000 },
+		]);
 		const model = merged.models[0]!;
 		expect(model.contextWindow).toBe(1_000_000);
 		expect(model.maxTokens).toBe(64_000);
@@ -158,28 +147,20 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 		// gateway 403'd above ~256k. Re-measured 2026-12-04, max_tokens 393,216
 		// answers HTTP 200, so the endpoint's number is the truth there (the only
 		// measured pin is mimo-v2.6-flash's 2^20 clamp, issue #101).
-		const merged = mergeLiveWithGenerated(
-			["deepseek-v4-flash"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[{ id: "deepseek-v4-flash", mode: "chat", contextWindow: 1_048_576, maxTokens: 393_216 }],
-		);
+		const merged = mergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "deepseek-v4-flash", mode: "chat", contextWindow: 1_048_576, maxTokens: 393_216 },
+		]);
 		const model = merged.models[0]!;
 		expect(model.maxTokens).toBe(393_216);
 		expect(model.contextWindow).toBe(1_048_576);
 	});
 
 	test("a model the endpoint declares non-chat never becomes a chat model", () => {
-		const merged = mergeLiveWithGenerated(
-			["qwen3-embedding", "kokoro", "future-tts"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[
-				{ id: "qwen3-embedding", mode: "embedding" },
-				{ id: "kokoro", mode: "audio_speech" },
-				{ id: "future-tts", mode: "audio_speech", contextWindow: 8_192 },
-			],
-		);
+		const merged = mergeLiveWithGenerated(["qwen3-embedding", "kokoro", "future-tts"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "qwen3-embedding", mode: "embedding" },
+			{ id: "kokoro", mode: "audio_speech" },
+			{ id: "future-tts", mode: "audio_speech", contextWindow: 8_192 },
+		]);
 		expect(merged.models).toEqual([]);
 		expect(merged.nonChat).toEqual(["qwen3-embedding", "kokoro", "future-tts"]);
 	});

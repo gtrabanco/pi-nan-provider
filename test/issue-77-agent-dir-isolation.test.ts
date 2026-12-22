@@ -85,40 +85,48 @@ describe("issue #77 — the suite owns its agent dir", () => {
 		expect(existsSync(isolation.dir)).toBe(false);
 	});
 
-	test("a provider turn in a child process writes into the isolation, never the real sidecars", () => {
-		const child = spawnSync("bun", ["--preload", "./test/agent-dir-isolation.ts", "./test/fixtures/nan-wire-turn.ts"], {
-			cwd: REPO_ROOT,
-			encoding: "utf8",
-		});
-		expect({ status: child.status, stderr: child.stderr }).toEqual({ status: 0, stderr: "" });
+	test(
+		"a provider turn in a child process writes into the isolation, never the real sidecars",
+		() => {
+			const child = spawnSync(
+				"bun",
+				["--preload", "./test/agent-dir-isolation.ts", "./test/fixtures/nan-wire-turn.ts"],
+				{
+					cwd: REPO_ROOT,
+					encoding: "utf8",
+				},
+			);
+			expect({ status: child.status, stderr: child.stderr }).toEqual({ status: 0, stderr: "" });
 
-		const reported = JSON.parse(child.stdout.trim().split("\n").at(-1)!) as {
-			agentDir: string;
-			marker: string;
-			attemptRows: number;
-			rayRows: number;
-			attemptMarker: boolean;
-			rayMarker: boolean;
-		};
+			const reported = JSON.parse(child.stdout.trim().split("\n").at(-1)!) as {
+				agentDir: string;
+				marker: string;
+				attemptRows: number;
+				rayRows: number;
+				attemptMarker: boolean;
+				rayMarker: boolean;
+			};
 
-		// The child resolved its agent dir inside the isolation, never the real one.
-		expect(dirname(reported.agentDir)).toBe(tmpdir());
-		expect(basename(reported.agentDir).startsWith(AGENT_DIR_ISOLATION_PREFIX)).toBe(true);
-		expect(reported.agentDir).not.toBe(REAL_AGENT_DIR);
+			// The child resolved its agent dir inside the isolation, never the real one.
+			expect(dirname(reported.agentDir)).toBe(tmpdir());
+			expect(basename(reported.agentDir).startsWith(AGENT_DIR_ISOLATION_PREFIX)).toBe(true);
+			expect(reported.agentDir).not.toBe(REAL_AGENT_DIR);
 
-		// Positive half: this turn's two evidence rows really landed there.
-		expect(reported.attemptRows).toBeGreaterThan(0);
-		expect(reported.rayRows).toBeGreaterThan(0);
-		expect(reported.attemptMarker).toBe(true);
-		expect(reported.rayMarker).toBe(true);
+			// Positive half: this turn's two evidence rows really landed there.
+			expect(reported.attemptRows).toBeGreaterThan(0);
+			expect(reported.rayRows).toBeGreaterThan(0);
+			expect(reported.attemptMarker).toBe(true);
+			expect(reported.rayMarker).toBe(true);
 
-		// Negative half: no row carrying this turn's canary exists in the
-		// developer's real sidecars. Rows a live session appends never carry it,
-		// so a concurrent writer cannot fail this check.
-		for (const name of REAL_SIDECARS) {
-			const path = join(REAL_AGENT_DIR, name);
-			if (!existsSync(path)) continue;
-			expect(readFileSync(path, "utf8")).not.toContain(reported.marker);
-		}
-	}, { timeout: 60_000 });
+			// Negative half: no row carrying this turn's canary exists in the
+			// developer's real sidecars. Rows a live session appends never carry it,
+			// so a concurrent writer cannot fail this check.
+			for (const name of REAL_SIDECARS) {
+				const path = join(REAL_AGENT_DIR, name);
+				if (!existsSync(path)) continue;
+				expect(readFileSync(path, "utf8")).not.toContain(reported.marker);
+			}
+		},
+		{ timeout: 60_000 },
+	);
 });

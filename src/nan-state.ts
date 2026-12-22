@@ -100,7 +100,12 @@ export function bridgeSource(bridge: BridgeKey, envExplicit: boolean): BridgeSou
 }
 
 /** Effective value: explicit env → persisted → default. */
-export function resolveBridgeEnabled(bridge: BridgeKey, envExplicit: boolean, envTruthy: boolean, defaultValue: boolean): boolean {
+export function resolveBridgeEnabled(
+	bridge: BridgeKey,
+	envExplicit: boolean,
+	envTruthy: boolean,
+	defaultValue: boolean,
+): boolean {
 	if (envExplicit) return envTruthy;
 	return readBridgeState(bridge) ?? defaultValue;
 }
@@ -164,7 +169,6 @@ export function readAdmissionModeSetting(): string | undefined {
 export function writeAdmissionModeSetting(value: string): void {
 	writeState({ admissionMode: value });
 }
-
 
 /** Persisted GPU shell-block setting; `undefined` means not persisted (default allow). */
 export function readNanGpuShellBlocked(): boolean | undefined {

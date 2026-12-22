@@ -231,8 +231,12 @@ describe("issue #123 — configuration and fingerprint", () => {
 		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MODE: "wait" }, undefined)).toThrow(/NAN_ADMISSION_MODE.*wait/);
 		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_RPM: "0" }, undefined)).toThrow(/NAN_ADMISSION_RPM.*0/);
 		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_RPM: "abc" }, undefined)).toThrow(/NAN_ADMISSION_RPM.*abc/);
-		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MAX_WAIT_MS: "-1" }, undefined)).toThrow(/NAN_ADMISSION_MAX_WAIT_MS/);
-		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MAX_QUEUED: "0" }, undefined)).toThrow(/NAN_ADMISSION_MAX_QUEUED/);
+		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MAX_WAIT_MS: "-1" }, undefined)).toThrow(
+			/NAN_ADMISSION_MAX_WAIT_MS/,
+		);
+		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MAX_QUEUED: "0" }, undefined)).toThrow(
+			/NAN_ADMISSION_MAX_QUEUED/,
+		);
 	});
 
 	test("fingerprint is deterministic, hashed and never exposes the key", () => {
@@ -580,9 +584,7 @@ describe("issue #123 — #49 attempt evidence carries admission_wait_ms", () => 
 		const enforceFetch = scriptedFetch([{ status: 200 }, { status: 429, headers: { "retry-after": "2" } }]);
 		await run(enforce, enforceFetch.fetchImpl, "sk-b");
 		await run(enforce, enforceFetch.fetchImpl, "sk-b");
-		attempts = readHttpAttempts(enforceFile).filter(
-			(entry): entry is HttpAttemptRecord => entry.kind === "attempt",
-		);
+		attempts = readHttpAttempts(enforceFile).filter((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
 		expect(attempts).toHaveLength(2);
 		expect(attempts[1]!.admission_wait_ms).toBe(60_000);
 		expect(attempts[1]!.status).toBe(429);
@@ -674,9 +676,7 @@ describe("issue #123 — /nan-settings admission and /nan-debug visibility", () 
 		const report = await buildDebugReport({ agentDir: dir, now: NOW, windowDays: 1 });
 		const turn = report.turns[0]!;
 		expect(turn.error_subtype).toBe("admission_wait_exceeded");
-		const attemptRow = report.httpAttempts.find(
-			(entry): entry is HttpAttemptRecord => entry.kind === "attempt",
-		);
+		const attemptRow = report.httpAttempts.find((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
 		expect(attemptRow?.admission_wait_ms).toBe(5_000);
 		const rendered = renderDebugReport(report);
 		expect(rendered.files["http_attempts.jsonl"]).toContain('"admission_wait_ms":5000');

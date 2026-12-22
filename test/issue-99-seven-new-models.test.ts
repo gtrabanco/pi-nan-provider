@@ -390,9 +390,7 @@ describe("issue #99 — model facts describe the seven (S2)", () => {
 		// — superseding the 2026-12-14 wire-only reading D-101-15 recorded. sol and
 		// astra stay 400 in every mode (`responses-only`); every twin is
 		// `openai-responses`.
-		expect(factsById["gpt-6.1-terra"]!.toolCalling, "gpt-6.1-terra tools").toBe(
-			"openai-tools-reasoning-only",
-		);
+		expect(factsById["gpt-6.1-terra"]!.toolCalling, "gpt-6.1-terra tools").toBe("openai-tools-reasoning-only");
 		for (const id of ["gpt-6.1-sol", "gpt-6-astra"]) {
 			expect(factsById[id]!.toolCalling, `${id} tools`).toBe("responses-only");
 		}

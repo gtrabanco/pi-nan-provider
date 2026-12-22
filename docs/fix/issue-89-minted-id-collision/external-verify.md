@@ -71,14 +71,14 @@ Evidence run by the verifier (every command executed on this clone,
   result id blocks a later mint; the numeric tail is parsed, not split
   (dash-in-name mints disambiguate by digit increment).
 - Frozen suites: `git diff 8992730..HEAD -- test/openai-compat-sanitizer.test.ts
-  test/issue-52-empty-tool-call-ids.test.ts` → empty; both suites green
+test/issue-52-empty-tool-call-ids.test.ts` → empty; both suites green
   (21 + 12 tests).
 - S5 validators: `bun bench/issue-69-sanitizer-single-pass/diff-probe.ts` →
   "identical across 4152 cases", exit 0. `bun bench/issue-69-sanitizer-
-  single-pass/bench.ts` → exit 0; at host load 8.4–9.9 the sanitize medians
+single-pass/bench.ts` → exit 0; at host load 8.4–9.9 the sanitize medians
   stay equal-or-faster in-run (base vs change), consistent with the recorded
   envelope measured at load ~3. `bun bench/issue-64-per-turn-serialization/
-  bench.ts` → exit 0 (12.9/6.2 ms medians, RSS 2.50/0.75 MB, inflated by the
+bench.ts` → exit 0 (12.9/6.2 ms medians, RSS 2.50/0.75 MB, inflated by the
   same host load; shape matches the recorded envelope).
 - Docs validators (O6/C7): `rg -c "issues/89" README.md README.es.md` → 2/2
   (README.md:91,139 / README.es.md:91,139); `rg -c "#89" AGENTS.md` → 2
@@ -95,8 +95,9 @@ scope (advisory 1 is a candidate for a future issue if the owner wants
 result-echo collisions covered too).
 
 ---
+
 ↳ triaged 2026-12-10: advisory 1 folded (owner S9 "Arregla 2 y 3 en esta
-  unidad") as D-89-04 — walk-order adoption-collision rule, red-first echo
-  group, frozen suites untouched; commit b7fbe82.
+unidad") as D-89-04 — walk-order adoption-collision rule, red-first echo
+group, frozen suites untouched; commit b7fbe82.
 ↳ triaged 2026-12-10: advisory 2 folded (owner S9) — the SPEC Log cites the
-  dated owner directive instead of "(S8)"; commit b7fbe82.
+dated owner directive instead of "(S8)"; commit b7fbe82.

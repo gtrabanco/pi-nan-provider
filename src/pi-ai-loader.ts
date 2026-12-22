@@ -223,10 +223,7 @@ function anchoredResolutionError(
  * @throws PiAiStreamingApiResolutionError when an anchor is present and the
  * anchored resolve throws, returns nothing, or the runtime has no resolver.
  */
-export function resolvePiAiSpecifier(
-	specifier: string,
-	options: PiAiSpecifierResolution = {},
-): string {
+export function resolvePiAiSpecifier(specifier: string, options: PiAiSpecifierResolution = {}): string {
 	const resolve = options.resolve ?? readImportMetaResolve();
 
 	if (options.anchorUrl !== undefined) {
@@ -262,9 +259,7 @@ export function resolvePiAiSpecifier(
 			// Fall through to createRequire — the same tree, CJS resolution.
 		}
 	}
-	return (options.fallback ?? ((value: string) => createRequire(import.meta.url).resolve(value)))(
-		specifier,
-	);
+	return (options.fallback ?? ((value: string) => createRequire(import.meta.url).resolve(value)))(specifier);
 }
 
 const defaultPiAiLoaderHost: PiAiLoaderHost = {
@@ -279,14 +274,14 @@ const defaultPiAiLoaderHost: PiAiLoaderHost = {
 let defaultHostCache: OpenAICompletionsApiFactory | undefined;
 
 /** Build the candidate file URLs from the host-resolved package root. */
-function candidateUrlsFor(rootUrl: string, lazyEntry: string = OPENAI_COMPLETIONS_LAZY_ENTRY): { rootDir: URL; candidates: string[] } {
+function candidateUrlsFor(
+	rootUrl: string,
+	lazyEntry: string = OPENAI_COMPLETIONS_LAZY_ENTRY,
+): { rootDir: URL; candidates: string[] } {
 	const rootDir = new URL("./", new URL(rootUrl));
 	return {
 		rootDir,
-		candidates: [
-			new URL(lazyEntry, rootDir).href,
-			new URL(PI_AI_COMPAT_ENTRY, rootDir).href,
-		],
+		candidates: [new URL(lazyEntry, rootDir).href, new URL(PI_AI_COMPAT_ENTRY, rootDir).href],
 	};
 }
 
@@ -316,9 +311,7 @@ function loudError(
  * @returns The openai-completions lazy API factory from the host's pi-ai instance.
  * @throws PiAiStreamingApiResolutionError when no candidate can be bound.
  */
-export async function resolveOpenAICompletionsApi(
-	host?: PiAiLoaderHost,
-): Promise<OpenAICompletionsApiFactory> {
+export async function resolveOpenAICompletionsApi(host?: PiAiLoaderHost): Promise<OpenAICompletionsApiFactory> {
 	const usesDefaultHost = host === undefined;
 	if (usesDefaultHost && defaultHostCache) return defaultHostCache;
 	const activeHost = host ?? defaultPiAiLoaderHost;

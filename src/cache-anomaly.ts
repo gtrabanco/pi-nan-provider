@@ -173,7 +173,9 @@ function headerValue(headers: Record<string, string> | undefined, name: string):
 /** SHA-256 of the payload; null when it cannot be serialized. */
 export function fingerprintPayload(payload: unknown): string | null {
 	try {
-		return createHash("sha256").update(JSON.stringify(payload) ?? "").digest("hex");
+		return createHash("sha256")
+			.update(JSON.stringify(payload) ?? "")
+			.digest("hex");
 	} catch {
 		return null;
 	}
@@ -301,8 +303,7 @@ export function withCacheAnomalyCapture(api: ProviderStreams, options: CacheAnom
 						model: modelId,
 						id: current.id,
 						created: current.created,
-						payload_match:
-							previousSha !== null && currentSha !== null && previousSha === currentSha,
+						payload_match: previousSha !== null && currentSha !== null && previousSha === currentSha,
 						requests: [
 							{
 								cf_ray: previous.cfRay,

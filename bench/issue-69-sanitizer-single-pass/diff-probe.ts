@@ -73,7 +73,10 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 		model: "qwen3.6",
 		messages: [
 			{ role: "user", content: "hi" },
-			{ role: "assistant", content: [{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } }] },
+			{
+				role: "assistant",
+				content: [{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } }],
+			},
 		],
 	});
 	push("already-standard-tool-calls", {
@@ -82,7 +85,9 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 			{
 				role: "assistant",
 				content: "ok",
-				tool_calls: [{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } }],
+				tool_calls: [
+					{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } },
+				],
 			},
 		],
 	});
@@ -95,24 +100,41 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 					{ type: "text", text: "ok" },
 					{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } },
 				],
-				tool_calls: [{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } }],
+				tool_calls: [
+					{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } },
+				],
 			},
 		],
 	});
 	push("reasoning-details-stripped", {
 		model: "qwen3.6",
 		messages: [
-			{ role: "assistant", content: "ok", reasoning_details: [{ type: "reasoning.encrypted", id: "r_1", format: "base64", index: 0, data: "AAAA" }] },
+			{
+				role: "assistant",
+				content: "ok",
+				reasoning_details: [{ type: "reasoning.encrypted", id: "r_1", format: "base64", index: 0, data: "AAAA" }],
+			},
 		],
 	});
 	push("reasoning-content-kept", {
 		model: "qwen3.6",
 		messages: [{ role: "assistant", content: "ok", reasoning_content: "the reasoning trace" }],
 	});
-	push("generic-reasoning-mapped", { model: "qwen3.6", messages: [{ role: "assistant", content: "ok", reasoning: "think harder" }] });
+	push("generic-reasoning-mapped", {
+		model: "qwen3.6",
+		messages: [{ role: "assistant", content: "ok", reasoning: "think harder" }],
+	});
 	push("thinking-folded", {
 		model: "qwen3.6",
-		messages: [{ role: "assistant", content: [{ type: "text", text: "ok" }, { type: "thinking", thinking: "I will think" }] }],
+		messages: [
+			{
+				role: "assistant",
+				content: [
+					{ type: "text", text: "ok" },
+					{ type: "thinking", thinking: "I will think" },
+				],
+			},
+		],
 	});
 	push("empty-thinking-unknown-image", {
 		model: "qwen3.6",
@@ -140,7 +162,11 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 		tools: [{ type: "function", function: { name: "bash", parameters: { type: "object" } } }],
 		messages: [{ role: "user", content: "hi" }],
 	});
-	push("max-completion-tokens", { model: "qwen3.6", max_completion_tokens: 123, messages: [{ role: "user", content: "hi" }] });
+	push("max-completion-tokens", {
+		model: "qwen3.6",
+		max_completion_tokens: 123,
+		messages: [{ role: "user", content: "hi" }],
+	});
 	push("arguments-normalized", {
 		model: "qwen3.6",
 		messages: [
@@ -217,11 +243,17 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 	});
 	push("orphan-real-id-kept", {
 		model: "mimo-v2.6-flash",
-		messages: [{ role: "user", content: "hi" }, { role: "tool", content: "ok", tool_call_id: "call_unknown" }],
+		messages: [
+			{ role: "user", content: "hi" },
+			{ role: "tool", content: "ok", tool_call_id: "call_unknown" },
+		],
 	});
 	push("unbound-empty-dropped", {
 		model: "mimo-v2.6-flash",
-		messages: [{ role: "user", content: "hi" }, { role: "tool", content: "Tool  not found", tool_call_id: "" }],
+		messages: [
+			{ role: "user", content: "hi" },
+			{ role: "tool", content: "Tool  not found", tool_call_id: "" },
+		],
 	});
 
 	// ── structural edges the fused loop could disturb ──
@@ -229,24 +261,45 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 	push("empty-message-list", { messages: [] });
 	push("assistant-empty-tool-calls-array", { messages: [{ role: "assistant", content: "ok", tool_calls: [] }] });
 	push("assistant-non-array-content", { messages: [{ role: "assistant", content: 7 }] });
-	push("tool-non-string-id", { messages: [{ role: "assistant", content: null, tool_calls: [{ id: "", type: "function", function: { name: "x", arguments: "{}" } }] }, { role: "tool", content: "r", tool_call_id: 5 }] });
+	push("tool-non-string-id", {
+		messages: [
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: "", type: "function", function: { name: "x", arguments: "{}" } }],
+			},
+			{ role: "tool", content: "r", tool_call_id: 5 },
+		],
+	});
 	push("result-before-call", {
 		messages: [
 			{ role: "tool", content: "early", tool_call_id: "" },
-			{ role: "assistant", content: null, tool_calls: [{ id: "", type: "function", function: { name: "late", arguments: "{}" } }] },
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: "", type: "function", function: { name: "late", arguments: "{}" } }],
+			},
 			{ role: "tool", content: "late-result", tool_call_id: "" },
 		],
 	});
 	push("window-reset-by-user", {
 		messages: [
-			{ role: "assistant", content: null, tool_calls: [{ id: "", type: "function", function: { name: "a", arguments: "{}" } }] },
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: "", type: "function", function: { name: "a", arguments: "{}" } }],
+			},
 			{ role: "user", content: "interrupt" },
 			{ role: "tool", content: "after-user", tool_call_id: "" },
 		],
 	});
 	push("more-results-than-calls", {
 		messages: [
-			{ role: "assistant", content: null, tool_calls: [{ id: "call_one", type: "function", function: { name: "a", arguments: "{}" } }] },
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: "call_one", type: "function", function: { name: "a", arguments: "{}" } }],
+			},
 			{ role: "tool", content: "1", tool_call_id: "" },
 			{ role: "tool", content: "2", tool_call_id: "" },
 		],
@@ -258,7 +311,13 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 		],
 	});
 	push("tool-calls-with-non-object-entries", {
-		messages: [{ role: "assistant", content: null, tool_calls: [null, "x", { id: "call_a", type: "function", function: { name: "a", arguments: "{}" } }] }],
+		messages: [
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [null, "x", { id: "call_a", type: "function", function: { name: "a", arguments: "{}" } }],
+			},
+		],
 	});
 	push("extra-assistant-fields-preserved", {
 		messages: [
@@ -275,7 +334,11 @@ export function curatedCases(): Array<{ name: string; payload: unknown }> {
 	});
 	push("null-tool-call-id", {
 		messages: [
-			{ role: "assistant", content: null, tool_calls: [{ id: null, type: "function", function: { name: "", arguments: null } }] },
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: null, type: "function", function: { name: "", arguments: null } }],
+			},
 			{ role: "tool", content: "r", tool_call_id: null },
 		],
 	});
@@ -353,7 +416,12 @@ export function fuzzCases(seed: number, count: number): ProbeCase[] {
 						...(maybe(0.6) ? { id: pick(IDS) } : {}),
 						type,
 						...(type === "function"
-							? { function: { ...(maybe(0.6) ? { name: pick(["bash", "", "read"]) } : {}), arguments: pick<unknown>([{}, "{}", null, 4]) } }
+							? {
+									function: {
+										...(maybe(0.6) ? { name: pick(["bash", "", "read"]) } : {}),
+										arguments: pick<unknown>([{}, "{}", null, 4]),
+									},
+								}
 							: { custom: { name: "json" } }),
 					});
 				}
@@ -366,7 +434,12 @@ export function fuzzCases(seed: number, count: number): ProbeCase[] {
 			messages.push(message);
 		}
 		const options = pick(OPTION_SETS);
-		const payload: Json = { model: "qwen3.6", messages, ...(maybe(0.3) ? { store: false } : {}), ...(maybe(0.3) ? { stream_options: { include_usage: true } } : {}) };
+		const payload: Json = {
+			model: "qwen3.6",
+			messages,
+			...(maybe(0.3) ? { store: false } : {}),
+			...(maybe(0.3) ? { stream_options: { include_usage: true } } : {}),
+		};
 		if (maybe(0.15)) payload.tools = [];
 		else if (maybe(0.15)) payload.tools = [{ type: "function", function: { name: "bash" } }];
 		if (maybe(0.15)) payload.max_completion_tokens = 10;
@@ -388,9 +461,11 @@ function dump(value: unknown): string {
 function caseMatrix(): Array<{ name: string; payload: unknown; options: Json }> {
 	const out: Array<{ name: string; payload: unknown; options: Json }> = [];
 	for (const item of curatedCases()) {
-		for (const options of OPTION_SETS) out.push({ name: `${item.name} ${JSON.stringify(options)}`, payload: item.payload, options });
+		for (const options of OPTION_SETS)
+			out.push({ name: `${item.name} ${JSON.stringify(options)}`, payload: item.payload, options });
 	}
-	for (const item of fuzzCases(0x69_2026, 4000)) out.push({ name: item.name, payload: item.payload, options: item.options ?? {} });
+	for (const item of fuzzCases(0x69_2026, 4000))
+		out.push({ name: item.name, payload: item.payload, options: item.options ?? {} });
 	return out;
 }
 
@@ -413,7 +488,9 @@ async function main(): Promise<void> {
 		if (before !== after) {
 			mismatches += 1;
 			if (mismatches <= 5) {
-				process.stderr.write(`MISMATCH ${item.name}\n  base:   ${before.slice(0, 600)}\n  change: ${after.slice(0, 600)}\n`);
+				process.stderr.write(
+					`MISMATCH ${item.name}\n  base:   ${before.slice(0, 600)}\n  change: ${after.slice(0, 600)}\n`,
+				);
 			}
 		}
 	}
@@ -421,7 +498,9 @@ async function main(): Promise<void> {
 		process.stderr.write(`${mismatches} mismatching case(s) of ${matrix.length}\n`);
 		process.exit(1);
 	}
-	process.stdout.write(`identical across ${matrix.length} cases (${curatedCases().length} curated × ${OPTION_SETS.length} option sets + ${matrix.length - curatedCases().length * OPTION_SETS.length} fuzz)\n`);
+	process.stdout.write(
+		`identical across ${matrix.length} cases (${curatedCases().length} curated × ${OPTION_SETS.length} option sets + ${matrix.length - curatedCases().length * OPTION_SETS.length} fuzz)\n`,
+	);
 }
 
 if (import.meta.main) await main();

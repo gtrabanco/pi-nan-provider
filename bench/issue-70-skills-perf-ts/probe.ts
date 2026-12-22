@@ -29,15 +29,7 @@ import { join, resolve } from "node:path";
 
 const ROOT = resolve(import.meta.dir, "..", "..");
 
-const PI_SKILLS = join(
-	ROOT,
-	"node_modules",
-	"@earendil-works",
-	"pi-coding-agent",
-	"dist",
-	"core",
-	"skills.js",
-);
+const PI_SKILLS = join(ROOT, "node_modules", "@earendil-works", "pi-coding-agent", "dist", "core", "skills.js");
 
 const SCREEN_CANDIDATES = [
 	process.env.AGENTIC_WORKFLOW_DIR,
@@ -45,9 +37,7 @@ const SCREEN_CANDIDATES = [
 	join(ROOT, "node_modules", "@gtrabanco", "agentic-workflow", "src"),
 ].filter((value): value is string => typeof value === "string" && value.length > 0);
 
-const screenPath = SCREEN_CANDIDATES.map((dir) => join(dir, "skills", "screen.mjs")).find((file) =>
-	existsSync(file),
-);
+const screenPath = SCREEN_CANDIDATES.map((dir) => join(dir, "skills", "screen.mjs")).find((file) => existsSync(file));
 
 if (!existsSync(PI_SKILLS)) {
 	console.error(`probe: pi's skill loader is not installed at ${PI_SKILLS}`);
@@ -55,12 +45,10 @@ if (!existsSync(PI_SKILLS)) {
 }
 
 const piSkills = (await import(`file://${PI_SKILLS}`)) as {
-	loadSkills: (options: {
-		cwd: string;
-		agentDir: string;
-		skillPaths: string[];
-		includeDefaults: boolean;
-	}) => { skills: { name: string; filePath: string }[]; diagnostics: { message: string }[] };
+	loadSkills: (options: { cwd: string; agentDir: string; skillPaths: string[]; includeDefaults: boolean }) => {
+		skills: { name: string; filePath: string }[];
+		diagnostics: { message: string }[];
+	};
 };
 
 // `agentDir` is a scratch path on purpose: the probe answers about this

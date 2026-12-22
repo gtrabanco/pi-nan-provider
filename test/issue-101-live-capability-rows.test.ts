@@ -156,9 +156,7 @@ describe("issue #101 — parseLiveRow reads the full capability row", () => {
 			supportsJsonObject: undefined,
 			supportsAudioInput: undefined,
 		});
-		const raw = Object.fromEntries(
-			Object.entries(terra).filter(([, value]) => value !== undefined),
-		);
+		const raw = Object.fromEntries(Object.entries(terra).filter(([, value]) => value !== undefined));
 		// The strict shape: only the keys the payload actually carried.
 		expect(raw).toEqual({
 			id: "gpt-6.1-terra",
@@ -209,7 +207,11 @@ describe("issue #101 — parseLiveRow reads the full capability row", () => {
 				],
 			}),
 		});
-		expect(models).toEqual([{ id: "nulled", mode: "chat" }, { id: "absent", mode: "chat" }, { id: "wrong-types", mode: "chat" }]);
+		expect(models).toEqual([
+			{ id: "nulled", mode: "chat" },
+			{ id: "absent", mode: "chat" },
+			{ id: "wrong-types", mode: "chat" },
+		]);
 	});
 
 	test("an empty effort ladder is not a ladder", async () => {
@@ -223,7 +225,9 @@ describe("issue #101 — parseLiveRow reads the full capability row", () => {
 	test("a non-string level is dropped from the ladder, never coerced", async () => {
 		const models = await listLiveModels({
 			baseUrl: SOURCE.baseUrl,
-			fetchImpl: jsonFetch({ data: [{ id: "mixed", mode: "chat", reasoning_effort_levels: ["none", null, 3, "high"] }] }),
+			fetchImpl: jsonFetch({
+				data: [{ id: "mixed", mode: "chat", reasoning_effort_levels: ["none", null, 3, "high"] }],
+			}),
 		});
 		expect(models![0]!.reasoningEffortLevels).toEqual(["none", "high"]);
 	});
@@ -266,21 +270,16 @@ describe("issue #101 — an uncatalogued live id carries the wire's capabilities
 	});
 
 	test("a text-only model gets text input and stays swappable", async () => {
-		const merged = mergeLiveWithGenerated(
-			["text-only-model"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[
-				{
-					id: "text-only-model",
-					mode: "chat",
-					supportsVision: false,
-					supportsReasoning: true,
-					supportsNoneReasoningEffort: false,
-					reasoningEffortLevels: ["none", "minimal", "low", "high"],
-				},
-			],
-		);
+		const merged = mergeLiveWithGenerated(["text-only-model"], SOURCE, NAN_GENERATED_MODELS, [
+			{
+				id: "text-only-model",
+				mode: "chat",
+				supportsVision: false,
+				supportsReasoning: true,
+				supportsNoneReasoningEffort: false,
+				reasoningEffortLevels: ["none", "minimal", "low", "high"],
+			},
+		]);
 		const model = merged.models[0]!;
 		expect(model.input).toEqual(["text"]);
 		expect(model.reasoning).toBe(true);
@@ -302,12 +301,9 @@ describe("issue #101 — the thinkingLevelMap rule is the cited one", () => {
 	const levels = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 	function placeholderFor(caps: Partial<LiveModelCapabilities>): Model<"openai-completions"> {
-		const merged = mergeLiveWithGenerated(
-			["probe-model"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[{ id: "probe-model", mode: "chat", reasoningEffortLevels: [...levels], supportsReasoning: true, ...caps }],
-		);
+		const merged = mergeLiveWithGenerated(["probe-model"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "probe-model", mode: "chat", reasoningEffortLevels: [...levels], supportsReasoning: true, ...caps },
+		]);
 		return merged.models[0]!;
 	}
 
@@ -334,12 +330,9 @@ describe("issue #101 — the thinkingLevelMap rule is the cited one", () => {
 	});
 
 	test("no effort ladder → no map, whatever the flags say", () => {
-		const merged = mergeLiveWithGenerated(
-			["no-ladder"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[{ id: "no-ladder", mode: "chat", supportsReasoning: true, supportsNoneReasoningEffort: true }],
-		);
+		const merged = mergeLiveWithGenerated(["no-ladder"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "no-ladder", mode: "chat", supportsReasoning: true, supportsNoneReasoningEffort: true },
+		]);
 		expect(merged.models[0]!.thinkingLevelMap).toBeUndefined();
 	});
 
@@ -347,20 +340,15 @@ describe("issue #101 — the thinkingLevelMap rule is the cited one", () => {
 		// pi-ai lists `xhigh`/`max` only when the map names them, so a wire that
 		// declares them costs nothing to expose and a wire that does not must not
 		// invent them.
-		const merged = mergeLiveWithGenerated(
-			["short-ladder"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[
-				{
-					id: "short-ladder",
-					mode: "chat",
-					supportsReasoning: true,
-					supportsNoneReasoningEffort: true,
-					reasoningEffortLevels: ["none", "low", "high"],
-				},
-			],
-		);
+		const merged = mergeLiveWithGenerated(["short-ladder"], SOURCE, NAN_GENERATED_MODELS, [
+			{
+				id: "short-ladder",
+				mode: "chat",
+				supportsReasoning: true,
+				supportsNoneReasoningEffort: true,
+				reasoningEffortLevels: ["none", "low", "high"],
+			},
+		]);
 		expect(merged.models[0]!.thinkingLevelMap).toEqual({ off: "none" });
 	});
 });
@@ -567,10 +555,7 @@ describe("issue #101 — NAN_MODEL_FACTS takes the wire's measurements", () => {
 	test("structured output becomes measured where the wire asserts a schema or JSON mode", () => {
 		for (const id of ["qwen4-35b-a3b", "deepseek-v4-flash", "glm5.3-flash", "mimo-v2.6-flash", "qwen3.8-flash"]) {
 			const row = WIRE_BY_ID.get(id)!;
-			expect(
-				row.supports_response_schema === true || row.supports_json_object === true,
-				`${id} wire claim`,
-			).toBe(true);
+			expect(row.supports_response_schema === true || row.supports_json_object === true, `${id} wire claim`).toBe(true);
 			expect(NAN_MODEL_FACTS[id]!.structuredOutput, id).toBe(true);
 			expect(NAN_MODEL_FACTS[id]!.provenance.structuredOutput, id).toBe("live-models");
 		}
@@ -595,7 +580,14 @@ describe("issue #101 — NAN_MODEL_FACTS takes the wire's measurements", () => {
 				} else {
 					// `catalog` covers the issue-#110 twins, whose cells are copied
 					// from their base entries at generation time (D-110-03).
-					expect(source === "live-models" || source === "docs" || source === "docs-99" || source === "docs-cross-model" || source === "catalog", `${id}.${cell} → ${source}`).toBe(true);
+					expect(
+						source === "live-models" ||
+							source === "docs" ||
+							source === "docs-99" ||
+							source === "docs-cross-model" ||
+							source === "catalog",
+						`${id}.${cell} → ${source}`,
+					).toBe(true);
 				}
 			}
 		}
@@ -622,10 +614,18 @@ describe("issue #101 — the frozen out-of-scope surface did not move", () => {
 		// clause: the 2026-12-11 probe is that measurement, so these two moved to the
 		// ON set instead of waiting for the endpoint. The other three keep their value.
 		expect(NAN_GENERATED_MODELS.find((model) => model.id === "hy4")!.compat?.supportsMidConvoSystemMessages).toBe(true);
-		expect(NAN_GENERATED_MODELS.find((model) => model.id === "hy4-flash")!.compat?.supportsMidConvoSystemMessages).toBe(true);
-		expect(NAN_GENERATED_MODELS.find((model) => model.id === "deepseek-v4-pro")!.compat?.supportsMidConvoSystemMessages).toBe(false);
-		expect(NAN_GENERATED_MODELS.find((model) => model.id === "qwen3.8-max")!.compat?.supportsMidConvoSystemMessages).toBe(true);
-		expect(NAN_GENERATED_MODELS.find((model) => model.id === "qwen4-max")!.compat?.supportsMidConvoSystemMessages).toBe(true);
+		expect(NAN_GENERATED_MODELS.find((model) => model.id === "hy4-flash")!.compat?.supportsMidConvoSystemMessages).toBe(
+			true,
+		);
+		expect(
+			NAN_GENERATED_MODELS.find((model) => model.id === "deepseek-v4-pro")!.compat?.supportsMidConvoSystemMessages,
+		).toBe(false);
+		expect(
+			NAN_GENERATED_MODELS.find((model) => model.id === "qwen3.8-max")!.compat?.supportsMidConvoSystemMessages,
+		).toBe(true);
+		expect(NAN_GENERATED_MODELS.find((model) => model.id === "qwen4-max")!.compat?.supportsMidConvoSystemMessages).toBe(
+			true,
+		);
 	});
 
 	test("qwen3.6 and gemma4 keep their documented limits while the wire omits max_input_tokens (S12)", () => {

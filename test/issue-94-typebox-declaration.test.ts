@@ -52,23 +52,17 @@ describe("issue #94 — typebox is declared by this package", () => {
 		expect(pkg.devDependencies?.typebox).toBe("1.3.27");
 	});
 
-	test.skipIf(!hasInstalledCopy)(
-		"the specifier resolves into this package's own dependency tree",
-		() => {
-			const resolved = require.resolve("typebox");
-			expect(resolved).toContain(`${pkgRoot.replace(/\\/g, "/")}/node_modules/typebox`);
-		},
-	);
+	test.skipIf(!hasInstalledCopy)("the specifier resolves into this package's own dependency tree", () => {
+		const resolved = require.resolve("typebox");
+		expect(resolved).toContain(`${pkgRoot.replace(/\\/g, "/")}/node_modules/typebox`);
+	});
 
-	test.skipIf(!hasInstalledCopy)(
-		"the installed copy is the version the declaration pins",
-		() => {
-			const installed = JSON.parse(readFileSync(join(installedCopy, "package.json"), "utf8")) as {
-				version: string;
-			};
-			expect(installed.version).toBe("1.3.27");
-		},
-	);
+	test.skipIf(!hasInstalledCopy)("the installed copy is the version the declaration pins", () => {
+		const installed = JSON.parse(readFileSync(join(installedCopy, "package.json"), "utf8")) as {
+			version: string;
+		};
+		expect(installed.version).toBe("1.3.27");
+	});
 
 	test.skipIf(!hasInstalledCopy)(
 		"the schema surface the tools build with is intact (previous behaviour holds)",

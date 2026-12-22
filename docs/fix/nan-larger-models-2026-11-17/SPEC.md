@@ -29,20 +29,20 @@ declare real max answers).
 
 `K` = 1,024. Every cell cites S1/S6 unless marked.
 
-| id | context | maxTokens | input | `reasoningEffortValues` | `thinkingLevelMap.off` | `maxTokensField` |
-| :--- | ---: | ---: | :--- | :--- | :--- | :--- |
-| `qwen4-max` **(new)** | 1,000,000 | 131,072 | text, image | none, minimal, low, medium, high, xhigh, max | `none` | `max_tokens` |
-| `hy4-flash` **(new)** | 1,048,576 | 65,536 | text, image | none | `none` | `max_tokens` |
-| `hy4` | 1,048,576 | 65,536 | text, image | none | `none` | `max_tokens` |
-| `qwen3.8-max` | 1,000,000 | 131,072 | text, image | none | `none` | `max_completion_tokens` |
-| `qwen3.8-flash` | 1,048,576 | 131,072 | text, image | none, minimal, low, medium, high, xhigh, max | `none` | `max_completion_tokens` |
-| `kimi-k3.1-pro` | 1,048,576 | 1,048,576 | text, image | *(none declared)* | *(none)* | `max_tokens` |
-| `deepseek-v4-pro` | 1,048,576 | 393,216 | text | *(none declared)* | *(none)* | `max_tokens` |
-| `glm5.3` | 1,048,576 | 131,072 | **text** | minimal, low, medium, high, xhigh, max | `minimal` | `max_tokens` |
-| `glm5.3-flash` | 1,048,576 | 131,072 | text, image | minimal, low, medium, high, xhigh, max | `minimal` | `max_tokens` |
-| `mimo-v2.6-flash` | 1,048,576 | 131,072 | text, image | none, low, medium, high, max | `none` | `max_tokens` |
-| `deepseek-v4-flash` | 1,048,576 | 32,768 | text, image | none, minimal, low, medium, high, xhigh, max | `none` | `max_tokens` |
-| `qwen3.6`, `gemma4` | 262,144 | 65,536 / 32,768 | text, image | none, minimal, low, medium, high, xhigh, max | `none` | `max_tokens` |
+| id                    |   context |       maxTokens | input       | `reasoningEffortValues`                      | `thinkingLevelMap.off` | `maxTokensField`        |
+| :-------------------- | --------: | --------------: | :---------- | :------------------------------------------- | :--------------------- | :---------------------- |
+| `qwen4-max` **(new)** | 1,000,000 |         131,072 | text, image | none, minimal, low, medium, high, xhigh, max | `none`                 | `max_tokens`            |
+| `hy4-flash` **(new)** | 1,048,576 |          65,536 | text, image | none                                         | `none`                 | `max_tokens`            |
+| `hy4`                 | 1,048,576 |          65,536 | text, image | none                                         | `none`                 | `max_tokens`            |
+| `qwen3.8-max`         | 1,000,000 |         131,072 | text, image | none                                         | `none`                 | `max_completion_tokens` |
+| `qwen3.8-flash`       | 1,048,576 |         131,072 | text, image | none, minimal, low, medium, high, xhigh, max | `none`                 | `max_completion_tokens` |
+| `kimi-k3.1-pro`       | 1,048,576 |       1,048,576 | text, image | _(none declared)_                            | _(none)_               | `max_tokens`            |
+| `deepseek-v4-pro`     | 1,048,576 |         393,216 | text        | _(none declared)_                            | _(none)_               | `max_tokens`            |
+| `glm5.3`              | 1,048,576 |         131,072 | **text**    | minimal, low, medium, high, xhigh, max       | `minimal`              | `max_tokens`            |
+| `glm5.3-flash`        | 1,048,576 |         131,072 | text, image | minimal, low, medium, high, xhigh, max       | `minimal`              | `max_tokens`            |
+| `mimo-v2.6-flash`     | 1,048,576 |         131,072 | text, image | none, low, medium, high, max                 | `none`                 | `max_tokens`            |
+| `deepseek-v4-flash`   | 1,048,576 |          32,768 | text, image | none, minimal, low, medium, high, xhigh, max | `none`                 | `max_tokens`            |
+| `qwen3.6`, `gemma4`   |   262,144 | 65,536 / 32,768 | text, image | none, minimal, low, medium, high, xhigh, max | `none`                 | `max_tokens`            |
 
 Rationale for the non-obvious cells:
 
@@ -81,7 +81,7 @@ Rationale for the non-obvious cells:
   whose justification was "low is the shallowest documented level".
 - `deepseek-v4-flash` effort ladder widened back to the documented
   `minimal`…`max` "steer how much it reasons — hints, not hard caps" (S6). The
-  measurement that keeps `none` as the only *suppression* value (issue #16,
+  measurement that keeps `none` as the only _suppression_ value (issue #16,
   0 vs 57 reasoning tokens) is untouched and still drives `thinkingLevelMap.off`.
 
 Out of scope: any live gateway probe (permission-gated per AGENTS.md; nothing
@@ -92,42 +92,42 @@ smaller value stays).
 
 ## Obligations
 
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| O1 | S1, S5, S6 | `qwen4-max` and `hy4-flash` exist in the catalog with the frozen values and a provenance note | P1 | T1 | scripts/manual-overrides.ts | `bun test test/larger-models-2026-11-17.test.ts` exits 0 | generated entry dump | verified |
-| O2 | S1, S3, S6 | every larger model carries its documented context/maxTokens/input (kimi 1,048,576; deepseek-v4-pro 393,216; hy4/hy4-flash 65,536; qwen3.8-max/qwen4-max 131,072) | P1 | T1 | scripts/manual-overrides.ts | `bun test test/larger-models-2026-11-17.test.ts` exits 0 | generated entry dump | verified |
-| O3 | S3, S6 | `thinking: "off"` reaches the wire as `reasoning_effort: "none"` for qwen4-max, hy4-flash, hy4, qwen3.8-flash, qwen3.8-max and `"minimal"` for glm5.3/glm5.3-flash | P1 | T1 | src/fetch-models.ts (catalog → Model) | `bun test test/larger-models-2026-11-17.test.ts` exits 0 | captured request bodies | verified |
-| O4 | S3, S6 | a model outside the reasoning contract (kimi-k3.1-pro, deepseek-v4-pro) sends no `reasoning_effort` and declares no map | P1 | T1 | scripts/manual-overrides.ts | `bun test test/larger-models-2026-11-17.test.ts` exits 0 | captured request body | verified |
-| O5 | S1, S6 | `qwen3.8-max` sends `max_completion_tokens` (not `max_tokens`) so reasoning is bounded by the client budget, and the strict-schema sanitizer leaves the field alone | P1 | T1 | src/provider-factory.ts + generator compat | `bun test test/larger-models-2026-11-17.test.ts` exits 0 | captured request body + sanitizer output | verified |
-| O6 | S1, S6 | `glm5.3` declares text-only input (images → 400 per the docs) and `glm5.3`/`glm5.3-flash` map `off` to `minimal` with the documented ladder | P1 | T1 | scripts/manual-overrides.ts | `bun test test/larger-models-2026-11-17.test.ts` exits 0 | generated entry dump | verified |
-| O7 | S3, S6 | the live `/v1/models` chat set (2026-11-17 snapshot) is fully covered by the catalog — no id falls back to the 128K/4K placeholder | P1 | T1 | src/fetch-models.ts | `bun test test/larger-models-2026-11-17.test.ts` exits 0 | merge dump | verified |
-| O8 | S3 | the reasoning-effort ladder has ONE source (`MANUAL_OVERRIDES`), no duplicate map in the generator | P1 | T2 | scripts/generate-models.ts | `rg 'REASONING_EFFORT_VALUES' scripts/` returns no match | grep receipt | verified |
-| O9 | S1, S6 | both READMEs, AGENTS.md, CHANGELOG and `package.json` document the new catalog (model tables, reasoning table, version badge) | P2 | T3 | docs | `diff <(rg -o '^#{2,4} .*' README.md) <(rg -o '^#{2,4} .*' README.es.md)` exits 0 and `rg 'qwen4-max' README.es.md` matches | diff + grep receipts | verified |
-| O10 | repo AGENTS.md | the full gate stays green | P2 | T4 | repo | `bun test` and `bun run typecheck` exit 0 | command output | verified |
+| obligation-id | authority-source | affected-use-case-or-invariant                                                                                                                                      | phase | task | implementation-owner                       | validator                                                                                                                   | required-evidence                        | status   |
+| :------------ | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---- | :--- | :----------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------- | :------- |
+| O1            | S1, S5, S6       | `qwen4-max` and `hy4-flash` exist in the catalog with the frozen values and a provenance note                                                                       | P1    | T1   | scripts/manual-overrides.ts                | `bun test test/larger-models-2026-11-17.test.ts` exits 0                                                                    | generated entry dump                     | verified |
+| O2            | S1, S3, S6       | every larger model carries its documented context/maxTokens/input (kimi 1,048,576; deepseek-v4-pro 393,216; hy4/hy4-flash 65,536; qwen3.8-max/qwen4-max 131,072)    | P1    | T1   | scripts/manual-overrides.ts                | `bun test test/larger-models-2026-11-17.test.ts` exits 0                                                                    | generated entry dump                     | verified |
+| O3            | S3, S6           | `thinking: "off"` reaches the wire as `reasoning_effort: "none"` for qwen4-max, hy4-flash, hy4, qwen3.8-flash, qwen3.8-max and `"minimal"` for glm5.3/glm5.3-flash  | P1    | T1   | src/fetch-models.ts (catalog → Model)      | `bun test test/larger-models-2026-11-17.test.ts` exits 0                                                                    | captured request bodies                  | verified |
+| O4            | S3, S6           | a model outside the reasoning contract (kimi-k3.1-pro, deepseek-v4-pro) sends no `reasoning_effort` and declares no map                                             | P1    | T1   | scripts/manual-overrides.ts                | `bun test test/larger-models-2026-11-17.test.ts` exits 0                                                                    | captured request body                    | verified |
+| O5            | S1, S6           | `qwen3.8-max` sends `max_completion_tokens` (not `max_tokens`) so reasoning is bounded by the client budget, and the strict-schema sanitizer leaves the field alone | P1    | T1   | src/provider-factory.ts + generator compat | `bun test test/larger-models-2026-11-17.test.ts` exits 0                                                                    | captured request body + sanitizer output | verified |
+| O6            | S1, S6           | `glm5.3` declares text-only input (images → 400 per the docs) and `glm5.3`/`glm5.3-flash` map `off` to `minimal` with the documented ladder                         | P1    | T1   | scripts/manual-overrides.ts                | `bun test test/larger-models-2026-11-17.test.ts` exits 0                                                                    | generated entry dump                     | verified |
+| O7            | S3, S6           | the live `/v1/models` chat set (2026-11-17 snapshot) is fully covered by the catalog — no id falls back to the 128K/4K placeholder                                  | P1    | T1   | src/fetch-models.ts                        | `bun test test/larger-models-2026-11-17.test.ts` exits 0                                                                    | merge dump                               | verified |
+| O8            | S3               | the reasoning-effort ladder has ONE source (`MANUAL_OVERRIDES`), no duplicate map in the generator                                                                  | P1    | T2   | scripts/generate-models.ts                 | `rg 'REASONING_EFFORT_VALUES' scripts/` returns no match                                                                    | grep receipt                             | verified |
+| O9            | S1, S6           | both READMEs, AGENTS.md, CHANGELOG and `package.json` document the new catalog (model tables, reasoning table, version badge)                                       | P2    | T3   | docs                                       | `diff <(rg -o '^#{2,4} .*' README.md) <(rg -o '^#{2,4} .*' README.es.md)` exits 0 and `rg 'qwen4-max' README.es.md` matches | diff + grep receipts                     | verified |
+| O10           | repo AGENTS.md   | the full gate stays green                                                                                                                                           | P2    | T4   | repo                                       | `bun test` and `bun run typecheck` exit 0                                                                                   | command output                           | verified |
 
 ## Planning evidence
 
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| PE-001 | docs | docs/models now lists qwen4-max and hy4-flash with context, max answer, modalities and reasoning behaviour | https://nan.builders/docs/models | 2026-11-17 | O1, O2, O3 |
-| PE-002 | docs | qwen3.8-max caps cost with `max_completion_tokens`; `max_tokens` bounds only the answer; qwen4-max/hy4-flash bound the total in `max_tokens` | https://nan.builders/docs/models#controlling-reasoning | 2026-11-17 | O5, O2 |
-| PE-003 | docs | `glm5.3` is text-only ("a request carrying one answers 400") and both GLM models apply `none` as `minimal` | https://nan.builders/docs/models + https://nan.builders/docs/pi | 2026-11-17 | O6 |
-| PE-004 | live API (token-free) | `GET /v1/models` lists qwen4-max and hy4-flash (owned_by openai) among the chat ids | https://api.nan.builders/v1/models | 2026-11-17 | O1, O7 |
-| PE-005 | docs + models.dev | kimi-k3.1-pro max answer 1,048,576 and deepseek-v4-pro 393,216; hy4 65,536; qwen3.8-max 131,072 | docs/models + models.dev provider nan | 2026-11-17 | O2 |
-| PE-006 | source code (devDependency 1.5.1) | pi-ai clamps the outgoing budget: `maxTokens: clampMaxTokensToContext(model, context, options?.maxTokens ?? model.maxTokens)` | node_modules/@earendil-works/pi-ai/dist/api/simple-options.js:29 | pi-ai 1.5.1 | O2 (large documented maxima are safe) |
-| PE-007 | source code (devDependency 1.5.1) | `reasoningEffortValues` is not read by pi or pi-ai — it is catalog documentation; the wire behaviour comes from `thinkingLevelMap` | `rg reasoningEffortValues node_modules/@earendil-works` → no match | pi-ai/pi 1.5.1 | O3, O8 |
-| PE-008 | docs | the pi/OpenCode blocks publish `limit.output` as "a client-side budget rather than a server cap" | https://nan.builders/docs/opencode | 2026-11-17 | gemma4 stays at models.dev's 32,768 (out of scope note) |
+| id     | authority-kind                    | claim                                                                                                                                        | source                                                             | freshness      | affected-decision-or-obligation                         |
+| :----- | :-------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- | :------------- | :------------------------------------------------------ |
+| PE-001 | docs                              | docs/models now lists qwen4-max and hy4-flash with context, max answer, modalities and reasoning behaviour                                   | https://nan.builders/docs/models                                   | 2026-11-17     | O1, O2, O3                                              |
+| PE-002 | docs                              | qwen3.8-max caps cost with `max_completion_tokens`; `max_tokens` bounds only the answer; qwen4-max/hy4-flash bound the total in `max_tokens` | https://nan.builders/docs/models#controlling-reasoning             | 2026-11-17     | O5, O2                                                  |
+| PE-003 | docs                              | `glm5.3` is text-only ("a request carrying one answers 400") and both GLM models apply `none` as `minimal`                                   | https://nan.builders/docs/models + https://nan.builders/docs/pi    | 2026-11-17     | O6                                                      |
+| PE-004 | live API (token-free)             | `GET /v1/models` lists qwen4-max and hy4-flash (owned_by openai) among the chat ids                                                          | https://api.nan.builders/v1/models                                 | 2026-11-17     | O1, O7                                                  |
+| PE-005 | docs + models.dev                 | kimi-k3.1-pro max answer 1,048,576 and deepseek-v4-pro 393,216; hy4 65,536; qwen3.8-max 131,072                                              | docs/models + models.dev provider nan                              | 2026-11-17     | O2                                                      |
+| PE-006 | source code (devDependency 1.5.1) | pi-ai clamps the outgoing budget: `maxTokens: clampMaxTokensToContext(model, context, options?.maxTokens ?? model.maxTokens)`                | node_modules/@earendil-works/pi-ai/dist/api/simple-options.js:29   | pi-ai 1.5.1    | O2 (large documented maxima are safe)                   |
+| PE-007 | source code (devDependency 1.5.1) | `reasoningEffortValues` is not read by pi or pi-ai — it is catalog documentation; the wire behaviour comes from `thinkingLevelMap`           | `rg reasoningEffortValues node_modules/@earendil-works` → no match | pi-ai/pi 1.5.1 | O3, O8                                                  |
+| PE-008 | docs                              | the pi/OpenCode blocks publish `limit.output` as "a client-side budget rather than a server cap"                                             | https://nan.builders/docs/opencode                                 | 2026-11-17     | gemma4 stays at models.dev's 32,768 (out of scope note) |
 
 ## Acceptance criteria
 
-| id | S# | Criterion | Check |
-| :--- | :--- | :--- | :--- |
-| C1 | S1, S5, S6 | `qwen4-max` and `hy4-flash` are in the generated catalog with the frozen values, `reasoning: true`, cost 0 and a provenance note citing docs/models on 2026-11-17 | `bun test test/larger-models-2026-11-17.test.ts` exits 0 |
-| C2 | S3, S6 | the larger models carry their documented context/maxTokens/input; `glm5.3` is text-only | same |
-| C3 | S3, S6 | through the real provider, `thinking: off` emits `reasoning_effort: "none"` (qwen4-max, hy4-flash, hy4, qwen3.8-flash, qwen3.8-max) / `"minimal"` (glm5.3, glm5.3-flash), and nothing for kimi-k3.1-pro/deepseek-v4-pro | same |
-| C4 | S3, S6 | `qwen3.8-max` emits `max_completion_tokens` on the wire and the sanitizer preserves it | same |
-| C5 | S3 | every chat id from the 2026-11-17 live list resolves through `mergeLiveWithGenerated` to catalog capabilities | same |
-| C6 | S3 | a new release is published-ready: `package.json` version bumped, CHANGELOG entry, both READMEs and AGENTS.md updated, badge matching | `rg` receipts + `bun run typecheck` |
+| id  | S#         | Criterion                                                                                                                                                                                                               | Check                                                    |
+| :-- | :--------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------- |
+| C1  | S1, S5, S6 | `qwen4-max` and `hy4-flash` are in the generated catalog with the frozen values, `reasoning: true`, cost 0 and a provenance note citing docs/models on 2026-11-17                                                       | `bun test test/larger-models-2026-11-17.test.ts` exits 0 |
+| C2  | S3, S6     | the larger models carry their documented context/maxTokens/input; `glm5.3` is text-only                                                                                                                                 | same                                                     |
+| C3  | S3, S6     | through the real provider, `thinking: off` emits `reasoning_effort: "none"` (qwen4-max, hy4-flash, hy4, qwen3.8-flash, qwen3.8-max) / `"minimal"` (glm5.3, glm5.3-flash), and nothing for kimi-k3.1-pro/deepseek-v4-pro | same                                                     |
+| C4  | S3, S6     | `qwen3.8-max` emits `max_completion_tokens` on the wire and the sanitizer preserves it                                                                                                                                  | same                                                     |
+| C5  | S3         | every chat id from the 2026-11-17 live list resolves through `mergeLiveWithGenerated` to catalog capabilities                                                                                                           | same                                                     |
+| C6  | S3         | a new release is published-ready: `package.json` version bumped, CHANGELOG entry, both READMEs and AGENTS.md updated, badge matching                                                                                    | `rg` receipts + `bun run typecheck`                      |
 
 ## Log
 
@@ -151,17 +151,17 @@ smaller value stays).
 
 ## Evidence
 
-| id | obligation | command / artifact | observed |
-| :--- | :--- | :--- | :--- |
-| E1 | O1–O7 | `bun test test/larger-models-2026-11-17.test.ts` | RED before implementation: `3 pass / 25 fail / 39 expect() calls`. GREEN after: `28 pass / 0 fail / 145 expect() calls`. |
-| E2 | O1–O3, O6 | `bun -e 'import("./scripts/models.generated.ts")'` dump of the 11 catalog entries | `qwen4-max 1000000/131072 text+image ["none","minimal","low","medium","high","xhigh","max"] {off:"none"} max_tokens`; `hy4-flash 1048576/65536 text+image ["none"] {off:"none"} max_tokens`; `hy4 1048576/65536`; `kimi-k3.1-pro 1048576/1048576`; `deepseek-v4-pro 1048576/393216 text`; `qwen3.8-max 1000000/131072 max_completion_tokens`; `glm5.3 1048576/131072 text {off:"minimal"}`. |
-| E3 | O3, O4 | wire capture through `createNanCompatibleProvider` (test file above) | `reasoning_effort: "none"` for qwen4-max, hy4-flash, hy4, qwen3.8-flash, qwen3.8-max; `"minimal"` for glm5.3 and glm5.3-flash; absent for kimi-k3.1-pro and deepseek-v4-pro; `"high"` forwarded verbatim. |
-| E4 | O5 | same suite, `maxTokens: 16384` on qwen3.8-max | body carries `max_completion_tokens: 16384` and no `max_tokens`; qwen4-max/hy4-flash keep `max_tokens`. |
-| E5 | O7 | `mergeLiveWithGenerated` over the 2026-11-17 `/v1/models` snapshot (13 chat + 7 non-chat ids) | `unknown: []`, `matched` = the 13 chat ids, `nonChat` = the 7 endpoint ids; no model keeps the 128K/4K placeholder. |
-| E6 | O8 | `rg 'REASONING_EFFORT_VALUES' scripts/` | no match (exit 1): the generator's duplicate map is gone, effort values come only from `MANUAL_OVERRIDES`. |
-| E7 | O9 | `rg -c 'qwen4-max' README.md README.es.md`; heading diff; badge grep | `README.md:4`, `README.es.md:4`; heading structure matches (24 H2–H4 lines each, same order/levels); both badges read `version-1.5.6-blue` and `package.json` is `1.5.6`. |
-| E8 | O10 | `bun test`; `bun run typecheck` | `409 pass / 0 fail / 1953 expect() calls / 36 files`; `bunx tsc --noEmit` exit 0. |
-| E9 | O1, O2 | `rg -o '"qwen4-max"|"hy4-flash"' scripts/models.generated.ts` | both ids present with their provenance notes citing `https://nan.builders/docs/models` and `2026-11-17`. |
+| id  | obligation | command / artifact                                                                            | observed                                                                                                                                                                                                                                                                                                                                                                                    |
+| :-- | :--------- | :-------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| E1  | O1–O7      | `bun test test/larger-models-2026-11-17.test.ts`                                              | RED before implementation: `3 pass / 25 fail / 39 expect() calls`. GREEN after: `28 pass / 0 fail / 145 expect() calls`.                                                                                                                                                                                                                                                                    |
+| E2  | O1–O3, O6  | `bun -e 'import("./scripts/models.generated.ts")'` dump of the 11 catalog entries             | `qwen4-max 1000000/131072 text+image ["none","minimal","low","medium","high","xhigh","max"] {off:"none"} max_tokens`; `hy4-flash 1048576/65536 text+image ["none"] {off:"none"} max_tokens`; `hy4 1048576/65536`; `kimi-k3.1-pro 1048576/1048576`; `deepseek-v4-pro 1048576/393216 text`; `qwen3.8-max 1000000/131072 max_completion_tokens`; `glm5.3 1048576/131072 text {off:"minimal"}`. |
+| E3  | O3, O4     | wire capture through `createNanCompatibleProvider` (test file above)                          | `reasoning_effort: "none"` for qwen4-max, hy4-flash, hy4, qwen3.8-flash, qwen3.8-max; `"minimal"` for glm5.3 and glm5.3-flash; absent for kimi-k3.1-pro and deepseek-v4-pro; `"high"` forwarded verbatim.                                                                                                                                                                                   |
+| E4  | O5         | same suite, `maxTokens: 16384` on qwen3.8-max                                                 | body carries `max_completion_tokens: 16384` and no `max_tokens`; qwen4-max/hy4-flash keep `max_tokens`.                                                                                                                                                                                                                                                                                     |
+| E5  | O7         | `mergeLiveWithGenerated` over the 2026-11-17 `/v1/models` snapshot (13 chat + 7 non-chat ids) | `unknown: []`, `matched` = the 13 chat ids, `nonChat` = the 7 endpoint ids; no model keeps the 128K/4K placeholder.                                                                                                                                                                                                                                                                         |
+| E6  | O8         | `rg 'REASONING_EFFORT_VALUES' scripts/`                                                       | no match (exit 1): the generator's duplicate map is gone, effort values come only from `MANUAL_OVERRIDES`.                                                                                                                                                                                                                                                                                  |
+| E7  | O9         | `rg -c 'qwen4-max' README.md README.es.md`; heading diff; badge grep                          | `README.md:4`, `README.es.md:4`; heading structure matches (24 H2–H4 lines each, same order/levels); both badges read `version-1.5.6-blue` and `package.json` is `1.5.6`.                                                                                                                                                                                                                   |
+| E8  | O10        | `bun test`; `bun run typecheck`                                                               | `409 pass / 0 fail / 1953 expect() calls / 36 files`; `bunx tsc --noEmit` exit 0.                                                                                                                                                                                                                                                                                                           |
+| E9  | O1, O2     | `rg -o '"qwen4-max"                                                                           | "hy4-flash"' scripts/models.generated.ts`                                                                                                                                                                                                                                                                                                                                                   | both ids present with their provenance notes citing `https://nan.builders/docs/models` and `2026-11-17`. |
 
 ## Handoff notes (for the external verifier)
 
@@ -201,19 +201,19 @@ smaller value stays).
 Base catalog exported from a `git archive HEAD` copy in `/tmp`, compared field by
 field against the head catalog. Every difference is claimed by an `S#`:
 
-| id | fields that changed | why |
-| :--- | :--- | :--- |
-| `qwen4-max`, `hy4-flash` | new entries | S5 |
-| `glm5.3` | `input` text+image → text; `reasoningEffortValues` + `minimal`, `xhigh`; `off` `low` → `minimal` | S6 (text-only + GLM applies `none` as `minimal`) |
-| `glm5.3-flash` | `reasoningEffortValues` + `xhigh` | S6 (docs ladder) |
-| `qwen3.8-flash` | `reasoningEffortValues` `[]` → full ladder; `thinkingLevelMap` → `{off:"none"}` | S6 (`none` turns it off) |
-| `qwen3.8-max` | `maxTokens` 32,768 → 131,072; `reasoningEffortValues` → `["none"]`; map → `{off:"none"}`; `compat.maxTokensField` → `max_completion_tokens` | S6 (Max answer 131K + reasoning contract) |
-| `hy4` | `maxTokens` 32,768 → 65,536; `reasoningEffortValues` → `["none"]`; map → `{off:"none"}` | S6 |
-| `kimi-k3.1-pro` | `maxTokens` 32,768 → 1,048,576 | S6 ("Max answer 1M tokens") |
-| `deepseek-v4-pro` | `maxTokens` 32,768 → 393,216 | S6 ("Max answer 393K tokens") |
-| `mimo-v2.6-flash` | `reasoningEffortValues` `[]` → `none`/low…max | S6 (`minimal`→`low`, `xhigh`→`max`) |
-| `qwen3.6`, `gemma4` | `reasoningEffortValues` + `xhigh` | S6 (contract table names `xhigh`) |
-| `deepseek-v4-flash` | `reasoningEffortValues` `["none"]` → full ladder | S6 (docs: the other values steer) |
+| id                       | fields that changed                                                                                                                         | why                                              |
+| :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------- |
+| `qwen4-max`, `hy4-flash` | new entries                                                                                                                                 | S5                                               |
+| `glm5.3`                 | `input` text+image → text; `reasoningEffortValues` + `minimal`, `xhigh`; `off` `low` → `minimal`                                            | S6 (text-only + GLM applies `none` as `minimal`) |
+| `glm5.3-flash`           | `reasoningEffortValues` + `xhigh`                                                                                                           | S6 (docs ladder)                                 |
+| `qwen3.8-flash`          | `reasoningEffortValues` `[]` → full ladder; `thinkingLevelMap` → `{off:"none"}`                                                             | S6 (`none` turns it off)                         |
+| `qwen3.8-max`            | `maxTokens` 32,768 → 131,072; `reasoningEffortValues` → `["none"]`; map → `{off:"none"}`; `compat.maxTokensField` → `max_completion_tokens` | S6 (Max answer 131K + reasoning contract)        |
+| `hy4`                    | `maxTokens` 32,768 → 65,536; `reasoningEffortValues` → `["none"]`; map → `{off:"none"}`                                                     | S6                                               |
+| `kimi-k3.1-pro`          | `maxTokens` 32,768 → 1,048,576                                                                                                              | S6 ("Max answer 1M tokens")                      |
+| `deepseek-v4-pro`        | `maxTokens` 32,768 → 393,216                                                                                                                | S6 ("Max answer 393K tokens")                    |
+| `mimo-v2.6-flash`        | `reasoningEffortValues` `[]` → `none`/low…max                                                                                               | S6 (`minimal`→`low`, `xhigh`→`max`)              |
+| `qwen3.6`, `gemma4`      | `reasoningEffortValues` + `xhigh`                                                                                                           | S6 (contract table names `xhigh`)                |
+| `deepseek-v4-flash`      | `reasoningEffortValues` `["none"]` → full ladder                                                                                            | S6 (docs: the other values steer)                |
 
 Two differences the regeneration produced that no `S#` asked for were handled
 explicitly:

@@ -25,12 +25,7 @@ import {
 	type FeedbackModelLike,
 	type FeedbackModelRegistryLike,
 } from "./feedback-flow.ts";
-import {
-	ADMISSION_MODES,
-	DEFAULT_ADMISSION_MODE,
-	NAN_ADMISSION_MODE_ENV,
-	type AdmissionMode,
-} from "./admission.ts";
+import { ADMISSION_MODES, DEFAULT_ADMISSION_MODE, NAN_ADMISSION_MODE_ENV, type AdmissionMode } from "./admission.ts";
 import {
 	FEEDBACK_MODEL_INHERIT,
 	NAN_STATE_FILE,
@@ -93,7 +88,8 @@ export function registerNanFeedbackCommand(pi: ExtensionAPI, deps: NanFeedbackCo
 				}
 			}
 
-			const modelRegistry = deps.modelRegistry ?? (ctx.modelRegistry as unknown as FeedbackModelRegistryLike | undefined);
+			const modelRegistry =
+				deps.modelRegistry ?? (ctx.modelRegistry as unknown as FeedbackModelRegistryLike | undefined);
 			const sessionModel = deps.sessionModel ?? (ctx.model as unknown as FeedbackModelLike | undefined);
 			const prepared = await prepareFeedbackDraft({
 				agentDir,
@@ -127,7 +123,9 @@ export function registerNanFeedbackCommand(pi: ExtensionAPI, deps: NanFeedbackCo
 
 			const apiKey = await (deps.resolveApiKey
 				? deps.resolveApiKey(ctx)
-				: resolveNanApiKeyFromRegistry(ctx.modelRegistry as { getApiKeyForProvider(provider: string): Promise<string | undefined> } | undefined));
+				: resolveNanApiKeyFromRegistry(
+						ctx.modelRegistry as { getApiKeyForProvider(provider: string): Promise<string | undefined> } | undefined,
+					));
 			if (!apiKey) {
 				ctx.ui.notify(
 					'Feedback NOT sent: needs a NaN API key (pi\'s stored credential for "nan" or NAN_API_KEY). Nothing was sent.',
@@ -183,14 +181,30 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 			const items = [
 				{ value: "status", label: "status", description: "Show the effective settings" },
 				{ value: "feedbackModel", label: "feedbackModel", description: "Show or set the feedback drafting model" },
-				{ value: "feedbackModel inherit", label: "feedbackModel inherit", description: "Use the session's current model" },
+				{
+					value: "feedbackModel inherit",
+					label: "feedbackModel inherit",
+					description: "Use the session's current model",
+				},
 				{ value: "admission", label: "admission", description: "Show or set the admission mode" },
 				{ value: "admission off", label: "admission off", description: "Disable the admission layer" },
-				{ value: "admission shadow", label: "admission shadow", description: "Record admission window evidence without waiting" },
+				{
+					value: "admission shadow",
+					label: "admission shadow",
+					description: "Record admission window evidence without waiting",
+				},
 				{ value: "admission enforce", label: "admission enforce", description: "Wait in the bounded admission queue" },
 				{ value: "nanGpuShell", label: "nanGpuShell", description: "Show or set the direct `nan gpu` shell block" },
-				{ value: "nanGpuShell block", label: "nanGpuShell block", description: "Block shell tools from invoking `nan gpu`" },
-				{ value: "nanGpuShell allow", label: "nanGpuShell allow", description: "Allow shell tools to invoke `nan gpu` again" },
+				{
+					value: "nanGpuShell block",
+					label: "nanGpuShell block",
+					description: "Block shell tools from invoking `nan gpu`",
+				},
+				{
+					value: "nanGpuShell allow",
+					label: "nanGpuShell allow",
+					description: "Allow shell tools to invoke `nan gpu` again",
+				},
 			];
 			const filtered = items.filter((item) => item.value.startsWith(prefix));
 			return filtered.length > 0 ? filtered : null;

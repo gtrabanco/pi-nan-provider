@@ -142,17 +142,11 @@ function sameChunkSse(reasoning: string, answer: string): Response {
 describe("contract: reasoning + content in the same chunk stays ordered thinking-then-text (upstream #10926)", () => {
 	test("LiteLLM-style aggregated delta produces a thinking block BEFORE the text block", async () => {
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
-		const messages: TestMessage[] = [
-			{ role: "user", content: [{ type: "text", text: "hi" }] },
-		];
-		const stream = provider.stream(
-			TARGET,
-			normalizeContext({ messages: messages as never }),
-			{
-				apiKey: "sk-test",
-				fetch: (async () => sameChunkSse("why I think so", "the visible answer")) as unknown as typeof fetch,
-			},
-		);
+		const messages: TestMessage[] = [{ role: "user", content: [{ type: "text", text: "hi" }] }];
+		const stream = provider.stream(TARGET, normalizeContext({ messages: messages as never }), {
+			apiKey: "sk-test",
+			fetch: (async () => sameChunkSse("why I think so", "the visible answer")) as unknown as typeof fetch,
+		});
 		const final = (await stream.result()) as unknown as {
 			content?: Array<{ type: string; thinking?: string; text?: string }>;
 		};

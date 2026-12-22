@@ -137,9 +137,7 @@ async function readBoundedText(response: Response, maxBytes: number): Promise<st
 export async function nanRequest(endpoint: string, options: NanRequestOptions = {}): Promise<unknown> {
 	const apiKey = process.env[NAN_API_KEY_ENV]?.trim();
 	if (!apiKey) {
-		throw new Error(
-			`${NAN_API_KEY_ENV} is required to call the NaN API. Export it in the environment.`,
-		);
+		throw new Error(`${NAN_API_KEY_ENV} is required to call the NaN API. Export it in the environment.`);
 	}
 	const base = nanBaseUrl();
 	const caller = options.signal;
@@ -207,7 +205,12 @@ export function safeName(str: string, max = 60): string {
 
 /** Whether `candidate` is `root` or lives below it (both already resolved). */
 function isInsideRoot(candidate: string, root: string): boolean {
-	return candidate === root || candidate.startsWith(`${root}${sep}`) || candidate.startsWith(`${root}/`) || candidate.startsWith(`${root}\\`);
+	return (
+		candidate === root ||
+		candidate.startsWith(`${root}${sep}`) ||
+		candidate.startsWith(`${root}/`) ||
+		candidate.startsWith(`${root}\\`)
+	);
 }
 
 /**
@@ -261,8 +264,10 @@ function sniffAudioContainer(bytes: Uint8Array): string | undefined {
 	if (bytes.length >= 4 && ascii(0, 4) === "OggS") return "ogg";
 	if (bytes.length >= 4 && ascii(0, 4) === "fLaC") return "flac";
 	if (bytes.length >= 8 && ascii(4, 8) === "ftyp") return "m4a";
-	if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return "webm";
-	if (bytes.length >= 12 && ascii(0, 4) === "FORM" && (ascii(8, 12) === "AIFF" || ascii(8, 12) === "AIFC")) return "aiff";
+	if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3)
+		return "webm";
+	if (bytes.length >= 12 && ascii(0, 4) === "FORM" && (ascii(8, 12) === "AIFF" || ascii(8, 12) === "AIFC"))
+		return "aiff";
 	if (bytes.length >= 4 && ascii(0, 4) === "caff") return "caf";
 	if (bytes.length >= 6 && ascii(0, 5) === "#!AMR") return "amr";
 	if (bytes.length >= 4 && ascii(0, 4) === ".snd") return "au";
@@ -313,10 +318,49 @@ function resolveReadFile(file: string): { path: string; name: string } {
 
 /** Voice ids accepted by /audio/speech, grouped by language. Static catalog. */
 export const VOICES: Record<string, string[]> = {
-	"American English": ["af_heart", "af_alloy", "af_aoede", "af_bella", "af_jessica", "af_kore", "af_nicole", "af_nova", "af_river", "af_sarah", "af_sky", "am_adam", "am_echo", "am_eric", "am_fenrir", "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa"],
-	"British English": ["bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bm_daniel", "bm_fable", "bm_george", "bm_lewis"],
+	"American English": [
+		"af_heart",
+		"af_alloy",
+		"af_aoede",
+		"af_bella",
+		"af_jessica",
+		"af_kore",
+		"af_nicole",
+		"af_nova",
+		"af_river",
+		"af_sarah",
+		"af_sky",
+		"am_adam",
+		"am_echo",
+		"am_eric",
+		"am_fenrir",
+		"am_liam",
+		"am_michael",
+		"am_onyx",
+		"am_puck",
+		"am_santa",
+	],
+	"British English": [
+		"bf_alice",
+		"bf_emma",
+		"bf_isabella",
+		"bf_lily",
+		"bm_daniel",
+		"bm_fable",
+		"bm_george",
+		"bm_lewis",
+	],
 	Japanese: ["jf_alpha", "jf_gongitsune", "jf_nezumi", "jf_tebukuro", "jm_kumo"],
-	"Mandarin Chinese": ["zf_xiaobei", "zf_xiaoni", "zf_xiaoxiao", "zf_xiaoyi", "zm_yunjian", "zm_yunxi", "zm_yunxia", "zm_yunyang"],
+	"Mandarin Chinese": [
+		"zf_xiaobei",
+		"zf_xiaoni",
+		"zf_xiaoxiao",
+		"zf_xiaoyi",
+		"zm_yunjian",
+		"zm_yunxi",
+		"zm_yunxia",
+		"zm_yunyang",
+	],
 	Spanish: ["ef_dora", "em_alex", "em_santa"],
 	French: ["ff_siwis"],
 	Hindi: ["hf_alpha", "hf_beta", "hm_omega", "hm_psi"],
@@ -331,7 +375,11 @@ export const VOICES: Record<string, string[]> = {
  * AgentToolResult (details optional at runtime; the typed wrapper layer in
  * nan-tool-defs.ts fills AgentToolResult<TDetails> expectations).
  */
-export interface NanToolResult { content: { type: "text"; text: string }[]; isError?: boolean; details?: unknown }
+export interface NanToolResult {
+	content: { type: "text"; text: string }[];
+	isError?: boolean;
+	details?: unknown;
+}
 
 /**
  * Transport controls shared by the media tool runtimes and the raw programmatic
@@ -344,7 +392,10 @@ export interface NanToolOptions {
 	signal?: AbortSignal;
 }
 
-interface TextContentPart { type: "text"; text: string }
+interface TextContentPart {
+	type: "text";
+	text: string;
+}
 const TEXT_CONTENT = (text: string): TextContentPart[] => [{ type: "text", text }];
 
 /** nan_tts: POST /audio/speech (kokoro), JSON in → audio bytes on disk. */
@@ -417,9 +468,7 @@ export async function nanStt({
 		signal,
 	})) as { text?: string };
 
-	const text = verbose
-		? JSON.stringify(json, null, 2)
-		: (json.text || "No transcription returned");
+	const text = verbose ? JSON.stringify(json, null, 2) : json.text || "No transcription returned";
 
 	return { content: TEXT_CONTENT(text) };
 }
@@ -508,7 +557,8 @@ export async function nanEmbed({
 	// base64 payload shape is unmeasured (PE-012), so the label names the payload
 	// instead of decoding or guessing a dimension count.
 	const first = json.data?.[0]?.embedding;
-	const dims = typeof first === "string" ? `base64 payload (${first.length} chars)` : `${first?.length ?? 0} dimensions`;
+	const dims =
+		typeof first === "string" ? `base64 payload (${first.length} chars)` : `${first?.length ?? 0} dimensions`;
 	const inputTokens = json.usage?.prompt_tokens ?? "?";
 
 	return {

@@ -12,7 +12,9 @@ import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 const CHANGE = process.env.CHANGE ?? fileURLToPath(new URL("../..", import.meta.url));
 const BASE = process.env.BASE;
 if (!BASE) {
-	process.stderr.write("BASE must point at the base tree (git archive <rev> | tar -x -C <dir>, plus a node_modules symlink)\n");
+	process.stderr.write(
+		"BASE must point at the base tree (git archive <rev> | tar -x -C <dir>, plus a node_modules symlink)\n",
+	);
 	process.exit(2);
 }
 
@@ -22,10 +24,19 @@ const TREES = {
 };
 
 const base = {
-	role: "assistant", provider: "nan", api: "openai-completions",
-	content: [], timestamp: 1,
-	usage: { input: 421000, output: 23612, cacheRead: 0, cacheWrite: 0, totalTokens: 444612,
-		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+	role: "assistant",
+	provider: "nan",
+	api: "openai-completions",
+	content: [],
+	timestamp: 1,
+	usage: {
+		input: 421000,
+		output: 23612,
+		cacheRead: 0,
+		cacheWrite: 0,
+		totalTokens: 444612,
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+	},
 };
 
 /** Fresh harness bound to one tree's guard module. */
@@ -44,20 +55,39 @@ function harness(guard) {
 			result: async () => message,
 		};
 	}
-	const api = { stream: (_m, _c, o) => makeStream(pending.message, o), streamSimple: (_m, _c, o) => makeStream(pending.message, o) };
+	const api = {
+		stream: (_m, _c, o) => makeStream(pending.message, o),
+		streamSimple: (_m, _c, o) => makeStream(pending.message, o),
+	};
 	const wrapped = guard.withReasoningOnlyStreamGuard(api);
-	return async function attempt({ modelId = "mimo-v2.6-flash", via = "stream", marker = false, stopReason = "length", text, onChunk }) {
-		const message = { ...base, model: modelId, stopReason,
+	return async function attempt({
+		modelId = "mimo-v2.6-flash",
+		via = "stream",
+		marker = false,
+		stopReason = "length",
+		text,
+		onChunk,
+	}) {
+		const message = {
+			...base,
+			model: modelId,
+			stopReason,
 			content: text ? [{ type: "text", text }] : [],
-			...(marker ? { responseId: "resp-63" } : {}) };
+			...(marker ? { responseId: "resp-63" } : {}),
+		};
 		pending = { marker, message };
-		const stream = await wrapped[via]({ id: modelId, name: modelId }, { messages: [], systemPrompt: "", tools: [] }, { onProviderStreamEvent: onChunk });
+		const stream = await wrapped[via](
+			{ id: modelId, name: modelId },
+			{ messages: [], systemPrompt: "", tools: [] },
+			{ onProviderStreamEvent: onChunk },
+		);
 		await stream.result();
 		return {
 			stopReason: message.stopReason,
 			errorMessage: message.errorMessage ?? null,
 			retryable: isRetryableAssistantError(message),
-			usage: message.usage, responseId: message.responseId ?? null,
+			usage: message.usage,
+			responseId: message.responseId ?? null,
 			content: message.content,
 		};
 	};
@@ -70,23 +100,40 @@ const SCENARIOS = {
 	"single marker attempt": async (a) => [await a({ marker: true })],
 	"two marker attempts": async (a) => [await a({ marker: true }), await a({ marker: true })],
 	"13 consecutive markers (production reproducer)": async (a) => {
-		const out = []; for (let i = 0; i < 13; i++) out.push(await a({ marker: true })); return out;
+		const out = [];
+		for (let i = 0; i < 13; i++) out.push(await a({ marker: true }));
+		return out;
 	},
 	"model switch A-B-A": async (a) => [
-		await a({ modelId: "A", marker: true }), await a({ modelId: "A", marker: true }), await a({ modelId: "A", marker: true }),
-		await a({ modelId: "B", marker: true }), await a({ modelId: "A", marker: true }),
+		await a({ modelId: "A", marker: true }),
+		await a({ modelId: "A", marker: true }),
+		await a({ modelId: "A", marker: true }),
+		await a({ modelId: "B", marker: true }),
+		await a({ modelId: "A", marker: true }),
 	],
 	"marker, clean stop, marker again": async (a) => [
-		await a({ marker: true }), await a({ marker: true }), await a({ marker: true }),
-		await a({ marker: false, stopReason: "stop", text: "ok" }), await a({ marker: true }),
+		await a({ marker: true }),
+		await a({ marker: true }),
+		await a({ marker: true }),
+		await a({ marker: false, stopReason: "stop", text: "ok" }),
+		await a({ marker: true }),
 	],
 	"streamSimple path": async (a) => [await a({ via: "streamSimple", marker: true })],
 	"mixed stream/streamSimple": async (a) => [
-		await a({ via: "stream", marker: true }), await a({ via: "streamSimple", marker: true }), await a({ via: "stream", marker: true }),
+		await a({ via: "stream", marker: true }),
+		await a({ via: "streamSimple", marker: true }),
+		await a({ via: "stream", marker: true }),
 	],
 	"caller hook receives chunks": async (a) => {
 		const chunks = [];
-		const [message] = [await a({ marker: true, onChunk: (c) => { chunks.push(c); } })];
+		const [message] = [
+			await a({
+				marker: true,
+				onChunk: (c) => {
+					chunks.push(c);
+				},
+			}),
+		];
 		return [message, { chunks }];
 	},
 };
@@ -106,10 +153,18 @@ for (const [tree, dir] of Object.entries(TREES)) {
 }
 
 // Two views: message SHAPE (everything but the rewritten text) and the CLASSIFICATION.
-const shapeOf = (m) => Array.isArray(m) ? m.map(shapeOf) : (m && typeof m === "object" && "errorMessage" in m)
-	? { ...m, errorMessage: m.errorMessage === null ? null : "<rewritten>" } : m;
-const classOf = (m) => Array.isArray(m) ? m.map(classOf) : (m && typeof m === "object" && "errorMessage" in m)
-	? { stopReason: m.stopReason, retryable: m.retryable, errorMessage: m.errorMessage } : m;
+const shapeOf = (m) =>
+	Array.isArray(m)
+		? m.map(shapeOf)
+		: m && typeof m === "object" && "errorMessage" in m
+			? { ...m, errorMessage: m.errorMessage === null ? null : "<rewritten>" }
+			: m;
+const classOf = (m) =>
+	Array.isArray(m)
+		? m.map(classOf)
+		: m && typeof m === "object" && "errorMessage" in m
+			? { stopReason: m.stopReason, retryable: m.retryable, errorMessage: m.errorMessage }
+			: m;
 
 for (const view of ["shape", "class"]) {
 	const pick = view === "shape" ? shapeOf : classOf;

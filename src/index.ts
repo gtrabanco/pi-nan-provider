@@ -58,10 +58,7 @@ import { nanGpuTools } from "./gpu/tools.ts";
  * env-var auth. The fallback loses stored-credential auth (env only) — a
  * documented limitation of the legacy path, never a silent auth invention.
  */
-async function registerProviderCompat(
-	pi: ExtensionAPI,
-	config: OpenAICompatibleProviderConfig,
-): Promise<void> {
+async function registerProviderCompat(pi: ExtensionAPI, config: OpenAICompatibleProviderConfig): Promise<void> {
 	let native: Provider<"openai-completions"> | undefined;
 	try {
 		native = await createNanCompatibleProvider(config);
@@ -122,9 +119,7 @@ function registerNativeMediaTools(pi: ExtensionAPI): number {
 function registerNativeGpuTools(pi: ExtensionAPI): number {
 	if (!gpuToolsEnabled()) return 0;
 	if (typeof pi.registerTool !== "function") {
-		console.warn(
-			"[pi-nan-provider] pi lacks registerTool — native GPU tools skipped; upgrade pi for nan_gpu_*.",
-		);
+		console.warn("[pi-nan-provider] pi lacks registerTool — native GPU tools skipped; upgrade pi for nan_gpu_*.");
 		return 0;
 	}
 	const tools = nanGpuTools();
@@ -156,9 +151,7 @@ export default async function nanProviderExtension(pi: ExtensionAPI): Promise<vo
 	// choice pi makes for its own client identity. Evaluated fresh on every
 	// read (model reads, /nan-usage fetch) so a mid-session change applies
 	// without a restart.
-	configureProviderAttribution(() =>
-		resolveProviderAttributionEnabled(pi.getSettings()),
-	);
+	configureProviderAttribution(() => resolveProviderAttributionEnabled(pi.getSettings()));
 	for (const config of PROVIDERS) {
 		await registerProviderCompat(pi, config);
 	}

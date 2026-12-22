@@ -27,7 +27,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { PROVIDER_ATTRIBUTION_HEADER, providerAttributionEnabled, providerAttributionHeaderValue } from "./attribution.ts";
+import {
+	PROVIDER_ATTRIBUTION_HEADER,
+	providerAttributionEnabled,
+	providerAttributionHeaderValue,
+} from "./attribution.ts";
 import { resolveValidatedBaseUrl } from "./base-url.ts";
 import { createBoundedJsonlSink } from "./jsonl-sink.ts";
 import type { DebugTurn, DebugFeedbackReporter, DebugFeedbackType } from "./debug-report.ts";
@@ -236,7 +240,9 @@ function parseJsonObject(text: string): Record<string, unknown> | null {
 	if (start === -1 || end <= start) return null;
 	try {
 		const parsed = JSON.parse(text.slice(start, end + 1)) as unknown;
-		return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+		return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+			? (parsed as Record<string, unknown>)
+			: null;
 	} catch {
 		return null;
 	}
@@ -258,11 +264,13 @@ function parseRetryAfterHeader(value: string | null): number | null {
 
 function parseErrorBody(text: string): { code: string | null; detail: string | null } {
 	const parsed = parseJsonObject(text);
-	const error = parsed && typeof parsed.error === "object" && parsed.error !== null && !Array.isArray(parsed.error)
-		? (parsed.error as Record<string, unknown>)
-		: {};
+	const error =
+		parsed && typeof parsed.error === "object" && parsed.error !== null && !Array.isArray(parsed.error)
+			? (parsed.error as Record<string, unknown>)
+			: {};
 	const code = typeof error.code === "string" && error.code.length > 0 ? error.code : null;
-	const detail = typeof error.message === "string" && error.message.length > 0 ? cap(error.message, MAX_DETAIL_CHARS) : null;
+	const detail =
+		typeof error.message === "string" && error.message.length > 0 ? cap(error.message, MAX_DETAIL_CHARS) : null;
 	return { code, detail };
 }
 

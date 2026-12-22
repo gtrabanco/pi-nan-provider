@@ -228,7 +228,15 @@ function assistantText(text: string, overrides: Record<string, unknown> = {}): R
 		api: "openai-completions",
 		provider: "nan",
 		model: DEFAULT_FEEDBACK_MODEL,
-		usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, reasoning: 0, totalTokens: 2, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+		usage: {
+			input: 1,
+			output: 1,
+			cacheRead: 0,
+			cacheWrite: 0,
+			reasoning: 0,
+			totalTokens: 2,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
 		stopReason: "stop",
 		timestamp: Date.now(),
 		...overrides,
@@ -260,7 +268,9 @@ function fakeRegistry(options: FakeRegistryOptions = {}) {
 		hasConfiguredAuth() {
 			return options.authOk ?? true;
 		},
-		getApiKeyAndHeaders: options.getApiKeyAndHeaders ?? (async () => (options.authOk === false ? { ok: false, error: "No API key found" } : { ok: true })),
+		getApiKeyAndHeaders:
+			options.getApiKeyAndHeaders ??
+			(async () => (options.authOk === false ? { ok: false, error: "No API key found" } : { ok: true })),
 		complete: async (model: { id: string; provider: string }, context: FeedbackContextLike) => {
 			calls.push({ model, context });
 			if (options.complete) return options.complete(model, context);
@@ -270,7 +280,10 @@ function fakeRegistry(options: FakeRegistryOptions = {}) {
 	return { registry, calls };
 }
 
-function llmCompleteReturning(payload: unknown, options: { calls?: Array<{ model: unknown; context: unknown }>; stopReason?: string } = {}): FeedbackCompleteFn {
+function llmCompleteReturning(
+	payload: unknown,
+	options: { calls?: Array<{ model: unknown; context: unknown }>; stopReason?: string } = {},
+): FeedbackCompleteFn {
 	return async (model, context) => {
 		options.calls?.push({ model, context });
 		const text = typeof payload === "string" ? payload : JSON.stringify(payload);
@@ -324,7 +337,9 @@ function fakePi() {
 	return { pi, commands };
 }
 
-function fakeCtx(options: { confirmed?: boolean; input?: string | undefined; modelRegistry?: unknown; model?: unknown } = {}) {
+function fakeCtx(
+	options: { confirmed?: boolean; input?: string | undefined; modelRegistry?: unknown; model?: unknown } = {},
+) {
 	const notifications: Array<{ message: string; level: string }> = [];
 	const confirmations: Array<{ title: string; message: string }> = [];
 	const inputs: Array<{ title: string; placeholder?: string }> = [];
@@ -389,7 +404,13 @@ describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
 			calls += 1;
 			return pending;
 		}) as unknown as typeof fetch;
-		const body: FeedbackRequestBody = { type: "bug", message: "hello", reporter: "agent", client: { name: "pi-nan-provider", version: "1.10.7" }, model: "qwen3.6" };
+		const body: FeedbackRequestBody = {
+			type: "bug",
+			message: "hello",
+			reporter: "agent",
+			client: { name: "pi-nan-provider", version: "1.10.7" },
+			model: "qwen3.6",
+		};
 
 		const first = sendFeedback({ apiKey: "sk-test", body, fetchImpl });
 		const second = await sendFeedback({ apiKey: "sk-test", body, fetchImpl });
@@ -407,7 +428,13 @@ describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
 	});
 
 	test("503 busy is retried once after Retry-After; 403, 429 and attachments_unavailable are not retried", async () => {
-		const body: FeedbackRequestBody = { type: "bug", message: "hello", reporter: "agent", client: { name: "pi-nan-provider", version: "1.10.7" }, model: "qwen3.6" };
+		const body: FeedbackRequestBody = {
+			type: "bug",
+			message: "hello",
+			reporter: "agent",
+			client: { name: "pi-nan-provider", version: "1.10.7" },
+			model: "qwen3.6",
+		};
 
 		const sleeps: number[] = [];
 		const sequence = fetchSequence([
@@ -453,18 +480,31 @@ describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
 		for (const noRetry of [
 			{ status: 403, body: { error: { code: "entitlement_required", message: "no plan" } } },
 			{ status: 429, body: { error: { code: "rate_limited", message: "slow" } }, headers: { "retry-after": "10" } },
-			{ status: 503, body: { error: { code: "attachments_unavailable", message: "no attachments" } }, headers: { "retry-after": "5" } },
+			{
+				status: 503,
+				body: { error: { code: "attachments_unavailable", message: "no attachments" } },
+				headers: { "retry-after": "5" },
+			},
 			{ status: 503, body: { error: { code: "server_error", message: "not busy" } }, headers: { "retry-after": "5" } },
 		]) {
 			const sequenceOne = fetchSequence([noRetry]);
 			const sleepsOne: number[] = [];
-			const result = await sendFeedback({ apiKey: "sk-test", body, fetchImpl: sequenceOne.impl, sleep: async (ms) => { sleepsOne.push(ms); } });
+			const result = await sendFeedback({
+				apiKey: "sk-test",
+				body,
+				fetchImpl: sequenceOne.impl,
+				sleep: async (ms) => {
+					sleepsOne.push(ms);
+				},
+			});
 			expect(result.ok).toBe(false);
 			expect(sequenceOne.calls).toHaveLength(1);
 			expect(sleepsOne).toEqual([]);
 		}
 
-		const forbidden = fetchSequence([{ status: 403, body: { error: { code: "entitlement_required", message: "no plan" } } }]);
+		const forbidden = fetchSequence([
+			{ status: 403, body: { error: { code: "entitlement_required", message: "no plan" } } },
+		]);
 		const denied = await sendFeedback({ apiKey: "sk-test", body, fetchImpl: forbidden.impl });
 		expect(denied.ok).toBe(false);
 		const message = formatFeedbackResult(denied);
@@ -486,7 +526,13 @@ describe("issue #119 — deterministic core (S4, S8, S9-C2)", () => {
 		const failed = turns.find((turn) => turn.model === "qwen3.6")!;
 		const completeWithId: FeedbackCompleteFn = async (model, context) => {
 			llmCalls.push({ model, context });
-			return assistantText(JSON.stringify({ turn_id: failed.turn_id, type: "model_quality", message: "The model returned a broken tool call." }));
+			return assistantText(
+				JSON.stringify({
+					turn_id: failed.turn_id,
+					type: "model_quality",
+					message: "The model returned a broken tool call.",
+				}),
+			);
 		};
 
 		const prepared = await prepareFeedbackDraft({
@@ -616,7 +662,15 @@ describe("issue #119 — deterministic core (S4, S8, S9-C2)", () => {
 		const index = buildFeedbackTurnIndex(turns);
 		expect(index).toHaveLength(turns.length);
 		for (const entry of index) {
-			expect(Object.keys(entry).sort()).toEqual(["error", "error_subtype", "finish_reason", "model", "status", "timestamp", "turn_id"]);
+			expect(Object.keys(entry).sort()).toEqual([
+				"error",
+				"error_subtype",
+				"finish_reason",
+				"model",
+				"status",
+				"timestamp",
+				"turn_id",
+			]);
 			expect(JSON.stringify(entry)).not.toContain(PROMPT_LITERAL);
 			expect(JSON.stringify(entry)).not.toContain(RESPONSE_LITERAL);
 		}
@@ -642,12 +696,15 @@ describe("issue #119 — feedback model + /nan-settings (S7, S8, S9-C4)", () => 
 		expect(override.modelId).toBe("qwen3.6");
 
 		writeFeedbackModelSetting(FEEDBACK_MODEL_INHERIT);
-		const inherit = await resolveFeedbackModel({ modelRegistry: registry, sessionModel: { id: "session-model-x", provider: "nan" } });
+		const inherit = await resolveFeedbackModel({
+			modelRegistry: registry,
+			sessionModel: { id: "session-model-x", provider: "nan" },
+		});
 		expect(inherit.modelId).toBe("session-model-x");
 
-		await expect(
-			resolveFeedbackModel({ modelRegistry: registry, sessionModel: undefined }),
-		).rejects.toThrow(/inherit/i);
+		await expect(resolveFeedbackModel({ modelRegistry: registry, sessionModel: undefined })).rejects.toThrow(
+			/inherit/i,
+		);
 
 		writeFeedbackModelSetting("not-a-catalog-model");
 		await expect(resolveFeedbackModel({ modelRegistry: registry })).rejects.toThrow(/not-a-catalog-model/);
@@ -751,7 +808,11 @@ describe("issue #119 — /nan-feedback command (S5, S9-C1)", () => {
 			agentDir,
 			now: () => NOW,
 			modelRegistry: registry,
-			complete: llmCompleteReturning({ turn_id: failed.turn_id, type: "model_quality", message: "Broken tool call arguments." }),
+			complete: llmCompleteReturning({
+				turn_id: failed.turn_id,
+				type: "model_quality",
+				message: "Broken tool call arguments.",
+			}),
 			fetchFeedback: network.impl,
 			resolveApiKey: async () => "sk-test",
 		});
@@ -782,7 +843,9 @@ describe("issue #119 — /nan-feedback command (S5, S9-C1)", () => {
 			expect(state.network.calls).toHaveLength(0);
 			expect(res.confirmations).toHaveLength(0);
 			expect(res.order).not.toContain("confirm");
-			expect(res.notifications.some((entry) => entry.message.includes('"message": "Broken tool call arguments."'))).toBe(true);
+			expect(
+				res.notifications.some((entry) => entry.message.includes('"message": "Broken tool call arguments."')),
+			).toBe(true);
 			expect(readFeedbackSends(join(state.agentDir, NAN_FEEDBACK_FILE))).toHaveLength(0);
 		}
 
@@ -827,9 +890,18 @@ describe("issue #119 — /nan-feedback command (S5, S9-C1)", () => {
 	});
 
 	test("arguments parse --yes/--no and keep the free description", () => {
-		expect(parseFeedbackCommandArgs("--yes the call failed")).toEqual({ ok: true, args: { mode: "yes", description: "the call failed" } });
-		expect(parseFeedbackCommandArgs("the call failed --no")).toEqual({ ok: true, args: { mode: "no", description: "the call failed" } });
-		expect(parseFeedbackCommandArgs("free text only")).toEqual({ ok: true, args: { mode: "ask", description: "free text only" } });
+		expect(parseFeedbackCommandArgs("--yes the call failed")).toEqual({
+			ok: true,
+			args: { mode: "yes", description: "the call failed" },
+		});
+		expect(parseFeedbackCommandArgs("the call failed --no")).toEqual({
+			ok: true,
+			args: { mode: "no", description: "the call failed" },
+		});
+		expect(parseFeedbackCommandArgs("free text only")).toEqual({
+			ok: true,
+			args: { mode: "ask", description: "free text only" },
+		});
 		expect(parseFeedbackCommandArgs("").ok).toBe(true);
 		expect(parseFeedbackCommandArgs("--yes --no both").ok).toBe(false);
 	});
@@ -860,9 +932,17 @@ describe("issue #119 — /nan-feedback command (S5, S9-C1)", () => {
 		await command.handler("--yes report it", res.ctx);
 		expect(llmCalls).toBe(0);
 		expect(state.network.calls).toHaveLength(0);
-		expect(res.notifications.some((entry) => entry.message.toLowerCase().includes("burst") || entry.message.includes("local send limit"))).toBe(true);
+		expect(
+			res.notifications.some(
+				(entry) => entry.message.toLowerCase().includes("burst") || entry.message.includes("local send limit"),
+			),
+		).toBe(true);
 
-		const check = checkFeedbackSendLimit({ feedbackFile: join(state.agentDir, NAN_FEEDBACK_FILE), reporter: "agent", now: NOW });
+		const check = checkFeedbackSendLimit({
+			feedbackFile: join(state.agentDir, NAN_FEEDBACK_FILE),
+			reporter: "agent",
+			now: NOW,
+		});
 		expect(check.allowed).toBe(false);
 	});
 });
@@ -929,7 +1009,9 @@ describe("issue #119 — nan_feedback tool + published skill (S6, S9-C5)", () =>
 		expect(skill).not.toMatch(/curl\s+-/);
 		expect(skill).not.toContain("qwen4-35b-a3b");
 
-		const mediaNames = nanMediaTools().map((tool) => tool.name).sort();
+		const mediaNames = nanMediaTools()
+			.map((tool) => tool.name)
+			.sort();
 		expect(mediaNames).toEqual(["nan_embed", "nan_rerank", "nan_stt", "nan_tts", "nan_voices"]);
 
 		const agents = readFileSync(join(root, "AGENTS.md"), "utf8");

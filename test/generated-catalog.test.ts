@@ -30,35 +30,33 @@ describe("manual overrides in the generated catalog", () => {
 		// models (glm5.4, the three GPT 6.x, the three Claude 5.5).
 		// mimo-v2.5 is gone from every source (removed by NaN). NaN removed
 		// tier-exclusive models on 2026-11-10, so glm5.3 is a general catalog model.
-		expect([...byId.keys()].sort()).toEqual(
-			[
-				"claude-haiku-5-5",
-				"claude-opus-5-5",
-				"claude-sonnet-5-5",
-				"deepseek-v4-flash",
-				"deepseek-v4-pro",
-				"gemma4",
-				"glm5.3",
-				"glm5.3-flash",
-				"glm5.4",
-				"glm5.4-responses",
-				"gpt-6-astra",
-				"gpt-6-astra-responses",
-				"gpt-6.1-sol",
-				"gpt-6.1-sol-responses",
-				"gpt-6.1-terra",
-				"gpt-6.1-terra-responses",
-				"hy4",
-				"hy4-flash",
-				"kimi-k3.1-pro",
-				"mimo-v2.6-flash",
-				"qwen3.6",
-				"qwen3.8-flash",
-				"qwen3.8-max",
-				"qwen4-35b-a3b",
-				"qwen4-max",
-			],
-		);
+		expect([...byId.keys()].sort()).toEqual([
+			"claude-haiku-5-5",
+			"claude-opus-5-5",
+			"claude-sonnet-5-5",
+			"deepseek-v4-flash",
+			"deepseek-v4-pro",
+			"gemma4",
+			"glm5.3",
+			"glm5.3-flash",
+			"glm5.4",
+			"glm5.4-responses",
+			"gpt-6-astra",
+			"gpt-6-astra-responses",
+			"gpt-6.1-sol",
+			"gpt-6.1-sol-responses",
+			"gpt-6.1-terra",
+			"gpt-6.1-terra-responses",
+			"hy4",
+			"hy4-flash",
+			"kimi-k3.1-pro",
+			"mimo-v2.6-flash",
+			"qwen3.6",
+			"qwen3.8-flash",
+			"qwen3.8-max",
+			"qwen4-35b-a3b",
+			"qwen4-max",
+		]);
 	});
 
 	// Values per https://nan.builders/docs/models (2026-11-17): context, "Max
@@ -68,12 +66,54 @@ describe("manual overrides in the generated catalog", () => {
 	const FULL_LADDER = ["none", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 	const STEERING_LADDER = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
 	const LARGER_MODELS = [
-		{ id: "kimi-k3.1-pro", contextWindow: 1_048_576, maxTokens: 1_048_576, input: ["text", "image"], efforts: STEERING_LADDER, off: undefined },
-		{ id: "qwen3.8-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
-		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_000, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
-		{ id: "deepseek-v4-pro", contextWindow: 1_048_576, maxTokens: 393_216, input: ["text"], efforts: STEERING_LADDER, off: undefined },
-		{ id: "hy4", contextWindow: 1_000_000, maxTokens: 64_000, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
-		{ id: "hy4-flash", contextWindow: 1_000_000, maxTokens: 64_000, input: ["text", "image"], efforts: FULL_LADDER, off: "none" },
+		{
+			id: "kimi-k3.1-pro",
+			contextWindow: 1_048_576,
+			maxTokens: 1_048_576,
+			input: ["text", "image"],
+			efforts: STEERING_LADDER,
+			off: undefined,
+		},
+		{
+			id: "qwen3.8-max",
+			contextWindow: 1_000_000,
+			maxTokens: 131_072,
+			input: ["text", "image"],
+			efforts: FULL_LADDER,
+			off: "none",
+		},
+		{
+			id: "qwen4-max",
+			contextWindow: 1_000_000,
+			maxTokens: 131_000,
+			input: ["text", "image"],
+			efforts: FULL_LADDER,
+			off: "none",
+		},
+		{
+			id: "deepseek-v4-pro",
+			contextWindow: 1_048_576,
+			maxTokens: 393_216,
+			input: ["text"],
+			efforts: STEERING_LADDER,
+			off: undefined,
+		},
+		{
+			id: "hy4",
+			contextWindow: 1_000_000,
+			maxTokens: 64_000,
+			input: ["text", "image"],
+			efforts: FULL_LADDER,
+			off: "none",
+		},
+		{
+			id: "hy4-flash",
+			contextWindow: 1_000_000,
+			maxTokens: 64_000,
+			input: ["text", "image"],
+			efforts: FULL_LADDER,
+			off: "none",
+		},
 	] as const;
 	for (const expected of LARGER_MODELS) {
 		test(`${expected.id} ships its documented capabilities with provenance (2026-11-17)`, () => {
@@ -93,9 +133,7 @@ describe("manual overrides in the generated catalog", () => {
 			expect(entry!.compat?.supportsFinishReason).toBe(true);
 			expect(entry!.compat?.supportsUsageInStreaming).toBe(true);
 			const provenance =
-				entry!.notes?.filter(
-					(n) => n.includes("https://nan.builders/docs/models") && n.includes("2026-11-17"),
-				) ?? [];
+				entry!.notes?.filter((n) => n.includes("https://nan.builders/docs/models") && n.includes("2026-11-17")) ?? [];
 			expect(provenance.length, `${expected.id} provenance note`).toBeGreaterThan(0);
 		});
 	}
@@ -132,9 +170,7 @@ describe("manual overrides in the generated catalog", () => {
 		// reason instead of silently losing the model (mirrors the glm5.2 record).
 		expect(byId.get("mimo-v2.5")).toBeUndefined();
 		expect(
-			GENERATED_CATALOG_META.notes.some(
-				(note) => note.includes("mimo-v2.5") && note.includes("provider-removed"),
-			),
+			GENERATED_CATALOG_META.notes.some((note) => note.includes("mimo-v2.5") && note.includes("provider-removed")),
 		).toBe(true);
 	});
 
@@ -181,9 +217,7 @@ describe("manual overrides in the generated catalog", () => {
 				// models.dev started listing it: the generator drops the manual entry and
 				// records why, so nothing disappears silently.
 				expect(
-					GENERATED_CATALOG_META.notes.some((note) =>
-						note.includes(`manual-only: "${modelId}" skipped`),
-					),
+					GENERATED_CATALOG_META.notes.some((note) => note.includes(`manual-only: "${modelId}" skipped`)),
 					`${modelId} absence must be recorded`,
 				).toBe(true);
 			}
@@ -221,9 +255,7 @@ describe("manual overrides in the generated catalog", () => {
 		// listed it on 2026-09-07 — the generator must exclude it, never emit it.
 		expect(byId.get("glm5.2")).toBeUndefined();
 		expect(
-			GENERATED_CATALOG_META.notes.some(
-				(note) => note.includes("glm5.2") && note.includes("provider-removed"),
-			),
+			GENERATED_CATALOG_META.notes.some((note) => note.includes("glm5.2") && note.includes("provider-removed")),
 		).toBe(true);
 	});
 
@@ -293,7 +325,10 @@ describe("manual overrides in the generated catalog", () => {
 					expect((entry as unknown as Record<string, unknown>)[field], `${modelId}.${field}`).toEqual(value);
 				}
 			}
-			expect(entry!.notes?.some((value) => value === note), `${modelId} note`).toBe(true);
+			expect(
+				entry!.notes?.some((value) => value === note),
+				`${modelId} note`,
+			).toBe(true);
 		}
 	});
 
@@ -346,9 +381,7 @@ describe("manual overrides in the generated catalog", () => {
 		}
 		// The provenance note must record the flag.
 		expect(
-			GENERATED_CATALOG_META.notes.some(
-				(note) => note.includes("supportsFinishReason") && note.includes("true"),
-			),
+			GENERATED_CATALOG_META.notes.some((note) => note.includes("supportsFinishReason") && note.includes("true")),
 		).toBe(true);
 	});
 

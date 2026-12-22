@@ -64,7 +64,12 @@
  * `cache_control` blocks are what pi's cache rate has to describe).
  */
 
-import type { ModelFactsDeclaration, ModelFactsDeclarations, NanFactSource, NanNewFactCell } from "../src/model-facts-core.ts";
+import type {
+	ModelFactsDeclaration,
+	ModelFactsDeclarations,
+	NanFactSource,
+	NanNewFactCell,
+} from "../src/model-facts-core.ts";
 
 /**
  * Default provenance per cell. A model overrides only the cells whose evidence
@@ -131,7 +136,12 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ thinkingBudget: "docs-reasoning", cacheMode: "none", structuredOutput: "live-models", parallelToolCalls: "live-models" },
+		{
+			thinkingBudget: "docs-reasoning",
+			cacheMode: "none",
+			structuredOutput: "live-models",
+			parallelToolCalls: "live-models",
+		},
 	),
 	"glm5.3": declaration(
 		{
@@ -227,7 +237,12 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ thinkingBudget: "docs-reasoning", cacheMode: "none", structuredOutput: "live-models", parallelToolCalls: "live-models" },
+		{
+			thinkingBudget: "docs-reasoning",
+			cacheMode: "none",
+			structuredOutput: "live-models",
+			parallelToolCalls: "live-models",
+		},
 	),
 	"qwen3.8-flash": declaration(
 		{
@@ -240,7 +255,12 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			parallelToolCalls: true,
 			structuredOutput: true,
 		},
-		{ thinkingBudget: "docs-reasoning", maxTokensSemantics: "measured-36", structuredOutput: "live-models", parallelToolCalls: "live-models" },
+		{
+			thinkingBudget: "docs-reasoning",
+			maxTokensSemantics: "measured-36",
+			structuredOutput: "live-models",
+			parallelToolCalls: "live-models",
+		},
 	),
 	"qwen3.8-max": declaration(
 		{

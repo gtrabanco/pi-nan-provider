@@ -180,9 +180,7 @@ function normalizeAssistantContent(parts: Array<Record<string, unknown>>): strin
 	if (parts.length === 0) return null;
 	const allText = parts.every((part) => part.type === "text");
 	if (allText) {
-		const text = parts
-			.map((part) => (typeof part.text === "string" ? part.text : ""))
-			.join("");
+		const text = parts.map((part) => (typeof part.text === "string" ? part.text : "")).join("");
 		return text.length > 0 ? text : null;
 	}
 	return parts;
@@ -238,7 +236,10 @@ function sanitizeMessage(message: unknown): unknown {
 	out.content = normalizeAssistantContent(textParts);
 
 	const existingToolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-	const toolCalls = toolCallBlocks.length > 0 ? mergeToolCalls(existingToolCalls, toolCallBlocks.map(toToolCall)) : [...existingToolCalls];
+	const toolCalls =
+		toolCallBlocks.length > 0
+			? mergeToolCalls(existingToolCalls, toolCallBlocks.map(toToolCall))
+			: [...existingToolCalls];
 	if (toolCalls.length > 0) out.tool_calls = toolCalls;
 	else delete out.tool_calls;
 
@@ -408,11 +409,7 @@ export function sanitizeOpenAICompatPayload(payload: unknown, options: Sanitizer
 	// still used by `qwen3.8-max`): the gateway honors it there to bound the
 	// total, so the rename would undo the catalog's maxTokensField override
 	// before the payload leaves pi.
-	if (
-		"max_completion_tokens" in out &&
-		!("max_tokens" in out) &&
-		options.preserveMaxCompletionTokens !== true
-	) {
+	if ("max_completion_tokens" in out && !("max_tokens" in out) && options.preserveMaxCompletionTokens !== true) {
 		out.max_tokens = out.max_completion_tokens;
 		delete out.max_completion_tokens;
 	}

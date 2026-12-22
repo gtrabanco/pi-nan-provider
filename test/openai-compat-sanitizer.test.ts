@@ -11,8 +11,13 @@ function assistantMsg(messages: unknown): Json {
 	return (messages as Json[]).find((m) => m.role === "assistant")!;
 }
 
-function toolCallsOf(assistant: Json): Array<{ id: string; type: string; function?: { name: unknown; arguments: unknown } }> {
-	return (assistant.tool_calls as Array<{ id: string; type: string; function?: { name: unknown; arguments: unknown } }>) ?? [];
+function toolCallsOf(
+	assistant: Json,
+): Array<{ id: string; type: string; function?: { name: unknown; arguments: unknown } }> {
+	return (
+		(assistant.tool_calls as Array<{ id: string; type: string; function?: { name: unknown; arguments: unknown } }>) ??
+		[]
+	);
 }
 
 /**
@@ -98,10 +103,13 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 			model: "qwen3.6",
 			messages: [
 				{ role: "user", content: "hi" },
-				{ role: "assistant", content: [
-					{ type: "text", text: "ok" },
-					{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } },
-				] },
+				{
+					role: "assistant",
+					content: [
+						{ type: "text", text: "ok" },
+						{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } },
+					],
+				},
 			],
 		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
@@ -120,7 +128,10 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 			model: "qwen3.6",
 			messages: [
 				{ role: "user", content: "hi" },
-				{ role: "assistant", content: [{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } }] },
+				{
+					role: "assistant",
+					content: [{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } }],
+				},
 			],
 		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
@@ -134,7 +145,13 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 		const payload: Json = {
 			model: "qwen3.6",
 			messages: [
-				{ role: "assistant", content: "ok", tool_calls: [{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } }] },
+				{
+					role: "assistant",
+					content: "ok",
+					tool_calls: [
+						{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } },
+					],
+				},
 			],
 		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
@@ -153,7 +170,9 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 						{ type: "text", text: "ok" },
 						{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } },
 					],
-					tool_calls: [{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } }],
+					tool_calls: [
+						{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } },
+					],
 				},
 			],
 		};
@@ -167,7 +186,11 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 		const payload: Json = {
 			model: "qwen3.6",
 			messages: [
-				{ role: "assistant", content: "ok", reasoning_details: [{ type: "reasoning.encrypted", id: "r_1", format: "base64", index: 0, data: "AAAA" }] },
+				{
+					role: "assistant",
+					content: "ok",
+					reasoning_details: [{ type: "reasoning.encrypted", id: "r_1", format: "base64", index: 0, data: "AAAA" }],
+				},
 			],
 		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
@@ -177,14 +200,20 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 	});
 
 	test("keeps reasoning_content (NaN supports it)", () => {
-		const payload: Json = { model: "qwen3.6", messages: [{ role: "assistant", content: "ok", reasoning_content: "the reasoning trace" }] };
+		const payload: Json = {
+			model: "qwen3.6",
+			messages: [{ role: "assistant", content: "ok", reasoning_content: "the reasoning trace" }],
+		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
 		const assistant = assistantMsg(out.messages);
 		expect(assistant.reasoning_content).toBe("the reasoning trace");
 	});
 
 	test("maps generic reasoning content into reasoning_content (the field NaN accepts)", () => {
-		const payload: Json = { model: "qwen3.6", messages: [{ role: "assistant", content: "ok", reasoning: "think harder" }] };
+		const payload: Json = {
+			model: "qwen3.6",
+			messages: [{ role: "assistant", content: "ok", reasoning: "think harder" }],
+		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
 		const assistant = assistantMsg(out.messages);
 		expect("reasoning" in assistant).toBe(false);
@@ -194,7 +223,15 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 	test("folds a thinking content part into text (NaN has no thinking part)", () => {
 		const payload: Json = {
 			model: "qwen3.6",
-			messages: [{ role: "assistant", content: [{ type: "text", text: "ok" }, { type: "thinking", thinking: "I will think" }] }],
+			messages: [
+				{
+					role: "assistant",
+					content: [
+						{ type: "text", text: "ok" },
+						{ type: "thinking", thinking: "I will think" },
+					],
+				},
+			],
 		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
 		const assistant = assistantMsg(out.messages);
@@ -227,7 +264,12 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 	});
 
 	test("removes store and stream_options (absent from NaN's top-level schema)", () => {
-		const payload: Json = { model: "qwen3.6", store: false, stream_options: { include_usage: true }, messages: [{ role: "user", content: "hi" }] };
+		const payload: Json = {
+			model: "qwen3.6",
+			store: false,
+			stream_options: { include_usage: true },
+			messages: [{ role: "user", content: "hi" }],
+		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
 		expect("store" in out).toBe(false);
 		expect("stream_options" in out).toBe(false);
@@ -242,7 +284,11 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 		assertNanSchemaValid(outEmpty);
 
 		// A real tool list must be preserved.
-		const realTools: Json = { model: "qwen3.6", tools: [{ type: "function", function: { name: "bash", parameters: { type: "object" } } }], messages: [{ role: "user", content: "hi" }] };
+		const realTools: Json = {
+			model: "qwen3.6",
+			tools: [{ type: "function", function: { name: "bash", parameters: { type: "object" } } }],
+			messages: [{ role: "user", content: "hi" }],
+		};
 		const outReal = sanitizeOpenAICompatPayload(realTools) as Json;
 		expect(Array.isArray(outReal.tools)).toBe(true);
 		expect((outReal.tools as unknown[]).length).toBe(1);
@@ -278,7 +324,9 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 	test("assigns a deterministic fallback id to a toolCall block that has none", () => {
 		const payload: Json = {
 			model: "qwen3.6",
-			messages: [{ role: "assistant", content: [{ type: "toolCall", name: "bash", arguments: { command: "echo hi" } }] }],
+			messages: [
+				{ role: "assistant", content: [{ type: "toolCall", name: "bash", arguments: { command: "echo hi" } }] },
+			],
 		};
 		const out = sanitizeOpenAICompatPayload(payload) as Json;
 		const toolCall = toolCallsOf(assistantMsg(out.messages))[0]!;
@@ -288,7 +336,10 @@ describe("sanitizeOpenAICompatPayload (NaN strict schema)", () => {
 
 describe("createNanCompatibleProvider real request is NaN-schema-valid (replay scenarios)", () => {
 	/** Capture the first request body a provider.stream call sends (mock fetch). */
-	async function captureRequest(messages: Json[], overrides: { onPayload?: (p: unknown, m: unknown) => unknown } = {}): Promise<{ body: Json; sawSanitized: boolean }> {
+	async function captureRequest(
+		messages: Json[],
+		overrides: { onPayload?: (p: unknown, m: unknown) => unknown } = {},
+	): Promise<{ body: Json; sawSanitized: boolean }> {
 		let body: Json = {};
 		let sawSanitized = false;
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
@@ -300,7 +351,13 @@ describe("createNanCompatibleProvider real request is NaN-schema-valid (replay s
 			baseUrl: "https://api.nan.builders/v1",
 			reasoning: true,
 			input: ["text", "image"],
-			compat: { supportsDeveloperRole: false, supportsReasoningEffort: true, supportsUsageInStreaming: false, supportsFinishReason: true, maxTokensField: "max_tokens" },
+			compat: {
+				supportsDeveloperRole: false,
+				supportsReasoningEffort: true,
+				supportsUsageInStreaming: false,
+				supportsFinishReason: true,
+				maxTokensField: "max_tokens",
+			},
 		} as never;
 		const fetchImpl: typeof fetch = (async (_url, init) => {
 			body = JSON.parse(init!.body as string) as Json;
@@ -309,7 +366,11 @@ describe("createNanCompatibleProvider real request is NaN-schema-valid (replay s
 				new ReadableStream({
 					start(controller) {
 						const enc = new TextEncoder();
-						controller.enqueue(enc.encode('data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"qwen3.6","choices":[{"index":0,"delta":{"role":"assistant","content":"done"},"finish_reason":null}]}\n\n'));
+						controller.enqueue(
+							enc.encode(
+								'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"qwen3.6","choices":[{"index":0,"delta":{"role":"assistant","content":"done"},"finish_reason":null}]}\n\n',
+							),
+						);
 						controller.enqueue(enc.encode("data: [DONE]\n\n"));
 						controller.close();
 					},
@@ -319,7 +380,11 @@ describe("createNanCompatibleProvider real request is NaN-schema-valid (replay s
 		}) as typeof fetch;
 
 		// The stream is lazy: the request fires only when we consume it.
-		for await (const _ of provider.stream(model, normalizeContext({ systemPrompt: "You are a helper", messages: messages as never, tools: [] }), { apiKey: "sk-test", fetch: fetchImpl, ...overrides })) {
+		for await (const _ of provider.stream(
+			model,
+			normalizeContext({ systemPrompt: "You are a helper", messages: messages as never, tools: [] }),
+			{ apiKey: "sk-test", fetch: fetchImpl, ...overrides },
+		)) {
 			// noop — consume until done
 		}
 
@@ -331,13 +396,26 @@ describe("createNanCompatibleProvider real request is NaN-schema-valid (replay s
 	test("plain tool-call replay emits tool_calls, no toolCall in content, no store/stream_options", async () => {
 		const { body, sawSanitized } = await captureRequest([
 			{ role: "user", content: "hi" },
-			asst("call_x", { content: [{ type: "text", text: "ok" }, { type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } }] }),
-			{ role: "toolResult", toolCallId: "call_x", toolName: "bash", content: [{ type: "text", text: "hi" }], isError: false },
+			asst("call_x", {
+				content: [
+					{ type: "text", text: "ok" },
+					{ type: "toolCall", id: "call_x", name: "bash", arguments: { command: "echo hi" } },
+				],
+			}),
+			{
+				role: "toolResult",
+				toolCallId: "call_x",
+				toolName: "bash",
+				content: [{ type: "text", text: "hi" }],
+				isError: false,
+			},
 			{ role: "user", content: "now answer" },
 		]);
 		const assistant = (body.messages as Json[]).find((m) => m.role === "assistant")!;
 		expect(assistant.content).toBe("ok");
-		expect(assistant.tool_calls).toEqual([{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } }]);
+		expect(assistant.tool_calls).toEqual([
+			{ id: "call_x", type: "function", function: { name: "bash", arguments: '{"command":"echo hi"}' } },
+		]);
 		assertNanSchemaValid(body);
 		// `tools: []` (which pi-ai emits for tool-history-only turns) must be dropped
 		// so the live gateway returns 200 instead of the strict-schema 400.
@@ -355,7 +433,13 @@ describe("createNanCompatibleProvider real request is NaN-schema-valid (replay s
 					{ type: "toolCall", id: "call_z", name: "read", arguments: { path: "/x" } },
 				],
 			}),
-			{ role: "toolResult", toolCallId: "call_z", toolName: "read", content: [{ type: "text", text: "content" }], isError: false },
+			{
+				role: "toolResult",
+				toolCallId: "call_z",
+				toolName: "read",
+				content: [{ type: "text", text: "content" }],
+				isError: false,
+			},
 			{ role: "user", content: "answer" },
 		]);
 		const assistant = (body.messages as Json[]).find((m) => m.role === "assistant")!;
@@ -365,16 +449,13 @@ describe("createNanCompatibleProvider real request is NaN-schema-valid (replay s
 
 	test("builder respects a caller onPayload chained after sanitization", async () => {
 		const seen: Json[] = [];
-		const { body, sawSanitized } = await captureRequest(
-			[{ role: "user", content: "hi" }],
-			{
-				onPayload: async (payload) => {
-					const p = payload as Json;
-					seen.push(p);
-					return { ...p, patched: "byUser" };
-				},
+		const { body, sawSanitized } = await captureRequest([{ role: "user", content: "hi" }], {
+			onPayload: async (payload) => {
+				const p = payload as Json;
+				seen.push(p);
+				return { ...p, patched: "byUser" };
 			},
-		);
+		});
 		expect(body.patched).toBe("byUser");
 		expect(sawSanitized).toBe(true);
 		// The user hook received the sanitized payload (store already removed).
@@ -386,9 +467,9 @@ describe("createNanCompatibleProvider real request is NaN-schema-valid (replay s
 describe("wrapApiForStrictSanitization (structural)", () => {
 	test("exposes wrapped stream/streamSimple and preserves the api surface", () => {
 		const fake = {
-			stream: () => ({} as never),
-			streamSimple: () => ({} as never),
-			fetchDeferred: () => ({} as never),
+			stream: () => ({}) as never,
+			streamSimple: () => ({}) as never,
+			fetchDeferred: () => ({}) as never,
 		};
 		const wrapped = wrapApiForStrictSanitization(fake as Parameters<typeof wrapApiForStrictSanitization>[0]);
 		expect(typeof wrapped.stream).toBe("function");

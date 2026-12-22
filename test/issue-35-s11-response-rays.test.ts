@@ -14,11 +14,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type {
-	AssistantMessage,
-	AssistantMessageEventStream,
-	ProviderStreams,
-} from "@earendil-works/pi-ai";
+import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
 	createCacheAnomalyFileSink,
@@ -89,10 +85,7 @@ function scriptedApi(script: ScriptedResponse[]): ProviderStreams {
 		const onResponse = options?.onResponse as ((r: unknown, m: unknown) => unknown) | undefined;
 		const onEvent = options?.onProviderStreamEvent as ((c: unknown, m: unknown) => unknown) | undefined;
 		if (onResponse) {
-			onResponse(
-				{ status: 200, headers: entry.cfRay ? { "cf-ray": entry.cfRay } : {} },
-				{ id: model },
-			);
+			onResponse({ status: 200, headers: entry.cfRay ? { "cf-ray": entry.cfRay } : {} }, { id: model });
 		}
 		if (onEvent && entry.id) {
 			onEvent({ id: entry.id, created: entry.created ?? 1, choices: [{ delta: {} }] }, { id: model });
@@ -102,10 +95,7 @@ function scriptedApi(script: ScriptedResponse[]): ProviderStreams {
 			[Symbol.asyncIterator]: async function* () {
 				yield { type: "done" as const, reason: message.stopReason, message };
 			},
-			result: () =>
-				entry.fail
-					? Promise.reject(new Error("stream failed after headers"))
-					: Promise.resolve(message),
+			result: () => (entry.fail ? Promise.reject(new Error("stream failed after headers")) : Promise.resolve(message)),
 		} as unknown as AssistantMessageEventStream;
 		return stream;
 	};
@@ -229,7 +219,13 @@ function writeTurnSession(agentDir: string, responseIds: Array<string | null>): 
 	const dir = join(agentDir, "sessions", "--home-agent-project--");
 	mkdirSync(dir, { recursive: true });
 	const lines = [
-		JSON.stringify({ type: "session", version: 3, id: "s", cwd: "/home/agent/project", timestamp: "2026-11-10T09:00:00.000Z" }),
+		JSON.stringify({
+			type: "session",
+			version: 3,
+			id: "s",
+			cwd: "/home/agent/project",
+			timestamp: "2026-11-10T09:00:00.000Z",
+		}),
 	];
 	responseIds.forEach((responseId, index) => {
 		const timestamp = `2026-11-10T10:0${index}:00.000Z`;
@@ -256,9 +252,19 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 		writeFileSync(
 			join(agentDir, RESPONSE_RAYS_FILE),
 			[
-				JSON.stringify({ response_id: "chatcmpl-1", cf_ray: "ray-abc", model: "qwen3.6", observed_at: NOW.toISOString() }),
+				JSON.stringify({
+					response_id: "chatcmpl-1",
+					cf_ray: "ray-abc",
+					model: "qwen3.6",
+					observed_at: NOW.toISOString(),
+				}),
 				"not-json-line",
-				JSON.stringify({ response_id: "chatcmpl-1", cf_ray: "ray-newer", model: "qwen3.6", observed_at: NOW.toISOString() }),
+				JSON.stringify({
+					response_id: "chatcmpl-1",
+					cf_ray: "ray-newer",
+					model: "qwen3.6",
+					observed_at: NOW.toISOString(),
+				}),
 				"",
 			].join("\n"),
 		);

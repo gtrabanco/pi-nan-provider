@@ -18,7 +18,7 @@ justification | docs/LOGS.md | P4 | 2026-12-09 | execute-phase | session entry f
 ## D-69-01 — the lookahead reads the source list, and that is provably equivalent
 
 The shipped `reconcileToolCalls` gathers a result's `tool_call_id` from the
-*sanitized* array (`src/openai-compat-sanitizer.ts:305-312`). `sanitizeMessage`
+_sanitized_ array (`src/openai-compat-sanitizer.ts:305-312`). `sanitizeMessage`
 returns every non-`assistant` message **unchanged, same object**
 (`:198`, `if (message.role !== "assistant") return message;`), so a `tool`
 message's `role` and `tool_call_id` are identical on both sides of the map. The
@@ -64,7 +64,7 @@ on the marker.
 
 There is no user-visible behaviour to document: no payload byte, repair rule,
 drop or option changes, because no code changes. The README tables describe
-features and commands — the sanitizer section documents *which* shapes it corrects,
+features and commands — the sanitizer section documents _which_ shapes it corrects,
 not how many times it walks the list — so a row for this would document a
 difference that does not exist, and both READMEs must stay mirrors. The durable
 fact (the measured cost, the rejected attempt) lands in `AGENTS.md`, which is

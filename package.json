@@ -1,71 +1,71 @@
 {
-  "name": "@gtrabanco/pi-nan-provider",
-  "version": "1.10.11",
-  "description": "NaN Builders (api.nan.builders) model provider for pi - OpenAI-compatible registration with a models.dev-generated fallback, tier-aware live catalog, and native media tools",
-  "keywords": [
-    "pi",
-    "pi-package",
-    "pi-extension",
-    "provider",
-    "ai",
-    "ai-provider",
-    "llm",
-    "nan",
-    "nan-builders",
-    "api-nan-builders",
-    "openai-compatible",
-    "ai-model"
-  ],
-  "type": "module",
-  "main": "./src/index.ts",
-  "pi": {
-    "extensions": [
-      "./src/index.ts"
-    ],
-    "changelogPath": "CHANGELOG.md",
-    "skills": [
-      "./skills/nan-feedback"
-    ]
-  },
-  "files": [
-    "src/",
-    "scripts/",
-    "skills/",
-    "README.md",
-    "README.es.md",
-    "CONTRIBUTING.md",
-    "AGENTS.md",
-    "LICENSE"
-  ],
-  "scripts": {
-    "generate-models": "bun run scripts/generate-models.ts",
-    "prepublishOnly": "bun run generate-models && bun test && bun run typecheck",
-    "test": "bun test",
-    "typecheck": "bun check --incremental",
-    "fmt": "bun fmt",
-    "fmt:check": "bun fmt --check",
-    "changeset": "bun run scripts/add-changeset.ts",
-    "release": "bun run scripts/release.ts",
-    "check-pi-sdk-versions": "node scripts/check-pi-sdk-versions.mjs --report"
-  },
-  "peerDependencies": {
-    "@earendil-works/pi-ai": "^1.4.0",
-    "@earendil-works/pi-coding-agent": "^1.4.0"
-  },
-  "devDependencies": {
-    "@earendil-works/pi-ai": "1.11.0",
-    "@earendil-works/pi-coding-agent": "1.11.0",
-    "@types/bun": "1.4",
-    "typebox": "1.3.27",
-    "typescript": "7"
-  },
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/gtrabanco/pi-nan-provider.git"
-  },
-  "bugs": {
-    "url": "https://github.com/gtrabanco/pi-nan-provider/issues"
-  },
-  "homepage": "https://github.com/gtrabanco/pi-nan-provider#readme"
+	"name": "@gtrabanco/pi-nan-provider",
+	"version": "1.10.11",
+	"description": "NaN Builders (api.nan.builders) model provider for pi - OpenAI-compatible registration with a models.dev-generated fallback, tier-aware live catalog, and native media tools",
+	"keywords": [
+		"pi",
+		"pi-package",
+		"pi-extension",
+		"provider",
+		"ai",
+		"ai-provider",
+		"llm",
+		"nan",
+		"nan-builders",
+		"api-nan-builders",
+		"openai-compatible",
+		"ai-model"
+	],
+	"type": "module",
+	"main": "./src/index.ts",
+	"pi": {
+		"extensions": [
+			"./src/index.ts"
+		],
+		"changelogPath": "CHANGELOG.md",
+		"skills": [
+			"./skills/nan-feedback"
+		]
+	},
+	"files": [
+		"src/",
+		"scripts/",
+		"skills/",
+		"README.md",
+		"README.es.md",
+		"CONTRIBUTING.md",
+		"AGENTS.md",
+		"LICENSE"
+	],
+	"scripts": {
+		"generate-models": "bun run scripts/generate-models.ts",
+		"prepublishOnly": "bun run generate-models && bun test && bun run typecheck",
+		"test": "bun test",
+		"typecheck": "bun check --incremental",
+		"fmt": "bun fmt",
+		"fmt:check": "bun fmt --check",
+		"changeset": "bun run scripts/add-changeset.ts",
+		"release": "bun run scripts/release.ts",
+		"check-pi-sdk-versions": "node scripts/check-pi-sdk-versions.mjs --report"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-ai": "^1.4.0",
+		"@earendil-works/pi-coding-agent": "^1.4.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-ai": "1.11.0",
+		"@earendil-works/pi-coding-agent": "1.11.0",
+		"@types/bun": "1.4",
+		"typebox": "1.3.27",
+		"typescript": "7"
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/gtrabanco/pi-nan-provider.git"
+	},
+	"bugs": {
+		"url": "https://github.com/gtrabanco/pi-nan-provider/issues"
+	},
+	"homepage": "https://github.com/gtrabanco/pi-nan-provider#readme"
 }

@@ -101,9 +101,8 @@ describe("issue #89 — planted-id collision in the sanitizer", () => {
 		};
 		const messages = out.messages;
 		const phantomCall = callIdsOf(messages).at(-1)!;
-		const answering = messages
-			.filter((m) => m.role === "tool")
-			.find((m) => m.tool_call_id === phantomCall) as Record<string, unknown> | undefined;
+		const answering = messages.filter((m) => m.role === "tool").find((m) => m.tool_call_id === phantomCall) as
+			Record<string, unknown> | undefined;
 
 		expect(answering).toBeDefined();
 		expect(String(answering!.content)).toBe("the phantom's real result");
@@ -111,9 +110,7 @@ describe("issue #89 — planted-id collision in the sanitizer", () => {
 
 	test("the disambiguator is deterministic and append-stable across replays", () => {
 		const run = () =>
-			JSON.stringify(
-				sanitizeOpenAICompatPayload({ model: "qwen3.6", messages: plantedCollisionTranscript() }),
-			);
+			JSON.stringify(sanitizeOpenAICompatPayload({ model: "qwen3.6", messages: plantedCollisionTranscript() }));
 		const first = run();
 		for (let i = 0; i < 5; i++) expect(run()).toBe(first);
 	});
@@ -125,7 +122,11 @@ describe("issue #89 — planted-id collision in the sanitizer", () => {
 			{ role: "assistant", content: [{ type: "toolCall", id: "", name: "read", arguments: "{}" }] },
 			{ role: "tool", tool_call_id: "", content: "r1" },
 			// planted id equal to that mint, later in the history
-			{ role: "assistant", content: null, tool_calls: [{ id: "call_read_1_0", type: "function", function: { name: "read", arguments: "{}" } }] },
+			{
+				role: "assistant",
+				content: null,
+				tool_calls: [{ id: "call_read_1_0", type: "function", function: { name: "read", arguments: "{}" } }],
+			},
 			{ role: "tool", tool_call_id: "call_read_1_0", content: "planted" },
 		];
 		const out = sanitizeOpenAICompatPayload({ model: "qwen3.6", messages }) as {
@@ -156,8 +157,8 @@ describe("issue #89 — planted-id collision in the sanitizer", () => {
 		const results = resultIdsOf(messages2);
 		expect(new Set(results).size).toBe(results.length);
 		for (const id of results) expect(ids).toContain(id);
-		const contents = results.map(
-			(id) => String(messages2.find((m) => m.role === "tool" && m.tool_call_id === id)!.content),
+		const contents = results.map((id) =>
+			String(messages2.find((m) => m.role === "tool" && m.tool_call_id === id)!.content),
 		);
 		expect(contents.sort()).toEqual(["first", "second"]);
 	});

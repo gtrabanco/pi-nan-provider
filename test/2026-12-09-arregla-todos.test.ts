@@ -39,7 +39,14 @@ function failedAssistant(message: string): Parameters<typeof isRetryableAssistan
 		api: "openai-completions",
 		model: "qwen3.6",
 		content: [{ type: "text", text: "" }],
-		usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+		usage: {
+			input: 0,
+			output: 0,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 0,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
 		stopReason: "error",
 		errorMessage: message,
 		timestamp: 0,
@@ -90,7 +97,9 @@ describe("C2 — the Google-allowance patterns stay inert across NaN's real fail
 			// quota wording, not a regression this package introduces. Pinned here
 			// so a future pi-ai that tightens or loosens the family is visible in
 			// this suite.
-			expect(isRetryableAssistantError(failedAssistant("Your monthly limit for this API key has been reached"))).toBe(false);
+			expect(isRetryableAssistantError(failedAssistant("Your monthly limit for this API key has been reached"))).toBe(
+				false,
+			);
 		});
 	});
 
@@ -120,4 +129,3 @@ describe("C1 — the #84 unit ledger is single-source", () => {
 		expect(spec.match(/advisory 1 folded/g)?.length).toBe(1);
 	});
 });
-

@@ -62,8 +62,12 @@ const env = cleanEnv(["NAN_API_KEY", "NAN_BASE_URL", "NAN_OUTPUT_DIR", "NAN_TIME
 function cleanEnv(keys: string[]) {
 	const saved = new Map(keys.map((key) => [key, process.env[key]]));
 	return {
-		set(key: string, value: string) { process.env[key] = value; },
-		delete(key: string) { delete process.env[key]; },
+		set(key: string, value: string) {
+			process.env[key] = value;
+		},
+		delete(key: string) {
+			delete process.env[key];
+		},
 		restore() {
 			for (const [key, value] of saved) {
 				if (value === undefined) delete process.env[key];
@@ -83,7 +87,10 @@ function fetchSpy(response: { status?: number; body?: unknown } = {}) {
 		const payload = body instanceof Uint8Array ? body : typeof body === "string" ? body : JSON.stringify(body);
 		return new Response(payload as string | Uint8Array, {
 			status,
-			headers: { "content-type": body instanceof Uint8Array || typeof body === "string" ? "application/octet-stream" : "application/json" },
+			headers: {
+				"content-type":
+					body instanceof Uint8Array || typeof body === "string" ? "application/octet-stream" : "application/json",
+			},
 		});
 	}) as typeof fetch;
 	return { impl, calls };
@@ -101,11 +108,9 @@ function hangingFetch() {
 				reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
 				return;
 			}
-			signal.addEventListener(
-				"abort",
-				() => reject(Object.assign(new Error("aborted"), { name: "AbortError" })),
-				{ once: true },
-			);
+			signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })), {
+				once: true,
+			});
 		});
 	}) as typeof fetch;
 	return { impl, calls };
@@ -449,9 +454,7 @@ describe("issue #88 — 8 KiB remote text cap", () => {
 		const huge = "z".repeat(400_000);
 		const { impl } = fetchSpy({ body: { results: [{ index: 0, relevance_score: 0.5, document: { text: huge } }] } });
 
-		const result = await withGlobalFetch(impl, () =>
-			executeTool("nan_rerank", { query: "q", documents: ["a"] }),
-		);
+		const result = await withGlobalFetch(impl, () => executeTool("nan_rerank", { query: "q", documents: ["a"] }));
 
 		const text = textOf(result);
 		expect(text).toContain("[0.5000]");
@@ -477,9 +480,7 @@ describe("issue #88 — 8 KiB remote text cap", () => {
 		const { impl } = fetchSpy({ body: { text: "short transcript" } });
 		writeFileSync(join(readRoot, "clip.wav"), WAV_BYTES);
 
-		const result = await withGlobalFetch(impl, () =>
-			executeTool("nan_stt", { file: join(readRoot, "clip.wav") }),
-		);
+		const result = await withGlobalFetch(impl, () => executeTool("nan_stt", { file: join(readRoot, "clip.wav") }));
 
 		expect(textOf(result)).toBe("short transcript");
 	});
@@ -493,7 +494,9 @@ describe("issue #88 — TTS default filename and file mode", () => {
 		const prompt = "hola mundo esto es un secreto";
 
 		const result = await nanTts({ text: prompt, fetchImpl: impl });
-		const path = textOf(result as never).replace("Audio saved to ", "").split(" (")[0]!;
+		const path = textOf(result as never)
+			.replace("Audio saved to ", "")
+			.split(" (")[0]!;
 
 		expect(basename(path)).toMatch(/^tts-[0-9a-f]{12}\.mp3$/);
 		expect(basename(path)).not.toContain("hola");
@@ -516,7 +519,9 @@ describe("issue #88 — TTS default filename and file mode", () => {
 		const { impl } = fetchSpy({ body: new Uint8Array([1, 2, 3]) });
 
 		const result = await nanTts({ text: "anything", outputName: "mi clip", fetchImpl: impl });
-		const path = textOf(result as never).replace("Audio saved to ", "").split(" (")[0]!;
+		const path = textOf(result as never)
+			.replace("Audio saved to ", "")
+			.split(" (")[0]!;
 
 		expect(basename(path)).toBe("mi-clip.mp3");
 	});
@@ -525,7 +530,9 @@ describe("issue #88 — TTS default filename and file mode", () => {
 		const { impl } = fetchSpy({ body: new Uint8Array([1, 2, 3]) });
 
 		const result = await nanTts({ text: "permiso", fetchImpl: impl });
-		const path = textOf(result as never).replace("Audio saved to ", "").split(" (")[0]!;
+		const path = textOf(result as never)
+			.replace("Audio saved to ", "")
+			.split(" (")[0]!;
 
 		expect(statSync(path).mode & 0o777).toBe(0o640);
 	});

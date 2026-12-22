@@ -12,33 +12,28 @@
  * NAN_GPU_KEY requirement is superseded.
  */
 
-import {
-  bridgeSource,
-  readBridgeState,
-  resolveBridgeEnabled,
-  type BridgeSource,
-} from "../nan-state.ts";
+import { bridgeSource, readBridgeState, resolveBridgeEnabled, type BridgeSource } from "../nan-state.ts";
 
 export const NAN_GPU_TOOLS_ENV = "NAN_GPU_TOOLS";
 export const NAN_GPU_MCP_ENV = "NAN_GPU_MCP";
 
 function envOverride(): { explicit: boolean; truthy: boolean } {
-  for (const key of [NAN_GPU_TOOLS_ENV, NAN_GPU_MCP_ENV]) {
-    const raw = process.env[key];
-    if (raw !== undefined && raw.trim() !== "") {
-      const value = raw.trim().toLowerCase();
-      return {
-        explicit: true,
-        truthy: value === "1" || value === "true" || value === "on",
-      };
-    }
-  }
-  return { explicit: false, truthy: false };
+	for (const key of [NAN_GPU_TOOLS_ENV, NAN_GPU_MCP_ENV]) {
+		const raw = process.env[key];
+		if (raw !== undefined && raw.trim() !== "") {
+			const value = raw.trim().toLowerCase();
+			return {
+				explicit: true,
+				truthy: value === "1" || value === "true" || value === "on",
+			};
+		}
+	}
+	return { explicit: false, truthy: false };
 }
 
 export function gpuToolsEnabled(): boolean {
-  const env = envOverride();
-  return resolveBridgeEnabled("gpuTools", env.explicit, env.truthy, true);
+	const env = envOverride();
+	return resolveBridgeEnabled("gpuTools", env.explicit, env.truthy, true);
 }
 
 /**
@@ -47,15 +42,15 @@ export function gpuToolsEnabled(): boolean {
  * credential layer since the 2026-12-21 correction).
  */
 export function gpuGateBlockReason(): string | undefined {
-  if (!gpuToolsEnabled()) {
-    const source = gpuToolsSource();
-    return source === "env"
-      ? "disabled by NAN_GPU_TOOLS/NAN_GPU_MCP for this session"
-      : `disabled by /nan-mcp gpu (persisted gpuTools: ${readBridgeState("gpuTools")})`;
-  }
-  return undefined;
+	if (!gpuToolsEnabled()) {
+		const source = gpuToolsSource();
+		return source === "env"
+			? "disabled by NAN_GPU_TOOLS/NAN_GPU_MCP for this session"
+			: `disabled by /nan-mcp gpu (persisted gpuTools: ${readBridgeState("gpuTools")})`;
+	}
+	return undefined;
 }
 
 export function gpuToolsSource(): BridgeSource {
-  return bridgeSource("gpuTools", envOverride().explicit);
+	return bridgeSource("gpuTools", envOverride().explicit);
 }

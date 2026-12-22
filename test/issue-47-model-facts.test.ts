@@ -13,18 +13,8 @@ import { describe, expect, test } from "bun:test";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
 import { MODEL_FACTS } from "../scripts/model-facts.ts";
-import {
-	NAN_ENDPOINT_FACTS,
-	NAN_FACT_SOURCES,
-	NAN_MODEL_FACTS,
-	NAN_MODEL_FACTS_META,
-} from "../src/model-facts.ts";
-import {
-	buildModelFacts,
-	FACT_CELLS,
-	overrideFieldKeys,
-	type NanModelFacts,
-} from "../src/model-facts-core.ts";
+import { NAN_ENDPOINT_FACTS, NAN_FACT_SOURCES, NAN_MODEL_FACTS, NAN_MODEL_FACTS_META } from "../src/model-facts.ts";
+import { buildModelFacts, FACT_CELLS, overrideFieldKeys, type NanModelFacts } from "../src/model-facts-core.ts";
 import { NON_CHAT_MODEL_IDS } from "../src/fetch-models.ts";
 import * as packageEntry from "../src/index.ts";
 
@@ -423,7 +413,12 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 		// The twins copy the base model's measured `false` from the generated
 		// entry (generation-time copy, D-110-03), so their provenance is the
 		// catalog rather than a live row of their own.
-		for (const id of ["gpt-6-astra-responses", "gpt-6.1-sol-responses", "gpt-6.1-terra-responses", "glm5.4-responses"]) {
+		for (const id of [
+			"gpt-6-astra-responses",
+			"gpt-6.1-sol-responses",
+			"gpt-6.1-terra-responses",
+			"glm5.4-responses",
+		]) {
 			expect(factsById[id]!.parallelToolCalls, id).toBe(false);
 			expect(factsById[id]!.provenance.parallelToolCalls, id).toBe("catalog");
 		}
@@ -507,7 +502,7 @@ describe("provenance per cell (S5)", () => {
 		}
 	});
 
-	test("an unmeasured new-fact cell is sourced as \"none\", never as a document", () => {
+	test('an unmeasured new-fact cell is sourced as "none", never as a document', () => {
 		for (const id of CATALOG_IDS) {
 			const facts = factsById[id]!;
 			for (const cell of FACT_CELLS) {
@@ -649,12 +644,7 @@ describe("build-time guards: no cell without provenance (S5)", () => {
 	};
 
 	test("a fully declared model builds and derives its carried sources", () => {
-		const built = buildModelFacts(
-			[fixtureEntry as never],
-			{ "fixture-model": validDeclaration as never },
-			{},
-			meta,
-		);
+		const built = buildModelFacts([fixtureEntry as never], { "fixture-model": validDeclaration as never }, {}, meta);
 		expect(Object.keys(built)).toEqual(["fixture-model"]);
 		expect(built["fixture-model"]!.contextWindow).toBe(1_000);
 		expect(built["fixture-model"]!.notes).toEqual(["fixture note"]);

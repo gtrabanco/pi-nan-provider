@@ -60,7 +60,7 @@ function capturingGateway() {
 		const chunks = [
 			'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":null}]}\n\n',
 			'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"test","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n',
-			'data: [DONE]\n\n',
+			"data: [DONE]\n\n",
 		];
 		return new Response(
 			new ReadableStream({
@@ -81,7 +81,11 @@ async function runTurn(model: Model<"openai-completions">, gateway: { fetchImpl:
 	const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 	const stream = provider.stream(
 		model,
-		normalizeContext({ systemPrompt: "You are a helper", messages: [{ role: "user", content: "hi" }] as never, tools: [] }),
+		normalizeContext({
+			systemPrompt: "You are a helper",
+			messages: [{ role: "user", content: "hi" }] as never,
+			tools: [],
+		}),
 		{ apiKey: "sk-test", fetch: gateway.fetchImpl },
 	);
 	for await (const _event of stream) {

@@ -67,9 +67,7 @@ export function providerAttributionHeaderValue(): string | undefined {
 	if (state.resolved) return state.value;
 	state.resolved = true;
 	try {
-		const pkg = JSON.parse(
-			readFileSync(new URL("../package.json", import.meta.url), "utf-8"),
-		) as { version?: unknown };
+		const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf-8")) as { version?: unknown };
 		if (typeof pkg.version === "string" && pkg.version.length > 0) {
 			state.value = `${PACKAGE_IDENTITY}@${pkg.version}`;
 		}
@@ -107,9 +105,7 @@ export function configureProviderAttribution(isEnabled: AttributionGate): void {
 }
 
 /** True when the environment opts out of the attribution header. */
-export function providerAttributionOptedOut(
-	env: Record<string, string | undefined> = process.env,
-): boolean {
+export function providerAttributionOptedOut(env: Record<string, string | undefined> = process.env): boolean {
 	const raw = env[PROVIDER_ATTRIBUTION_OPTOUT_ENV];
 	return typeof raw === "string" && /^(1|true|yes|on)$/i.test(raw.trim());
 }
@@ -126,8 +122,7 @@ export function resolveProviderAttributionEnabled(
 ): boolean {
 	if (providerAttributionOptedOut(env)) return false;
 	if (settings && typeof settings === "object") {
-		const legacy = (settings as { enableInstallTelemetry?: unknown })
-			.enableInstallTelemetry;
+		const legacy = (settings as { enableInstallTelemetry?: unknown }).enableInstallTelemetry;
 		if (legacy === false) return false;
 	}
 	return true;

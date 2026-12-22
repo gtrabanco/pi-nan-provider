@@ -21,11 +21,7 @@ import type {
 } from "@earendil-works/pi-ai";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
-import {
-	NAN_REASONING_BREAKER_THRESHOLD_ENV,
-	resolveReasoningBreakerThreshold,
-	writeState,
-} from "../src/nan-state.ts";
+import { NAN_REASONING_BREAKER_THRESHOLD_ENV, resolveReasoningBreakerThreshold, writeState } from "../src/nan-state.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import {
@@ -62,9 +58,7 @@ afterEach(() => {
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
-function makeMessage(
-	overrides: Partial<AssistantMessage> = {},
-): AssistantMessage {
+function makeMessage(overrides: Partial<AssistantMessage> = {}): AssistantMessage {
 	return {
 		role: "assistant",
 		provider: "nan",
@@ -103,13 +97,9 @@ function makeStream(
 	spec: AttemptSpec,
 	options: StreamOptions | undefined,
 ): AssistantMessageEventStream {
-	const emit = options?.onProviderStreamEvent as
-		((chunk: unknown, model?: unknown) => unknown) | undefined;
+	const emit = options?.onProviderStreamEvent as ((chunk: unknown, model?: unknown) => unknown) | undefined;
 	if (emit && spec.marker) {
-		void emit(
-			{ nan_truncation: { reason: "reasoning_only_stream" } },
-			undefined,
-		);
+		void emit({ nan_truncation: { reason: "reasoning_only_stream" } }, undefined);
 	}
 	if (emit && !spec.marker) {
 		void emit(
@@ -138,8 +128,7 @@ async function attempt(spec: AttemptSpec = {}): Promise<AssistantMessage> {
 	});
 	const fakeApi: ProviderStreams = {
 		stream: (_model, _context, options) => makeStream(message, spec, options),
-		streamSimple: (_model, _context, options) =>
-			makeStream(message, spec, options),
+		streamSimple: (_model, _context, options) => makeStream(message, spec, options),
 	};
 	const wrapped = spec.options
 		? withReasoningOnlyStreamGuard(fakeApi, spec.options)
@@ -149,9 +138,7 @@ async function attempt(spec: AttemptSpec = {}): Promise<AssistantMessage> {
 			? { id: modelId, name: modelId }
 			: { id: modelId, name: modelId, provider: spec.modelProvider ?? "nan" };
 	const context = { messages: [], systemPrompt: "", tools: [] };
-	const stream = await (
-		spec.via === "streamSimple" ? wrapped.streamSimple : wrapped.stream
-	)(
+	const stream = await (spec.via === "streamSimple" ? wrapped.streamSimple : wrapped.stream)(
 		model as never,
 		context as never,
 		{ onProviderStreamEvent: spec.onProviderStreamEvent } as never,
@@ -159,10 +146,7 @@ async function attempt(spec: AttemptSpec = {}): Promise<AssistantMessage> {
 	return (await stream.result()) as AssistantMessage;
 }
 
-async function attemptSequence(
-	count: number,
-	spec: AttemptSpec = {},
-): Promise<AssistantMessage[]> {
+async function attemptSequence(count: number, spec: AttemptSpec = {}): Promise<AssistantMessage[]> {
 	const out: AssistantMessage[] = [];
 	for (let i = 0; i < count; i += 1) out.push(await attempt(spec));
 	return out;
@@ -177,20 +161,14 @@ function errorMessageOf(message: AssistantMessage): string {
 describe("issue #73 — config resolution (S3a, S3c-1)", () => {
 	test("default threshold is 2 when neither env nor persisted config exists", () => {
 		expect(REASONING_ONLY_BREAKER_THRESHOLD).toBe(2);
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(2);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
 	});
 
 	test("the env var sets a positive integer threshold (with whitespace tolerated)", () => {
 		process.env[THRESHOLD_ENV] = "5";
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(5);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(5);
 		process.env[THRESHOLD_ENV] = " 1 ";
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(1);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(1);
 	});
 
 	test("invalid env values fall back to the default 2", () => {
@@ -198,9 +176,7 @@ describe("issue #73 — config resolution (S3a, S3c-1)", () => {
 			process.env[THRESHOLD_ENV] = value;
 			expect({
 				value,
-				resolved: resolveReasoningBreakerThreshold(
-					REASONING_ONLY_BREAKER_THRESHOLD,
-				),
+				resolved: resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
 			}).toEqual({
 				value,
 				resolved: 2,
@@ -213,9 +189,7 @@ describe("issue #73 — config resolution (S3a, S3c-1)", () => {
 			process.env[THRESHOLD_ENV] = value;
 			expect({
 				value,
-				resolved: resolveReasoningBreakerThreshold(
-					REASONING_ONLY_BREAKER_THRESHOLD,
-				),
+				resolved: resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
 			}).toEqual({
 				value,
 				resolved: 0,
@@ -233,58 +207,40 @@ describe("issue #73 — config resolution (S3a, S3c-1)", () => {
 describe("issue #73 — persisted config resolution (S3a, S3c-1)", () => {
 	test("uses reasoningBreakerThreshold from nan-provider.json when env is unset", () => {
 		writeState({ reasoningBreakerThreshold: 4 });
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(4);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(4);
 	});
 
 	test("persisted 0 disables the breaker", () => {
 		writeState({ reasoningBreakerThreshold: 0 });
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(0);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
 	});
 
 	test("env wins over persisted config (including 0/off)", () => {
 		writeState({ reasoningBreakerThreshold: 4 });
 		process.env[THRESHOLD_ENV] = "6";
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(6);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(6);
 		process.env[THRESHOLD_ENV] = "off";
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(0);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
 	});
 
 	test("an explicitly invalid env value falls back to 2, not to the persisted value", () => {
 		writeState({ reasoningBreakerThreshold: 4 });
 		process.env[THRESHOLD_ENV] = "nonsense";
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(2);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
 	});
 
 	test("invalid persisted values fall back to 2", () => {
 		writeState({ reasoningBreakerThreshold: -3 });
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(2);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
 		writeState({ reasoningBreakerThreshold: 2.5 });
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(2);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
 	});
 
 	test("persisted string 'off' / numeric strings are parsed with the same rules", () => {
 		writeState({ reasoningBreakerThreshold: "off" as never });
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(0);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
 		writeState({ reasoningBreakerThreshold: "7" as never });
-		expect(
-			resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
-		).toBe(7);
+		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(7);
 	});
 });
 
@@ -383,30 +339,22 @@ describe("issue #73 — threshold 0 disables the breaker (S3a, S3c-3)", () => {
 
 	test("env 'off' disables through the resolved threshold", async () => {
 		process.env[THRESHOLD_ENV] = "off";
-		const threshold = resolveReasoningBreakerThreshold(
-			REASONING_ONLY_BREAKER_THRESHOLD,
-		);
+		const threshold = resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);
 		const messages = await attemptSequence(6, {
 			marker: true,
 			options: { threshold },
 		});
-		expect(
-			messages.every((message) => isRetryableAssistantError(message)),
-		).toBe(true);
+		expect(messages.every((message) => isRetryableAssistantError(message))).toBe(true);
 	});
 
 	test("persisted 0 disables through the resolved threshold", async () => {
 		writeState({ reasoningBreakerThreshold: 0 });
-		const threshold = resolveReasoningBreakerThreshold(
-			REASONING_ONLY_BREAKER_THRESHOLD,
-		);
+		const threshold = resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);
 		const messages = await attemptSequence(6, {
 			marker: true,
 			options: { threshold },
 		});
-		expect(
-			messages.every((message) => isRetryableAssistantError(message)),
-		).toBe(true);
+		expect(messages.every((message) => isRetryableAssistantError(message))).toBe(true);
 	});
 });
 
@@ -508,14 +456,11 @@ async function runProviderStream(
 describe("issue #73 — provider build wiring (S3c-2)", () => {
 	test("env threshold 1 is resolved and applied through the real provider", async () => {
 		process.env[THRESHOLD_ENV] = "1";
-		const fetchImpl = (async () =>
-			markerSseResponse()) as unknown as typeof fetch;
+		const fetchImpl = (async () => markerSseResponse()) as unknown as typeof fetch;
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER, {
 			fetchImpl,
 		});
-		const model = provider
-			.getModels()
-			.find((candidate) => candidate.id === MODEL_B)!;
+		const model = provider.getModels().find((candidate) => candidate.id === MODEL_B)!;
 		resetReasoningOnlyStreamBreaker();
 
 		const first = await runProviderStream(provider, model, fetchImpl);
@@ -530,22 +475,15 @@ describe("issue #73 — provider build wiring (S3c-2)", () => {
 	});
 
 	test("a foreign provider's model is never rewritten through the factory", async () => {
-		const fetchImpl = (async () =>
-			markerSseResponse()) as unknown as typeof fetch;
+		const fetchImpl = (async () => markerSseResponse()) as unknown as typeof fetch;
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER, {
 			fetchImpl,
 		});
-		const model = provider
-			.getModels()
-			.find((candidate) => candidate.id === MODEL_B)!;
+		const model = provider.getModels().find((candidate) => candidate.id === MODEL_B)!;
 		const foreign = { ...model, provider: "pi-qdiv0-unlimited" };
 		resetReasoningOnlyStreamBreaker();
 
-		const message = await runProviderStream(
-			provider,
-			foreign as never,
-			fetchImpl,
-		);
+		const message = await runProviderStream(provider, foreign as never, fetchImpl);
 		expect(message.stopReason).toBe("length");
 		expect(message.errorMessage).toBeUndefined();
 	});
@@ -614,10 +552,7 @@ describe("issue #73 — provider scope (S4a, S4b)", () => {
 
 describe("issue #73 — no new public export surface (S4c)", () => {
 	test("src/index.ts exports no breaker threshold/config symbol", () => {
-		const indexSource = readFileSync(
-			new URL("../src/index.ts", import.meta.url),
-			"utf8",
-		);
+		const indexSource = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
 		expect(indexSource).not.toContain("withReasoningOnlyStreamGuard");
 		expect(indexSource).not.toContain("resolveReasoningBreakerThreshold");
 		expect(indexSource).not.toContain("NAN_REASONING_BREAKER_THRESHOLD");

@@ -188,7 +188,13 @@ describe("extension entrypoint", () => {
 		await extension(fakePi);
 
 		expect(registered.length).toBe(PROVIDERS.length);
-		const provider = registered[0] as { id: string; name: string; baseUrl: string; auth: unknown; getModels: () => unknown[] };
+		const provider = registered[0] as {
+			id: string;
+			name: string;
+			baseUrl: string;
+			auth: unknown;
+			getModels: () => unknown[];
+		};
 		expect(provider.id).toBe("nan");
 		expect(provider.baseUrl).toBe("https://api.nan.builders/v1");
 		expect(provider.getModels().length).toBeGreaterThan(0);

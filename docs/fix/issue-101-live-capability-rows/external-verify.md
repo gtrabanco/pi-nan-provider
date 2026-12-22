@@ -64,7 +64,7 @@ via `listLiveModels` with an injected fetch, no network, removed after the run):
 - Placeholders from the wire: a synthetic uncatalogued chat row yields
   `reasoning: true`, `input: ["text","image"]`, `name` from `display_name`, the
   wire window, `{ off: "none", xhigh, max }`; a `supports_none_reasoning_effort:
-  false` row yields `off: "minimal"` with no opt-in entries; a ladder without the
+false` row yields `off: "minimal"` with no opt-in entries; a ladder without the
   flag yields no map; a silent row stays reasoning-false/text-only/no-map.
 - `supports_audio_input` parsed on mimo but projected nowhere into `input`.
 - Snapshot: no model id added or removed vs base; the only capability movement is

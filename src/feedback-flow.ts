@@ -160,9 +160,7 @@ function extractJsonObject(raw: string): Record<string, unknown> | null {
 	}
 }
 
-export type ValidateFeedbackDraftResult =
-	| { ok: true; draft: FeedbackLlmDraft }
-	| { ok: false; error: string };
+export type ValidateFeedbackDraftResult = { ok: true; draft: FeedbackLlmDraft } | { ok: false; error: string };
 
 /** Strict validation of the single LLM response against the candidate index. */
 export function validateFeedbackLlmDraft(
@@ -199,7 +197,10 @@ function assistantText(message: AssistantMessageLike | null | undefined): string
 	if (!Array.isArray(content)) return "";
 	return content
 		.map((block) =>
-			block && typeof block === "object" && (block as { type?: unknown }).type === "text" && typeof (block as { text?: unknown }).text === "string"
+			block &&
+			typeof block === "object" &&
+			(block as { type?: unknown }).type === "text" &&
+			typeof (block as { text?: unknown }).text === "string"
 				? (block as { text: string }).text
 				: "",
 		)
@@ -254,7 +255,13 @@ export async function resolveFeedbackModel(options: ResolveFeedbackModelOptions 
 	const setting = (options.setting ?? readFeedbackModelSetting()).trim();
 	const stored = readState().feedbackModel;
 	const source: ResolvedFeedbackModel["source"] =
-		setting === FEEDBACK_MODEL_INHERIT ? "inherit" : explicit ? "explicit" : stored === undefined || stored.trim() === "" ? "default" : "persisted";
+		setting === FEEDBACK_MODEL_INHERIT
+			? "inherit"
+			: explicit
+				? "explicit"
+				: stored === undefined || stored.trim() === ""
+					? "default"
+					: "persisted";
 
 	if (setting === FEEDBACK_MODEL_INHERIT) {
 		const model = options.sessionModel;
@@ -276,7 +283,10 @@ export async function resolveFeedbackModel(options: ResolveFeedbackModelOptions 
 	}
 	const registry = options.modelRegistry;
 	if (!registry) {
-		throw new FeedbackFlowError("model_unavailable", `No model registry is available to resolve feedbackModel "${setting}".`);
+		throw new FeedbackFlowError(
+			"model_unavailable",
+			`No model registry is available to resolve feedbackModel "${setting}".`,
+		);
 	}
 	const model = registry.find("nan", setting);
 	if (!model) {
@@ -336,7 +346,11 @@ const FEEDBACK_SYSTEM_PROMPT = [
 export async function prepareFeedbackDraft(options: PrepareFeedbackDraftOptions): Promise<FeedbackPreparationResult> {
 	const description = typeof options.description === "string" ? options.description.trim() : "";
 	if (description === "") {
-		return { ok: false, code: "empty_description", message: "What should the feedback report? Provide a short description of the problem." };
+		return {
+			ok: false,
+			code: "empty_description",
+			message: "What should the feedback report? Provide a short description of the problem.",
+		};
 	}
 	const now = options.now ?? new Date();
 	const reporter = options.reporter ?? "agent";
@@ -380,11 +394,13 @@ export async function prepareFeedbackDraft(options: PrepareFeedbackDraftOptions)
 
 	const complete =
 		options.complete ??
-		(options.modelRegistry?.complete
-			? options.modelRegistry.complete.bind(options.modelRegistry)
-			: undefined);
+		(options.modelRegistry?.complete ? options.modelRegistry.complete.bind(options.modelRegistry) : undefined);
 	if (!complete) {
-		return { ok: false, code: "llm_unavailable", message: "No LLM completion surface is available for drafting feedback." };
+		return {
+			ok: false,
+			code: "llm_unavailable",
+			message: "No LLM completion surface is available for drafting feedback.",
+		};
 	}
 
 	const userPrompt = [
@@ -432,13 +448,20 @@ export async function prepareFeedbackDraft(options: PrepareFeedbackDraftOptions)
 
 	const turn = report.turns.find((entry) => entry.turn_id === validated.draft.turn_id);
 	if (!turn) {
-		return { ok: false, code: "invalid_llm_output", message: `LLM returned an unknown turn_id: ${validated.draft.turn_id}.` };
+		return {
+			ok: false,
+			code: "invalid_llm_output",
+			message: `LLM returned an unknown turn_id: ${validated.draft.turn_id}.`,
+		};
 	}
 	const body: FeedbackRequestBody = {
 		type: validated.draft.type,
 		message: validated.draft.message,
 		reporter,
-		client: { name: FEEDBACK_CLIENT_NAME, version: cap(options.clientVersion ?? packageVersion(), MAX_CLIENT_VERSION_CHARS) },
+		client: {
+			name: FEEDBACK_CLIENT_NAME,
+			version: cap(options.clientVersion ?? packageVersion(), MAX_CLIENT_VERSION_CHARS),
+		},
 		model: cap(turn.model, MAX_MODEL_ID_CHARS),
 	};
 	if (turn.call_id !== null) body.request_id = cap(turn.call_id, MAX_REQUEST_ID_CHARS);
@@ -522,9 +545,7 @@ export interface ParsedFeedbackCommandArgs {
 	description?: string;
 }
 
-export type ParseFeedbackCommandResult =
-	| { ok: true; args: ParsedFeedbackCommandArgs }
-	| { ok: false; error: string };
+export type ParseFeedbackCommandResult = { ok: true; args: ParsedFeedbackCommandArgs } | { ok: false; error: string };
 
 export const FEEDBACK_USAGE_LINE =
 	"Usage: /nan-feedback [--yes|--no] [what to report] — drafts an anonymous POST /v1/feedback report from local debug evidence; --yes sends without asking, --no prints the draft only, no flag asks before sending. /nan-settings feedbackModel <catalog-id|inherit>";
@@ -598,16 +619,18 @@ export async function runFeedbackFlow(options: RunFeedbackFlowOptions): Promise<
 	if (options.checkLimit !== false) {
 		const check = checkFeedbackSendLimit({ feedbackFile, reporter, now });
 		if (!check.allowed) {
-			return { status: "blocked", code: "rate_limit", message: check.message ?? "Feedback NOT sent: local send limit reached." };
+			return {
+				status: "blocked",
+				code: "rate_limit",
+				message: check.message ?? "Feedback NOT sent: local send limit reached.",
+			};
 		}
 	}
 	const prepared = await prepareFeedbackDraft(options);
 	if (!prepared.ok) return { status: "error", code: prepared.code, message: prepared.message };
 	const apiKey =
 		options.apiKey ??
-		(options.resolveApiKey
-			? await options.resolveApiKey()
-			: await resolveNanApiKeyFromRegistry(options.modelRegistry));
+		(options.resolveApiKey ? await options.resolveApiKey() : await resolveNanApiKeyFromRegistry(options.modelRegistry));
 	if (!apiKey) {
 		return {
 			status: "error",

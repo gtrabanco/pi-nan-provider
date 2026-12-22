@@ -181,59 +181,79 @@ function fixtureAgentDir(): string {
 		].join("\n"),
 	);
 
-	const requestParams = { reasoning_effort: "low" as const, max_tokens: 512, max_tokens_field: "max_tokens" as const, stream: true };
-	const rateParams = { reasoning_effort: "none" as const, max_tokens: 1024, max_tokens_field: "max_tokens" as const, stream: true };
+	const requestParams = {
+		reasoning_effort: "low" as const,
+		max_tokens: 512,
+		max_tokens_field: "max_tokens" as const,
+		stream: true,
+	};
+	const rateParams = {
+		reasoning_effort: "none" as const,
+		max_tokens: 1024,
+		max_tokens_field: "max_tokens" as const,
+		stream: true,
+	};
 	writeFileSync(
 		join(agentDir, HTTP_ATTEMPTS_FILE),
 		[
-			JSON.stringify(attempt({
-				attempt_n: 1,
-				status: 429,
-				headers: { "cf-ray": "ray-429-first", "retry-after": "2" },
-				request: requestParams,
-				started_at: "2026-11-24T09:59:56.000Z",
-				ended_at: "2026-11-24T09:59:56.200Z",
-			})),
-			JSON.stringify(attempt({
-				attempt_n: 2,
-				status: 200,
-				headers: { "cf-ray": "ray-200" },
-				request: requestParams,
-				started_at: "2026-11-24T09:59:58.000Z",
-				ended_at: "2026-11-24T09:59:59.900Z",
-			})),
+			JSON.stringify(
+				attempt({
+					attempt_n: 1,
+					status: 429,
+					headers: { "cf-ray": "ray-429-first", "retry-after": "2" },
+					request: requestParams,
+					started_at: "2026-11-24T09:59:56.000Z",
+					ended_at: "2026-11-24T09:59:56.200Z",
+				}),
+			),
+			JSON.stringify(
+				attempt({
+					attempt_n: 2,
+					status: 200,
+					headers: { "cf-ray": "ray-200" },
+					request: requestParams,
+					started_at: "2026-11-24T09:59:58.000Z",
+					ended_at: "2026-11-24T09:59:59.900Z",
+				}),
+			),
 			JSON.stringify(response({ request: requestParams })),
 			// A failed logical request: three rejected attempts, no response row.
-			JSON.stringify(attempt({
-				request_id: "req-2",
-				attempt_n: 1,
-				model: "glm5.3-flash",
-				status: 429,
-				headers: { "cf-ray": "ray-429-final-1" },
-				request: rateParams,
-				started_at: "2026-11-24T10:04:57.000Z",
-				ended_at: "2026-11-24T10:04:57.500Z",
-			})),
-			JSON.stringify(attempt({
-				request_id: "req-2",
-				attempt_n: 2,
-				model: "glm5.3-flash",
-				status: 429,
-				headers: { "cf-ray": "ray-429-final-2" },
-				request: rateParams,
-				started_at: "2026-11-24T10:04:58.500Z",
-				ended_at: "2026-11-24T10:04:58.900Z",
-			})),
-			JSON.stringify(attempt({
-				request_id: "req-2",
-				attempt_n: 3,
-				model: "glm5.3-flash",
-				status: 429,
-				headers: { "cf-ray": "ray-429-final" },
-				request: rateParams,
-				started_at: "2026-11-24T10:04:59.500Z",
-				ended_at: "2026-11-24T10:04:59.900Z",
-			})),
+			JSON.stringify(
+				attempt({
+					request_id: "req-2",
+					attempt_n: 1,
+					model: "glm5.3-flash",
+					status: 429,
+					headers: { "cf-ray": "ray-429-final-1" },
+					request: rateParams,
+					started_at: "2026-11-24T10:04:57.000Z",
+					ended_at: "2026-11-24T10:04:57.500Z",
+				}),
+			),
+			JSON.stringify(
+				attempt({
+					request_id: "req-2",
+					attempt_n: 2,
+					model: "glm5.3-flash",
+					status: 429,
+					headers: { "cf-ray": "ray-429-final-2" },
+					request: rateParams,
+					started_at: "2026-11-24T10:04:58.500Z",
+					ended_at: "2026-11-24T10:04:58.900Z",
+				}),
+			),
+			JSON.stringify(
+				attempt({
+					request_id: "req-2",
+					attempt_n: 3,
+					model: "glm5.3-flash",
+					status: 429,
+					headers: { "cf-ray": "ray-429-final" },
+					request: rateParams,
+					started_at: "2026-11-24T10:04:59.500Z",
+					ended_at: "2026-11-24T10:04:59.900Z",
+				}),
+			),
 			"",
 		].join("\n"),
 	);
@@ -290,7 +310,9 @@ describe("issue #49 — errors join (O10, O20)", () => {
 		expect(row.message_hash).toBe(md5Short(RATE_LIMIT_BODY));
 
 		const rendered = renderDebugReport(report);
-		const serialized = JSON.parse(rendered.files["errors.jsonl"]!.split("\n").find((line) => line.includes("glm5.3-flash"))!);
+		const serialized = JSON.parse(
+			rendered.files["errors.jsonl"]!.split("\n").find((line) => line.includes("glm5.3-flash"))!,
+		);
 		expect(serialized.status).toBe(429);
 		expect(serialized.cf_ray).toBe("ray-429-final");
 		expect(serialized.attempt_n).toBe(3);
@@ -354,7 +376,12 @@ describe("issue #49 — errors join (O10, O20)", () => {
 		const dir = join(agentDir, "sessions", "--x--");
 		mkdirSync(dir, { recursive: true });
 		const body = JSON.stringify({
-			error: { message: `bad request in ${HOME_EMBEDDED_PATH}`, type: "invalid_request_error", code: "bad", param: "messages" },
+			error: {
+				message: `bad request in ${HOME_EMBEDDED_PATH}`,
+				type: "invalid_request_error",
+				code: "bad",
+				param: "messages",
+			},
 		});
 		writeFileSync(
 			join(dir, "2026-11-24T10-00-00-000Z_a.jsonl"),
@@ -503,7 +530,9 @@ describe("issue #49 — opt-in content flags (O13)", () => {
 		);
 		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const rendered = renderDebugReport(report);
-		const rows = rendered.files["http_attempts.jsonl"]!.trim().split("\n").map((line) => JSON.parse(line));
+		const rows = rendered.files["http_attempts.jsonl"]!.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line));
 		expect(rows).toHaveLength(6);
 		expect(rendered.files["http_attempts.jsonl"]).not.toContain("2026-10-01");
 	});

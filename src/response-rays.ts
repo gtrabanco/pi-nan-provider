@@ -81,11 +81,7 @@ export function readResponseRays(filePath?: string): Map<string, string> {
 			if (line.trim().length === 0) continue;
 			try {
 				const entry = JSON.parse(line) as Partial<ResponseRayRecord>;
-				if (
-					typeof entry.response_id === "string" &&
-					typeof entry.cf_ray === "string" &&
-					entry.cf_ray.length > 0
-				) {
+				if (typeof entry.response_id === "string" && typeof entry.cf_ray === "string" && entry.cf_ray.length > 0) {
 					rays.set(entry.response_id, entry.cf_ray);
 				}
 			} catch {

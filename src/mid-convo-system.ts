@@ -233,11 +233,7 @@ export function withMidConvoSystemGuard(
 	const now = (): Date => (options.now ?? (() => new Date()))();
 
 	const repair = (
-		inner: (
-			model: never,
-			context: TranscriptContext,
-			streamOptions: never,
-		) => AssistantMessageEventStream,
+		inner: (model: never, context: TranscriptContext, streamOptions: never) => AssistantMessageEventStream,
 		model: GuardModel & { id: string },
 		context: TranscriptContext,
 		streamOptions: unknown,
@@ -257,11 +253,7 @@ export function withMidConvoSystemGuard(
 				if (event.type === "error") {
 					if (!receivedEvent && midConvoRepairApplies(event.error, model, context)) {
 						try {
-							const retried = inner(
-								model as never,
-								collapseSystemMessages(context),
-								streamOptions as never,
-							);
+							const retried = inner(model as never, collapseSystemMessages(context), streamOptions as never);
 							sink().record({ model: model.id, observed_at: now().toISOString(), collapsed: true });
 							for await (const retryEvent of retried) output.push(retryEvent);
 							output.end();

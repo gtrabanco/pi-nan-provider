@@ -21,15 +21,15 @@ Verdict: NEEDS-DECISION (2)
 
 Supporting detail (commands observed at head `94a07bc`):
 
-| command | observed |
-| :--- | :--- |
-| `bun test` | 742 pass / 0 fail / 4079 expect / 54 files (reported: same) |
-| `bun run typecheck` | exit 0 |
-| `bun test test/issue-63-reasoning-only-circuit-breaker.test.ts` | 17 pass / 0 fail / 108 expect |
-| `bun test test/issue-21-reasoning-only-stream.test.ts` | 13 pass / 0 fail / 33 expect; `git diff a776e1f -- test/issue-21-…` empty |
-| `git diff --name-only a776e1f -- test/` | only `test/issue-63-reasoning-only-circuit-breaker.test.ts` |
-| `rg -c '…420\|45,000-reasoning-character' src/reasoning-only-stream-guard.ts` | no output (exit 1) |
-| C10 checks | version `1.8.3`; no `1.8.4` (exit 1); CHANGELOG [1.8.3] `issues/63` → 1; `#63` → 2/2/2; README heading level sequences equal |
-| O11 `diff-guard.mjs` + `diff-guard-compare.mjs` vs `git archive a776e1f` scratch | structural differences: 0; classification only where the breaker trips (base `true×13` → head `true,true,false×11`, etc.) |
-| O12 RED on the `a776e1f` scratch + shipped corpus | 0 pass / 1 fail / 1 error — `SyntaxError: Export named 'REASONING_ONLY_BREAKER_THRESHOLD' not found` |
-| verifier probes (own, `/tmp` scratch, removed after) | P1 boundary 1/2 retryable, 3+ not, wording + options passthrough; P2 reset by marker-less `length`; P3 iterator-only consumption counts once; P4 both messages non-overflow; P5 threshold 2; P6/P7/P8 as cited above |
+| command                                                                          | observed                                                                                                                                                                                                             |
+| :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun test`                                                                       | 742 pass / 0 fail / 4079 expect / 54 files (reported: same)                                                                                                                                                          |
+| `bun run typecheck`                                                              | exit 0                                                                                                                                                                                                               |
+| `bun test test/issue-63-reasoning-only-circuit-breaker.test.ts`                  | 17 pass / 0 fail / 108 expect                                                                                                                                                                                        |
+| `bun test test/issue-21-reasoning-only-stream.test.ts`                           | 13 pass / 0 fail / 33 expect; `git diff a776e1f -- test/issue-21-…` empty                                                                                                                                            |
+| `git diff --name-only a776e1f -- test/`                                          | only `test/issue-63-reasoning-only-circuit-breaker.test.ts`                                                                                                                                                          |
+| `rg -c '…420\|45,000-reasoning-character' src/reasoning-only-stream-guard.ts`    | no output (exit 1)                                                                                                                                                                                                   |
+| C10 checks                                                                       | version `1.8.3`; no `1.8.4` (exit 1); CHANGELOG [1.8.3] `issues/63` → 1; `#63` → 2/2/2; README heading level sequences equal                                                                                         |
+| O11 `diff-guard.mjs` + `diff-guard-compare.mjs` vs `git archive a776e1f` scratch | structural differences: 0; classification only where the breaker trips (base `true×13` → head `true,true,false×11`, etc.)                                                                                            |
+| O12 RED on the `a776e1f` scratch + shipped corpus                                | 0 pass / 1 fail / 1 error — `SyntaxError: Export named 'REASONING_ONLY_BREAKER_THRESHOLD' not found`                                                                                                                 |
+| verifier probes (own, `/tmp` scratch, removed after)                             | P1 boundary 1/2 retryable, 3+ not, wording + options passthrough; P2 reset by marker-less `length`; P3 iterator-only consumption counts once; P4 both messages non-overflow; P5 threshold 2; P6/P7/P8 as cited above |

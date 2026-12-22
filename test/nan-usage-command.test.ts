@@ -96,9 +96,33 @@ function usageReportFixture(): UsageReport {
 			api_requests: 12_500,
 			credits: 45.3,
 			by_model: [
-				{ model: "deepseek-v4-flash", prompt_tokens: 900_000_000, cached_tokens: 150_000_000, completion_tokens: 300_000_000, total_tokens: 1_200_000_000, api_requests: 310, credits: 32.1 },
-				{ model: "qwen3.6", prompt_tokens: 700_000, cached_tokens: 10_000, completion_tokens: 190_500, total_tokens: 890_500, api_requests: 123, credits: 0 },
-				{ model: "brand-new-model", prompt_tokens: 4_000, cached_tokens: 0, completion_tokens: 1_000, total_tokens: 5_000, api_requests: 3, credits: 0.2 },
+				{
+					model: "deepseek-v4-flash",
+					prompt_tokens: 900_000_000,
+					cached_tokens: 150_000_000,
+					completion_tokens: 300_000_000,
+					total_tokens: 1_200_000_000,
+					api_requests: 310,
+					credits: 32.1,
+				},
+				{
+					model: "qwen3.6",
+					prompt_tokens: 700_000,
+					cached_tokens: 10_000,
+					completion_tokens: 190_500,
+					total_tokens: 890_500,
+					api_requests: 123,
+					credits: 0,
+				},
+				{
+					model: "brand-new-model",
+					prompt_tokens: 4_000,
+					cached_tokens: 0,
+					completion_tokens: 1_000,
+					total_tokens: 5_000,
+					api_requests: 3,
+					credits: 0.2,
+				},
 			],
 		},
 		all_time: {
@@ -190,7 +214,15 @@ describe("/nan-usage command", () => {
 		expect(staticMessage).toMatch(/GLM 5\.3 {2,}3\.0B \(rolling 400\.0M\/4h\)/);
 
 		const report = usageReportFixture();
-		report.totals!.by_model.push({ model: "glm5.3", prompt_tokens: 0, cached_tokens: 0, completion_tokens: 0, total_tokens: 1_000_000, api_requests: 2, credits: 0 });
+		report.totals!.by_model.push({
+			model: "glm5.3",
+			prompt_tokens: 0,
+			cached_tokens: 0,
+			completion_tokens: 0,
+			total_tokens: 1_000_000,
+			api_requests: 2,
+			credits: 0,
+		});
 		const usageMessage = buildUsageMessage(report);
 		expect(usageMessage).not.toContain("👑");
 		expect(usageMessage).toContain("glm5.3");
@@ -324,9 +356,7 @@ describe("/nan-usage error reporting", () => {
 	});
 
 	test("429 surfaces Retry-After", async () => {
-		const result = await run(
-			jsonResponse({ error: { message: "Rate limit exceeded" } }, 429, { "retry-after": "7" }),
-		);
+		const result = await run(jsonResponse({ error: { message: "Rate limit exceeded" } }, 429, { "retry-after": "7" }));
 		expect(result.level).toBe("warning");
 		expect(result.message).toContain("429");
 		expect(result.message).toContain("7");
@@ -382,11 +412,28 @@ describe("usage rendering", () => {
 			start_date: "2026-09-01",
 			end_date: "2026-09-27",
 			data: [],
-			totals: { prompt_tokens: 0, cached_tokens: 0, completion_tokens: 0, total_tokens: 0, api_requests: 0, credits: 0, by_model: [] },
+			totals: {
+				prompt_tokens: 0,
+				cached_tokens: 0,
+				completion_tokens: 0,
+				total_tokens: 0,
+				api_requests: 0,
+				credits: 0,
+				by_model: [],
+			},
 			all_time: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, api_requests: 0, cached_at: null },
 			has_more: false,
 			next_cursor: null,
-			credits: { period_start: "2026-09-01T00:00:00Z", period_end: "2026-10-01T00:00:00Z", allowance: 7000, used: 0, remaining: 7000, pack_credits: 0, pack_expires_at: null, frozen: false },
+			credits: {
+				period_start: "2026-09-01T00:00:00Z",
+				period_end: "2026-10-01T00:00:00Z",
+				allowance: 7000,
+				used: 0,
+				remaining: 7000,
+				pack_credits: 0,
+				pack_expires_at: null,
+				frozen: false,
+			},
 		} as UsageReport);
 		// with credits but no model usage → no Usage section
 		expect(message).toContain("💳 Credits");
@@ -407,13 +454,30 @@ describe("usage rendering", () => {
 				api_requests: 10,
 				credits: 0,
 				by_model: [
-					{ model: "deepseek-v4-flash", prompt_tokens: 4_000_000_000, cached_tokens: 0, completion_tokens: 0, total_tokens: 4_000_000_000, api_requests: 10, credits: 0 },
+					{
+						model: "deepseek-v4-flash",
+						prompt_tokens: 4_000_000_000,
+						cached_tokens: 0,
+						completion_tokens: 0,
+						total_tokens: 4_000_000_000,
+						api_requests: 10,
+						credits: 0,
+					},
 				],
 			},
 			all_time: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, api_requests: 0, cached_at: null },
 			has_more: false,
 			next_cursor: null,
-			credits: { period_start: "2026-09-01T00:00:00Z", period_end: "2026-10-01T00:00:00Z", allowance: 7000, used: 0, remaining: 7000, pack_credits: 0, pack_expires_at: null, frozen: false },
+			credits: {
+				period_start: "2026-09-01T00:00:00Z",
+				period_end: "2026-10-01T00:00:00Z",
+				allowance: 7000,
+				used: 0,
+				remaining: 7000,
+				pack_credits: 0,
+				pack_expires_at: null,
+				frozen: false,
+			},
 		} as UsageReport);
 		expect(message).toContain("deepseek-v4-flash");
 		expect(message).toContain("4000.0M in");
@@ -433,13 +497,30 @@ describe("usage rendering", () => {
 				api_requests: 0,
 				credits: 12.5,
 				by_model: [
-					{ model: "qwen3.8-flash", prompt_tokens: 796_041_831, cached_tokens: 0, completion_tokens: 0, total_tokens: 796_041_831, api_requests: 0, credits: 12.5 },
+					{
+						model: "qwen3.8-flash",
+						prompt_tokens: 796_041_831,
+						cached_tokens: 0,
+						completion_tokens: 0,
+						total_tokens: 796_041_831,
+						api_requests: 0,
+						credits: 12.5,
+					},
 				],
 			},
 			all_time: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0, api_requests: 0, cached_at: null },
 			has_more: false,
 			next_cursor: null,
-			credits: { period_start: "2026-09-01T00:00:00Z", period_end: "2026-10-01T00:00:00Z", allowance: 7000, used: 12.5, remaining: 6987.5, pack_credits: 0, pack_expires_at: null, frozen: false },
+			credits: {
+				period_start: "2026-09-01T00:00:00Z",
+				period_end: "2026-10-01T00:00:00Z",
+				allowance: 7000,
+				used: 12.5,
+				remaining: 6987.5,
+				pack_credits: 0,
+				pack_expires_at: null,
+				frozen: false,
+			},
 		} as UsageReport);
 		// model row shows tokens and credits (requests no longer on individual lines)
 		expect(message).toContain("796.0M in / 0.0M cached / 0.0M out · 12.5 (cr)");

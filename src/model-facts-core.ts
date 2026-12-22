@@ -71,28 +71,15 @@ export const NAN_MAX_TOKENS_SEMANTICS_VALUES: readonly NanMaxTokensSemantics[] =
 
 /** Whether the gateway honours a `thinking_budget` on the model. */
 export type NanThinkingBudget = "honoured" | "ignored" | "unmeasured";
-export const NAN_THINKING_BUDGET_VALUES: readonly NanThinkingBudget[] = [
-	"honoured",
-	"ignored",
-	"unmeasured",
-];
+export const NAN_THINKING_BUDGET_VALUES: readonly NanThinkingBudget[] = ["honoured", "ignored", "unmeasured"];
 
 /** Whether the prompt cache engages automatically or needs an opt-in. */
 export type NanCacheMode = "automatic" | "opt-in" | "unsupported" | "unmeasured";
-export const NAN_CACHE_MODE_VALUES: readonly NanCacheMode[] = [
-	"automatic",
-	"opt-in",
-	"unsupported",
-	"unmeasured",
-];
+export const NAN_CACHE_MODE_VALUES: readonly NanCacheMode[] = ["automatic", "opt-in", "unsupported", "unmeasured"];
 
 /** How NaN bills the model: credits standard, credits faster (larger), or quota. */
 export type NanBillingClass = "quota-only" | "credit-standard" | "credit-larger";
-export const NAN_BILLING_CLASS_VALUES: readonly NanBillingClass[] = [
-	"quota-only",
-	"credit-standard",
-	"credit-larger",
-];
+export const NAN_BILLING_CLASS_VALUES: readonly NanBillingClass[] = ["quota-only", "credit-standard", "credit-larger"];
 
 /** A tri-state capability fact: measured true, measured false, or not measured. */
 export type NanTriState = boolean | "unmeasured";
@@ -130,7 +117,7 @@ export const NAN_FACT_SOURCES = Object.freeze({
 		"issue #73 comment 2026-12-14, NaN support's answers relayed by the maintainer: null in supports_* means unmeasured, never unsupported; max_tokens_semantics visible_answer bounds only the visible answer, but qwen3.8-max's value was not measured by NaN themselves, so they direct treating it as total (the classic max_tokens field) — which our own 32/32 probe of 2026-12-11 supports",
 	"issue-110":
 		"issue #110 (socramreysa, 2026-12-15) and its comment 7746331303: live probes at api.nan.builders showing gpt-6.1-terra accepts function tools on /v1/chat/completions exactly at reasoning_effort none (200 with finish_reason tool_calls, streaming included) and 400 at low/medium/high/xhigh ('supports function tools on /v1/chat/completions only with reasoning_effort none'), gpt-6.1-sol / gpt-6-astra answering 400 to function tools on that route always; a local models.json provider riding pi-ai's openai-responses api against the same base URL and NAN_API_KEY then ran real pi sessions with tools + active reasoning on all four models (terra high, sol medium, astra medium, glm5.4 medium)",
-	none: "no source: the cell is the \"unmeasured\" sentinel or a field the catalog does not declare; the entry's notes explain why",
+	none: 'no source: the cell is the "unmeasured" sentinel or a field the catalog does not declare; the entry\'s notes explain why',
 } as const);
 
 /** Provenance id of a single exported cell. */
@@ -303,11 +290,7 @@ const VALUED_NEW_FACTS: Record<string, readonly unknown[]> = {
 	structuredOutput: [true, false, "unmeasured"],
 };
 
-function validateDeclaration(
-	id: string,
-	declaration: ModelFactsDeclaration,
-	problems: string[],
-): void {
+function validateDeclaration(id: string, declaration: ModelFactsDeclaration, problems: string[]): void {
 	for (const [cell, allowed] of Object.entries(VALUED_NEW_FACTS)) {
 		const value = (declaration as unknown as Record<string, unknown>)[cell];
 		if (!allowed.includes(value)) {
@@ -329,9 +312,9 @@ function validateDeclaration(
 		const source = sources?.[cell];
 		if (typeof source !== "string" || !Object.hasOwn(NAN_FACT_SOURCES, source)) {
 			problems.push(
-				`model-facts: ${id}: ${cell} has no provenance source (expected one of ${Object.keys(
-					NAN_FACT_SOURCES,
-				).join(", ")}, got ${JSON.stringify(source)})`,
+				`model-facts: ${id}: ${cell} has no provenance source (expected one of ${Object.keys(NAN_FACT_SOURCES).join(
+					", ",
+				)}, got ${JSON.stringify(source)})`,
 			);
 		}
 	}
@@ -454,9 +437,7 @@ export function buildModelFacts(
 }
 
 /** Deep-freeze the built record so a consumer cannot mutate another's view. */
-export function freezeModelFacts(
-	facts: Record<string, NanModelFacts>,
-): Readonly<Record<string, NanModelFacts>> {
+export function freezeModelFacts(facts: Record<string, NanModelFacts>): Readonly<Record<string, NanModelFacts>> {
 	for (const entry of Object.values(facts)) {
 		Object.freeze(entry.cost);
 		Object.freeze(entry.compat);

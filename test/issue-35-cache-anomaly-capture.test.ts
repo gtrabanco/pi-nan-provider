@@ -18,11 +18,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type {
-	AssistantMessage,
-	AssistantMessageEventStream,
-	ProviderStreams,
-} from "@earendil-works/pi-ai";
+import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
 	CACHE_ANOMALY_FILE,
@@ -453,7 +449,10 @@ describe("issue #35 — pi 1.7 reports each attempt, so the terminal response ow
 					id: "chatcmpl-retry",
 					created: 10,
 					cfRay: "ray-ok",
-					failedAttempts: [{ status: 429, cfRay: "ray-429" }, { status: 503, cfRay: "ray-503" }],
+					failedAttempts: [
+						{ status: 429, cfRay: "ray-429" },
+						{ status: 503, cfRay: "ray-503" },
+					],
 				},
 			]),
 			{ sink, now: () => NOW },

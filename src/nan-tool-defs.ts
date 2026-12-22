@@ -69,37 +69,62 @@ function feedbackErrorResult(error: unknown): NanToolResult {
 
 const TTS_PARAMS = Type.Object({
 	text: Type.String({ description: "Text to synthesize" }),
-	voice: Type.Optional(Type.String({ description: 'Voice to use, e.g. "af_heart" (American English female), "ef_dora" (Spanish female), "em_alex" (Spanish male). Use nan_voices for the full catalog' })),
-	format: Type.Optional(Type.Union([
-		Type.Literal("mp3"),
-		Type.Literal("wav"),
-		Type.Literal("flac"),
-		Type.Literal("aac"),
-		Type.Literal("pcm"),
-		Type.Literal("opus"),
-	], { description: "Audio format. Default mp3" })),
+	voice: Type.Optional(
+		Type.String({
+			description:
+				'Voice to use, e.g. "af_heart" (American English female), "ef_dora" (Spanish female), "em_alex" (Spanish male). Use nan_voices for the full catalog',
+		}),
+	),
+	format: Type.Optional(
+		Type.Union(
+			[
+				Type.Literal("mp3"),
+				Type.Literal("wav"),
+				Type.Literal("flac"),
+				Type.Literal("aac"),
+				Type.Literal("pcm"),
+				Type.Literal("opus"),
+			],
+			{ description: "Audio format. Default mp3" },
+		),
+	),
 	speed: Type.Optional(Type.Number({ description: "Speech speed. Default 1.0" })),
-	outputName: Type.Optional(Type.String({ description: "Optional base name for the output file. Sanitised to a safe filename; an existing name is never overwritten" })),
+	outputName: Type.Optional(
+		Type.String({
+			description:
+				"Optional base name for the output file. Sanitised to a safe filename; an existing name is never overwritten",
+		}),
+	),
 });
 
 const STT_PARAMS = Type.Object({
-	file: Type.String({ description: "Absolute path to an audio file inside this session's working directory, at most 25 MB" }),
-	language: Type.Optional(Type.String({ description: 'ISO-639-1 language code, e.g. "es", "en". Auto-detected if omitted' })),
+	file: Type.String({
+		description: "Absolute path to an audio file inside this session's working directory, at most 25 MB",
+	}),
+	language: Type.Optional(
+		Type.String({ description: 'ISO-639-1 language code, e.g. "es", "en". Auto-detected if omitted' }),
+	),
 	verbose: Type.Optional(Type.Boolean({ description: "Return verbose JSON with segments instead of plain text" })),
 });
 
 const EMBED_PARAMS = Type.Object({
 	input: Type.Union([Type.String(), Type.Array(Type.String(), { minItems: 1 })], {
-		description: "Single text or array of strings to embed. Passing the whole batch in one call is cheaper than one call per string",
+		description:
+			"Single text or array of strings to embed. Passing the whole batch in one call is cheaper than one call per string",
 	}),
-	encoding_format: Type.Optional(Type.Union([Type.Literal("float"), Type.Literal("base64")], {
-		description: "Encoding format. Default float",
-	})),
+	encoding_format: Type.Optional(
+		Type.Union([Type.Literal("float"), Type.Literal("base64")], {
+			description: "Encoding format. Default float",
+		}),
+	),
 });
 
 const RERANK_PARAMS = Type.Object({
 	query: Type.String({ description: "Query against which each document's relevance is measured" }),
-	documents: Type.Array(Type.String(), { minItems: 1, description: "Candidate texts to re-rank, typically the top hits of a vector search" }),
+	documents: Type.Array(Type.String(), {
+		minItems: 1,
+		description: "Candidate texts to re-rank, typically the top hits of a vector search",
+	}),
 	top_n: Type.Optional(Type.Integer({ minimum: 1, description: "Limit response to the N most relevant documents" })),
 });
 
@@ -113,9 +138,7 @@ export function nanMediaTools(): ToolDefinition[] {
 			label: "NaN Text To Speech",
 			description:
 				"Synthesize speech from text with kokoro (NaN API TTS); nan_stt does the opposite. Call nan_voices first to pick a voice id. Writes the audio under NAN_OUTPUT_DIR (default ~/nan-mcp-output) without overwriting anything, naming the file from a short hash of the text unless outputName is given, and returns the saved path and its size in bytes.",
-			promptGuidelines: [
-				"Use nan_tts to turn text into audio; pick a voice id with nan_voices first.",
-			],
+			promptGuidelines: ["Use nan_tts to turn text into audio; pick a voice id with nan_voices first."],
 			parameters: TTS_PARAMS,
 			exposure: "direct",
 			annotations: { destructiveHint: false },
@@ -199,7 +222,7 @@ export function nanMediaTools(): ToolDefinition[] {
 const FEEDBACK_PARAMS = Type.Object({
 	description: Type.String({
 		description:
-			"What went wrong and which call to report, in a short sentence (for example \"tool call arguments came back cut\"). Never include API keys, tokens, prompts or personal data",
+			'What went wrong and which call to report, in a short sentence (for example "tool call arguments came back cut"). Never include API keys, tokens, prompts or personal data',
 	}),
 });
 
@@ -234,7 +257,13 @@ export function nanFeedbackTool(deps: NanFeedbackToolDeps = {}): ToolDefinition 
 		parameters: FEEDBACK_PARAMS,
 		exposure: "deferred",
 		annotations: { destructiveHint: false },
-		execute: async (_toolCallId, params: Static<typeof FEEDBACK_PARAMS>, _signal, _onUpdate, ctx): Promise<NanToolResult> => {
+		execute: async (
+			_toolCallId,
+			params: Static<typeof FEEDBACK_PARAMS>,
+			_signal,
+			_onUpdate,
+			ctx,
+		): Promise<NanToolResult> => {
 			try {
 				const description = typeof params.description === "string" ? params.description.trim() : "";
 				if (description === "") {

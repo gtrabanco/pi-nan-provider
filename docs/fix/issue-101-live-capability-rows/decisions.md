@@ -64,7 +64,7 @@ own meaning, which is why it is narrower on those two models and why
 wire's acceptance list: the snapshot is updated to it (so an offline start
 declares exactly what the gateway accepts and pi can select every level), while
 each `thinkingLevelMap` entry keeps the applied value the card documents. Where
-the two disagree about *meaning* the map wins, because that is the only surface
+the two disagree about _meaning_ the map wins, because that is the only surface
 pi-ai reads.
 
 ### D-101-09 — the placeholder stays conservative where the wire is silent
@@ -120,7 +120,7 @@ overlay). The new part is the third step: `applyWireCapabilities` moves
 supportsMidConvoSystemMessages` and the limits when the wire publishes a
 present, well-typed value, and returns the caller's object untouched when
 nothing differs (the issue #65 identity guarantee). The snapshot is still
-regenerated only when its *manual* fallback changes — S15's "snapshot
+regenerated only when its _manual_ fallback changes — S15's "snapshot
 regenerations become offline-fallback hygiene".
 
 ### D-101-13 — a wire `false` now beats a probe-backed `true`

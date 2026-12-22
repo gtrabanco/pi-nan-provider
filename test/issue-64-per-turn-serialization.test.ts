@@ -23,11 +23,7 @@ import { describe, expect, test } from "bun:test";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { isContextOverflow } from "@earendil-works/pi-ai";
-import type {
-	AssistantMessage,
-	AssistantMessageEventStream,
-	ProviderStreams,
-} from "@earendil-works/pi-ai";
+import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
 	CACHE_ANOMALY_KIND,
@@ -134,7 +130,10 @@ function freshReads(): ChunkReads {
 	return { id: 0, created: 0, choices: 0, error: 0 };
 }
 
-const sha = (value: unknown): string => createHash("sha256").update(JSON.stringify(value) ?? "").digest("hex");
+const sha = (value: unknown): string =>
+	createHash("sha256")
+		.update(JSON.stringify(value) ?? "")
+		.digest("hex");
 
 // ── 1. cache-anomaly: lazy payload fingerprint (S4, S10) ──────────────────
 
@@ -283,9 +282,8 @@ describe("issue #64 — cache-anomaly hashes only on the duplicate signature (O1
 describe("issue #64 — anomaly capture stops reading chunk fields once captured (O2)", () => {
 	test("id/created are read until the pair is captured, then never again", async () => {
 		const reads = [freshReads(), freshReads(), freshReads(), freshReads()];
-		const chunks = reads.map(
-			(chunkReads, index) =>
-				countedChunk({ id: "chatcmpl-a", created: index === 0 ? 10 : undefined }, chunkReads),
+		const chunks = reads.map((chunkReads, index) =>
+			countedChunk({ id: "chatcmpl-a", created: index === 0 ? 10 : undefined }, chunkReads),
 		);
 		const seen: number[] = [];
 		let index = 0;
@@ -369,9 +367,11 @@ describe("issue #64 — payload_bytes measured with Buffer.byteLength (O3)", () 
 				} as unknown as ProviderStreams,
 				{ sink, now: () => NOW, requestId: () => "req-1" },
 			);
-			await drain(api.stream({ id: "qwen3.6" } as never, { messages: [] } as never, {
-				fetch: (async () => new Response(null, { status: 200 })) as unknown as typeof fetch,
-			}));
+			await drain(
+				api.stream({ id: "qwen3.6" } as never, { messages: [] } as never, {
+					fetch: (async () => new Response(null, { status: 200 })) as unknown as typeof fetch,
+				}),
+			);
 		} finally {
 			if (original) Object.defineProperty(globalThis, "TextEncoder", original);
 			else delete (globalThis as { TextEncoder?: unknown }).TextEncoder;
@@ -383,9 +383,7 @@ describe("issue #64 — payload_bytes measured with Buffer.byteLength (O3)", () 
 			Buffer.byteLength(JSON.stringify(payload), "utf8"),
 		);
 		// Multi-byte characters count as bytes, not code units.
-		expect((attempt as { payload_bytes: number }).payload_bytes).toBeGreaterThan(
-			JSON.stringify(payload).length,
-		);
+		expect((attempt as { payload_bytes: number }).payload_bytes).toBeGreaterThan(JSON.stringify(payload).length);
 		expect(constructors).toBe(0);
 	});
 });
@@ -451,7 +449,9 @@ describe("issue #64 — token estimate only on terminal rewrite branches (O6)", 
 	test("a successful turn never serializes the transcript", async () => {
 		const counter: SerializationCounter = { count: 0 };
 		const api = withContextOverflowClassification(successApi());
-		await drain(api.stream({ id: "qwen3.6", contextWindow: WINDOW } as never, countedContext(counter, 10) as never, {}));
+		await drain(
+			api.stream({ id: "qwen3.6", contextWindow: WINDOW } as never, countedContext(counter, 10) as never, {}),
+		);
 		expect(counter.count).toBe(0);
 	});
 
@@ -462,7 +462,9 @@ describe("issue #64 — token estimate only on terminal rewrite branches (O6)", 
 			streamSimple: () => errorStream(message({ stopReason: "error", errorMessage: "500: upstream exploded" })),
 		} as unknown as ProviderStreams;
 		const api = withContextOverflowClassification(failing);
-		await drain(api.stream({ id: "qwen3.6", contextWindow: WINDOW } as never, countedContext(counter, 10) as never, {}));
+		await drain(
+			api.stream({ id: "qwen3.6", contextWindow: WINDOW } as never, countedContext(counter, 10) as never, {}),
+		);
 		expect(counter.count).toBe(0);
 	});
 
@@ -531,8 +533,7 @@ function chunkApi(
 	const run = (streamOptions: Record<string, unknown> | undefined) => {
 		calls += 1;
 		const onEvent = streamOptions?.onProviderStreamEvent as
-			| ((chunk: unknown, model: unknown) => Promise<unknown>)
-			| undefined;
+			((chunk: unknown, model: unknown) => Promise<unknown>) | undefined;
 		const onPayload = streamOptions?.onPayload as ((p: unknown, m: unknown) => Promise<unknown>) | undefined;
 		const fetchImpl = streamOptions?.fetch as typeof fetch | undefined;
 		const result = (async () => {
@@ -570,9 +571,7 @@ describe("issue #64 — attempt tap early exit (O4)", () => {
 		const reads = [freshReads(), freshReads(), freshReads(), freshReads()];
 		const chunks = reads.map((chunkReads, index) =>
 			countedChunk(
-				index === 0
-					? { id: "chatcmpl-1", created: 7, finishReason: "stop" }
-					: { id: "chatcmpl-1", created: 7 },
+				index === 0 ? { id: "chatcmpl-1", created: 7, finishReason: "stop" } : { id: "chatcmpl-1", created: 7 },
 				chunkReads,
 			),
 		);

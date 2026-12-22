@@ -63,7 +63,7 @@ Quoted from the issue body, unedited (Spanish as written by the owner).
 - **S9** — issue §B.5, verbatim: "C1 La skill existe en
   `.pi/skills/pi-sdk-reverify/` con SKILL.md válido … y pasa el screen SL-01…SL-09";
   "C2 `EXPECTED_SKILLS` extendida a 3 con el motivo registrado; `bun
-  bench/issue-70-skills-perf-ts/probe.ts` la muestra cargada y PASS"; "C3 La skill
+bench/issue-70-skills-perf-ts/probe.ts` la muestra cargada y PASS"; "C3 La skill
   codifica las 10 capas de §B.2 y la postura proactiva de §B.3/§B.4 como
   procedure verificable"; "C4 `AGENTS.md` §Repo skills documentada con el bullet
   de la tercera skill"; "C5 `bun test` ≤ 5 s, typecheck limpio, `repo-layout`
@@ -78,8 +78,7 @@ Quoted from the issue body, unedited (Spanish as written by the owner).
 - **S11** — issue §C.2.2/§C.2.3: "`memoSignature` serializa el último mensaje
   cuando no es objeto … Cosmético; solo tocar si se abre el fichero por otro
   motivo." and "no cambiar código por un run."
-- **S12** — issue "Orden de ejecución propuesto": "1. Parte B primero (skill) …
-  2. Parte A (adopción 1.10.0) usando la skill … 3. Parte C decisión 1 (chars vs
+- **S12** — issue "Orden de ejecución propuesto": "1. Parte B primero (skill) … 2. Parte A (adopción 1.10.0) usando la skill … 3. Parte C decisión 1 (chars vs
   bytes) en la misma pasada. 4. Un solo PR con todo: bump de versión a `1.10.0`
   (política MINOR), skill, contrato, READMEs, CHANGELOG, AGENTS.md; gates en
   verde antes de push."
@@ -153,37 +152,37 @@ one code decision the audit left open (S10) plus two explicit no-ops (S11).
 
 ## Acceptance criteria
 
-| id | S# | Criterion | Check |
-| :--- | :--- | :--- | :--- |
-| C1 | S4, S13 | The 1.10.0 contract suite exists and is RED on 1.9.1 (floor pin), green on 1.10.0 | the file fails its floor case on a 1.9.1 tree and `bun test ./test/pi-ai-1-10-0-contract.test.ts` exits 0 on 1.10.0 |
-| C2 | S4 | devDependencies are `1.10.0`, package version is `1.10.0`, peer range is `^1.4.0` | `bun -e` reads the three values |
-| C3 | S3, S4 | The 1.9.0 suite's pi-coding-agent case is a floor (`>= 1.9.0`) with the reason in its header, and the file stays green | `bun test ./test/pi-ai-1-9-0-contract.test.ts` exits 0 and the header names the re-pin |
-| C4 | S5, S9 | `.pi/skills/pi-sdk-reverify/SKILL.md` exists, is loaded by pi, and passes the nine-check screen | `bun bench/issue-70-skills-perf-ts/probe.ts` prints the skill and `verdict: PASS`, exit 0 |
-| C5 | S5, S9 | `EXPECTED_SKILLS` is three and the repo-local invariant still holds | `bun test ./test/issue-70-repo-skills.test.ts` exits 0 |
-| C6 | S6, S7, S8, S9 | The skill codifies the ten layers, the three proposal lists and the capability sweep as a procedure with commands/receipts | the skill's own layer markers are present and the test suite pins the required sections |
-| C7 | S4, S9 | `AGENTS.md` gains the 1.10.0 compat bullet, relabels 1.9.1 as the baseline before it, and documents the third skill | `rg` finds the three anchors |
-| C8 | S10 | The estimator measures UTF-8 bytes; ASCII is unchanged and non-ASCII is the byte metric | `bun test ./test/context-overflow-classifier.test.ts ./test/issue-52-empty-tool-call-ids.test.ts` exits 0 |
-| C9 | S4 | READMEs are mirrors: `1.10.0` badge, verified-against line, heading parity | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` empty; `rg -c "version-1.10.0-blue"` → 1 each |
-| C10 | S4 | CHANGELOG carries `## [1.10.0]` with the tarball-diff and empirical-gate findings | `rg -n "^## \[1.10.0\]" CHANGELOG.md` → one match |
-| C11 | S9, S12 | The gate is green, the suite stays inside 5 s, typecheck clean, `repo-layout` green, no AI stamp, no network | `bun test`, `bun run typecheck`, `bun test ./test/repo-layout.test.ts`, `rg` stamp/network checks |
-| C12 | S14 | No out-of-scope behaviour moved: no `registerPendingNamespace` adoption, no live probe, `memoSignature` untouched | `rg -n "registerPendingNamespace" src` → no match; the unit's evidence records zero live calls |
+| id  | S#             | Criterion                                                                                                                  | Check                                                                                                               |
+| :-- | :------------- | :------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| C1  | S4, S13        | The 1.10.0 contract suite exists and is RED on 1.9.1 (floor pin), green on 1.10.0                                          | the file fails its floor case on a 1.9.1 tree and `bun test ./test/pi-ai-1-10-0-contract.test.ts` exits 0 on 1.10.0 |
+| C2  | S4             | devDependencies are `1.10.0`, package version is `1.10.0`, peer range is `^1.4.0`                                          | `bun -e` reads the three values                                                                                     |
+| C3  | S3, S4         | The 1.9.0 suite's pi-coding-agent case is a floor (`>= 1.9.0`) with the reason in its header, and the file stays green     | `bun test ./test/pi-ai-1-9-0-contract.test.ts` exits 0 and the header names the re-pin                              |
+| C4  | S5, S9         | `.pi/skills/pi-sdk-reverify/SKILL.md` exists, is loaded by pi, and passes the nine-check screen                            | `bun bench/issue-70-skills-perf-ts/probe.ts` prints the skill and `verdict: PASS`, exit 0                           |
+| C5  | S5, S9         | `EXPECTED_SKILLS` is three and the repo-local invariant still holds                                                        | `bun test ./test/issue-70-repo-skills.test.ts` exits 0                                                              |
+| C6  | S6, S7, S8, S9 | The skill codifies the ten layers, the three proposal lists and the capability sweep as a procedure with commands/receipts | the skill's own layer markers are present and the test suite pins the required sections                             |
+| C7  | S4, S9         | `AGENTS.md` gains the 1.10.0 compat bullet, relabels 1.9.1 as the baseline before it, and documents the third skill        | `rg` finds the three anchors                                                                                        |
+| C8  | S10            | The estimator measures UTF-8 bytes; ASCII is unchanged and non-ASCII is the byte metric                                    | `bun test ./test/context-overflow-classifier.test.ts ./test/issue-52-empty-tool-call-ids.test.ts` exits 0           |
+| C9  | S4             | READMEs are mirrors: `1.10.0` badge, verified-against line, heading parity                                                 | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` empty; `rg -c "version-1.10.0-blue"` → 1 each |
+| C10 | S4             | CHANGELOG carries `## [1.10.0]` with the tarball-diff and empirical-gate findings                                          | `rg -n "^## \[1.10.0\]" CHANGELOG.md` → one match                                                                   |
+| C11 | S9, S12        | The gate is green, the suite stays inside 5 s, typecheck clean, `repo-layout` green, no AI stamp, no network               | `bun test`, `bun run typecheck`, `bun test ./test/repo-layout.test.ts`, `rg` stamp/network checks                   |
+| C12 | S14            | No out-of-scope behaviour moved: no `registerPendingNamespace` adoption, no live probe, `memoSignature` untouched          | `rg -n "registerPendingNamespace" src` → no match; the unit's evidence records zero live calls                      |
 
 ## Evidence
 
-| date | work | proof | checks |
-| :--- | :--- | :--- | :--- |
-| 2026-12-12 | O1 — RED corpus first | the new contract suite ran on the pre-change 1.9.1 tree as `5 pass / 2 fail`, the two version-floor cases failing; after the bump `bun test ./test/pi-ai-1-10-0-contract.test.ts` is `7 pass / 0 fail` | ok |
-| 2026-12-12 | O2 — deps + version | `bun -e` prints `1.10.0 1.10.0 1.10.0 ^1.4.0` (version, pi-ai devDep, pi-coding-agent devDep, peer range); `bun install` installed both 1.10.0 and rewrote `bun.lock` | ok |
-| 2026-12-12 | O3 — 1.9.0 contract re-pin | `bun test ./test/pi-ai-1-9-0-contract.test.ts` → `11 pass / 0 fail`; no code-level `compare(PI_CODING_AGENT_VERSION, "2.0.0")` remains (the only `2.0.0` in the file is the header sentence describing the removed range) | ok |
-| 2026-12-12 | O4 — skill screen | `bun bench/issue-70-skills-perf-ts/probe.ts` → loader lists `pi-sdk-reverify` with no diagnostics, screen files include both skill files, `findings: []`, `verdict: "PASS"`, exit 0; the screen reports 0 hard findings and 0 report-only (SL-09) warnings for both files | ok |
-| 2026-12-12 | O5 — skill content + corpus | `bun test ./test/issue-70-repo-skills.test.ts` → `9 pass / 0 fail` with `EXPECTED_SKILLS` = `[performance-patterns, pi-sdk-reverify, typescript-patterns]`; the additive case pins the ten layer names, the three proposal lists, the capability sweep and the canonical reference link | ok |
-| 2026-12-12 | O6 — AGENTS | `rg -c "pi 1\.10\.0 / pi-ai 1\.10\.0 compat"` → `1`; `rg -c "the baseline before 1\.10\.0"` → `1`; `rg -c "pi-sdk-reverify"` → `2` (skill bullet + compat bullet); the stale `1.10.x`-does-not-exist sentence is gone | ok |
-| 2026-12-12 | O7 — estimator bytes | `bun test ./test/context-overflow-classifier.test.ts ./test/issue-52-empty-tool-call-ids.test.ts ./test/issue-18-cold-cache-524.test.ts` → `37 pass / 0 fail`; base-vs-change differential over three ASCII contexts printed `SAME` for every one and the two non-ASCII contexts moved up (12→17, 15→19); `rg ESTIMATED_CHARS_PER_TOKEN` → no match | ok |
-| 2026-12-12 | O8 — README mirrors | heading-level `diff` → no output; `version-1.10.0-blue` → `1` in each; `pi 1.10.0 / pi-ai 1.10.0` → `1` in each; peer floor still `^1.4.0` | ok |
-| 2026-12-12 | O9 — CHANGELOG | `rg -n "^## \[1\.10\.0\]" CHANGELOG.md` → line 8, one match; the entry records the tarball diff (byte-identical consumed surface, additive type/pending-namespace changes) and the empirical gate | ok |
-| 2026-12-12 | O10 — gates | `bun test` → `1020 pass / 0 fail / 72 files` in 3.48 s foreground (a prior run measured 3.89 s; host load ~2.3); `bun run typecheck` → exit 0; `bun test ./test/repo-layout.test.ts` → `4 pass / 0 fail`; probe → PASS | ok |
-| 2026-12-12 | O11 — hygiene | `rg -n "Author: Pi\|Generated by AI" src test scripts` → no match; `rg -n "fetch\(" test/pi-ai-1-10-0-contract.test.ts` → no match (the suite is import-only, so it makes no request); the network guard stays preloaded by `bunfig.toml` | ok |
-| 2026-12-12 | O12 — scope | `rg -n "registerPendingNamespace" src` → no match; zero live NaN calls in this unit; the `memoSignature` function is byte-identical to `e2baa4f` (the diff is `estimateRequestTokens` + `safeJsonBytes` + the constant only) | ok |
+| date       | work                        | proof                                                                                                                                                                                                                                                                                                                                               | checks |
+| :--------- | :-------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
+| 2026-12-12 | O1 — RED corpus first       | the new contract suite ran on the pre-change 1.9.1 tree as `5 pass / 2 fail`, the two version-floor cases failing; after the bump `bun test ./test/pi-ai-1-10-0-contract.test.ts` is `7 pass / 0 fail`                                                                                                                                              | ok     |
+| 2026-12-12 | O2 — deps + version         | `bun -e` prints `1.10.0 1.10.0 1.10.0 ^1.4.0` (version, pi-ai devDep, pi-coding-agent devDep, peer range); `bun install` installed both 1.10.0 and rewrote `bun.lock`                                                                                                                                                                               | ok     |
+| 2026-12-12 | O3 — 1.9.0 contract re-pin  | `bun test ./test/pi-ai-1-9-0-contract.test.ts` → `11 pass / 0 fail`; no code-level `compare(PI_CODING_AGENT_VERSION, "2.0.0")` remains (the only `2.0.0` in the file is the header sentence describing the removed range)                                                                                                                           | ok     |
+| 2026-12-12 | O4 — skill screen           | `bun bench/issue-70-skills-perf-ts/probe.ts` → loader lists `pi-sdk-reverify` with no diagnostics, screen files include both skill files, `findings: []`, `verdict: "PASS"`, exit 0; the screen reports 0 hard findings and 0 report-only (SL-09) warnings for both files                                                                           | ok     |
+| 2026-12-12 | O5 — skill content + corpus | `bun test ./test/issue-70-repo-skills.test.ts` → `9 pass / 0 fail` with `EXPECTED_SKILLS` = `[performance-patterns, pi-sdk-reverify, typescript-patterns]`; the additive case pins the ten layer names, the three proposal lists, the capability sweep and the canonical reference link                                                             | ok     |
+| 2026-12-12 | O6 — AGENTS                 | `rg -c "pi 1\.10\.0 / pi-ai 1\.10\.0 compat"` → `1`; `rg -c "the baseline before 1\.10\.0"` → `1`; `rg -c "pi-sdk-reverify"` → `2` (skill bullet + compat bullet); the stale `1.10.x`-does-not-exist sentence is gone                                                                                                                               | ok     |
+| 2026-12-12 | O7 — estimator bytes        | `bun test ./test/context-overflow-classifier.test.ts ./test/issue-52-empty-tool-call-ids.test.ts ./test/issue-18-cold-cache-524.test.ts` → `37 pass / 0 fail`; base-vs-change differential over three ASCII contexts printed `SAME` for every one and the two non-ASCII contexts moved up (12→17, 15→19); `rg ESTIMATED_CHARS_PER_TOKEN` → no match | ok     |
+| 2026-12-12 | O8 — README mirrors         | heading-level `diff` → no output; `version-1.10.0-blue` → `1` in each; `pi 1.10.0 / pi-ai 1.10.0` → `1` in each; peer floor still `^1.4.0`                                                                                                                                                                                                          | ok     |
+| 2026-12-12 | O9 — CHANGELOG              | `rg -n "^## \[1\.10\.0\]" CHANGELOG.md` → line 8, one match; the entry records the tarball diff (byte-identical consumed surface, additive type/pending-namespace changes) and the empirical gate                                                                                                                                                   | ok     |
+| 2026-12-12 | O10 — gates                 | `bun test` → `1020 pass / 0 fail / 72 files` in 3.48 s foreground (a prior run measured 3.89 s; host load ~2.3); `bun run typecheck` → exit 0; `bun test ./test/repo-layout.test.ts` → `4 pass / 0 fail`; probe → PASS                                                                                                                              | ok     |
+| 2026-12-12 | O11 — hygiene               | `rg -n "Author: Pi\|Generated by AI" src test scripts` → no match; `rg -n "fetch\(" test/pi-ai-1-10-0-contract.test.ts` → no match (the suite is import-only, so it makes no request); the network guard stays preloaded by `bunfig.toml`                                                                                                           | ok     |
+| 2026-12-12 | O12 — scope                 | `rg -n "registerPendingNamespace" src` → no match; zero live NaN calls in this unit; the `memoSignature` function is byte-identical to `e2baa4f` (the diff is `estimateRequestTokens` + `safeJsonBytes` + the constant only)                                                                                                                        | ok     |
 
 ## Log
 
@@ -208,4 +207,3 @@ one code decision the audit left open (S10) plus two explicit no-ops (S11).
 - 2026-12-12 — The performance skill's P3 row gained a cross-reference to the
   estimator's byte measurement, so the catalogue and the code speak the same
   unit; no pattern row was added and no figure moved.
-

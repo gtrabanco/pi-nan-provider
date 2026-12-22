@@ -39,9 +39,9 @@ Verification notes (auditable trail):
   gema4 absent), and `prompt_cache_key` appears in neither page (no opt-in documented).
 - Mutation paths: the change's only mutating command (`bun run generate-models`, modified by this
   unit) was run **only** in `mktemp -d` scratch — exit 0 with `model-facts catalog validated
-  (13 models)`, regenerated diff vs the committed catalog = `fetchedAt` + models.dev renamed
+(13 models)`, regenerated diff vs the committed catalog = `fetchedAt` + models.dev renamed
   `extras.family` values only (no capability value), committed catalog untouched; O11 guard repro in
   scratch: one declaration key renamed → exit 1 naming both sides (`hy4-flash: catalog model has no
-  facts declaration…` / `hy4-flash-removed-for-guard-check: declared … but absent from the catalog`),
+facts declaration…` / `hy4-flash-removed-for-guard-check: declared … but absent from the catalog`),
   catalog byte-identical before/after. Live tree `git status` clean throughout; nothing committed,
   pushed, branched, or edited outside this receipt.

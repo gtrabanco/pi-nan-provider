@@ -48,12 +48,9 @@ describe("issue #20 — deepseek-v4-flash max output ceiling", () => {
 	});
 
 	test("a live 393,216 overrides the snapshot instead of being refused", () => {
-		const merged = mergeLiveWithGenerated(
-			["deepseek-v4-flash"],
-			SOURCE,
-			NAN_GENERATED_MODELS,
-			[{ id: "deepseek-v4-flash", mode: "chat", contextWindow: 1_048_576, maxTokens: 393_216 }],
-		);
+		const merged = mergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE, NAN_GENERATED_MODELS, [
+			{ id: "deepseek-v4-flash", mode: "chat", contextWindow: 1_048_576, maxTokens: 393_216 },
+		]);
 		const model = merged.models[0]!;
 		expect(model.maxTokens).toBe(393_216);
 		expect(model.contextWindow).toBe(1_048_576);

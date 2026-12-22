@@ -70,11 +70,25 @@ const PHANTOM_PI_MESSAGES = [
 		api: "openai-completions",
 		provider: "nan",
 		model: "mimo-v2.6-flash",
-		usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+		usage: {
+			input: 0,
+			output: 0,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 0,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
 		stopReason: "stop",
 		timestamp: 0,
 	},
-	{ role: "toolResult", toolCallId: "", toolName: "", content: [{ type: "text", text: "Tool  not found" }], isError: true, timestamp: 0 },
+	{
+		role: "toolResult",
+		toolCallId: "",
+		toolName: "",
+		content: [{ type: "text", text: "Tool  not found" }],
+		isError: true,
+		timestamp: 0,
+	},
 ];
 
 function idsOf(messages: unknown[]): { callIds: string[]; resultIds: string[] } {
@@ -153,10 +167,7 @@ describe("issue #52 — empty tool-call ids are repaired before the gateway sees
 				{
 					role: "assistant",
 					content: null,
-					tool_calls: [
-						{ id: "call_named", type: "function", function: { name: "", arguments: "{}" } },
-						grammarCall,
-					],
+					tool_calls: [{ id: "call_named", type: "function", function: { name: "", arguments: "{}" } }, grammarCall],
 				},
 			],
 		}) as Json;
@@ -281,7 +292,14 @@ describe("issue #52 — the measurement that forbids loosening the threshold", (
 			api: "openai-completions" as const,
 			provider: "nan",
 			model: "mimo-v2.6-flash",
-			usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+			usage: {
+				input: 0,
+				output: 0,
+				cacheRead: 0,
+				cacheWrite: 0,
+				totalTokens: 0,
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+			},
 			stopReason: "error" as const,
 			errorMessage: `400: {"message":"${NAN_GENERIC_BAD_REQUEST}","type":"invalid_request_error","param":null,"code":"400"}`,
 			timestamp: 0,

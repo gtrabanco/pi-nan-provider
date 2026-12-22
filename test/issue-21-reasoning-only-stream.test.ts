@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type {
-	AssistantMessage,
-	AssistantMessageEventStream,
-	ProviderStreams,
-} from "@earendil-works/pi-ai";
+import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
 	REASONING_ONLY_STREAM_REASON,

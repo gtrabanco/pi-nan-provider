@@ -65,7 +65,10 @@ function liveRow(overrides: Record<string, unknown> = {}): Record<string, unknow
 }
 
 async function parseOne(overrides: Record<string, unknown> = {}): Promise<LiveModelCapabilities> {
-	const models = await listLiveModels({ baseUrl: SOURCE.baseUrl, fetchImpl: jsonFetch({ object: "list", data: liveRow(overrides) }) });
+	const models = await listLiveModels({
+		baseUrl: SOURCE.baseUrl,
+		fetchImpl: jsonFetch({ object: "list", data: liveRow(overrides) }),
+	});
 	expect(models).toBeDefined();
 	expect(models).toHaveLength(1);
 	return models![0]!;
@@ -82,10 +85,17 @@ function toolPayload(): Record<string, unknown> {
 }
 
 /** Run one stream through the wrapper and return the payload it finally sends. */
-async function payloadThroughWrapper(model: unknown, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+async function payloadThroughWrapper(
+	model: unknown,
+	payload: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
 	let seen: Record<string, unknown> | undefined;
 	const api = {
-		stream: async (_model: unknown, _context: unknown, options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> }) => {
+		stream: async (
+			_model: unknown,
+			_context: unknown,
+			options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> },
+		) => {
 			const result = await options.onPayload?.(payload, model);
 			seen = result as Record<string, unknown>;
 			return seen;
@@ -303,7 +313,9 @@ describe("issue #101 addendum — a present wire value beats the catalog; a null
 		const merged = mergeLiveWithGenerated(["glm5.3"], SOURCE, NAN_GENERATED_MODELS, [overridden]);
 		const served = merged.models[0]!;
 		expect(served.input).toEqual(["text", "image"]);
-		expect(served.thinkingLevelMap?.xhigh).toBe(NAN_GENERATED_MODELS.find((e) => e.id === "glm5.3")!.thinkingLevelMap?.xhigh);
+		expect(served.thinkingLevelMap?.xhigh).toBe(
+			NAN_GENERATED_MODELS.find((e) => e.id === "glm5.3")!.thinkingLevelMap?.xhigh,
+		);
 	});
 });
 

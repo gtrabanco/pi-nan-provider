@@ -67,67 +67,58 @@ function refreshContext(
 // ── Regression: stored non-chat chat entries are dropped ────────────────────
 
 describe("issue #32 — stale store non-chat ids are not registered as chat models", () => {
-	test(
-		"a stored kokoro chat entry is absent from getModels()",
-		async () => {
-			const provider = await createNanCompatibleProvider(NAN_PROVIDER);
+	test("a stored kokoro chat entry is absent from getModels()", async () => {
+		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 
-			await provider.refreshModels!(
-				refreshContext({
-					stored: storedEntry([staleChatEntry("kokoro")]) as any,
-				}),
-			);
+		await provider.refreshModels!(
+			refreshContext({
+				stored: storedEntry([staleChatEntry("kokoro")]) as any,
+			}),
+		);
 
-			const models = provider.getModels() as Model<"openai-completions">[];
-			expect(models.find((m) => m.id === "kokoro")).toBeUndefined();
-			// Sanity: the healthy chat entry stored alongside it survives.
-			expect(models.find((m) => m.id === "qwen3.6")).toBeDefined();
-		},
-	);
+		const models = provider.getModels() as Model<"openai-completions">[];
+		expect(models.find((m) => m.id === "kokoro")).toBeUndefined();
+		// Sanity: the healthy chat entry stored alongside it survives.
+		expect(models.find((m) => m.id === "qwen3.6")).toBeDefined();
+	});
 
-	test(
-		"none of the seven NON_CHAT_MODEL_IDS survive a stale-store restore as chat models",
-		async () => {
-			const nonChatIds = Object.keys(NON_CHAT_MODEL_IDS);
-			expect(nonChatIds.length).toBe(7);
+	test("none of the seven NON_CHAT_MODEL_IDS survive a stale-store restore as chat models", async () => {
+		const nonChatIds = Object.keys(NON_CHAT_MODEL_IDS);
+		expect(nonChatIds.length).toBe(7);
 
-			const provider = await createNanCompatibleProvider(NAN_PROVIDER);
+		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 
-			await provider.refreshModels!(
-				refreshContext({
-					// The pre-#15 store shape: every id persisted as a chat entry.
-					stored: storedEntry(nonChatIds.map((id) => staleChatEntry(id))) as any,
-				}),
-			);
+		await provider.refreshModels!(
+			refreshContext({
+				// The pre-#15 store shape: every id persisted as a chat entry.
+				stored: storedEntry(nonChatIds.map((id) => staleChatEntry(id))) as any,
+			}),
+		);
 
-			const models = provider.getModels() as Model<"openai-completions">[];
-			for (const id of nonChatIds) {
-				expect(models.find((m) => m.id === id)).toBeUndefined();
-			}
-		},
-	);
+		const models = provider.getModels() as Model<"openai-completions">[];
+		for (const id of nonChatIds) {
+			expect(models.find((m) => m.id === id)).toBeUndefined();
+		}
+	});
 
-	test(
-		"image models with non-chat ids are never dropped (flux-2-klein stays an image model)",
-		async () => {
-			const provider = await createNanCompatibleProvider(NAN_PROVIDER);
+	test("image models with non-chat ids are never dropped (flux-2-klein stays an image model)", async () => {
+		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 
-			await provider.refreshModels!(
-				refreshContext({
-					stored: storedEntry([]) as any,
-				}),
-			);
+		await provider.refreshModels!(
+			refreshContext({
+				stored: storedEntry([]) as any,
+			}),
+		);
 
-			const allModels = provider.getAllModels?.() ?? [];
-			const images = allModels.filter((m) => m.type === "image") as ImageModel<"nan-images">[];
-			const flux = images.find((m) => m.id === "flux-2-klein");
-			const qwenImage = images.find((m) => m.id === "qwen-image-2.1");
-			expect(flux).toBeDefined();
-			expect(qwenImage).toBeDefined();
-			// ...and they are still not chat models.
-			const chat = provider.getModels() as Model<"openai-completions">[];
-			expect(chat.find((m) => m.id === "flux-2-klein")).toBeUndefined();
-			expect(chat.find((m) => m.id === "qwen-image-2.1")).toBeUndefined();
-		},
-	);
+		const allModels = provider.getAllModels?.() ?? [];
+		const images = allModels.filter((m) => m.type === "image") as ImageModel<"nan-images">[];
+		const flux = images.find((m) => m.id === "flux-2-klein");
+		const qwenImage = images.find((m) => m.id === "qwen-image-2.1");
+		expect(flux).toBeDefined();
+		expect(qwenImage).toBeDefined();
+		// ...and they are still not chat models.
+		const chat = provider.getModels() as Model<"openai-completions">[];
+		expect(chat.find((m) => m.id === "flux-2-klein")).toBeUndefined();
+		expect(chat.find((m) => m.id === "qwen-image-2.1")).toBeUndefined();
+	});
 });

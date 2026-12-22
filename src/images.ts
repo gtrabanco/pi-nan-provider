@@ -25,11 +25,7 @@
  */
 
 import { Buffer } from "node:buffer";
-import type {
-	AssistantImages,
-	ImageModel,
-	ProviderImages,
-} from "@earendil-works/pi-ai";
+import type { AssistantImages, ImageModel, ProviderImages } from "@earendil-works/pi-ai";
 import { withProviderAttribution } from "./attribution.ts";
 
 // ── Custom API id ──────────────────────────────────────────────────────────
@@ -120,9 +116,7 @@ interface ImageCatalogSource {
  * on the membership model, the same convention the generated chat catalog
  * uses for NaN's quota-based pricing.
  */
-export function baselineImageModels(
-	source: ImageCatalogSource,
-): ImageModel<typeof NAN_IMAGE_API>[] {
+export function baselineImageModels(source: ImageCatalogSource): ImageModel<typeof NAN_IMAGE_API>[] {
 	return NAN_IMAGE_MODELS.map((model) => {
 		const entry: ImageModel<typeof NAN_IMAGE_API> = {
 			id: model.id,
@@ -152,8 +146,7 @@ export function baselineImageModels(
  * both are translated here instead of burning one of the 100 monthly image
  * requests on a guaranteed 400.
  */
-export const NAN_IMAGE_SIZE_RULE =
-	"WIDTHxHEIGHT, each side divisible by 16 and 256-1536, ratio 1:3-3:1";
+export const NAN_IMAGE_SIZE_RULE = "WIDTHxHEIGHT, each side divisible by 16 and 256-1536, ratio 1:3-3:1";
 
 /**
  * pi's provider-neutral `aspectRatio` resolved to the largest exact canvas
@@ -181,9 +174,7 @@ function gotLabel(value: unknown): string {
 /** The size-rule failure a non-WxH value raises — shared by the shape and
  * type guards so every unusable input names the same rule. */
 function sizeRuleError(value: unknown): Error {
-	return new Error(
-		`NaN image models expect size ${NAN_IMAGE_SIZE_RULE} (or "auto"), got ${gotLabel(value)}`,
-	);
+	return new Error(`NaN image models expect size ${NAN_IMAGE_SIZE_RULE} (or "auto"), got ${gotLabel(value)}`);
 }
 
 function greatestCommonDivisor(a: number, b: number): number {
@@ -209,19 +200,13 @@ export function validateNanImageSize(value: string): string {
 	// "divisible by 16" is a grid, not a multiple test: 1024x1008 (1008 = 63 × 16)
 	// sits on NaN's grid, so the rule below names it instead of rejecting it.
 	if (sides.some((side) => !Number.isInteger(side / 16))) {
-		throw new Error(
-			`NaN image models require each side of size to be divisible by 16, got "${value}"`,
-		);
+		throw new Error(`NaN image models require each side of size to be divisible by 16, got "${value}"`);
 	}
 	if (sides.some((side) => side < 256 || side > 1536)) {
-		throw new Error(
-			`NaN image models require each side of size to be between 256 and 1536, got "${value}"`,
-		);
+		throw new Error(`NaN image models require each side of size to be between 256 and 1536, got "${value}"`);
 	}
 	if (width / height < 1 / 3 || width / height > 3) {
-		throw new Error(
-			`NaN image models accept an aspect ratio between 1:3 and 3:1, got "${value}"`,
-		);
+		throw new Error(`NaN image models accept an aspect ratio between 1:3 and 3:1, got "${value}"`);
 	}
 	return `${width}x${height}`;
 }
@@ -246,9 +231,9 @@ export function nanImageSizeForAspectRatio(value: string): string {
 		}
 	}
 	throw new Error(
-		`NaN image models take no aspect ratio; supported aspectRatio values are ${Object.keys(
-			NAN_ASPECT_RATIO_SIZES,
-		).join(", ")} (got "${value}")`,
+		`NaN image models take no aspect ratio; supported aspectRatio values are ${Object.keys(NAN_ASPECT_RATIO_SIZES).join(
+			", ",
+		)} (got "${value}")`,
 	);
 }
 
@@ -316,9 +301,7 @@ function assertDecodableBase64(data: string): void {
  * non-OK responses all surface as an AssistantImages with stopReason
  * "error" (or "aborted" when the caller's signal aborted).
  */
-export function createNanImagesApi(
-	options?: CreateNanImagesApiOptions,
-): ProviderImages {
+export function createNanImagesApi(options?: CreateNanImagesApiOptions): ProviderImages {
 	const fetchImpl = options?.fetchImpl ?? globalThis.fetch;
 
 	return {
@@ -345,32 +328,20 @@ export function createNanImagesApi(
 					.map((block) => block.text)
 					.join("\n")
 					.trim();
-				const referenceImages = context.input.filter(
-					(block) => block.type === "image",
-				);
+				const referenceImages = context.input.filter((block) => block.type === "image");
 
 				if (text.length === 0 && referenceImages.length === 0) {
-					throw new Error(
-						"Image generation requires a text prompt or a reference image",
-					);
+					throw new Error("Image generation requires a text prompt or a reference image");
 				}
 
 				// Reference images need a model that accepts image input
 				// (flux-2-klein); qwen-image-2.1 is text-to-image only.
-				if (
-					referenceImages.length > 0 &&
-					!model.input.includes("image")
-				) {
-					throw new Error(
-						"Model " + model.id + " does not accept image input",
-					);
+				if (referenceImages.length > 0 && !model.input.includes("image")) {
+					throw new Error("Model " + model.id + " does not accept image input");
 				}
 
 				// ── Endpoint selection ──────────────────────────────────
-				const endpoint =
-					referenceImages.length > 0
-						? "/images/edits"
-						: "/images/generations";
+				const endpoint = referenceImages.length > 0 ? "/images/edits" : "/images/generations";
 				const url = model.baseUrl.replace(/\/+$/, "") + endpoint;
 
 				// ── Headers ─────────────────────────────────────────────
@@ -392,10 +363,7 @@ export function createNanImagesApi(
 				// endpoints; pass them through only with the right type. `size`
 				// is resolved from pi's canonical options first (validated
 				// against NaN's envelope) and from metadata.size last.
-				const metadata = (requestOptions?.metadata ?? {}) as Record<
-					string,
-					unknown
-				>;
+				const metadata = (requestOptions?.metadata ?? {}) as Record<string, unknown>;
 				const optionalFields: Record<string, string | number> = {};
 				const size = resolveNanImageSize(requestOptions);
 				if (size !== undefined) optionalFields.size = size;
@@ -454,9 +422,7 @@ export function createNanImagesApi(
 				let signal: AbortSignal | undefined;
 				if (timeoutMs) {
 					const timeoutSignal = AbortSignal.timeout(timeoutMs);
-					signal = requestOptions?.signal
-						? AbortSignal.any([timeoutSignal, requestOptions.signal])
-						: timeoutSignal;
+					signal = requestOptions?.signal ? AbortSignal.any([timeoutSignal, requestOptions.signal]) : timeoutSignal;
 				} else if (requestOptions?.signal) {
 					signal = requestOptions.signal;
 				}
@@ -479,11 +445,7 @@ export function createNanImagesApi(
 					} catch {
 						// Ignore read errors — best effort only.
 					}
-					throw new Error(
-						"NaN image request failed: HTTP " +
-							response.status +
-							(bodyText ? " " + bodyText : ""),
-					);
+					throw new Error("NaN image request failed: HTTP " + response.status + (bodyText ? " " + bodyText : ""));
 				}
 
 				// ── Parse response ──────────────────────────────────────
@@ -491,10 +453,7 @@ export function createNanImagesApi(
 					data?: Array<{ b64_json?: string }>;
 				};
 				for (const item of payload.data ?? []) {
-					if (
-						typeof item.b64_json === "string" &&
-						item.b64_json.length > 0
-					) {
+					if (typeof item.b64_json === "string" && item.b64_json.length > 0) {
 						base.output.push({
 							type: "image",
 							data: item.b64_json,
@@ -508,10 +467,8 @@ export function createNanImagesApi(
 
 				return base;
 			} catch (error) {
-				base.stopReason =
-					requestOptions?.signal?.aborted === true ? "aborted" : "error";
-				base.errorMessage =
-					error instanceof Error ? error.message : String(error);
+				base.stopReason = requestOptions?.signal?.aborted === true ? "aborted" : "error";
+				base.errorMessage = error instanceof Error ? error.message : String(error);
 				return base;
 			}
 		},
@@ -541,19 +498,10 @@ function sniffImageMimeType(base64: string): string {
 			bytes[i] = decoded.charCodeAt(i);
 		}
 
-		if (
-			bytes[0] === 0x89 &&
-			bytes[1] === 0x50 &&
-			bytes[2] === 0x4e &&
-			bytes[3] === 0x47
-		) {
+		if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
 			return "image/png";
 		}
-		if (
-			bytes[0] === 0xff &&
-			bytes[1] === 0xd8 &&
-			bytes[2] === 0xff
-		) {
+		if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
 			return "image/jpeg";
 		}
 		if (

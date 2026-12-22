@@ -14,20 +14,20 @@ stale is republished, not kept beside the old one.
 
 ## The table
 
-| id | pattern | measured | issue |
-|---|---|---|---|
-| P1 | lazy evidence: fingerprint or serialize only when a consumer fires | per-turn wrapper, 562k tokens: 185.6 → 46.9 ms; ~200k tokens: 80.7 → 40.3 ms | #64 |
-| P2 | memoize a pure per-request value by object identity | two guards, one serialization per request instead of two | #64 |
-| P3 | measure bytes natively instead of copying them | `Buffer.byteLength` replaces a per-call `TextEncoder` copy | #64 |
-| P4 | decode base64 natively, keep `atob` as the validator | 2 MiB payload: ~190 ms → ~1 ms including validation | #66 |
-| P5 | stop extracting from a stream once the terminal fields are captured | per-chunk extraction ends at the first `finish_reason` | #64 |
-| P6 | index instead of scanning; group once instead of per row | 4 800 turns × 19 200 attempt rows: 689 → 211 ms | #67 |
-| P7 | one composition pass per served set; return the provider's own array | one resolution per `getModels()`, no allocation when nothing changes | #65 |
-| P8 | compact a sidecar below its cap so the next append is cheap | a compact cost 253–1003 ms per record once the file hit its cap | #77 |
-| P9 | a retry loop needs a breaker that cannot re-arm itself | 13 consecutive ~600 s attempts (~2 h) before the breaker existed | #63 |
-| P10 | one helper per concern; rounding stays at the call site | four `isObject` copies and two separator patterns collapsed to two modules | #68 |
-| P11 | the fused pass was measured and rejected | shipped 0.30–0.52 ms; fused delta −22 % … +17 % and slower on array-heavy | #69 |
-| P12 | an estimator was blamed for a payload defect | the 3.47 divisor over-estimates by 11.4 %; the wedge was an empty tool-call id | #52 |
+| id  | pattern                                                              | measured                                                                       | issue |
+| --- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----- |
+| P1  | lazy evidence: fingerprint or serialize only when a consumer fires   | per-turn wrapper, 562k tokens: 185.6 → 46.9 ms; ~200k tokens: 80.7 → 40.3 ms   | #64   |
+| P2  | memoize a pure per-request value by object identity                  | two guards, one serialization per request instead of two                       | #64   |
+| P3  | measure bytes natively instead of copying them                       | `Buffer.byteLength` replaces a per-call `TextEncoder` copy                     | #64   |
+| P4  | decode base64 natively, keep `atob` as the validator                 | 2 MiB payload: ~190 ms → ~1 ms including validation                            | #66   |
+| P5  | stop extracting from a stream once the terminal fields are captured  | per-chunk extraction ends at the first `finish_reason`                         | #64   |
+| P6  | index instead of scanning; group once instead of per row             | 4 800 turns × 19 200 attempt rows: 689 → 211 ms                                | #67   |
+| P7  | one composition pass per served set; return the provider's own array | one resolution per `getModels()`, no allocation when nothing changes           | #65   |
+| P8  | compact a sidecar below its cap so the next append is cheap          | a compact cost 253–1003 ms per record once the file hit its cap                | #77   |
+| P9  | a retry loop needs a breaker that cannot re-arm itself               | 13 consecutive ~600 s attempts (~2 h) before the breaker existed               | #63   |
+| P10 | one helper per concern; rounding stays at the call site              | four `isObject` copies and two separator patterns collapsed to two modules     | #68   |
+| P11 | the fused pass was measured and rejected                             | shipped 0.30–0.52 ms; fused delta −22 % … +17 % and slower on array-heavy      | #69   |
+| P12 | an estimator was blamed for a payload defect                         | the 3.47 divisor over-estimates by 11.4 %; the wedge was an empty tool-call id | #52   |
 
 ## The rows
 
@@ -48,7 +48,7 @@ const fingerprint = fingerprintPayload(previous.payload);
 ```
 
 Measured in issue #64: 185.6 → 46.9 ms per turn at 562k tokens, and 9.63 → 2.00
-MB of cold-turn RSS growth. Keep the *reference* cheap and the *work* lazy; a
+MB of cold-turn RSS growth. Keep the _reference_ cheap and the _work_ lazy; a
 lazy thunk that captures a fresh copy is not lazy.
 
 ### P2 — Memoization by object identity
@@ -101,8 +101,8 @@ put (P12).
 new Uint8Array(Uint8Array.from(atob(data), (c) => c.charCodeAt(0)));
 
 // after: decode natively, validate with the API whose acceptance is the contract
-atob(data);                                  // throws DOMException on anything the old path refused
-const bytes = Buffer.from(data, "base64");   // ~190 ms → ~1 ms at 2 MiB
+atob(data); // throws DOMException on anything the old path refused
+const bytes = Buffer.from(data, "base64"); // ~190 ms → ~1 ms at 2 MiB
 ```
 
 The validator is not decoration: `Buffer.from(…, "base64")` silently skips
@@ -160,7 +160,7 @@ comparison:
 const catalogBuilt = new WeakMap<object, number>();
 
 export function isCatalogCurrent(model: object): boolean {
-	return catalogBuilt.get(model) === liveCapsGeneration;   // a caps change re-applies
+	return catalogBuilt.get(model) === liveCapsGeneration; // a caps change re-applies
 }
 ```
 
@@ -225,7 +225,7 @@ to ship it.
 
 A session wedged on NaN's generic 400 for two hours, and the first conclusion was
 "the token estimator under-counts". Measured: the real ratio was 3.867 bytes per
-token, so the 3.47 divisor *over*-estimates by 11.4 %, and the proposed ÷2.0
+token, so the 3.47 divisor _over_-estimates by 11.4 %, and the proposed ÷2.0
 would have fabricated 1,085,214 tokens for a request at 53.5 % of the window.
 
 The actual defect was on the wire: an announced tool call with an empty id and an
@@ -244,24 +244,24 @@ before moving it.
   never re-pin on suspicion.
 - **A cache signature was not the wedge** (P12).
 - **A "2x faster" folklore did not transfer**: the upstream perf catalogue this
-  skill is ported from measured `readFileSync(path, "utf8")` *faster* than the
+  skill is ported from measured `readFileSync(path, "utf8")` _faster_ than the
   Buffer form, and `+=` in a loop faster than `push` + `join`, on both engines.
   Neither is asserted here as a rule, because this package does not read files in
   a hot path and its string building is not the budget.
 
 ## Evidence index
 
-| figure | where it is recorded |
-|---|---|
-| per-turn wrapper, RSS, lazy fingerprint, `WeakMap` memo, early exit | `AGENTS.md`, issue #64 bullet; harness `bench/issue-64-per-turn-serialization/bench.ts` |
-| base64 decode and validator | `AGENTS.md`, issue #66 bullet; `src/images.ts` comment at the decode site |
-| debug-report indexing | `AGENTS.md`, issue #67 bullet; `test/issue-67-debug-report-indexing.test.ts` |
-| served-set composition | `AGENTS.md`, issue #65 bullet; `test/issue-65-served-set-pipeline.test.ts` |
-| sidecar watermark | `AGENTS.md`, issue #77 bullet; `test/issue-77-sidecar-compaction.test.ts` |
-| circuit breaker | `AGENTS.md`, issue #63 bullet; `test/issue-63-reasoning-only-circuit-breaker.test.ts`; harnesses `bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs` (writes both trees' messages) and `bench/issue-63-reasoning-only-circuit-breaker/diff-guard-compare.mjs` (diffs shape and class) |
-| shared helpers and rounding | `AGENTS.md`, issue #68 bullet; `test/issue-68-shared-helpers.test.ts` |
-| fused-pass refutation | `AGENTS.md`, issue #69 bullet; `docs/fix/issue-69-sanitizer-single-pass/SPEC.md` |
-| estimator vs payload defect | `AGENTS.md`, issue #52 bullet; `test/issue-52-empty-tool-call-ids.test.ts` |
+| figure                                                              | where it is recorded                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| per-turn wrapper, RSS, lazy fingerprint, `WeakMap` memo, early exit | `AGENTS.md`, issue #64 bullet; harness `bench/issue-64-per-turn-serialization/bench.ts`                                                                                                                                                                                                          |
+| base64 decode and validator                                         | `AGENTS.md`, issue #66 bullet; `src/images.ts` comment at the decode site                                                                                                                                                                                                                        |
+| debug-report indexing                                               | `AGENTS.md`, issue #67 bullet; `test/issue-67-debug-report-indexing.test.ts`                                                                                                                                                                                                                     |
+| served-set composition                                              | `AGENTS.md`, issue #65 bullet; `test/issue-65-served-set-pipeline.test.ts`                                                                                                                                                                                                                       |
+| sidecar watermark                                                   | `AGENTS.md`, issue #77 bullet; `test/issue-77-sidecar-compaction.test.ts`                                                                                                                                                                                                                        |
+| circuit breaker                                                     | `AGENTS.md`, issue #63 bullet; `test/issue-63-reasoning-only-circuit-breaker.test.ts`; harnesses `bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs` (writes both trees' messages) and `bench/issue-63-reasoning-only-circuit-breaker/diff-guard-compare.mjs` (diffs shape and class) |
+| shared helpers and rounding                                         | `AGENTS.md`, issue #68 bullet; `test/issue-68-shared-helpers.test.ts`                                                                                                                                                                                                                            |
+| fused-pass refutation                                               | `AGENTS.md`, issue #69 bullet; `docs/fix/issue-69-sanitizer-single-pass/SPEC.md`                                                                                                                                                                                                                 |
+| estimator vs payload defect                                         | `AGENTS.md`, issue #52 bullet; `test/issue-52-empty-tool-call-ids.test.ts`                                                                                                                                                                                                                       |
 
 ## Re-measuring
 

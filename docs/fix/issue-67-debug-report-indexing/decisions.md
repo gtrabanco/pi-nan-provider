@@ -39,7 +39,7 @@ The test pins the call shape so the refactor cannot drift into it.
 
 ## D-67-03 — The anomaly bucket is still read per row
 
-S10 forbids the per-row *scan*. Grouping the window-filtered anomalies once by
+S10 forbids the per-row _scan_. Grouping the window-filtered anomalies once by
 `model` + `date` and mapping each row's own bucket keeps the old per-row
 `{kind, detected_at}` object shape (fresh objects, file order) while removing
 the O(rows × anomalies) walk. Reusing the bucket array object itself would

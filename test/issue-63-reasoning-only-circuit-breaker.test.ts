@@ -93,9 +93,7 @@ function makeStream(
 	spec: AttemptSpec,
 	options: StreamOptions | undefined,
 ): AssistantMessageEventStream {
-	const emit = options?.onProviderStreamEvent as
-		| ((chunk: unknown, model?: unknown) => unknown)
-		| undefined;
+	const emit = options?.onProviderStreamEvent as ((chunk: unknown, model?: unknown) => unknown) | undefined;
 	if (emit && spec.marker) {
 		// The guard's chained hook sets its per-stream flag synchronously.
 		void emit({ nan_truncation: { reason: "reasoning_only_stream" } }, undefined);
@@ -374,7 +372,11 @@ describe("external-verify correction: /nan-debug recognizes the breaker message 
 				model: MODEL_A,
 				content: [],
 				usage: {
-					input: 421000, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 23612,
+					input: 421000,
+					output: 0,
+					cacheRead: 0,
+					cacheWrite: 0,
+					reasoning: 23612,
 					totalTokens: 444612,
 					cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 				},
@@ -409,7 +411,13 @@ describe("external-verify correction: /nan-debug recognizes the breaker message 
 			writeFileSync(
 				join(dir, "2026-12-08T10-00-00-000Z_a.jsonl"),
 				`${[
-					JSON.stringify({ type: "session", version: 3, id: "a", cwd: "/home/agent/p", timestamp: "2026-12-08T09:59:00.000Z" }),
+					JSON.stringify({
+						type: "session",
+						version: 3,
+						id: "a",
+						cwd: "/home/agent/p",
+						timestamp: "2026-12-08T09:59:00.000Z",
+					}),
 					assistantLine(retryable, "chatcmpl-retryable"),
 					assistantLine(breaker, "chatcmpl-breaker"),
 				].join("\n")}\n`,

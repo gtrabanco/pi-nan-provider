@@ -19,12 +19,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	clampThinkingLevel,
-	getSupportedThinkingLevels,
-	normalizeContext,
-	type Model,
-} from "@earendil-works/pi-ai";
+import { clampThinkingLevel, getSupportedThinkingLevels, normalizeContext, type Model } from "@earendil-works/pi-ai";
 import { mergeLiveWithGenerated, toModel } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
@@ -76,7 +71,7 @@ function capturingGateway() {
 		const chunks = [
 			'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":null}]}\n\n',
 			'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"test","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n',
-			'data: [DONE]\n\n',
+			"data: [DONE]\n\n",
 		];
 		return new Response(
 			new ReadableStream({
@@ -174,7 +169,13 @@ describe("2026-11-17 — documented limits replace the stale 32,768 default", ()
 	const DOCUMENTED = [
 		// id, contextWindow, maxTokens, input, maxTokensField
 		{ id: "hy4", contextWindow: 1_000_000, maxTokens: 64_000, input: ["text", "image"], field: "max_tokens" },
-		{ id: "kimi-k3.1-pro", contextWindow: 1_048_576, maxTokens: 1_048_576, input: ["text", "image"], field: "max_tokens" },
+		{
+			id: "kimi-k3.1-pro",
+			contextWindow: 1_048_576,
+			maxTokens: 1_048_576,
+			input: ["text", "image"],
+			field: "max_tokens",
+		},
 		{ id: "deepseek-v4-pro", contextWindow: 1_048_576, maxTokens: 393_216, input: ["text"], field: "max_tokens" },
 		{ id: "qwen3.8-max", contextWindow: 1_000_000, maxTokens: 131_072, input: ["text", "image"], field: "max_tokens" },
 		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_000, input: ["text", "image"], field: "max_tokens" },
@@ -235,15 +236,7 @@ describe("2026-11-17 — documented limits replace the stale 32,768 default", ()
 	test("qwen3.6 and gemma4 declare the documented ladder including xhigh", () => {
 		for (const id of ["qwen3.6", "gemma4"]) {
 			const entry = byId.get(id);
-			expect(entry!.reasoningEffortValues, id).toEqual([
-				"none",
-				"minimal",
-				"low",
-				"medium",
-				"high",
-				"xhigh",
-				"max",
-			]);
+			expect(entry!.reasoningEffortValues, id).toEqual(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 			expect(entry!.thinkingLevelMap?.off, id).toBe("none");
 		}
 	});
@@ -282,14 +275,7 @@ describe("2026-11-17 — reasoning control reaches the wire", () => {
 		test(`${id} sends no reasoning_effort (outside the documented contract)`, async () => {
 			const model = modelFor(id);
 			expect(model.thinkingLevelMap?.off).toBeUndefined();
-			expect(byId.get(id)!.reasoningEffortValues).toEqual([
-				"minimal",
-				"low",
-				"medium",
-				"high",
-				"xhigh",
-				"max",
-			]);
+			expect(byId.get(id)!.reasoningEffortValues).toEqual(["minimal", "low", "medium", "high", "xhigh", "max"]);
 
 			const gateway = capturingGateway();
 			await runTurn(model, gateway);
@@ -351,15 +337,7 @@ describe("2026-11-17 — xhigh and max are selectable where the docs document th
 	for (const id of DOCUMENTED_DEEP) {
 		test(`${id} exposes xhigh and max, and the wire carries them`, async () => {
 			const model = modelFor(id);
-			expect(getSupportedThinkingLevels(model)).toEqual([
-				"off",
-				"minimal",
-				"low",
-				"medium",
-				"high",
-				"xhigh",
-				"max",
-			]);
+			expect(getSupportedThinkingLevels(model)).toEqual(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 			expect(clampThinkingLevel(model, "max")).toBe("max");
 			expect(clampThinkingLevel(model, "xhigh")).toBe("xhigh");
 
@@ -378,15 +356,7 @@ describe("2026-11-17 — xhigh and max are selectable where the docs document th
 	for (const id of NAN_GENERATED_MODELS.map((entry) => entry.id)) {
 		test(`${id} exposes off…max and clamps max to max`, () => {
 			const model = modelFor(id);
-			expect(getSupportedThinkingLevels(model)).toEqual([
-				"off",
-				"minimal",
-				"low",
-				"medium",
-				"high",
-				"xhigh",
-				"max",
-			]);
+			expect(getSupportedThinkingLevels(model)).toEqual(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 			expect(clampThinkingLevel(model, "max")).toBe("max");
 		});
 	}

@@ -31,26 +31,50 @@ const { gatewayPairFromChunk, fingerprintPayload, createCacheAnomalyFileSink } =
 const { sanitizeOpenAICompatPayload } = (await imp("src/openai-compat-sanitizer.ts")) as any;
 const { createResponseRayFileSink } = (await imp("src/response-rays.ts")) as any;
 const { createHttpAttemptFileSink, readHttpAttempts } = (await imp("src/http-attempts.ts")) as any;
-const { createMidConvoCollapseFileSink } = (await imp(
-	"src/mid-convo-system.ts",
-)) as any;
+const { createMidConvoCollapseFileSink } = (await imp("src/mid-convo-system.ts")) as any;
 const { wrapApiForStrictSanitization } = (await imp("src/provider-factory.ts")) as any;
 
 const out: Record<string, unknown> = {};
 
 // ── A. usage: formatCount (trunc + separators) ────────────────────────────
-const NUMBERS = [0, 1, 999, 1000, 1234, 1234.0, 1234.9, 999999, 1000000, 123456789, -1, -999, -1234, -1234.7, 0.4, 1e21, NaN, Infinity];
+const NUMBERS = [
+	0,
+	1,
+	999,
+	1000,
+	1234,
+	1234.0,
+	1234.9,
+	999999,
+	1000000,
+	123456789,
+	-1,
+	-999,
+	-1234,
+	-1234.7,
+	0.4,
+	1e21,
+	NaN,
+	Infinity,
+];
 out.formatCount = NUMBERS.map((n) => `${String(n)} => ${formatCount(n)}`);
 
 // ── B. debug report: formatInt column + isObject on metadata/rows ─────────
 mkdirSync(process.env.PI_CODING_AGENT_DIR!, { recursive: true });
 const sessionsDir = join(process.env.PI_CODING_AGENT_DIR!, "sessions", "--home-agent-projects-client-acme--");
 mkdirSync(sessionsDir, { recursive: true });
-const turn = (message: Record<string, unknown>, timestamp: string) => JSON.stringify({ type: "message", timestamp, message });
+const turn = (message: Record<string, unknown>, timestamp: string) =>
+	JSON.stringify({ type: "message", timestamp, message });
 writeFileSync(
 	join(sessionsDir, "2026-11-24T09-59-00-000Z_a.jsonl"),
 	[
-		JSON.stringify({ type: "session", version: 3, id: "a", cwd: "/home/agent/projects/client/acme", timestamp: "2026-11-24T09:59:00.000Z" }),
+		JSON.stringify({
+			type: "session",
+			version: 3,
+			id: "a",
+			cwd: "/home/agent/projects/client/acme",
+			timestamp: "2026-11-24T09:59:00.000Z",
+		}),
 		JSON.stringify({ type: "message", message: { role: "user", content: "probe prompt" } }),
 		turn(
 			{
@@ -111,7 +135,10 @@ const CHUNKS: unknown[] = [
 	"text",
 	7,
 ];
-out.gatewayPair = CHUNKS.map((chunk) => ({ input: JSON.stringify(chunk) ?? "undefined", pair: gatewayPairFromChunk(chunk) }));
+out.gatewayPair = CHUNKS.map((chunk) => ({
+	input: JSON.stringify(chunk) ?? "undefined",
+	pair: gatewayPairFromChunk(chunk),
+}));
 out.fingerprints = CHUNKS.map((chunk) => fingerprintPayload(chunk));
 
 // ── D. sanitizer: isPlainObject still rejects arrays ─────────────────────
@@ -171,16 +198,24 @@ out.sinkBytes = Object.fromEntries(
 );
 out.sinkReaders = {
 	attempts: readHttpAttempts(sinkFiles.httpAttempts.path).length,
-	midConvo: readFileSync(sinkFiles.midConvo.path, "utf8").split("\n").filter((line) => line.length > 0).length,
+	midConvo: readFileSync(sinkFiles.midConvo.path, "utf8")
+		.split("\n")
+		.filter((line) => line.length > 0).length,
 };
 
 // ── F. provider-factory: the two isObject users on the request path ─────
 const captured: string[] = [];
 const fakeApi = {
-	stream: async (_model: unknown, _context: unknown, options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> }) =>
-		options.onPayload?.({ messages: [] }, _model),
-	streamSimple: async (_model: unknown, _context: unknown, options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> }) =>
-		options.onPayload?.({ messages: [] }, _model),
+	stream: async (
+		_model: unknown,
+		_context: unknown,
+		options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> },
+	) => options.onPayload?.({ messages: [] }, _model),
+	streamSimple: async (
+		_model: unknown,
+		_context: unknown,
+		options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> },
+	) => options.onPayload?.({ messages: [] }, _model),
 } as never;
 const wrapped = wrapApiForStrictSanitization(fakeApi) as unknown as {
 	stream(model: unknown, context: unknown, options?: Record<string, unknown>): Promise<unknown>;
@@ -212,9 +247,13 @@ for (const model of MODELS) {
 	captured.push(JSON.stringify(await wrapped.streamSimple(model, {}, {})));
 	captured.push(
 		JSON.stringify(
-			await wrapped.streamSimple(model, {}, {
-				onPayload: async (payload: unknown) => ({ ...(payload as object), userTouched: true }),
-			}),
+			await wrapped.streamSimple(
+				model,
+				{},
+				{
+					onPayload: async (payload: unknown) => ({ ...(payload as object), userTouched: true }),
+				},
+			),
 		),
 	);
 }

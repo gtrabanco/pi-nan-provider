@@ -112,32 +112,44 @@ function anomalyRecord(detectedAt: string, cfRays: [string, string]): CacheAnoma
 
 function fixtureAgentDir(): { agentDir: string; sessionA: string; sessionB: string } {
 	const agentDir = scratch();
-	const sessionA = writeSession(agentDir, "--home-agent-project--", "2026-11-10T10-00-00-000Z_a.jsonl", "/home/agent/project", [
-		{ model: "qwen3.8-flash", input: 100, output: 10, cacheRead: 50, total: 160, responseId: "chatcmpl-1" },
-		{
-			model: "qwen3.8-flash",
-			input: 200,
-			output: 0,
-			cacheRead: 0,
-			total: 200,
-			stopReason: "error",
-			responseId: "chatcmpl-2",
-			errorMessage:
-				"NaN timed out the stream before any answer content (reasoning-only stream guard: the 420 s / 45,000-reasoning-character limit).",
-		},
-	]);
-	const sessionB = writeSession(agentDir, "--home-agent-project--", "2026-11-11T11-00-00-000Z_b.jsonl", "/home/agent/project", [
-		{ model: "glm5.3-flash", input: 300, output: 30, cacheRead: 0, total: 330, responseId: null },
-		{
-			model: "glm5.3-flash",
-			input: 400,
-			output: 0,
-			total: 400,
-			stopReason: "error",
-			responseId: "chatcmpl-4",
-			errorMessage: "Invalid request. Check your request parameters.",
-		},
-	]);
+	const sessionA = writeSession(
+		agentDir,
+		"--home-agent-project--",
+		"2026-11-10T10-00-00-000Z_a.jsonl",
+		"/home/agent/project",
+		[
+			{ model: "qwen3.8-flash", input: 100, output: 10, cacheRead: 50, total: 160, responseId: "chatcmpl-1" },
+			{
+				model: "qwen3.8-flash",
+				input: 200,
+				output: 0,
+				cacheRead: 0,
+				total: 200,
+				stopReason: "error",
+				responseId: "chatcmpl-2",
+				errorMessage:
+					"NaN timed out the stream before any answer content (reasoning-only stream guard: the 420 s / 45,000-reasoning-character limit).",
+			},
+		],
+	);
+	const sessionB = writeSession(
+		agentDir,
+		"--home-agent-project--",
+		"2026-11-11T11-00-00-000Z_b.jsonl",
+		"/home/agent/project",
+		[
+			{ model: "glm5.3-flash", input: 300, output: 30, cacheRead: 0, total: 330, responseId: null },
+			{
+				model: "glm5.3-flash",
+				input: 400,
+				output: 0,
+				total: 400,
+				stopReason: "error",
+				responseId: "chatcmpl-4",
+				errorMessage: "Invalid request. Check your request parameters.",
+			},
+		],
+	);
 	// Out-of-window session: must not contribute a row.
 	writeSession(agentDir, "--home-agent-project--", "2026-10-01T10-00-00-000Z_old.jsonl", "/home/agent/project", [
 		{ model: "qwen3.6" },
@@ -230,7 +242,9 @@ describe("issue #35 — report rows and metadata", () => {
 		const rendered = renderDebugReport(report);
 		expect(rendered.preview).toContain("nan-debug report — 2026-11-10 → 2026-11-11 (window: 2d)");
 		expect(rendered.preview).toContain("sessions: 2 · turns: 4 · models: 2");
-		expect(rendered.preview).toContain("anomalies: 1 duplicate id/created pairs · 1 reasoning-only stream · 0 context overflow");
+		expect(rendered.preview).toContain(
+			"anomalies: 1 duplicate id/created pairs · 1 reasoning-only stream · 0 context overflow",
+		);
 		expect(rendered.preview).toContain("prompt/response bytes collected");
 		// Issue #49: the emit target is the emission-timestamped zip.
 		expect(rendered.preview).toContain("Run with --emit to write nan-debug-report-<timestamp>.zip");
@@ -270,7 +284,11 @@ describe("issue #35 — report rows and metadata", () => {
 		// Opt-in: `sessions/` carries the window-filtered raw transcripts (the
 		// 2026-10-01 fixture session stays out), with only the `cwd` header hashed.
 		const withPrompts = renderDebugReport(report, join(agentDir, "sessions"), { includePrompts: true });
-		expect(Object.keys(withPrompts.files).filter((name) => name.startsWith("sessions/")).sort()).toEqual([
+		expect(
+			Object.keys(withPrompts.files)
+				.filter((name) => name.startsWith("sessions/"))
+				.sort(),
+		).toEqual([
 			"sessions/--home-agent-project--/2026-11-10T10-00-00-000Z_a.jsonl",
 			"sessions/--home-agent-project--/2026-11-11T11-00-00-000Z_b.jsonl",
 		]);

@@ -48,9 +48,7 @@ describe("estimateRequestTokens", () => {
 		const tools = [{ name: "bash", description: "t".repeat(3_470) }];
 
 		const raw = estimateRequestTokens({ systemPrompt, messages, tools } as never);
-		const normalized = estimateRequestTokens(
-			normalizeContext({ systemPrompt, messages, tools } as never),
-		);
+		const normalized = estimateRequestTokens(normalizeContext({ systemPrompt, messages, tools } as never));
 
 		// Must be > 0 (not empty) and must never under-count.
 		expect(normalized).toBeGreaterThan(0);
@@ -89,9 +87,7 @@ describe("estimateRequestTokens", () => {
 		const cjkChars = cjkJson.length;
 		expect(cjkBytes).toBeGreaterThan(cjkChars);
 		expect(estimateRequestTokens(cjk as never)).toBe(Math.ceil(cjkBytes / ESTIMATED_BYTES_PER_TOKEN));
-		expect(estimateRequestTokens(cjk as never)).toBeGreaterThan(
-			Math.ceil(cjkChars / ESTIMATED_BYTES_PER_TOKEN),
-		);
+		expect(estimateRequestTokens(cjk as never)).toBeGreaterThan(Math.ceil(cjkChars / ESTIMATED_BYTES_PER_TOKEN));
 	});
 
 	test("returns 0 for an empty or unserializable context instead of over-claiming", () => {

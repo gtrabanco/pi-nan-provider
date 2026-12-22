@@ -189,10 +189,7 @@ describe("pi-ai 1.7.0 contract — legacy thinking signatures still replay", () 
 	test("NaN's own streamed reasoning keeps a plain field signature", async () => {
 		const fetchImpl = (async () =>
 			streamResponse(
-				sseBody([
-					{ role: "assistant", reasoning_content: "thinking..." },
-					{ content: "done" },
-				]),
+				sseBody([{ role: "assistant", reasoning_content: "thinking..." }, { content: "done" }]),
 			)) as unknown as typeof fetch;
 
 		const result = await runTurn(modelFor("qwen3.6"), { fetch: fetchImpl });
@@ -302,10 +299,12 @@ describe("pi-ai 1.7.0 contract — the maxTokens budget is an entry-point fact",
 		// maxTokens = clampMaxTokensToContext(model, context, model.maxTokens).
 		// The budget is always on the wire through this entry, bounded by the
 		// room left in the context window — the README's clamp sentence.
-		await provider.streamSimple(model, context, {
-			apiKey: "sk-test",
-			fetch: fetchImpl,
-		}).result();
+		await provider
+			.streamSimple(model, context, {
+				apiKey: "sk-test",
+				fetch: fetchImpl,
+			})
+			.result();
 		const budget = (body.max_tokens ?? body.max_completion_tokens) as number;
 		expect(model.maxTokens).toBe(1_048_576);
 		expect(typeof budget).toBe("number");

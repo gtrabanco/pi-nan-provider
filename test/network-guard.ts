@@ -17,8 +17,7 @@ const originalFetch = globalThis.fetch;
 
 globalThis.fetch = (async (...args: Parameters<typeof fetch>): Promise<Response> => {
 	const input = args[0];
-	const url =
-		typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
+	const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input as Request).url;
 	throw new Error(
 		`[test-network-guard] Refusing a real network call to ${url}. ` +
 			"Inject fetchImpl/options.fetch or use a local fixture — the test suite must never hit live endpoints.",

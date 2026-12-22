@@ -92,14 +92,14 @@ Evidence run by the verifier (every command executed on this clone,
   (a) anchor present + no `import.meta.resolve` in the runtime → typed
   error (the third D-90-01 failure mode, no shipped test covers it);
   (b) anchored resolve returning `undefined` → typed error; (c) no-anchor
-  + successful resolve → exactly one warning naming the specifier;
-  (d) anchor present + resolver throwing + a `fallback` that WOULD succeed
-  → throw with the fallback never invoked (S5's "only in the no-anchor
-  branch" holds even against a tempting fallback); (e) success control
-  returns the anchored URL verbatim with zero warnings; (f)
-  `hostAnchorUrl("sessiond.js")` → a `file:///tmp/...` URL (relative
-  entrypoints resolve against cwd — consistent with `pathToFileURL`
-  semantics, no defect).
+  - successful resolve → exactly one warning naming the specifier;
+    (d) anchor present + resolver throwing + a `fallback` that WOULD succeed
+    → throw with the fallback never invoked (S5's "only in the no-anchor
+    branch" holds even against a tempting fallback); (e) success control
+    returns the anchored URL verbatim with zero warnings; (f)
+    `hostAnchorUrl("sessiond.js")` → a `file:///tmp/...` URL (relative
+    entrypoints resolve against cwd — consistent with `pathToFileURL`
+    semantics, no defect).
 - Node v26.13.0 parity for PE-005 / the module header's "Known bound":
   without `--experimental-import-meta-resolve` the resolver's parent
   argument is silently ignored (an anchor inside the project tree did not
@@ -121,8 +121,8 @@ Evidence run by the verifier (every command executed on this clone,
   not VERIFIED.
 - Docs validators (O6): `rg -c "#90" AGENTS.md` → 1 (the #8 bullet,
   dated 2026-12-11 with the reversal reason); `rg -c
-  "issue-90-loader-anchor-failure" test/decisions.md` → 1; `rg -c
-  "issues/90" README.md README.es.md` → 1/1 (line 104 in each);
+"issue-90-loader-anchor-failure" test/decisions.md` → 1; `rg -c
+"issues/90" README.md README.es.md` → 1/1 (line 104 in each);
   heading-parity diff → exit 0; both README badges read `version-1.9.3`.
   The CHANGELOG 1.9.3 entry exists under the already-open `[1.9.3]`
   section — correct for S2's "ships inside the unpublished 1.9.3".
@@ -138,19 +138,20 @@ host, or re-baseline the budget. Corrections and that decision belong to
 the owner / `/aw-local-apply`; this session changes nothing.
 
 ---
+
 ↳ triaged 2026-12-11 (correction batch 2, owner `Arregla 1, 2 y 4, ignora 4`):
-  advisory 1 fixed — the O8 timeout correction plus a quiet-window measurement
-  close O7/S11 (best of 6 runs 2.99–3.40 s at load ≤ 1.5, 859 pass / 0 fail;
-  O7 → `verified`, evidence in both the #90 and #77 SPECs); advisory 2 fixed —
-  the #94 installed-tree tests now guard on `node_modules/typebox` being a
-  real, in-tree copy (realpath check), so archive/symlinked scratch trees skip
-  them visibly instead of failing (O11); advisory 3 stands as documented
-  design (D-90-02), no action; the concurrent-revert incident got the
-  `AGENTS.md` `## Concurrent sessions on one checkout` rule (O12).
+advisory 1 fixed — the O8 timeout correction plus a quiet-window measurement
+close O7/S11 (best of 6 runs 2.99–3.40 s at load ≤ 1.5, 859 pass / 0 fail;
+O7 → `verified`, evidence in both the #90 and #77 SPECs); advisory 2 fixed —
+the #94 installed-tree tests now guard on `node_modules/typebox` being a
+real, in-tree copy (realpath check), so archive/symlinked scratch trees skip
+them visibly instead of failing (O11); advisory 3 stands as documented
+design (D-90-02), no action; the concurrent-revert incident got the
+`AGENTS.md` `## Concurrent sessions on one checkout` rule (O12).
 ↳ re-triaged 2026-12-11 (owner S6: `Quería decir, arregla 1, 2 y 3. Ignora el
   error 4`): advisory 3 fixed — the anchor-absent notice's default sink moved
-  from `console.warn` to `console.log` (stdout, never stderr; the S4
-  never-silent contract and the injected seam are untouched, 14/14 corpus,
-  live probe confirms stderr empty). The O12 AGENTS.md concurrent-session
-  rule shipped under the misread A3 was reverted; finding 4 stays ignored by
-  owner decision, its incident record remains as history.
+from `console.warn` to `console.log` (stdout, never stderr; the S4
+never-silent contract and the injected seam are untouched, 14/14 corpus,
+live probe confirms stderr empty). The O12 AGENTS.md concurrent-session
+rule shipped under the misread A3 was reverted; finding 4 stays ignored by
+owner decision, its incident record remains as history.

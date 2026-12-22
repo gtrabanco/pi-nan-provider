@@ -11,7 +11,7 @@ Thanks for contributing! Read [`AGENTS.md`](AGENTS.md) first — it contains the
 - **Every agent-authored text is in scope**, including the PR/issue bodies the agent composes while applying a change, not only standalone comments. Before posting any forge text, check the sign-off is present as part of the same gate as tests/typecheck; an agent session that posts unsigned forge content is a verification failure.
 - **Provenance stays decidable**: when an agent session publishes forge content, the session log records whether the text was agent-autonomous or the owner's own words pasted unchanged (the only exception to the sign-off).
 
-Full policy is in [`AGENTS.md`](AGENTS.md) under *AI-generated content must be signed*.
+Full policy is in [`AGENTS.md`](AGENTS.md) under _AI-generated content must be signed_.
 
 ## Setup
 
@@ -33,7 +33,7 @@ The upstream contracts this package must follow live in pi's own docs (`docs/cus
    bun test && bun run typecheck
    ```
    The same gate runs automatically before every `git push` — see the
-   *Pre-push gate* section below.
+   _Pre-push gate_ section below.
 4. If you touched `scripts/generate-models.ts` or catalog-related logic, regenerate and commit the catalog:
    ```bash
    bun run generate-models
@@ -74,12 +74,12 @@ cost when this gate was added (issue #77); the budget rule lives in AGENTS.md.
 
 Every PR that changes code **must** bump `package.json`'s version in the same PR; CI only publishes when the version changed. The policy lives in `AGENTS.md`; the short version:
 
-| Change | Bump |
-|---|---|
-| Docs, comments, catalog regeneration with identical values | PATCH |
-| New feature (new provider, new MCP tool, new env var, new config option) | MINOR |
+| Change                                                                                    | Bump                                                        |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Docs, comments, catalog regeneration with identical values                                | PATCH                                                       |
+| New feature (new provider, new MCP tool, new env var, new config option)                  | MINOR                                                       |
 | Breaking change (renamed config, changed env var semantics, removed model/field/behavior) | MINOR while `0.x` (announced in the PR), MAJOR from `1.0.0` |
-| Fixes | PATCH |
+| Fixes                                                                                     | PATCH                                                       |
 
 ## Pull requests
 

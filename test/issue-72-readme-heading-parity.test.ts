@@ -39,9 +39,7 @@ describe("issue #72 — README EN↔ES heading parity", () => {
 	});
 
 	test("AGENTS.md documents the level-only form in rule 3", () => {
-		expect(read("AGENTS.md")).toContain(
-			'diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)',
-		);
+		expect(read("AGENTS.md")).toContain('diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)');
 	});
 
 	test("the pre-push checklist uses the level-only form", () => {

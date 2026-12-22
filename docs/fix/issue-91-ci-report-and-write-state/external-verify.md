@@ -1,4 +1,3 @@
-
 ## EXTERNAL VERIFY — 2026-12-11T05:27Z — delta verdict (target: commit 8ee71d2, delta docs-only)
 
 Last receipt: PR #95 external verify (2026-12-10). Since then the delta is the no-bump amendment (commit 8ee71d2 + log 26b2e42); re-verified those blockers' surfaces and the delta diff only.

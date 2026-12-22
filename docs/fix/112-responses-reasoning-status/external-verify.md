@@ -18,4 +18,5 @@ Spot check: bun test + bun run typecheck → match; independent probes from S5 w
   55 diffs, all exactly the reasoning-item `status` strip, zero other deltas.
 Verdict: VERIFIED
 ```
+
 2026-12-15 — first full verdict (no corrections since receipt; next run is a delta).

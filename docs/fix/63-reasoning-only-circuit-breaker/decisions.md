@@ -119,7 +119,7 @@ to fix"):
   header sentence now conditions the retryable rewrite on
   `REASONING_ONLY_BREAKER_THRESHOLD`; the comment group in the unit's suite pins
   it (`classifies as retryable.` must be gone, `classifies as retryable for the
-  first` must be present).
+first` must be present).
 - **Advisory 1 (a model id containing a bare retryable status-code token, e.g.
   `qwen-500`, would make the breaker message retryable again) — wontfix,
   2026-12-08.** Out-of-domain: no current NaN chat id contains

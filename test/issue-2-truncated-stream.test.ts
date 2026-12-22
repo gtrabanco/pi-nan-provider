@@ -68,11 +68,17 @@ interface TerminalEvent {
 }
 
 /** Drive one stream through the real provider and return its terminal event. */
-async function runTruncatedStream(model: Parameters<Awaited<ReturnType<typeof createNanCompatibleProvider>>["stream"]>[0]): Promise<TerminalEvent> {
+async function runTruncatedStream(
+	model: Parameters<Awaited<ReturnType<typeof createNanCompatibleProvider>>["stream"]>[0],
+): Promise<TerminalEvent> {
 	const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 	const stream = provider.stream(
 		model,
-		normalizeContext({ systemPrompt: "You are a helper", messages: [{ role: "user", content: "hi" }] as never, tools: [] }),
+		normalizeContext({
+			systemPrompt: "You are a helper",
+			messages: [{ role: "user", content: "hi" }] as never,
+			tools: [],
+		}),
 		{ apiKey: "sk-test", fetch: fetchTruncated },
 	);
 	const events: TerminalEvent[] = [];
@@ -141,7 +147,11 @@ describe("issue #2 — the streaming-usage declaration matches the sanitizer", (
 		const model = baselineModels(SOURCE).find((candidate) => candidate.id === "glm5.3-flash")!;
 		const stream = provider.stream(
 			model,
-			normalizeContext({ systemPrompt: "You are a helper", messages: [{ role: "user", content: "hi" }] as never, tools: [] }),
+			normalizeContext({
+				systemPrompt: "You are a helper",
+				messages: [{ role: "user", content: "hi" }] as never,
+				tools: [],
+			}),
 			{ apiKey: "sk-test", fetch: capturingFetch },
 		);
 		for await (const _event of stream) {

@@ -41,12 +41,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	normalizeContext,
-	PI_AI_VERSION,
-	type AssistantMessage,
-	type Model,
-} from "@earendil-works/pi-ai";
+import { normalizeContext, PI_AI_VERSION, type AssistantMessage, type Model } from "@earendil-works/pi-ai";
 import { VERSION as PI_CODING_AGENT_VERSION } from "@earendil-works/pi-coding-agent";
 import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
@@ -103,9 +98,7 @@ interface CapturedMessage {
 }
 
 /** Drive one turn whose transcript carries a system message after the head. */
-async function runWithMidConversationSystemMessage(
-	model: Model<"openai-completions">,
-): Promise<CapturedMessage[]> {
+async function runWithMidConversationSystemMessage(model: Model<"openai-completions">): Promise<CapturedMessage[]> {
 	const gateway = capturingGateway();
 	const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 	const context = normalizeContext({
@@ -160,10 +153,7 @@ describe("pi-ai 1.8.0 contract — the pinned runtime was the verified baseline 
 });
 
 describe("pi-ai 1.8.0 contract — NaN's gateway drops are retryable (#12605, #12622)", () => {
-	const newlyRetryable = [
-		"upstream_error: upstream SSE stream failed",
-		"provider stopped with: malformed_response",
-	];
+	const newlyRetryable = ["upstream_error: upstream SSE stream failed", "provider stopped with: malformed_response"];
 
 	for (const message of newlyRetryable) {
 		test(`"${message}" is retryable`, () => {

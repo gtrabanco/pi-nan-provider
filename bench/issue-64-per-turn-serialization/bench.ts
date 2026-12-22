@@ -65,10 +65,7 @@ function buildPayload(targetChars: number) {
 		stream: true,
 		stream_options: { include_usage: true },
 		max_tokens: 65536,
-		messages: [
-			{ role: "system", content: "You are a helpful assistant.".padEnd(12000, "s") },
-			...messages,
-		],
+		messages: [{ role: "system", content: "You are a helpful assistant.".padEnd(12000, "s") }, ...messages],
 	};
 }
 
@@ -114,10 +111,9 @@ function baseStream(_model: unknown, _context: unknown, options: unknown) {
 		);
 		sample();
 		for (const [index, chunk] of chunks.entries()) {
-			await (opts.onProviderStreamEvent as ((c: unknown, m: unknown) => unknown) | undefined)?.(
-				chunk,
-				{ id: "mimo-v2.6-flash" },
-			);
+			await (opts.onProviderStreamEvent as ((c: unknown, m: unknown) => unknown) | undefined)?.(chunk, {
+				id: "mimo-v2.6-flash",
+			});
 			if (index % 500 === 0) sample();
 		}
 		return message;
@@ -194,7 +190,6 @@ async function bench(label: string, targetChars: number) {
 	console.log(
 		`${label}: tokens≈${tokens} payload_json_chars=${json.length} ms/turn mean=${mean.toFixed(2)} median=${median.toFixed(2)} min=${times[0]!.toFixed(2)} max=${times.at(-1)!.toFixed(2)} cold_turn_rss_growth≈${(coldPeak / 1_048_576).toFixed(2)}MB`,
 	);
-
 }
 
 await bench("562k-token turn", 1_950_000);

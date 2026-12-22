@@ -107,10 +107,22 @@ const JPEG_B64 = Buffer.from(JPEG_BYTES).toString("base64");
 
 /** WebP magic: "RIFF" + 4 filler bytes + "WEBP" + 4 filler bytes */
 const WEBP_RAW = new Uint8Array([
-	0x52, 0x49, 0x46, 0x46, // "RIFF"
-	0x00, 0x00, 0x00, 0x00, // placeholder length
-	0x57, 0x45, 0x42, 0x50, // "WEBP"
-	0x00, 0x00, 0x00, 0x00, // filler
+	0x52,
+	0x49,
+	0x46,
+	0x46, // "RIFF"
+	0x00,
+	0x00,
+	0x00,
+	0x00, // placeholder length
+	0x57,
+	0x45,
+	0x42,
+	0x50, // "WEBP"
+	0x00,
+	0x00,
+	0x00,
+	0x00, // filler
 ]);
 const WEBP_B64 = Buffer.from(WEBP_RAW).toString("base64");
 
@@ -278,9 +290,7 @@ describe("MIME sniffing from decoded bytes", () => {
 			output: ["image"],
 		});
 		const result = await api.generateImages(model, buildContext(["test"]), { apiKey: "sk-key" });
-		expect(
-			(result.output[0] as ImagesOutputContent & { mimeType: string }).mimeType,
-		).toBe("image/png");
+		expect((result.output[0] as ImagesOutputContent & { mimeType: string }).mimeType).toBe("image/png");
 	});
 
 	test("JPEG magic bytes → image/jpeg", async () => {
@@ -294,9 +304,7 @@ describe("MIME sniffing from decoded bytes", () => {
 			output: ["image"],
 		});
 		const result = await api.generateImages(model, buildContext(["test"]), { apiKey: "sk-key" });
-		expect(
-			(result.output[0] as ImagesOutputContent & { mimeType: string }).mimeType,
-		).toBe("image/jpeg");
+		expect((result.output[0] as ImagesOutputContent & { mimeType: string }).mimeType).toBe("image/jpeg");
 	});
 
 	test("WebP RIFF/WEBP magic → image/webp", async () => {
@@ -310,9 +318,7 @@ describe("MIME sniffing from decoded bytes", () => {
 			output: ["image"],
 		});
 		const result = await api.generateImages(model, buildContext(["test"]), { apiKey: "sk-key" });
-		expect(
-			(result.output[0] as ImagesOutputContent & { mimeType: string }).mimeType,
-		).toBe("image/webp");
+		expect((result.output[0] as ImagesOutputContent & { mimeType: string }).mimeType).toBe("image/webp");
 	});
 });
 
@@ -763,15 +769,11 @@ describe("exported image size validators name the rule a non-string broke", () =
 	// message, never with a TypeError from `.trim()`.
 
 	test("validateNanImageSize treats a number as an unusable value, naming the rule", () => {
-		expect(() => validateNanImageSize(2048 as never)).toThrow(
-			/NaN image models expect size WIDTHxHEIGHT/,
-		);
+		expect(() => validateNanImageSize(2048 as never)).toThrow(/NaN image models expect size WIDTHxHEIGHT/);
 	});
 
 	test("validateNanImageSize treats null the same way", () => {
-		expect(() => validateNanImageSize(null as never)).toThrow(
-			/NaN image models expect size/,
-		);
+		expect(() => validateNanImageSize(null as never)).toThrow(/NaN image models expect size/);
 	});
 
 	test("nanImageSizeForAspectRatio treats a number as an unusable value, listing the ratios", () => {
@@ -868,9 +870,7 @@ describe("issue #66 — edit-path reference images decode natively", () => {
 			input: ["text", "image"],
 			output: ["image"],
 		});
-		const context = buildContext(["edit this"], [
-			{ type: "image", data: base64, mimeType: "image/png" },
-		]);
+		const context = buildContext(["edit this"], [{ type: "image", data: base64, mimeType: "image/png" }]);
 
 		// The subject runs first, best-of-5: the reference loop below walks
 		// 2.8 M characters and drops ~6 MiB of garbage per rep, so timing it

@@ -49,37 +49,37 @@ Verdict: NEEDS-DECISION (1)
 
 ## What was run (command → observed)
 
-| command | observed |
-| :--- | :--- |
-| `bun test` | 674 pass / 0 fail / 3782 expect / 50 files — matches O9 |
-| `bun run typecheck` | **exit 1**, 7 errors, all in `bench-issue64.ts` — does not match O9/C7 |
-| `bun test test/issue-64-per-turn-serialization.test.ts` | 13 pass / 0 fail / 65 expect — matches O1–O6 |
-| same suite with `src/` reverted to `origin/main` (scratch) | **2 pass / 11 fail / 43 expect** — matches the RED-corpus row |
-| six C5 suites | 86 pass / 0 fail / 343 expect — matches O7 |
-| `git diff --stat -- src/provider-factory.ts src/openai-compat-sanitizer.ts` | no output (exit 0) — matches O8 |
-| `git diff --name-only -- src/` | `cache-anomaly.ts`, `context-overflow-classifier.ts`, `http-attempts.ts`, `mid-convo-system.ts` — matches O8 |
-| `rg -c "process\.env\." src/{cache-anomaly,http-attempts,context-overflow-classifier}.ts` | no output, exit 1 — matches O8 |
-| `bun -e '…version…'` / `rg -o "version-…-blue"` / heading `diff` / `rg -c "^## \[1\.8\.3\]"` | `1.8.3` / two `1.8.3-blue` / exit 0 / `1` — matches O11 |
-| `git diff --name-only origin/main…HEAD -- test/` | only `test/issue-64-per-turn-serialization.test.ts` — matches O9 |
-| own probe `/tmp/probe64.ts` (base vs head, identical script) | see below |
+| command                                                                                      | observed                                                                                                     |
+| :------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `bun test`                                                                                   | 674 pass / 0 fail / 3782 expect / 50 files — matches O9                                                      |
+| `bun run typecheck`                                                                          | **exit 1**, 7 errors, all in `bench-issue64.ts` — does not match O9/C7                                       |
+| `bun test test/issue-64-per-turn-serialization.test.ts`                                      | 13 pass / 0 fail / 65 expect — matches O1–O6                                                                 |
+| same suite with `src/` reverted to `origin/main` (scratch)                                   | **2 pass / 11 fail / 43 expect** — matches the RED-corpus row                                                |
+| six C5 suites                                                                                | 86 pass / 0 fail / 343 expect — matches O7                                                                   |
+| `git diff --stat -- src/provider-factory.ts src/openai-compat-sanitizer.ts`                  | no output (exit 0) — matches O8                                                                              |
+| `git diff --name-only -- src/`                                                               | `cache-anomaly.ts`, `context-overflow-classifier.ts`, `http-attempts.ts`, `mid-convo-system.ts` — matches O8 |
+| `rg -c "process\.env\." src/{cache-anomaly,http-attempts,context-overflow-classifier}.ts`    | no output, exit 1 — matches O8                                                                               |
+| `bun -e '…version…'` / `rg -o "version-…-blue"` / heading `diff` / `rg -c "^## \[1\.8\.3\]"` | `1.8.3` / two `1.8.3-blue` / exit 0 / `1` — matches O11                                                      |
+| `git diff --name-only origin/main…HEAD -- test/`                                             | only `test/issue-64-per-turn-serialization.test.ts` — matches O9                                             |
+| own probe `/tmp/probe64.ts` (base vs head, identical script)                                 | see below                                                                                                    |
 
 ## Independent probe (verifier-written, base vs head, identical script)
 
-| claim | base `3490590` | head `1dda432` |
-| :--- | :--- | :--- |
-| S4/S10 payload `JSON.stringify` — after 2 clean turns | 2 | **0** |
-| S4/S10 payload `JSON.stringify` — total over 6 turns (2 duplicates) | 6 | **4** (only the two detections) |
-| S4/S10 anomaly records (fields, `payload_match`, both `payload_sha256`) | 2 records | **byte-identical** to base |
-| S5/S11 `TextEncoder` constructions per request | 1 | **0** |
-| S5/S11 `payload_bytes` (multibyte payload) | 171 = utf8 bytes | **171 = utf8 bytes** (string length 107) |
-| S6/S12 context serializations — success turn | 1 | **0** |
-| S6/S12 context serializations — generic-400 turn through classifier + #58 guard | 2 | **1** (both read the same memoized number) |
-| S7/S13 anomaly-capture chunk reads over 3 chunks | id 9 / created 3 (every chunk) | **id 3 / created 1** (first chunk only) |
-| S7/S13 attempt-tap chunk reads over 3 chunks | id/created/choices/error 3/3/3/3 | **1/1/1/1** |
-| S7/S13 caller hook still receives every chunk | 3/3 and 2/2 | **3/3 and 2/2** (chaining intact) |
-| S7 gateway `error` chunk fields recorded | `server_error`/`upstream` | **identical** |
-| S13 late `nan_truncation` marker after both taps captured | rewritten | **rewritten** (`stopReason: "error"`); the taps read it 0 times, the guard reads it |
-| S8 response rows (`response_id`, `created`, `finish_reason`, `status`) | — | **identical to base** |
+| claim                                                                           | base `3490590`                   | head `1dda432`                                                                      |
+| :------------------------------------------------------------------------------ | :------------------------------- | :---------------------------------------------------------------------------------- |
+| S4/S10 payload `JSON.stringify` — after 2 clean turns                           | 2                                | **0**                                                                               |
+| S4/S10 payload `JSON.stringify` — total over 6 turns (2 duplicates)             | 6                                | **4** (only the two detections)                                                     |
+| S4/S10 anomaly records (fields, `payload_match`, both `payload_sha256`)         | 2 records                        | **byte-identical** to base                                                          |
+| S5/S11 `TextEncoder` constructions per request                                  | 1                                | **0**                                                                               |
+| S5/S11 `payload_bytes` (multibyte payload)                                      | 171 = utf8 bytes                 | **171 = utf8 bytes** (string length 107)                                            |
+| S6/S12 context serializations — success turn                                    | 1                                | **0**                                                                               |
+| S6/S12 context serializations — generic-400 turn through classifier + #58 guard | 2                                | **1** (both read the same memoized number)                                          |
+| S7/S13 anomaly-capture chunk reads over 3 chunks                                | id 9 / created 3 (every chunk)   | **id 3 / created 1** (first chunk only)                                             |
+| S7/S13 attempt-tap chunk reads over 3 chunks                                    | id/created/choices/error 3/3/3/3 | **1/1/1/1**                                                                         |
+| S7/S13 caller hook still receives every chunk                                   | 3/3 and 2/2                      | **3/3 and 2/2** (chaining intact)                                                   |
+| S7 gateway `error` chunk fields recorded                                        | `server_error`/`upstream`        | **identical**                                                                       |
+| S13 late `nan_truncation` marker after both taps captured                       | rewritten                        | **rewritten** (`stopReason: "error"`); the taps read it 0 times, the guard reads it |
+| S8 response rows (`response_id`, `created`, `finish_reason`, `status`)          | —                                | **identical to base**                                                               |
 
 Benchmark re-run (O10 validator, both trees, harness copied into `mktemp -d` roots only):
 `562k-token turn … base median 98.13 ms / 6.60 MB` vs `head 13.31 ms / 1.88 MB`;

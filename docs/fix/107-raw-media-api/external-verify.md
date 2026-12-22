@@ -75,7 +75,7 @@ Full gates re-run at the head, matching the receipt exactly:
   `nanEmbedRaw` counts 4/4 across both READMEs; badges at 1.10.1 matching
   `package.json`; CHANGELOG carries `## [1.10.1] - 2026-12-12`;
   `rg -c "issue #107" AGENTS.md` → 1; `rg -c "issue-107-raw-media-api"
-  test/decisions.md` → 1.
+test/decisions.md` → 1.
 - §6 differential reproduced independently: a fresh 8-case probe over every
   behaviour the unit declares untouched (embed summary float + base64 quirk,
   both request bodies, Bearer header, rerank lines, `No results`, the no-key

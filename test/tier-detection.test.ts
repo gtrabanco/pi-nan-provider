@@ -8,7 +8,10 @@ const SOURCE: CatalogSource = { providerId: "nan", baseUrl: "https://api.nan.bui
 
 function jsonFetch(body: unknown, status = 200): typeof fetch {
 	return (async () =>
-		new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })) as unknown as typeof fetch;
+		new Response(JSON.stringify(body), {
+			status,
+			headers: { "Content-Type": "application/json" },
+		})) as unknown as typeof fetch;
 }
 
 function refreshContext(overrides: Record<string, unknown> = {}) {
@@ -33,18 +36,14 @@ describe("tier detection (filterModels driven by live /models)", () => {
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER, {
 			fetchImpl: jsonFetch({ data: [{ id: "qwen3.6" }, { id: "glm5.3" }] }),
 		});
-		await provider.refreshModels!(
-			refreshContext({ credential: { type: "api_key", key: "sk-live" } }),
-		);
+		await provider.refreshModels!(refreshContext({ credential: { type: "api_key", key: "sk-live" } }));
 		const available = provider.filterModels!(provider.getModels(), { type: "api_key", key: "sk-live" });
 		expect(available.map((model) => model.id).sort()).toEqual(["glm5.3", "qwen3.6"]);
 	});
 
 	test("without a successful live refresh, the full generated catalog stays available", async () => {
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER, { fetchImpl: jsonFetch({}, 500) });
-		await provider.refreshModels!(
-			refreshContext({ credential: { type: "api_key", key: "sk-live" } }),
-		);
+		await provider.refreshModels!(refreshContext({ credential: { type: "api_key", key: "sk-live" } }));
 		const available = provider.filterModels!(provider.getModels(), { type: "api_key", key: "sk-live" });
 		expect(available.length).toBe(NAN_GENERATED_MODELS.length);
 	});

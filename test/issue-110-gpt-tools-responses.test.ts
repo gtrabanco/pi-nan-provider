@@ -59,7 +59,10 @@ function wireData(): { data: Record<string, unknown>[] } {
 
 function jsonFetch(body: unknown): typeof fetch {
 	return (async () =>
-		new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } })) as unknown as typeof fetch;
+		new Response(JSON.stringify(body), {
+			status: 200,
+			headers: { "content-type": "application/json" },
+		})) as unknown as typeof fetch;
 }
 
 function wireRows(): Record<string, unknown>[] {
@@ -101,11 +104,7 @@ async function payloadThroughWrapper(
 ): Promise<Record<string, unknown>> {
 	let seen: Record<string, unknown> | undefined;
 	const api = {
-		stream: async (
-			_m: unknown,
-			_c: unknown,
-			options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> },
-		) => {
+		stream: async (_m: unknown, _c: unknown, options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> }) => {
 			seen = (await options.onPayload?.(payload, model)) as Record<string, unknown>;
 			return seen;
 		},
@@ -140,10 +139,7 @@ describe("issue #110 — terra keeps function tools exactly at effort none", () 
 
 	test("chat payload keeps tools through the full wrapper when pi-ai resolves off → none", async () => {
 		await strikeWire();
-		const kept = await payloadThroughWrapper(
-			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
-			chatToolPayload("none"),
-		);
+		const kept = await payloadThroughWrapper({ id: "gpt-6.1-terra", api: NAN_COMPAT_API }, chatToolPayload("none"));
 		expect(Array.isArray(kept.tools)).toBe(true);
 		expect(kept.tool_choice).toBe("auto");
 	});
@@ -162,10 +158,7 @@ describe("issue #110 — terra keeps function tools exactly at effort none", () 
 
 	test("chat payload drops tools when the payload carries no reasoning_effort (conservative)", async () => {
 		await strikeWire();
-		const dropped = await payloadThroughWrapper(
-			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
-			chatToolPayload(),
-		);
+		const dropped = await payloadThroughWrapper({ id: "gpt-6.1-terra", api: NAN_COMPAT_API }, chatToolPayload());
 		expect("tools" in dropped).toBe(false);
 	});
 });
@@ -204,9 +197,7 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 	});
 
 	test("an uncatalogued placeholder with a responses-only row keeps the unconditional drop", async () => {
-		setLiveCapabilities([
-			{ id: "brand-new-model", mode: "chat", functionCallingEndpoints: ["/v1/responses"] },
-		]);
+		setLiveCapabilities([{ id: "brand-new-model", mode: "chat", functionCallingEndpoints: ["/v1/responses"] }]);
 		expect(chatCompletionsToolPolicyFor("brand-new-model")).toBe("drop");
 		const dropped = await payloadThroughWrapper(
 			{ id: "brand-new-model", api: NAN_COMPAT_API },
@@ -478,7 +469,11 @@ describe("issue #110 — the provider streams chat and responses apis through on
 			store: false,
 		};
 		const wrapped = wrapApiForStrictSanitization({
-			stream: async (_m: unknown, _c: unknown, options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> }) => {
+			stream: async (
+				_m: unknown,
+				_c: unknown,
+				options: { onPayload?: (p: unknown, m: unknown) => Promise<unknown> },
+			) => {
 				seen = await options.onPayload?.(responsesPayload, {});
 				return seen;
 			},

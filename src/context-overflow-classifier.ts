@@ -275,9 +275,7 @@ export function classifyContextOverflowError<T extends AssistantMessage>(
 	if (isCloudflare524(message)) {
 		const inputTokens = estimated();
 		if (Number.isFinite(inputTokens) && inputTokens > NAN_COLD_CACHE_CEILING_TOKENS) {
-			const windowClause = hasValidWindow
-				? ` (declared model window: ${contextWindow!} tokens)`
-				: "";
+			const windowClause = hasValidWindow ? ` (declared model window: ${contextWindow!} tokens)` : "";
 			message.errorMessage =
 				`Requested token count exceeds the maximum context length of ${NAN_COLD_CACHE_CEILING_TOKENS} tokens ` +
 				`servable with a cold prompt cache through NaN's endpoint` +

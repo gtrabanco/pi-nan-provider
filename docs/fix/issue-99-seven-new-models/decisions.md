@@ -11,7 +11,7 @@ pi's per-token USD estimate has nothing truthful to report. NaN's own per-token
 credit rates — and the `cacheWrite` rate the catalog never carried — are recorded
 in each entry's provenance note and in both READMEs instead. The documented
 long-prompt multipliers (GPT over 272,000 tokens; `claude-haiku-5-5` over
-100,000) are a *prompt-length tier* that pi's flat `ModelCost` cannot express,
+100,000) are a _prompt-length tier_ that pi's flat `ModelCost` cannot express,
 which is a second, independent reason not to adopt the numbers as `cost`.
 
 **Alternative considered and rejected:** adopting the rates as `cost` (bundle D).

@@ -66,7 +66,13 @@ describe("repository layout", () => {
 		const missing = [...new Set(commands)]
 			.filter((command) => !existsSync(join(ROOT, command)))
 			.sort()
-			.map((command) => `${command} (named in ${sources.filter((file) => readFileSync(file, "utf8").includes(command)).map((file) => file.slice(ROOT.length + 1)).join(", ")})`);
+			.map(
+				(command) =>
+					`${command} (named in ${sources
+						.filter((file) => readFileSync(file, "utf8").includes(command))
+						.map((file) => file.slice(ROOT.length + 1))
+						.join(", ")})`,
+			);
 		expect(missing).toEqual([]);
 	});
 

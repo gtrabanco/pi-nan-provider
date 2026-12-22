@@ -34,7 +34,7 @@ Two rules bound the page:
    Node's type stripping, so that flag would document a constraint this tree does
    not have.
 2. `typescript` in `devDependencies` and `bunx tsc --version`: a version floor in
-   a pattern below is compared against *that* number, not against a release you
+   a pattern below is compared against _that_ number, not against a release you
    remember. (The gate command is `bun check --incremental`; `bunx tsc` stays
    valid here because it only reads the version.)
 3. The tree's own budget: `src/model-facts-core.ts` and `scripts/manual-overrides.ts`
@@ -46,16 +46,16 @@ Two rules bound the page:
 Long form, with the code taken from the two files above:
 [`references/TYPE_PATTERNS.md`](references/TYPE_PATTERNS.md).
 
-| id | pattern | where it lives |
-|---|---|---|
-| T1 | a closed value set: `as const` tuple + derived union + a `readonly` membership list | the eight fact cells in `src/model-facts-core.ts` |
-| T2 | derive a union from a tuple instead of restating it | `NanFactCell`, `NanNewFactCell`, `NanCarriedFactCell` |
-| T3 | a provenance map that the compiler refuses to leave incomplete | `NanModelFacts["provenance"]`, `ModelFactsDeclaration["sources"]` |
-| T4 | an all-optional capability table with one **required** provenance field | `ManualModelOverride` |
-| T5 | `satisfies` instead of an annotation when the keys and literals must survive | recommended for a new manual table; not yet in the tree |
-| T6 | narrow `unknown` at the boundary instead of asserting a shape | `validateDeclaration` |
-| T7 | bound a recursive type, and know the diagnostic when you do not | any deep mapped/conditional work |
-| T8 | the runtime validator is part of the contract, not a duplicate of the type | `validateDeclaration`, the build-time checks |
+| id  | pattern                                                                             | where it lives                                                    |
+| --- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| T1  | a closed value set: `as const` tuple + derived union + a `readonly` membership list | the eight fact cells in `src/model-facts-core.ts`                 |
+| T2  | derive a union from a tuple instead of restating it                                 | `NanFactCell`, `NanNewFactCell`, `NanCarriedFactCell`             |
+| T3  | a provenance map that the compiler refuses to leave incomplete                      | `NanModelFacts["provenance"]`, `ModelFactsDeclaration["sources"]` |
+| T4  | an all-optional capability table with one **required** provenance field             | `ManualModelOverride`                                             |
+| T5  | `satisfies` instead of an annotation when the keys and literals must survive        | recommended for a new manual table; not yet in the tree           |
+| T6  | narrow `unknown` at the boundary instead of asserting a shape                       | `validateDeclaration`                                             |
+| T7  | bound a recursive type, and know the diagnostic when you do not                     | any deep mapped/conditional work                                  |
+| T8  | the runtime validator is part of the contract, not a duplicate of the type          | `validateDeclaration`, the build-time checks                      |
 
 ## The five rules that pay here
 
@@ -79,8 +79,8 @@ Long form, with the code taken from the two files above:
 - **Parameter properties and value namespaces** — same reason; none in the tree.
 - **`as any`** — none in `src/` or `scripts/`. `unknown` plus a validator is the
   replacement. The one place a cast survives is a `bench/` differential probe,
-  which imports the same module from *another* tree at runtime (`await imp(path)
-  as any`): the compile cannot type a file it does not see, and that boundary is
+  which imports the same module from _another_ tree at runtime (`await imp(path)
+as any`): the compile cannot type a file it does not see, and that boundary is
   the honest reason, not convenience.
 - **A giant union** where a keyed record belongs: `NAN_FACT_SOURCES` is a frozen
   record, not a hundred string literals.

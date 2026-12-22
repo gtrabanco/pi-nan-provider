@@ -22,7 +22,7 @@ justification | test/issue-3-model-switch-overflow.test.ts | P5 | 2026-12-12 | e
 
 - **D-105-02 in practice.** `safeJsonLength` became `safeJsonBytes`: the same
   `JSON.stringify` guarded by the same `try`, with `Buffer.byteLength(json,
-  "utf8")` replacing `.length`. `undefined` stringify still answers 0. The
+"utf8")` replacing `.length`. `undefined` stringify still answers 0. The
   memoized wrapper is untouched, so one serialization per request context still
   serves the #3 classifier and the #58 guard.
 - **The gate receipt.** `src/context-overflow-classifier.ts` is not in a

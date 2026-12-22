@@ -56,7 +56,7 @@ function capturingGateway() {
 		const chunks = [
 			'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"test","choices":[{"index":0,"delta":{"role":"assistant","content":"ok"},"finish_reason":null}]}\n\n',
 			'data: {"id":"1","object":"chat.completion.chunk","created":1,"model":"test","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\n\n',
-			'data: [DONE]\n\n',
+			"data: [DONE]\n\n",
 		];
 		return new Response(
 			new ReadableStream({
@@ -77,7 +77,11 @@ async function runTurn(model: Model<"openai-completions">, gateway: { fetchImpl:
 	const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 	const stream = provider.stream(
 		model,
-		normalizeContext({ systemPrompt: "You are a helper", messages: [{ role: "user", content: "hi" }] as never, tools: [] }),
+		normalizeContext({
+			systemPrompt: "You are a helper",
+			messages: [{ role: "user", content: "hi" }] as never,
+			tools: [],
+		}),
 		{ apiKey: "sk-test", fetch: gateway.fetchImpl, maxTokens: 32_768 },
 	);
 	for await (const _event of stream) {
@@ -147,7 +151,10 @@ describe("issue #36 — qwen3.8-flash is back on max_tokens", () => {
 	// The per-model mechanism itself is still honoured for a user opt-in: a
 	// `models.json` override of compat.maxTokensField keeps the field.
 	test("a models.json opt-in still preserves max_completion_tokens", async () => {
-		const model = { ...modelFor("qwen3.8-max"), compat: { ...modelFor("qwen3.8-max").compat, maxTokensField: "max_completion_tokens" as const } };
+		const model = {
+			...modelFor("qwen3.8-max"),
+			compat: { ...modelFor("qwen3.8-max").compat, maxTokensField: "max_completion_tokens" as const },
+		};
 		const gateway = capturingGateway();
 		await runTurn(model, gateway);
 
@@ -180,7 +187,11 @@ describe("issue #36 — qwen3.8-flash is back on max_tokens", () => {
 	// Sanitizer gate, opt-in side: the mechanism stays for the model that still
 	// declares `maxTokensField` (qwen3.8-max).
 	test("sanitizer preserves max_completion_tokens when the model opts in", () => {
-		const payload: Json = { model: "qwen3.8-max", max_completion_tokens: 32_768, messages: [{ role: "user", content: "hi" }] };
+		const payload: Json = {
+			model: "qwen3.8-max",
+			max_completion_tokens: 32_768,
+			messages: [{ role: "user", content: "hi" }],
+		};
 		const out = sanitizeOpenAICompatPayload(payload, { preserveMaxCompletionTokens: true }) as Json;
 		expect(out.max_completion_tokens).toBe(32_768);
 		expect("max_tokens" in out).toBe(false);

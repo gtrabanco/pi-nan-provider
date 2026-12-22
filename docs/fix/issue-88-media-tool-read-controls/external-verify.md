@@ -46,7 +46,7 @@ all green against the head):
 
 - 25 MiB boundary via sparse files: 26,214,401 bytes → cap named, 0 fetch
   calls; exactly 26,214,400 → uploaded (cap inclusive as documented).
-- Backslash sibling on POSIX: a literal file `proj\secret.wav` *outside* the
+- Backslash sibling on POSIX: a literal file `proj\secret.wav` _outside_ the
   root is rejected (the `\` is not a separator here); an in-root file of the
   same name uploads. `isInsideRoot` is correct on POSIX.
 - Base URL: `http://localhost.evil.com` rejected (no substring match bug),
@@ -75,8 +75,7 @@ Gates re-run in this session: `bun test` → 832 pass / 0 fail / 4620 expect /
 probe crossed `nan_stt`'s tool boundary without an injected transport and
 used global fetch: 1 × POST /v1/audio/transcriptions to the default
 `https://api.nan.builders/v1` carrying the session environment's real
-`NAN_API_KEY`, with a 44-byte synthetic WAV fixture; the gateway answered
-401. No file content beyond that fixture left the machine, no live-tree or
+`NAN_API_KEY`, with a 44-byte synthetic WAV fixture; the gateway answered 401. No file content beyond that fixture left the machine, no live-tree or
 local mutation occurred, nothing to clean; recorded here because the
 verification protocol forbids live side effects. All other probes used
 injected transports.

@@ -134,7 +134,15 @@ describe("issue #101 follow-up — the pre-existing `minimal` gap folds on this 
 	});
 
 	test("models whose card keeps `minimal` distinct or documents nothing stay unmapped", () => {
-		for (const id of ["qwen3.8-flash", "deepseek-v4-flash", "qwen3.8-max", "qwen4-max", "hy4-flash", "kimi-k3.1-pro", "deepseek-v4-pro"]) {
+		for (const id of [
+			"qwen3.8-flash",
+			"deepseek-v4-flash",
+			"qwen3.8-max",
+			"qwen4-max",
+			"hy4-flash",
+			"kimi-k3.1-pro",
+			"deepseek-v4-pro",
+		]) {
 			expect(entryFor(id).thinkingLevelMap?.minimal, `${id} map.minimal must stay undefined`).toBeUndefined();
 		}
 	});

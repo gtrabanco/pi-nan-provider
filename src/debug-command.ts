@@ -89,7 +89,10 @@ async function runFeedbackReport(
 
 	const apiKey = await (deps.resolveApiKey ?? defaultResolveApiKey)(ctx);
 	if (!apiKey) {
-		ctx.ui.notify("nan-debug --report needs a NaN API key (pi's stored credential for \"nan\" or NAN_API_KEY). Nothing was sent.", "warning");
+		ctx.ui.notify(
+			'nan-debug --report needs a NaN API key (pi\'s stored credential for "nan" or NAN_API_KEY). Nothing was sent.',
+			"warning",
+		);
 		return;
 	}
 
@@ -113,7 +116,10 @@ async function runFeedbackReport(
 
 	const turn = findFeedbackTurn(report.turns, selector);
 	if (!turn) {
-		const ids = report.turns.filter((entry) => entry.error !== null).slice(-5).map((entry) => entry.turn_id);
+		const ids = report.turns
+			.filter((entry) => entry.error !== null)
+			.slice(-5)
+			.map((entry) => entry.turn_id);
 		ctx.ui.notify(
 			`No turn matches "${selector}" in the last ${report.window.days}d. Use a turn_id from turns.jsonl, a response id, or "last" for the newest failed call${ids.length > 0 ? ` (failed ids: ${ids.join(", ")})` : " (no failed turn in this window)"}. Nothing was sent.`,
 			"warning",
@@ -163,8 +169,7 @@ async function runFeedbackReport(
 
 export function registerNanDebugCommand(pi: ExtensionAPI, deps: NanDebugCommandDeps = {}): void {
 	pi.registerCommand("nan-debug", {
-		description:
-			"Collect a redacted NaN evidence report locally; --emit writes the shareable zip (/nan-debug help)",
+		description: "Collect a redacted NaN evidence report locally; --emit writes the shareable zip (/nan-debug help)",
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			if (args.trim().toLowerCase() === "help") {
 				ctx.ui.notify(DEBUG_USAGE_LINE, "info");
@@ -186,9 +191,7 @@ export function registerNanDebugCommand(pi: ExtensionAPI, deps: NanDebugCommandD
 			}
 
 			const sessionsDir = join(agentDir, "sessions");
-			const apiKey = parsed.args.windowProvided
-				? await (deps.resolveApiKey ?? defaultResolveApiKey)(ctx)
-				: undefined;
+			const apiKey = parsed.args.windowProvided ? await (deps.resolveApiKey ?? defaultResolveApiKey)(ctx) : undefined;
 
 			let rendered;
 			try {
@@ -215,23 +218,23 @@ export function registerNanDebugCommand(pi: ExtensionAPI, deps: NanDebugCommandD
 				return;
 			}
 
-			const explicitZipTarget = parsed.args.out ? expandHomePath(parsed.args.out, deps.homedir ?? osHomedir()) : undefined;
+			const explicitZipTarget = parsed.args.out
+				? expandHomePath(parsed.args.out, deps.homedir ?? osHomedir())
+				: undefined;
 			const explicitZip = explicitZipTarget?.endsWith(".zip") ? explicitZipTarget : undefined;
 			// Default names carry the emission timestamp (UTC) so consecutive runs
 			// never overwrite each other; an explicit `--out` is respected verbatim.
 			const outDir = explicitZip
 				? explicitZip.replace(/\.zip$/, "")
 				: (explicitZipTarget ?? join(agentDir, debugReportDirName(now)));
-			const zipPath = explicitZip ?? (explicitZipTarget ? `${explicitZipTarget}.zip` : join(agentDir, debugReportZipName(now)));
+			const zipPath =
+				explicitZip ?? (explicitZipTarget ? `${explicitZipTarget}.zip` : join(agentDir, debugReportZipName(now)));
 
 			try {
 				writeDebugReport(rendered.files, outDir);
 				if (parsed.args.emit) writeDebugZip(rendered.files, zipPath, { includeUsageWindow: parsed.args.all });
 			} catch (error) {
-				ctx.ui.notify(
-					`nan-debug wrote nothing: ${error instanceof Error ? error.message : String(error)}`,
-					"warning",
-				);
+				ctx.ui.notify(`nan-debug wrote nothing: ${error instanceof Error ? error.message : String(error)}`, "warning");
 				return;
 			}
 

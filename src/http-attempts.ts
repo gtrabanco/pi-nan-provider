@@ -164,10 +164,7 @@ export function defaultHttpAttemptPath(): string {
  * issue #77). Never throws — the first failure warns once, then stays quiet so
  * a broken disk cannot spam the console or break a turn.
  */
-export function createHttpAttemptFileSink(
-	filePath?: string,
-	options: { maxLines?: number } = {},
-): HttpAttemptSink {
+export function createHttpAttemptFileSink(filePath?: string, options: { maxLines?: number } = {}): HttpAttemptSink {
 	return createBoundedJsonlSink({
 		resolvePath: () => filePath ?? defaultHttpAttemptPath(),
 		maxLines: options.maxLines ?? HTTP_ATTEMPTS_MAX_LINES,
@@ -476,8 +473,7 @@ export function withHttpAttemptCapture(api: ProviderStreams, options: HttpAttemp
 					state.streamErrorCode = asString(chunk.error.code);
 				}
 				state.chunksComplete =
-					errorSeen ||
-					(state.id !== null && state.created !== null && state.finishReason !== null);
+					errorSeen || (state.id !== null && state.created !== null && state.finishReason !== null);
 			}
 			if (typeof userOnStreamEvent === "function") {
 				return (userOnStreamEvent as (c: unknown, m: unknown) => unknown)(chunk, model);

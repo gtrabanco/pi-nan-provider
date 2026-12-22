@@ -24,14 +24,14 @@ before this run).
 - **S6** — Bump de versión (nuevos provider entries → MINOR según nuestra política).
 - **S7** — Actualizar #59 con los 7 ids pendientes de sonda mid-convo.
 - **S8** — `supportsMidConvoSystemMessages: nadie midió los 7 → … Propuesta:
-  declarar midConvoSystemMessages: false … La nota debe decir "unmeasured"`.
+declarar midConvoSystemMessages: false … La nota debe decir "unmeasured"`.
 - **S9** (decision) — `Coste: NAN_CATALOG_COST fija cost 0 … ¿Mantener 0, o
-  adoptar las tarifas por modelo vía MANUAL_OVERRIDES.cost (incluye cacheWrite…)`?
+adoptar las tarifas por modelo vía MANUAL_OVERRIDES.cost (incluye cacheWrite…)`?
 - **S10** (decision) — `gpt-6.1-sol y gpt-6-astra no pueden usar function tools
-  por /v1/chat/completions (400) … ¿Se catalogan igual (con la restricción en
-  NAN_MODEL_FACTS/README) o se dejan fuera del catálogo…`?
+por /v1/chat/completions (400) … ¿Se catalogan igual (con la restricción en
+NAN_MODEL_FACTS/README) o se dejan fuera del catálogo…`?
 - **S11** (decision) — `Confirmar que declaramos exactamente ["low","high","max"]
-  + map identidad para xhigh/max (como hacen los demás), no la ladder completa.`
+  - map identidad para xhigh/max (como hacen los demás), no la ladder completa.`
 - **S12** — the issue's own values table (contextWindow / maxTokens / input /
   reasoning / ladders / structured output / rates per model).
 - **S13** — the issue's cross notes: external provider with ZDR; long-prompt
@@ -41,19 +41,19 @@ before this run).
 
 ## Acceptance criteria
 
-| id | S# | Criterion | Check |
-| :--- | :--- | :--- | :--- |
-| C1 | S1, S12 | The seven ids ship in the generated catalog with the documented contextWindow / maxTokens / input / reasoning / ladders, each entry carrying a provenance note citing `https://nan.builders/docs/models` and `2026-12-11` plus the live `/v1/models` numbers | `test/issue-99-seven-new-models.test.ts` exits 0 |
-| C2 | S2 | `scripts/model-facts.ts` declares the seven (billing, structured output, tool calling incl. the GPT line restriction) and the generator validates them | `bun run generate-models` exits 0 and prints 21 models; facts group of `test/issue-99-seven-new-models.test.ts` exits 0 |
-| C3 | S3 | Regeneration is deterministic and touches only the new entries | `bun run generate-models` twice leaves `scripts/models.generated.ts` byte-identical |
-| C4 | S4 | Both READMEs carry the seven rows in the chat table, the reasoning matrix rows, the mid-convo OFF rows and the GPT tool restriction; heading structure stays in parity; badge = `package.json` version | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` empty; badge check exits 0 |
-| C5 | S5, S8 | The seven declare `supportsMidConvoSystemMessages: false` with an "unmeasured" note; the #58 pins count 14 ON / 7 OFF | `test/issue-58-mid-convo-system.test.ts` exits 0 |
-| C6 | S6, D-99-05 | Version is `1.9.4` | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4` |
-| C7 | S7 | Issue #59 lists the seven ids as pending the mid-convo probe | `gh issue view 59 --json body` contains the seven ids |
-| C8 | S9, D-99-01 | Catalog cost stays 0; the NaN credit rates live in the provenance notes and the README | `test/issue-99-seven-new-models.test.ts` cost group exits 0 |
-| C9 | S10, D-99-03 | The GPT tool restriction is expressible in data (`toolCalling` gains the restricted values) and documented | `bun run typecheck` exits 0; facts group of `test/issue-99-seven-new-models.test.ts` exits 0 |
-| C10 | S11, D-99-02 | `glm5.4` declares exactly `["low","high","max"]` with `{ off: "low", xhigh: "xhigh", max: "max" }` and the wire carries it | catalog group + wire group of `test/issue-99-seven-new-models.test.ts` exit 0 |
-| C11 | all | Gates clean and inside budget; nothing else moved | `bun test` exits 0 in ≤ 5 s measured; `bun run typecheck` exits 0; every other model's catalog fields byte-identical to `c2b4b30` |
+| id  | S#           | Criterion                                                                                                                                                                                                                                                    | Check                                                                                                                             |
+| :-- | :----------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | S1, S12      | The seven ids ship in the generated catalog with the documented contextWindow / maxTokens / input / reasoning / ladders, each entry carrying a provenance note citing `https://nan.builders/docs/models` and `2026-12-11` plus the live `/v1/models` numbers | `test/issue-99-seven-new-models.test.ts` exits 0                                                                                  |
+| C2  | S2           | `scripts/model-facts.ts` declares the seven (billing, structured output, tool calling incl. the GPT line restriction) and the generator validates them                                                                                                       | `bun run generate-models` exits 0 and prints 21 models; facts group of `test/issue-99-seven-new-models.test.ts` exits 0           |
+| C3  | S3           | Regeneration is deterministic and touches only the new entries                                                                                                                                                                                               | `bun run generate-models` twice leaves `scripts/models.generated.ts` byte-identical                                               |
+| C4  | S4           | Both READMEs carry the seven rows in the chat table, the reasoning matrix rows, the mid-convo OFF rows and the GPT tool restriction; heading structure stays in parity; badge = `package.json` version                                                       | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` empty; badge check exits 0                                  |
+| C5  | S5, S8       | The seven declare `supportsMidConvoSystemMessages: false` with an "unmeasured" note; the #58 pins count 14 ON / 7 OFF                                                                                                                                        | `test/issue-58-mid-convo-system.test.ts` exits 0                                                                                  |
+| C6  | S6, D-99-05  | Version is `1.9.4`                                                                                                                                                                                                                                           | `bun -e 'console.log(require("./package.json").version)'` prints `1.9.4`                                                          |
+| C7  | S7           | Issue #59 lists the seven ids as pending the mid-convo probe                                                                                                                                                                                                 | `gh issue view 59 --json body` contains the seven ids                                                                             |
+| C8  | S9, D-99-01  | Catalog cost stays 0; the NaN credit rates live in the provenance notes and the README                                                                                                                                                                       | `test/issue-99-seven-new-models.test.ts` cost group exits 0                                                                       |
+| C9  | S10, D-99-03 | The GPT tool restriction is expressible in data (`toolCalling` gains the restricted values) and documented                                                                                                                                                   | `bun run typecheck` exits 0; facts group of `test/issue-99-seven-new-models.test.ts` exits 0                                      |
+| C10 | S11, D-99-02 | `glm5.4` declares exactly `["low","high","max"]` with `{ off: "low", xhigh: "xhigh", max: "max" }` and the wire carries it                                                                                                                                   | catalog group + wire group of `test/issue-99-seven-new-models.test.ts` exit 0                                                     |
+| C11 | all          | Gates clean and inside budget; nothing else moved                                                                                                                                                                                                            | `bun test` exits 0 in ≤ 5 s measured; `bun run typecheck` exits 0; every other model's catalog fields byte-identical to `c2b4b30` |
 
 ## Decisions (frozen at cut, cited by the obligations below)
 
@@ -65,7 +65,7 @@ before this run).
   cannot express them, which is a second reason not to adopt it.
 - **D-99-02 — `glm5.4` ladder is exactly `["low","high","max"]` (S11).** The
   issue's proposal is confirmed against the card (`reasoning_effort: low, high,
-  max; none and minimal are applied as low, medium as high, xhigh as max`), so
+max; none and minimal are applied as low, medium as high, xhigh as max`), so
   the map is `{ off: "low", xhigh: "xhigh", max: "max" }`. `reasoningEffortValues`
   lists the three documented values (it is catalog documentation only — pi and
   pi-ai never read it), while the map keeps `xhigh`/`max` selectable and sends
@@ -84,11 +84,11 @@ before this run).
   policy reserves MINOR for tracking pi's minor releases; new catalog entries
   shipped twice as PATCH on the same pi line (`1.5.6` for the 2026-11-17 larger
   models, `1.8.2` for `qwen4-35b-a3b`). The verified line is pi 1.9.x, so S6's
-  stated *purpose* (bump because new provider entries) is served by `1.9.4`.
+  stated _purpose_ (bump because new provider entries) is served by `1.9.4`.
 - **D-99-06 — the Claude models declare exactly the ladder the card documents
   (`["none","low","medium","high","max"]` + `{ off: "none", xhigh: "max",
-  max: "max" }`).** The card states `none turns it off · low, medium, high, max;
-  minimal is applied as low, xhigh as max`, so `xhigh` sends `max` (the value
+max: "max" }`).** The card states `none turns it off · low, medium, high, max;
+minimal is applied as low, xhigh as max`, so `xhigh` sends `max` (the value
   the gateway applies) and `off` sends `none`.
 - **D-99-07 — a model that cannot stop reasoning maps `off` to the level the
   gateway applies.** `gpt-6.1-sol` and `gpt-6-astra` always reason (`none` is
@@ -118,22 +118,22 @@ before this run).
 
 ## Evidence
 
-| date | work | proof | checks |
-| :--- | :--- | :--- | :--- |
-| 2026-12-11 | O1 — RED corpus first | `bun test ./test/issue-99-seven-new-models.test.ts` on the pre-change tree → **1 pass / 40 fail** (the one pass is the frozen-14 regression guard, which must pass on both sides); after the change → **41 pass / 0 fail** | ok |
-| 2026-12-11 | O2 — snapshot equals the endpoint | `mergeLiveWithGenerated` over the 2026-12-11 `/v1/models` rows: `unknown` and `nonChat` empty, all seven `matched`, and each model's `contextWindow`/`maxTokens` equal to `max_input_tokens`/`max_output_tokens` (1,048,576/131,072; 1,050,000/128,000 ×3; 1,000,000/128,000 ×3) | ok |
-| 2026-12-11 | O3 — facts validated by the generator | `bun run generate-models` → `model-facts catalog validated (21 models)` and `Wrote …/models.generated.ts (21 models: …)`, exit 0 | ok |
-| 2026-12-11 | O4 — billing split | facts group asserts `claude-haiku-5-5` = `credit-standard` and the other six = `credit-larger`; suite exits 0 | ok |
-| 2026-12-11 | O5 — ladders and the wire | `glm5.4` emits `reasoning_effort: low` with reasoning off and forwards `low`/`high`/`max`; the Claude trio sends `none` off and `max` for `xhigh`; `terra` sends `none` off and `xhigh` for `max`; `sol`/`astra` send `low` off and `xhigh` for `max`; every new entry's `getSupportedThinkingLevels` is `off`…`max` | ok |
-| 2026-12-11 | O6 — zero cost, rates in the notes | cost group asserts `{0,0,0,0}` on all seven and the seven documented credit-rate sentences (including the Claude `cacheWrite` figures and the three GPT + haiku long-prompt boundaries) | ok |
-| 2026-12-11 | O7 — provenance per entry | notes group asserts `https://nan.builders/docs/models`, `2026-12-11`, `https://api.nan.builders/v1/models`, the id and the model's own description in each of the seven | ok |
-| 2026-12-11 | O8 — tool surface as data | `bun run typecheck` exit 0 with the widened `NanToolCalling` union; facts group asserts `openai-tools-reasoning-only` (terra), `responses-only` (sol, astra) and `openai-tools` (glm5.4 + the three Claude) | ok |
-| 2026-12-11 | O9 — mid-convo OFF + #58 counts | `bun test ./test/issue-58-mid-convo-system.test.ts` → 21 pass / 0 fail after the counts moved 14→21 and the OFF list grew from 3 to 10 | ok |
-| 2026-12-11 | O10 — version | `bun -e 'console.log(require("./package.json").version)'` → `1.9.4`; `rg -c "version-1.9.4-blue" README.md README.es.md` → `1` and `1` | ok |
-| 2026-12-11 | O11 — issue #59 | `gh issue edit 59 --body-file …` → the issue now matches all seven ids in §2 (10 occurrences: one table row each plus the note) | ok |
-| 2026-12-11 | O12 — README mirrors | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` → no output; both carry the seven table rows, the five new reasoning rows, the OFF row and the cost note | ok |
-| 2026-12-11 | O13 — nothing else moved | base-vs-head differential of `NAN_GENERATED_MODELS` against a `git archive c2b4b30` copy: **0** of the 14 pre-existing ids changed, exactly the 7 added, 14 → 21; two consecutive `bun run generate-models` runs differ only in the `fetchedAt` timestamp line | ok |
-| 2026-12-11 | O14 — gates | `bun test` → **934 pass / 0 fail / 67 files**, wall 13.9 s at host load ~8 (the pre-change tree measured 20.3 s in the same window, so the 5 s budget is load-bound and not change-caused — the same disclosure #91's receipt records); `bun run typecheck` exit 0 | ok |
+| date       | work                                  | proof                                                                                                                                                                                                                                                                                                                | checks |
+| :--------- | :------------------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
+| 2026-12-11 | O1 — RED corpus first                 | `bun test ./test/issue-99-seven-new-models.test.ts` on the pre-change tree → **1 pass / 40 fail** (the one pass is the frozen-14 regression guard, which must pass on both sides); after the change → **41 pass / 0 fail**                                                                                           | ok     |
+| 2026-12-11 | O2 — snapshot equals the endpoint     | `mergeLiveWithGenerated` over the 2026-12-11 `/v1/models` rows: `unknown` and `nonChat` empty, all seven `matched`, and each model's `contextWindow`/`maxTokens` equal to `max_input_tokens`/`max_output_tokens` (1,048,576/131,072; 1,050,000/128,000 ×3; 1,000,000/128,000 ×3)                                     | ok     |
+| 2026-12-11 | O3 — facts validated by the generator | `bun run generate-models` → `model-facts catalog validated (21 models)` and `Wrote …/models.generated.ts (21 models: …)`, exit 0                                                                                                                                                                                     | ok     |
+| 2026-12-11 | O4 — billing split                    | facts group asserts `claude-haiku-5-5` = `credit-standard` and the other six = `credit-larger`; suite exits 0                                                                                                                                                                                                        | ok     |
+| 2026-12-11 | O5 — ladders and the wire             | `glm5.4` emits `reasoning_effort: low` with reasoning off and forwards `low`/`high`/`max`; the Claude trio sends `none` off and `max` for `xhigh`; `terra` sends `none` off and `xhigh` for `max`; `sol`/`astra` send `low` off and `xhigh` for `max`; every new entry's `getSupportedThinkingLevels` is `off`…`max` | ok     |
+| 2026-12-11 | O6 — zero cost, rates in the notes    | cost group asserts `{0,0,0,0}` on all seven and the seven documented credit-rate sentences (including the Claude `cacheWrite` figures and the three GPT + haiku long-prompt boundaries)                                                                                                                              | ok     |
+| 2026-12-11 | O7 — provenance per entry             | notes group asserts `https://nan.builders/docs/models`, `2026-12-11`, `https://api.nan.builders/v1/models`, the id and the model's own description in each of the seven                                                                                                                                              | ok     |
+| 2026-12-11 | O8 — tool surface as data             | `bun run typecheck` exit 0 with the widened `NanToolCalling` union; facts group asserts `openai-tools-reasoning-only` (terra), `responses-only` (sol, astra) and `openai-tools` (glm5.4 + the three Claude)                                                                                                          | ok     |
+| 2026-12-11 | O9 — mid-convo OFF + #58 counts       | `bun test ./test/issue-58-mid-convo-system.test.ts` → 21 pass / 0 fail after the counts moved 14→21 and the OFF list grew from 3 to 10                                                                                                                                                                               | ok     |
+| 2026-12-11 | O10 — version                         | `bun -e 'console.log(require("./package.json").version)'` → `1.9.4`; `rg -c "version-1.9.4-blue" README.md README.es.md` → `1` and `1`                                                                                                                                                                               | ok     |
+| 2026-12-11 | O11 — issue #59                       | `gh issue edit 59 --body-file …` → the issue now matches all seven ids in §2 (10 occurrences: one table row each plus the note)                                                                                                                                                                                      | ok     |
+| 2026-12-11 | O12 — README mirrors                  | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` → no output; both carry the seven table rows, the five new reasoning rows, the OFF row and the cost note                                                                                                                                       | ok     |
+| 2026-12-11 | O13 — nothing else moved              | base-vs-head differential of `NAN_GENERATED_MODELS` against a `git archive c2b4b30` copy: **0** of the 14 pre-existing ids changed, exactly the 7 added, 14 → 21; two consecutive `bun run generate-models` runs differ only in the `fetchedAt` timestamp line                                                       | ok     |
+| 2026-12-11 | O14 — gates                           | `bun test` → **934 pass / 0 fail / 67 files**, wall 13.9 s at host load ~8 (the pre-change tree measured 20.3 s in the same window, so the 5 s budget is load-bound and not change-caused — the same disclosure #91's receipt records); `bun run typecheck` exit 0                                                   | ok     |
 
 ## Log
 

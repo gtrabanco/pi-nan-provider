@@ -31,14 +31,16 @@ package's sources are shipped as TypeScript:
 
 ```ts
 // refused: an enum is a runtime object, and a type-stripping host cannot run it
-enum ToolCalling { OpenAITools = "openai-tools" }
+enum ToolCalling {
+	OpenAITools = "openai-tools",
+}
 ```
 
 ## T2 — Derive a union from a tuple
 
 ```ts
-export const CARRIED_FACT_CELLS = ["contextWindow", "maxTokens", /* … */] as const;
-export const NEW_FACT_CELLS = ["toolCalling", "maxTokensSemantics", /* … */] as const;
+export const CARRIED_FACT_CELLS = ["contextWindow", "maxTokens" /* … */] as const;
+export const NEW_FACT_CELLS = ["toolCalling", "maxTokensSemantics" /* … */] as const;
 
 export const FACT_CELLS = [...CARRIED_FACT_CELLS, ...NEW_FACT_CELLS] as const;
 export type NanCarriedFactCell = (typeof CARRIED_FACT_CELLS)[number];
@@ -72,7 +74,7 @@ record it was handed; it costs nothing at runtime and documents the contract.
 `NanFactSource` itself is derived from the citation table rather than declared:
 
 ```ts
-export const NAN_FACT_SOURCES = Object.freeze({ catalog: "…", override: "…", /* … */ } as const);
+export const NAN_FACT_SOURCES = Object.freeze({ catalog: "…", override: "…" /* … */ } as const);
 export type NanFactSource = keyof typeof NAN_FACT_SOURCES;
 ```
 
@@ -94,7 +96,7 @@ export interface ManualModelOverride {
 }
 ```
 
-Every capability is optional because an override is a *delta* over the shared
+Every capability is optional because an override is a _delta_ over the shared
 compat and the documented defaults; `note` is required because an override with
 no provenance is exactly the thing the repository forbids. Removing the
 exclamation mark would make it a comment instead of a compile error — this is the
@@ -150,10 +152,11 @@ The fix is a structural one: carry a depth parameter in a defaulted type
 argument, recurse in tail position, and stop at an explicit bound:
 
 ```ts
-type Repeat<T, N extends number, Acc extends readonly T[] = readonly []> =
-	Acc["length"] extends N ? Acc : Repeat<T, N, readonly [...Acc, T]>;
+type Repeat<T, N extends number, Acc extends readonly T[] = readonly []> = Acc["length"] extends N
+	? Acc
+	: Repeat<T, N, readonly [...Acc, T]>;
 
-export type Four = Repeat<string, 4>;   // readonly [string, string, string, string]
+export type Four = Repeat<string, 4>; // readonly [string, string, string, string]
 ```
 
 This tree does not need a deep conditional type today. If a change wants one, the

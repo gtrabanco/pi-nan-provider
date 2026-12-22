@@ -66,7 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   pins** ([#114](https://github.com/gtrabanco/pi-nan-provider/pull/114)).
   NaN upstream only knows the base model id, so a payload carrying
   `gpt-6.1-sol-responses` answered HTTP 403 `This API key does not have access
-  to the requested model`; the shared wrapper now rewrites a twin's outgoing
+to the requested model`; the shared wrapper now rewrites a twin's outgoing
   `model` to its catalog `twinBaseId` before any caller `onPayload` sees it
   (non-twin payloads stay byte-identical). A second repair pins sol/astra with
   `toolsNeverOnChat` and applies the catalog tool pins whenever the wire
@@ -86,7 +86,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   of the route on 2026-12-15 measured the reasoning-only cut as
   `response.incomplete` with `incomplete_details.reason: "max_output_tokens"`
   and the marker nested at `response.nan_truncation.reason:
-  "reasoning_only_stream"`. The guard only read top-level chunk fields, so the
+"reasoning_only_stream"`. The guard only read top-level chunk fields, so the
   `-responses` twins could hit the #21/#63 wedge without the rewrite; nested
   detection is now checked alongside the chat top-level marker (the #21/#63
   breaker and the chat path are unchanged).
@@ -156,7 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   accepts tools". A chat model whose list omits `/v1/chat/completions` —
   `gpt-6-astra`, `gpt-6.1-sol` and `gpt-6.1-terra` today — is served without a
   `tools` payload instead of provoking the gateway's `400 param=tools`; a row
-  that publishes no list is *unmeasured* and keeps its tools. pi-ai exposes no
+  that publishes no list is _unmeasured_ and keeps its tools. pi-ai exposes no
   "tools unsupported" flag, so the drop happens at the payload boundary the
   sanitizer already owns, and `NAN_MODEL_FACTS[id].toolCalling` records the
   distinction instead of a silent `false`.
@@ -305,15 +305,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   id now reaches a session with the wire's own `reasoning`, `input`
   (`text+image` when `supports_vision` is asserted) and effort ladder, plus a
   `thinkingLevelMap` derived by a cited rule (`supports_none_reasoning_effort:
-  true` → `off: "none"`, `false` → `off: "minimal"`, absent → no map). The
+true` → `off: "none"`, `false` → `off: "minimal"`, absent → no map). The
   placeholder stays conservative exactly where the row is silent.
 - **Tri-state parsing, never a fabricated `false`.** A `supports_*` value of
-  `null` or an absent key is *unmeasured*: the field is omitted, so nothing
+  `null` or an absent key is _unmeasured_: the field is omitted, so nothing
   downstream can read silence as a negative. A wire `false` survives as `false`
   (both GLM models really cannot stop reasoning).
 - **`NON_CHAT_MODES` covers `image_generation` and `video_generation`.**
   `flux-2-klein`, `qwen-image-2.1` and `minimax-h3` were already excluded by
-  their individual `NON_CHAT_MODEL_IDS` rows, but a *new* image or video model
+  their individual `NON_CHAT_MODEL_IDS` rows, but a _new_ image or video model
   would have surfaced as a chat model with a 128K/4K placeholder.
 - **`NAN_MODEL_FACTS` cites the endpoint.** A new `live-models` provenance id
   backs the cells the wire measures: `parallelToolCalls` is now `true` on the
@@ -509,7 +509,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **`ToolAnnotations` on the five media tools**: `readOnlyHint: true` on
   `nan_stt`, `nan_embed`, `nan_rerank` and `nan_voices`; `destructiveHint:
-  false` on `nan_tts` (it only adds a file).
+false` on `nan_tts` (it only adds a file).
 - **`nan_stt`'s description now declares the real read scope** — absolute path,
   session directory, regular file, 25 MB, recognised container — instead of
   "an audio file".
@@ -561,7 +561,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **The #64 token-estimate memo validates its cache entry on the message count
-  *plus* the last message's identity** (`src/context-overflow-classifier.ts`).
+  _plus_ the last message's identity** (`src/context-overflow-classifier.ts`).
   A same-count structural edit of the terminal message would have served a
   stale request-size estimate. Append-only transcripts keep the same fast path
   (issue #64, A4/PE-014 hardening; corpus `test/2026-12-09-arregla-todos.test.ts`).
@@ -572,7 +572,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   1.8.0→1.9.0 byte-identity receipt).
 - **Unit ledgers under `docs/fix/` are tracked by default** (`.gitignore`
   negations replace the per-unit `git add -f` escape hatch, closing the
-  issue-64 A4 *postpone* decision the owner settled in this batch): a fresh
+  issue-64 A4 _postpone_ decision the owner settled in this batch): a fresh
   clone can now audit every EXTERNAL VERIFY receipt; per-unit force-adds are
   retired.
 - **issue #84 verify advisory 1 folded**: the C7/O6 validator is
@@ -606,10 +606,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `pi-ai` `dist/utils/retry.js` adds three Google AI Ultra allowance
     patterns (`reached (?:your monthly|today's) .*?(?:allowance|limit)`,
     `Monthly Google AI Ultra allowance reached`, `is not available on the
-    Google AI Ultra plan`) — to the **non-retryable** provider-limit pattern,
+Google AI Ultra plan`) — to the **non-retryable** provider-limit pattern,
     not the retryable one. NaN's invariants are pinned unchanged: the
     deterministic NaN 400 stays non-retryable, `Stream ended without
-    finish_reason` (#2) and `upstream_error: upstream SSE stream failed`
+finish_reason` (#2) and `upstream_error: upstream SSE stream failed`
     (#12605) stay retryable, and the Google patterns capture no NaN message.
   - `pi-ai` `dist/types.d.ts` adds the `google-interactions` API /
     `google-ai-ultra` provider (unrelated to NaN) and optional `rank`/`label`
@@ -654,7 +654,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`deepseek-v4-flash`'s withdrawn output ceiling.** Issue #20 pinned 32,768
   on 2026-10-02 because the gateway answered `403 permission_error` above ~256k
   (256,000 → 200; 262,143 → 403). Re-measured on 2026-12-04, `max_tokens:
-  393216` answers **HTTP 200** (`finish_reason: "stop"`, 11 total tokens) and
+393216` answers **HTTP 200** (`finish_reason: "stop"`, 11 total tokens) and
   the endpoint advertises 393,216, so the pin — and the `maxTokensPinned`
   mechanism added earlier in this same release — is gone. It only capped the
   model at a fraction of what it now accepts. Nothing else is allowed to
@@ -945,12 +945,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Kept **off for now because they were not probed**: `hy4` and `hy4-flash`
   (the live probe needed credits and was not run). Off here means "unmeasured",
   not "rejected", and both are documented as such.
+
 - **`NAN_MIDCONVO_SYSTEM` kill-switch**: `0`/`false`/`no` removes the flag,
   `1`/`true`/`on` forces it, re-read on every `getModels()`/`getAllModels()`
   call so it applies to the next request without a restart or a republish. A
   per-model `models.json` `compat` override composes last and still wins.
 - **Self-repairing 400 guard**: a NaN `400 Invalid request. Check your request
-  parameters.` on a request that does carry mid-conversation system messages is
+parameters.` on a request that does carry mid-conversation system messages is
   collapsed into the head and retried once, with the event recorded in
   `<agentDir>/nan-mid-convo-system.jsonl` (`model`, `observed_at`, `collapsed`).
   A 400 that is plausibly a context overflow stays with the issue #3 classifier
@@ -1039,7 +1040,7 @@ the 0-cost pin identical).
   that entry), while `streamSimple()` — the entry real sessions reach through
   pi's `ModelRuntime.streamSimple` — runs `buildBaseOptions`, whose
   `clampMaxTokensToContext(model, context, options?.maxTokens ??
-  model.maxTokens)` always puts a clamped budget on the wire. The earlier
+model.maxTokens)` always puts a clamped budget on the wire. The earlier
   record denied the `buildBaseOptions` run the `streamSimple` entry makes; the
   AGENTS bullet and the contract-test comment were corrected and the
   `streamSimple` behavior is now pinned by the contract suite. The README's
@@ -1084,8 +1085,7 @@ Verified baseline: pi 1.7.0 / pi-ai 1.7.0 (peer range unchanged, `^1.4.0`).
   canvas (`1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`). Precedence is
   `size` > `aspectRatio` > `metadata.size`, so the extension-side escape hatch
   keeps working. An unusable value now fails locally with the rule it broke,
-  instead of spending one of the 100 monthly image requests on a guaranteed
-  400.
+  instead of spending one of the 100 monthly image requests on a guaranteed 400.
 - **`NAN_NO_ATTRIBUTION`** turns the `X-Pi-Provider` header off (`1`, `true`,
   `yes` or `on`).
 
@@ -1112,10 +1112,10 @@ Verified baseline: pi 1.7.0 / pi-ai 1.7.0 (peer range unchanged, `^1.4.0`).
 
 - **A malformed tool call can no longer wedge a session (issue #52).** A
   `mimo-v2.6-flash` session sat on HTTP 400 `Invalid request. Check your request
-  parameters.` for two hours across every retry and thinking level. The report
+parameters.` for two hours across every retry and thinking level. The report
   blamed `estimateRequestTokens()`; the transcript says otherwise — the request
   that failed carried 561,307 prompt tokens against a 1,048,576 window (the
-  estimator answered 625,484 for the same bytes, i.e. it *over*-estimates at
+  estimator answered 625,484 for the same bytes, i.e. it _over_-estimates at
   3.867 bytes/token), so nothing was over the window to compact. What the payload
   did carry is a phantom tool call the gateway streamed with `id: ""` and
   `name: ""`, plus pi's `"Tool  not found"` result with `tool_call_id: ""`;
@@ -1234,7 +1234,7 @@ Verified baseline: pi 1.7.0 / pi-ai 1.7.0 (peer range unchanged, `^1.4.0`).
 
 - **cf-ray of every response in the debug report (issue #35 S11, owner order
   2026-11-18).** The provider appends `{response_id, cf_ray, model,
-  observed_at}` for every stream that produced a gateway id to the local
+observed_at}` for every stream that produced a gateway id to the local
   `<agentDir>/nan-response-rays.jsonl` sidecar (success and failure paths,
   newest 50,000 lines, best-effort writes, four fields only), and `/nan-debug`
   joins it into `turns.jsonl` as `cf_ray` (null when uncaptured). NaN support
@@ -1359,7 +1359,7 @@ Verified baseline: pi 1.7.0 / pi-ai 1.7.0 (peer range unchanged, `^1.4.0`).
   Replaced monthly-token-cap bars with a credits-first layout:
   a progress bar showing `used / allowance (remaining)` of your plan's
   credit bucket, a period start/end, and per-model rows (`inputM / cachedM /
-  outM · credits (cr)`), sorted by credits consumed. The static fallback
+outM · credits (cr)`), sorted by credits consumed. The static fallback
   (no API key) still shows the documented monthly caps table. The old
   “models with monthly caps / uncapped models / window totals” sections are
   gone.
@@ -1573,7 +1573,7 @@ devDependencies move from 1.3.0 to 1.4.0; **the peer range floor rises from `>=0
 - `RETRYABLE_PROVIDER_ERROR_PATTERN` now wraps status codes in `(?<![a-z0-9])…(?![a-z0-9])`
   lookarounds (no more false retries on digits inside request ids) and adds more gateway
   upstream-failure wordings (`upstream.?request.?failed`, `stream disconnected before
-  completion`, …) — directly relevant to NaN's LiteLLM gateway, upstream-side.
+completion`, …) — directly relevant to NaN's LiteLLM gateway, upstream-side.
 - Upstream fixes benefiting NaN users (OpenAI Completions API): whitespace-only tool output
   no longer produces a 400 (#8720), and sessions no longer break after recovery from an
   output-limit cutoff (#11227 — relevant to NaN's reasoning-only stream truncations).
@@ -1741,8 +1741,7 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
 - **`deepseek-v4-flash` reasoning contract re-verified**: the docs' "any value
   (no effect)" claim is stale. A 2026-10-14 probe (with `mimo-v2.6-flash` and
   `qwen3.6` as controls) gave 0 reasoning tokens for `none` on all three, while
-  `low`/omitted kept reasoning on (57/63, 22/17, 951/905) and `minimal` gave
-  109. The measured behavior stays: `reasoningEffortValues: ["none"]` plus
+  `low`/omitted kept reasoning on (57/63, 22/17, 951/905) and `minimal` gave 109. The measured behavior stays: `reasoningEffortValues: ["none"]` plus
   `thinkingLevelMap { off: "none" }`.
 - **Reasoning-only stream limit** documented with the gateway's real figures in
   `src/reasoning-only-stream-guard.ts`: 45,000 reasoning characters / 420 s
@@ -1828,10 +1827,12 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
 ## [0.11.0] - 2026-10-01
 
 ### Added
+
 - **Native NaN image models for pi 1.0** (flux-2-klein, qwen-image-2.1). Registered as pi image models (type "image", api "nan-images"), reachable from codemode with models.generateImages() and from extensions with ctx.modelRegistry.generateImages(). flux-2-klein supports text-to-image and image-to-image (POST /v1/images/edits, up to 4 references); qwen-image-2.1 supports text-to-image. Both require the inference tier, are rate-limited separately from chat (20 req/min, 100 req/month shared) and do not consume the chat token budget. Requests ask for b64_json; the MIME type is sniffed from the decoded bytes because NaN returns no MIME type. Sources: https://nan.builders/docs/models and https://nan.builders/openapi.json (checked 2026-10-01).
 - MCP server description for nan-search and nan-media (shown in pi's system prompt and used to rank MCP tools in tool search).
 
 ### Changed
+
 - **pi 1.0.0 support**: peer range widened from "`>=0.99.0 <1`" to
   "`>=0.99.0 <2`"; devDependencies moved to pi/pi-ai 1.0.0. The package code is
   unchanged for this — pi-ai 1.0.0's public type surface is identical to 0.99.1.
@@ -1840,6 +1841,7 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
   `mcp__nan_media__*` (hyphens on pi 0.99.0-0.99.1).
 
 ### Documentation
+
 - Media bridge tool list updated to `nan-mcp-server@1.1.2`'s real surface
   (8 tools: the 5 previously documented plus `list_models`, `embed_text`,
   `rerank_documents`). `AGENTS.md` and both READMEs now match the pinned server;
@@ -1875,7 +1877,7 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
 
 - **Cross-model thinking guard no longer misfires on pi 0.99 virtual models.**
   In the `context` hook `ctx.model` is the virtual selection (`api:
-  "pi-virtual"`), not the physical model the router picks for that request, so
+"pi-virtual"`), not the physical model the router picks for that request, so
   the guard's same-model check never matched and it stripped every replayed
   thinking block — including same-physical-model reasoning on a continuation,
   losing the prompt cache and thinking continuity. Virtual selections are now
@@ -1897,8 +1899,8 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
     success message when no key resolves).
   - `/nan-mcp status` no longer prints `API key: [object Promise].` (missing
     `await` on the async key status call).
-  Regression tests: `test/mcp-search.test.ts`, `test/mcp-media.test.ts`,
-  `test/nan-mcp-command.test.ts`.
+    Regression tests: `test/mcp-search.test.ts`, `test/mcp-media.test.ts`,
+    `test/nan-mcp-command.test.ts`.
 
 - **Reasoning model `finish_reason: "length"` wedge when `thinking: "off"`**
   (issue #16). pi-ai maps `reasoning: "off"` to `reasoningEffort: undefined`;
@@ -1928,10 +1930,10 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
   - Updated README limits table with a note that `maxTokens` does NOT bound
     the reasoning phase (measured: max_tokens=512 still yielded 13,376
     reasoning tokens).
-  Regression tests: `test/issue-16-thinking-level-map.test.ts` (end-to-end
-  payload test through the real provider and mock gateway); updated
-  `test/generated-catalog.test.ts` (thinkingLevelMap contract + glm5.3-flash
-  override now has a non-contextWindow field).
+    Regression tests: `test/issue-16-thinking-level-map.test.ts` (end-to-end
+    payload test through the real provider and mock gateway); updated
+    `test/generated-catalog.test.ts` (thinkingLevelMap contract + glm5.3-flash
+    override now has a non-contextWindow field).
 
 ## [0.10.1] — 2026-09-30
 
@@ -2006,7 +2008,7 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
 
 ### Changed
 
-- **The catalog now takes *which models exist* from
+- **The catalog now takes _which models exist_ from
   [https://nan.builders/docs/models](https://nan.builders/docs/models)**
   (maintainer instruction, reaffirmed 2026-09-29); models.dev keeps supplying
   the numeric limits for the ids it documents. The publish workflow failed on
@@ -2024,7 +2026,7 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
     as the fallback for the next time models.dev drops a model.
   - `qwen-image-2.1` (new on models.dev) is excluded as a non-chat model
     (`NON_CHAT_MODEL_IDS`) instead of being flagged `needs manual
-    verification` on every regeneration.
+verification` on every regeneration.
   - `/nan-usage` drops the `mimo-v2.5` quota row: its only source was the docs,
     and the docs no longer document the model. Historical consumption for
     `mimo-v2.5` still appears under the "models missing from the documented
@@ -2054,7 +2056,7 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
   required every test's context-literal sites to switch to `normalizeContext()` (6 test call sites). No
   `src/` file needed a behavioral change: `wrapApiForStrictSanitization` only rewrites `options.onPayload`
   and forwards `context` untouched, and `withContextOverflowClassification` forwards `context` untouched
-  and only *reads* it for the estimate — `estimateRequestTokens` still counts prompt + tools under
+  and only _reads_ it for the estimate — `estimateRequestTokens` still counts prompt + tools under
   `TranscriptContext` because they ride inside `messages[0]` (`toolsAdded`), so the JSON of `messages`
   carries them. Runtime behavior of the extension is unchanged.
 
@@ -2117,11 +2119,11 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
   The values flow through to the pi model-selector so the UI can offer the
   correct granularity per model.
 
-  | Model | Reasoning effort values |
-  | :--- | :--- |
-  | `glm5.3`, `glm5.3-flash` | `low` · `medium` · `high` · `max` (fully controllable) |
-  | `qwen3.6`, `gemma4` | `none` · `minimal` · `low` · `medium` · `high` · `max` |
-  | `deepseek-v4-flash`, `qwen3.8-flash`, `mimo-v2.5`, `mimo-v2.6-flash` | *empty* (accepted but model-managed) |
+  | Model                                                                | Reasoning effort values                                |
+  | :------------------------------------------------------------------- | :----------------------------------------------------- |
+  | `glm5.3`, `glm5.3-flash`                                             | `low` · `medium` · `high` · `max` (fully controllable) |
+  | `qwen3.6`, `gemma4`                                                  | `none` · `minimal` · `low` · `medium` · `high` · `max` |
+  | `deepseek-v4-flash`, `qwen3.8-flash`, `mimo-v2.5`, `mimo-v2.6-flash` | _empty_ (accepted but model-managed)                   |
 
 - **`/nan-usage` now shows `mimo-v2.6-flash` quota (1.0B/month).**
 
@@ -2147,7 +2149,6 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
   stale hoisted `@earendil-works/pi-ai@0.85.1`. The true fix resolves with the host process entrypoint as the resolver's parent so the derived root is
   the instance the host loaded (verified on pi-web 1.202609.0 / pi 0.87.0 / Bun: `qwen3.6` and `gemma4` respond `stop=stop`, no crash). New exported
   seams `hostAnchorUrl()` and `resolvePiAiSpecifier()` keep the anchor testable; guarded by `test/issue-8-pi-ai-instance.test.ts`.
-
 
 ## [0.6.10] — 2026-09-21
 
@@ -2373,7 +2374,7 @@ Minor realigns with the pi release line (pi 1.2.0). Closes issue #23.
 
 - **Automated nan-mcp-server update detection**. New `scripts/check-nan-mcp-server.ts`
   (wired as `bun run check-nan-mcp-server`) compares the npm registry against the pinned
-  `DEFAULT_NAN_MEDIA_MCP_VERSION`, inspects the *live* server tool surface via unpkg, and reports
+  `DEFAULT_NAN_MEDIA_MCP_VERSION`, inspects the _live_ server tool surface via unpkg, and reports
   whether a bump is **non-breaking** or **breaking** for the bridged tools, plus the upstream commit
   list. A new scheduled workflow (`.github/workflows/check-nan-mcp-server-update.yml`, weekly +
   manual) opens/refreshes a single `dependencies`-labelled update issue when a newer release exists.

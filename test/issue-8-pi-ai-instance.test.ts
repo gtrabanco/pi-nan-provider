@@ -93,8 +93,7 @@ function writeCompatEntry(pkgDir: string, tag: string): void {
 /** The host entrypoint used as the resolution anchor in every #90 case. */
 const HOST_ANCHOR = "file:///host/pi-web/dist/server/sessiond.js";
 
-const realImport = (url: string): Promise<ModuleNamespace> =>
-	import(url) as Promise<ModuleNamespace>;
+const realImport = (url: string): Promise<ModuleNamespace> => import(url) as Promise<ModuleNamespace>;
 
 function recordingImport(): {
 	importModule: (url: string) => Promise<ModuleNamespace>;
@@ -277,9 +276,7 @@ describe("issue #8 — host-anchored specifier resolution", () => {
 			},
 		});
 
-		expect(resolved).toBe(
-			"file:///host/global/node_modules/@earendil-works/pi-ai/dist/index.js",
-		);
+		expect(resolved).toBe("file:///host/global/node_modules/@earendil-works/pi-ai/dist/index.js");
 		// The anchor MUST be passed as the resolver parent; without it the resolve
 		// is extension-relative and returns the stale copy.
 		expect(calls).toEqual([
@@ -385,9 +382,7 @@ describe("issue #8 — host-anchored specifier resolution", () => {
 			resolve: () => "file:///host/global/node_modules/@earendil-works/pi-ai/dist/index.js",
 		});
 
-		expect(resolved).toBe(
-			"file:///host/global/node_modules/@earendil-works/pi-ai/dist/index.js",
-		);
+		expect(resolved).toBe("file:///host/global/node_modules/@earendil-works/pi-ai/dist/index.js");
 		expect(warnings).toEqual([]);
 	});
 

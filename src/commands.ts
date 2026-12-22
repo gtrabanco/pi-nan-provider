@@ -16,8 +16,7 @@ import { NAN_STATE_FILE, readBridgeState, writeBridgeState } from "./nan-state.t
 import { NAN_GPU_MCP_ENV, NAN_GPU_TOOLS_ENV, gpuToolsEnabled, gpuToolsSource } from "./gpu/gate.ts";
 import { NAN_GPU_TOOL_NAMES } from "./gpu/tools.ts";
 
-const USAGE =
-	"Usage: /nan-mcp [status] · /nan-mcp enable · /nan-mcp disable · /nan-mcp gpu [status|enable|disable]";
+const USAGE = "Usage: /nan-mcp [status] · /nan-mcp enable · /nan-mcp disable · /nan-mcp gpu [status|enable|disable]";
 
 /** Names of the native media tools registered by this package. Single source of truth. */
 export const NAN_MEDIA_TOOL_NAMES = ["nan_tts", "nan_stt", "nan_embed", "nan_rerank", "nan_voices"] as const;

@@ -85,11 +85,7 @@
  * ```
  */
 
-import type {
-	AssistantMessage,
-	AssistantMessageEventStream,
-	ProviderStreams,
-} from "@earendil-works/pi-ai";
+import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 /** The JSON key under which NaN attaches the truncation metadata. */
 export const NAN_TRUNCATION_MARKER = "nan_truncation";
@@ -279,11 +275,7 @@ function ensureBreakerModel(modelId: string): void {
 	}
 }
 
-function recordReasoningOnlyStream(
-	modelId: string,
-	observedMarker: boolean,
-	threshold: number,
-): ReasoningOnlyDecision {
+function recordReasoningOnlyStream(modelId: string, observedMarker: boolean, threshold: number): ReasoningOnlyDecision {
 	ensureBreakerModel(modelId);
 	breakerState.reasoningOnly = observedMarker ? breakerState.reasoningOnly + 1 : 0;
 
@@ -310,9 +302,7 @@ function recordResponsesStreamWithoutTerminalEvent(
 	threshold: number,
 ): ResponsesStreamDecision {
 	ensureBreakerModel(modelId);
-	breakerState.responsesWithoutTerminalEvent = observed
-		? breakerState.responsesWithoutTerminalEvent + 1
-		: 0;
+	breakerState.responsesWithoutTerminalEvent = observed ? breakerState.responsesWithoutTerminalEvent + 1 : 0;
 	const consecutive = breakerState.responsesWithoutTerminalEvent;
 	return { consecutive, breaker: observed && threshold > 0 && consecutive > threshold };
 }
@@ -366,11 +356,7 @@ function breakerResponsesStreamMessage(
  * `stop` or a real `length` cut must clear the counter, which is what issue #63
  * S6c calls "the first stream without the marker".
  */
-function createDecisionMemo(
-	modelId: string,
-	observedMarker: () => boolean,
-	threshold: number,
-): StreamDecisionMemo {
+function createDecisionMemo(modelId: string, observedMarker: () => boolean, threshold: number): StreamDecisionMemo {
 	let decided: StreamDecision | undefined;
 	return (message) => {
 		if (!decided) {
@@ -428,11 +414,7 @@ function rewriteStream(
 	const rewrite = (message: AssistantMessage | undefined): AssistantMessage | undefined => {
 		if (!message) return message;
 		const messageProvider = (message as { provider?: unknown }).provider;
-		if (
-			typeof messageProvider === "string" &&
-			messageProvider.length > 0 &&
-			messageProvider !== providerId
-		) {
+		if (typeof messageProvider === "string" && messageProvider.length > 0 && messageProvider !== providerId) {
 			return message;
 		}
 		if (metadata.responseId === null && typeof message.responseId === "string" && message.responseId.length > 0) {
@@ -443,13 +425,12 @@ function rewriteStream(
 		if (!isResponsesTerminalEventFailure(message)) return reasoningRewritten;
 		if (!decision.responsesWithoutTerminalEvent.breaker) return reasoningRewritten;
 		message.stopReason = "error";
-		message.errorMessage =
-			responsesBreakerMessage ??= breakerResponsesStreamMessage(
-				modelId,
-				threshold,
-				metadata,
-				Math.max(0, now() - metadata.startedAt),
-			);
+		message.errorMessage = responsesBreakerMessage ??= breakerResponsesStreamMessage(
+			modelId,
+			threshold,
+			metadata,
+			Math.max(0, now() - metadata.startedAt),
+		);
 		return message;
 	};
 	const resultPromise = stream.result().then(rewrite);
@@ -503,11 +484,7 @@ function guardedCall(
 	const [model, context, streamOptions] = args;
 	const providerId = options.providerId ?? "nan";
 	const modelProvider = (model as { provider?: unknown } | undefined)?.provider;
-	if (
-		typeof modelProvider === "string" &&
-		modelProvider.length > 0 &&
-		modelProvider !== providerId
-	) {
+	if (typeof modelProvider === "string" && modelProvider.length > 0 && modelProvider !== providerId) {
 		return call(model, context, streamOptions);
 	}
 
