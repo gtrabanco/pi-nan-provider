@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.11.0] - 2026-12-22
+
+### Changed
+
+- Re-align the release line with pi 1.11.0 (pi shipped a MINOR): the same #128 adoption content already shipped in 1.10.11 is republished under the pi-minor-aligned version 1.11.0. No code change; the pi/pi-ai 1.11.0 re-verification gate is green (contract suite, bun test, typecheck). (#128)
+
 ## [1.10.11] - 2026-12-22
 
 ### Added
