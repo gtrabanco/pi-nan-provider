@@ -154,12 +154,12 @@ Survivors recorded up front (NaN-only policy the core never owned): feedback dra
 - P1 — RED-first catalog rate test: write `test/catalog-refresh-2026-12-28.test.ts` pinning the dashboard rates (Claude trio ×2.5 cacheRead + cacheWrite, glm trio, GPT trio ×2.5; the unchanged rows pinned too) and watch it fail on the current snapshot (validator: `bun test test/catalog-refresh-2026-12-28.test.ts` exits 1 pre-fix, exits 0 post-P2)
   (Implements: S4)
   - Relevant files: test/catalog-refresh-2026-12-28.test.ts
-- P2 — Update `scripts/manual-overrides.ts` cost notes with the 2026-12-28 dashboard provenance and regenerate `scripts/models.generated.ts` (`bun run generate-models`); P1 test turns green (validator: `bun test test/catalog-refresh-2026-12-28.test.ts` exits 0)
+- P2 — Regenerate the catalog snapshot with the 2026-12-28 dashboard credit rates and their provenance notes (validator: `bun test test/catalog-refresh-2026-12-28.test.ts` exits 0)
   (Implements: S4)
   - Relevant files: scripts/manual-overrides.ts, scripts/models.generated.ts
-- P3 — Engine swap: add `pi-provider-core`; rewrite `src/index.ts` to install the profile + catalog seams + image defs, register providers via the core factory and commands via `pi-provider-core/pi` with vendor vocabulary; execute the Retirement table's import sweep (validator: `bun test` exits 0; `bun run typecheck` exits 0)
+- P3 — Engine swap: add `pi-provider-core`, install the profile + catalog seams in `src/index.ts`, and register providers through the core factory (validator: `bun test test/extension-load.test.ts test/issue-58-mid-convo-system.test.ts` exits 0)
   (Implements: S1, S5)
-  - Relevant files: src/index.ts, package.json, src/ (per Retirement table)
+  - Relevant files: src/index.ts, package.json, src/provider-factory.ts
 - P4 — Deprecate the pi version-check CI: remove `scripts/check-pi-sdk-versions.mjs` + `.github/workflows/check-pi-sdk-versions.yml`; record the monitor decision in `decisions.md` (validator: `rg check-pi-sdk-versions .github scripts` exits 1 / no matches; `bun test test/repo-layout.test.ts` exits 0)
   (Implements: S3)
   - Relevant files: scripts/check-pi-sdk-versions.mjs, .github/workflows/check-pi-sdk-versions.yml, docs/features/136-pi-provider-core-adoption/decisions.md
