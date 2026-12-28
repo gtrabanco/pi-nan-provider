@@ -4954,3 +4954,23 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** nothing pending for this session — relay Complete, PR #134 merged, #132/#131 closed. Owner threads: optional /audit-pr of PR #134; next sdk wave exercises the repaired prepare-pr leg; pi-provider-core consumption stays Adopt-later.
 - **Timestamp:** 2026-12-28T03:23:10Z
 - **Branch:** main
+
+## 2026-12-28T03:23:53Z — main — manual
+
+- **Commits:** 1 (`6da1c7a8…6da1c7a8`)
+- **Files:** docs/LOGS.md
+- **Summary:** pi-provider-core parity review from the owner chat: compared pi-nan-provider/src (33 modules + gpu family) against core's src/core/, mapped every gap to the 6 open issues with issue-by-issue fit verification (full verbatim bodies + keyword search) before publishing anything; owner chose option (b) — extend #12 lifting its non-goal "pi-coding-agent — the ./pi namespace's own gap", no new issues. Published 5 forge comments with AI sign-off: #12 (absorbs ./pi: registerTool media engine with a declared-capabilities type registry, extension-entrypoint wiring consuming the dormant ProviderDefinition, #119 feedback LLM drafting layer; feedback endpoint/data stays per-provider + binding modularity rule: nothing vendor enters core, vendor experience only as provenance-cited reports), #2 (Carencia 2 generalized to a parametric menu framework core/menu-command.ts + pi/menu-command.ts; vendor-mark criterion extended to nan residue found in core: nan-mid-convo-system.jsonl, "[nan-provider]" at pi-ai-loader.ts:268, NaN image texts in images.ts), #14 (typebox undeclared + optional static peers = first blocker of ./pi), #15 (extra slice: nonChatModelIds contract mismatch — adapter promises readonly string[], core casts the id→reason map at fetch-models.ts:121), #7 (owner answer: signals optional, unmeasured → classifier disabled, vendor defaults 200k/LITELLM_400/nan_truncation migrate to profiles; qdiv0 bridge guidance signals:{}). Nothing published on #13 (relay, in implementation) or #1 (its body already covers the size-guard rename). Decision persisted to Engram (pi-provider-core-scoping-decision-2026-12) and issue links verified after posting (comments 8043173360/8043175907/8043178465/8043180487/8043183659).
+- **Decisions:** option (b) over a new umbrella issue — #12 already reserved the ./pi gap by name, avoiding umbrella proliferation; integration order agreed and reflected in the comments: #14 → #15 → #2 → #12 → #1, with #7 resolved inside the signals pass; MODEL_QUOTAS/PROVIDER_IMAGE_MODELS/FEEDBACK_LIMITS/FEEDBACK_PATH/MAX_USAGE_WINDOW_DAYS identified as vendor data to desettle from core under #12's inject-data pattern.
+- **→ Next:** no code pending from this session — all findings are owner-visible on the forge awaiting issue execution. When work starts: follow the agreed order (#14 first), mirror each core change to pi-nan-provider per the parity report, and keep #13's relay untouched. Owner threads from the sibling close (PR #134, pi 1.12.0) unaffected.
+- **Timestamp:** 2026-12-28T03:23:53Z
+- **Branch:** main
+
+## 2026-12-28T03:23:54Z — main — narrative
+
+- **Commits:** 1 (`6da1c7a8…6da1c7a8`)
+- **Files:** docs/LOGS.md
+- **Summary:** Video-gap diagnosis session (owner chat): answered whether nan-only models/tools can make a video — NO with today's surface. Mapped every registered surface (images flux-2-klein/qwen-image-2.1, TTS/STT/embed/rerank, GPU managed kinds), confirmed zero video routes in the public openapi.json, minimax-h3 classified non-chat with no calling tool, and pi-ai has no video surface.
+- **Decisions:** Ran a maintainer-authorized minimal probe (0 tokens, no generation, key resolved via resolveNanApiKeyFromRegistry, never printed) against POST cloud-api.nan.builders/api/video-gen/refs: no-auth 401, valid sk- key with {} body 404 — the only video trace does not answer bare POST with a valid key (allow-list entry of 2026-11-11 stale or route has another shape). Fact persisted in Engram topic nan-video-generation-capability-gap.
+- **→ Next:** Open threads: disambiguation probe (GET/OPTIONS on video-gen and its parent path) or a NaN feature request (issue or nan_feedback with AI-assisted sign-off) asking how minimax-h3 is invoked and what /api/video-gen/refs is; both need owner approval. No code changed this session.
+- **Timestamp:** 2026-12-28T03:23:54Z
+- **Branch:** main
