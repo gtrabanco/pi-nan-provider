@@ -4944,3 +4944,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** Relay Complete — no successor. Owner-side threads: optional /audit-pr post-merge re-verification of PR #134; the sdk-monitor's next wave is the first real exercise of the repaired prepare-pr leg; pi-provider-core defense-chain consumption stays Adopt-later (D9); release deferred until a shipped surface lands on the pi 1.12.0 verified line.
 - **Timestamp:** 2026-12-28T03:20:26Z
 - **Branch:** main
+
+## 2026-12-28T03:23:10Z — main — manual
+
+- **Commits:** 0
+- **Files:** —
+- **Summary:** manual /log-session close for the owner-chat continuation: confirmed the pi-sdk CI Type-surface diagnosis (word-split loop → `$2: unbound variable`, run 51893417631) carried into the merged fix (PR #134, 694eec6), with #130/#131 closed as superseded by #132 (full history references in its body) and the pi-provider-core line adopted for the defensive chain. Relay legs R2/R3 (coherence review + receipt boundary) completed concurrently and PR #134 was merged by the owner → #132/#131 auto-closed.
+- **Decisions:** no code touched from the owner-chat side — verification and issue consolidation only; the entry re-append was needed because sibling relay sessions committed LOGS.md while this entry stood pending (append-only close guard correctly refused twice).
+- **→ Next:** nothing pending for this session — relay Complete, PR #134 merged, #132/#131 closed. Owner threads: optional /audit-pr of PR #134; next sdk wave exercises the repaired prepare-pr leg; pi-provider-core consumption stays Adopt-later.
+- **Timestamp:** 2026-12-28T03:23:10Z
+- **Branch:** main
