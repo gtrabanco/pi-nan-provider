@@ -4991,3 +4991,11 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Files:** 6 files
 - **Summary:** Relay 136-pi-provider-core-adoption leg 1 opened: loaded relay/relay-runner skills, read charter + baton (.agentic-workflow/relays/136-pi-provider-core-adoption/), inspected unit doc SPEC.md and repo state; suite green at 1305 pass in 4.88s. Tree carries in-flight P3 work (pi-provider-core wiring, modified src/index.ts, provider-factory, usage, new src/core-connection.ts, bun.lock/package.json).
 - **→ Next:** Continue P3 engine swap: finish pi-provider-core integration, run bun test + bun run typecheck, execute the retirement import sweep; then P4 CI deprecation, P5 README sync, P6 gate+changeset, receipt boundary (push, PR Closes #136).
+
+## 2026-12-28T19:56:45Z — feat/136-pi-provider-core-adoption — Relay leg 2, P3 (engine swap) in progress
+
+- **Commits:** 7 (`e572506b…796fa9ba`)
+- **Files:** 7 files
+- **Summary:** Relay leg 2 of unit 136 began the P3 engine swap to `pi-provider-core@1.12.1`: dependency added, `src/core-connection.ts` installs the NaN profile + catalog seams (profile signals, `NAN_GENERATED_MODELS` + measured pins via `setCatalogAccess`, image models + aspect-ratio table), and `src/provider-factory.ts` / `src/usage.ts` now delegate to the core (`createNanCompatibleProvider`, `registerUsageCommand` with the NaN quota table) — ~1,200 duplicate engine lines removed. Extension-load probe passes: 25 chat models + 2 image models register through the core.
+- **Decisions:** (1) The seams install lazily via `ensureNanCoreInstalled()` so direct factory calls from tests work without the pi entrypoint; (2) the gates (`mediaToolsEnabled`, `gpuToolsEnabled`) stay local for now — the core's are async, and a sync-swap would ripple through tests; (3) duplicate-engine retirement proceeds per-module in later slices, keeping the published surface (re-exports) intact.
+- **Next:** Run `bun test` in ≤60 s batches (full-suite run hit the 2-min timeout; start with the P3 validators `test/extension-load.test.ts test/issue-58-mid-convo-system.test.ts`, then batch the remaining suites), fix the failures the core port causes (usage render/heartbeat differences), then commit P3, write the unit-doc Evidence rows, refresh the baton, and dispatch leg 3 (P4: deprecate the pi version-check CI).
