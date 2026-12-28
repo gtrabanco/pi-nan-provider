@@ -286,7 +286,7 @@ runs through the § Tasks phases in order at the declared `tier: standard`, one
 
 ## Next
 
-`/execute-phase 132-pi-1-12-0-parity P1 (tier: standard)` — the lane hands execution off one phase per turn; P1 lands the CI loop fix, re-runs the verification block, and writes the docs receipts.
+`P3` — push the branch and open the PR (`Closes #132`), then dispatch the workflow so C5 gets its green verdict on the fixed loop: `git push -u origin fix/132-pi-1-12-0-parity` → PR → `gh workflow run check-pi-sdk-versions.yml -f check-mode=report`, then `gh run view --json jobs` (prepare-pr green). The automated `chore/pi-sdk-1.12.0` PR is the sdk-monitor's own next step; this unit's issue closes on THIS PR's merge.
 
 ## References
 
