@@ -151,3 +151,13 @@ existing-branch guard sk or the chore branch created. Dispatch evidence:
 `gh run watch 52194578954 --exit-status` → exit 0 (watch's exit is its own
 poll success, not the run's) — the authoritative state read is
 `gh run view --json jobs` (Prepare: failure, step Type-surface diff).
+
+**D7 — lane decision, 2026-12-28 — diff-guard BREACH exception accepted, unit
+not split.** `diff-guard --base 1100f07` reads 709 lines / 12 files against the
+400/8 ceilings. Composition: unit-folder receipts (SPEC + decisions + cmp
+records, docs), the RED-first contract suite (106 test LOC, zero production
+LOC — the test-budget ladder answers `finding: none`), and the docs receipts
+(README ×2, AGENTS, api-facts). A split would put the receipts in a different
+unit from the facts they receipt; no honest split exists. Nothing was deleted,
+comment-stripped or whitespace-gamed to fit (anti-gaming rule obeyed). The
+verify-first ladder (RED→GREEN receipts, gates) is unchanged.
