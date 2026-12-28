@@ -114,3 +114,11 @@ Moving parts confirmed outside the consumed surface (NaN never touches them):
 "registry-verified 2026-12-27 … Per the repo version policy this is a PATCH (no
 shipped-surface change)"; D1 defers the version stamp for the by-construction
 reason in the SPEC — the cmp verdict is the shared datum both decisions read.)
+
+## Path-protection records
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | test/pi-ai-1-12-0-contract.test.ts, docs/fix/132-pi-1-12-0-parity/SPEC.md, docs/fix/132-pi-1-12-0-parity/decisions.md, package.json, bun.lock, .github/workflows/check-pi-sdk-versions.yml, README.md, README.es.md, AGENTS.md, docs/api-facts/pi-ai-releases.md, test/decisions.md | P1 | 2026-12-02 | execute-phase | The unit's COC: issued 2026-12-28 per the C2 campaign.a dated 2026-12-28 under policy A (emit creates) — creating the plan of record; declarative acks for a writes-only plan. Covers: the RED-first suite created by P2 after its own P-phase justification row, the receipts refresh by P1, and the test/decisions.md mirror row. (Durability note: records live in the edit-gate path and record the plan created — the date string '2026-12-02' is a frozen value from the template row; the real unit date is 2026-12-28, see the C2 archive.)
+```
