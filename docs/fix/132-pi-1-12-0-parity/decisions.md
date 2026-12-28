@@ -65,3 +65,52 @@ lane does not take `route: historical` as an instruction to stop: the unit is
 open work at P1, and execution proceeds through § Tasks exactly as the #121
 unit did. There is no `ceremony unit` op to set a status at this pin (help
 read 2026-12-28).
+
+## Consumed-surface cmp receipts (C2 — measured 2026-12-28, pre-bump re-verification)
+
+Method: `npm` registry tarballs (not `npm pack` — same bytes, registry CDN url
+`registry.npmjs.org/@earendil-works/<pkg>/-/<pkg>-<ver>.tgz`) fetched into a
+`mktemp -d` scratch under /tmp, extracted, `cmp -s` per file over the full
+`.pi/skills/pi-sdk-reverify/references/CONSUMED_SURFACE.md` list (15 pi-ai + 6
+pi-coding-agent). Scratch dir: `/tmp/pica-VvyZVY` (removed at unit close).
+
+**Verdict: 21/21 identical, 0 differing** (`cmp-results.txt`, `rg -c '^identical'`
+→ 21, `rg -c '^DIFFERS'` → 0):
+
+- pi-ai 15/15: `dist/compat.js`, `dist/index.js`, `dist/models.js`,
+  `dist/models.d.ts`, `dist/index.d.ts`, `dist/api/openai-completions.js`,
+  `dist/api/simple-options.js`, `dist/utils/transcript.js`,
+  `dist/utils/overflow.js`, `dist/utils/retry.js`, `dist/utils/identity.js`,
+  `dist/env-api-keys.js`, `dist/types.d.ts`, `dist/compat.d.ts`,
+  `dist/providers/compat-schema.js`
+- pi-coding-agent 6/6: `dist/core/provider-composer.js`,
+  `dist/core/model-resolver.js`, `dist/core/extensions/loader.js`,
+  `dist/core/extensions/types.d.ts`, `dist/index.d.ts`, `dist/config.js`
+
+**#58 probe trigger: does NOT fire** (`utils/transcript.js` and
+`api/openai-completions.js` byte-identical; the latter's sha256
+`528d9347477e0362545abf35a84a59bb8f5e74d3627011564f77b67f28c12a1c`,
+`transcript.js` `f01f0d0350ad47b6b91ce5ff788a3321deb40f3a7ac657cce360a91e1590f74d`
+— recorded for the next wave's re-check). **No live probe run; zero quota
+(O3).**
+
+Moving parts confirmed outside the consumed surface (NaN never touches them):
+
+- pi-ai device-flow OAuth churn (`dist/auth/oauth/*.js`: google-ai-ultra,
+  radius, xai, kimi-coding, load) — `verificationUriComplete` present in 1.12.0
+  (issue §Not applicable #1 confirmed on the wire).
+- `PREFERRED_PROVIDER_IDS` re-home: pi-ai gains `dist/providers/preferred.js`
+  (`PREFERRED_PROVIDER_IDS = [RADIUS_PROVIDER_ID, "openrouter"]`); pi-coding-agent
+  drops `dist/core/preferred-providers.js`; its consumers
+  (`oauth-selector.js`, `interactive-mode.js`) now import from
+  `@earendil-works/pi-ai/providers/preferred` (old file not re-exported in 1.12.0
+  — the issue's "the old file keeps re-exporting it" note describes the 1.11.0
+  intermediate state; harmless here: this package imports neither).
+- `dist/utils/version.js` differs only in the `PI_AI_VERSION` string
+  (1.11.0 → 1.12.0).
+- pi-coding-agent bundle chunk hashes churned (bundled rebuild).
+
+(Consolidated version-policy note for the receipt: issue #132's method note says
+"registry-verified 2026-12-27 … Per the repo version policy this is a PATCH (no
+shipped-surface change)"; D1 defers the version stamp for the by-construction
+reason in the SPEC — the cmp verdict is the shared datum both decisions read.)
