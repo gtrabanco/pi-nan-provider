@@ -362,4 +362,4 @@ Findings:
 carries the full evidence chain.
 
 - **G3** — 2026-12-28, final gates at review head `b5cadf5`: `bun test` exit 0 (1305 pass / 0 fail / 8779 expect / 87 files, wall 29.3 s in the same load window — O4 note stands), `bun run typecheck` exit 0, README parity exit 0.
-- **E2** — 2026-12-28, scratch hygiene: `/tmp/pica-VvyZVY` + its 4 downloaded tarballs removed (created this session), plus a pre-existing `/tmp/sdk-update-pr-body.md` dated 2026-12-22 (an earlier sdk-monitor prepare run's `--body-file` output, not this unit's) — the AGENTS.md temp-file rule: nothing this unit created is left in /tmp.
+- **E2** — 2026-12-28, scratch hygiene: `/tmp/pica-VvyZVY` + its 4 downloaded tarballs removed (created this session), plus a pre-existing `/tmp/sdk-update-pr-body.md` dated 2026-12-22 (an earlier sdk-monitor prepare run's `--body-file` output, not this unit's) — the AGENTS.md rule "For temporary files use /tmp with mktemp command … remove all temporary files before finish": nothing this unit created is left in /tmp.
