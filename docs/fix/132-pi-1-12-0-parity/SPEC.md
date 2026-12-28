@@ -77,7 +77,7 @@ Adopt the pi/pi-ai 1.12.0 line as this package's verified baseline — devDepend
 
 ## Why
 
-The 1.12.0 line is `latest` across the three SDK packages and this repo still pins 1.11.0. The consumed surface is byte-identical 1.11.0→1.12.0 (issue-verified from the tarballs, 2026-12-27), so the bump is zero-risk and needs no live probe. The scheduled automation that would have opened the bump PR is broken — run 51893417631's `Type-surface diff` step dies word-splitting the package list (`set -- $row` on single words, `$2: unbound variable` under `set -euo pipefail`) — and the workflow will not self-repair (later runs saw `updates=false`).
+The 1.12.0 line is `latest` across the three SDK packages and this repo still pins 1.11.0. The consumed surface is byte-identical 1.11.0→1.12.0 (issue-verified from the tarballs, 2026-12-27), so the bump is zero-risk and needs no live probe. The scheduled automation that would have opened the bump PR is broken — run 51893417631's `Type-surface diff` step dies word-splitting the package list (`for row in $(...)` splits each `name version` row into words; repro'd locally: `$2: unbound variable` under `set -euo pipefail`, old-exit=1, while the full-line `IFS= read -r` loop parses both rows, new-exit=0) — and the workflow will not self-repair (later runs saw `updates=false`).
 
 ### Version decision (design)
 

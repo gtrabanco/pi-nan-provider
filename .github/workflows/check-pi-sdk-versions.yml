@@ -210,18 +210,23 @@ jobs:
             echo ""
           } > /tmp/sdk-verification.md
           {
-            for row in $(echo "$OLD_JSON" | node -e '
-              let data = "";
-              process.stdin.on("data", (chunk) => (data += chunk));
-              process.stdin.on("end", () => {
-                const pkg = JSON.parse(data);
-                for (const name of ["@earendil-works/pi-ai", "@earendil-works/pi-coding-agent"]) {
-                  console.log(`${name} ${pkg.devDependencies[name]}`);
-                }
-              });
-            '); do
-              set -- $row
-              name="$1"; oldver="$2"
+          # Issue #132: iterate FULL LINES, not unquoted expansion. The old
+          # `for row in $(...)` word-split each "name version" row into two
+          # words, so `set -- $row` left $2 unset and `set -euo pipefail`
+          # killed the step ($2: unbound variable) — run 51893417631.
+          echo "$OLD_JSON" | node -e '
+            let data = "";
+            process.stdin.on("data", (chunk) => (data += chunk));
+            process.stdin.on("end", () => {
+              const pkg = JSON.parse(data);
+              for (const name of ["@earendil-works/pi-ai", "@earendil-works/pi-coding-agent"]) {
+                console.log(`${name} ${pkg.devDependencies[name]}`);
+              }
+            });
+          ' | while IFS= read -r row; do
+              [ -z "$row" ] && continue
+              name="${row%% *}"
+              oldver="${row#* }"
               newver="$(printf '%s' "$(cat /tmp/sdk-prepare.json)" | node -e '
                 let data = "";
                 process.stdin.on("data", (chunk) => (data += chunk));
