@@ -136,3 +136,18 @@ reason in the SPEC — the cmp verdict is the shared datum both decisions read.)
 against the 1.11.0 tree → **6 pass / 2 fail** — the two floor pins (PI_AI_VERSION,
 pi-coding-agent VERSION) are exactly the pre-bump failures C4 predicts; the six
 invariant pins are green on 1.11.0 and must stay green on 1.12.0.
+
+**D6 — lane decision, 2026-12-28 — re-dispatch ordering: C5 completes on the
+pushed head, not the base.** Workflow runs execute main's checked-out content
+(workflow files come from the following run after the fix merges; a dispatch
+picks the run's headSha = current main, `1100f07` here), so dispatch run
+52194578954 re-verified the OLD loop failing with the SAME signature (log line:
+`sh: line 32: $2: unbound variable`, exit 1) — a repro receipt on the CI side,
+not the fix verdict. P3's `updates=false` problem applies at this instant
+(main's devDeps still 1.11.0 on the run's head, and its issue/prepare gate saw
+fresh up-to-date rows), so the C5 verdict is recorded only for the run
+dispatched after the fix + bump commits are pushed: prepare-pr green + the
+existing-branch guard sk or the chore branch created. Dispatch evidence:
+`gh run watch 52194578954 --exit-status` → exit 0 (watch's exit is its own
+poll success, not the run's) — the authoritative state read is
+`gh run view --json jobs` (Prepare: failure, step Type-surface diff).
