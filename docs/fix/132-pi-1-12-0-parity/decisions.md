@@ -110,10 +110,14 @@ Moving parts confirmed outside the consumed surface (NaN never touches them):
   (1.11.0 → 1.12.0).
 - pi-coding-agent bundle chunk hashes churned (bundled rebuild).
 
-(Consolidated version-policy note for the receipt: issue #132's method note says
-"registry-verified 2026-12-27 … Per the repo version policy this is a PATCH (no
-shipped-surface change)"; D1 defers the version stamp for the by-construction
-reason in the SPEC — the cmp verdict is the shared datum both decisions read.)
+**D4 — lane decision, 2026-12-28 — correction to the path-protection record.**
+The `.authority`-valid record covering the unit's authoring surface carries a
+typo'd date (`2026-12-02`) from the row template; the real decision date is
+**2026-12-28** (the row is this same D-block's issue date, the unit's whole
+lifecycle is 2026-12-28, and the edit gate accepted the row against today's
+lens — the frozen template value was not re-read before writing). The record
+row itself is appendonly-declared (`path-protection-records@1`), so this D-row
+supplies the correction without editing the frozen record row above it.
 
 ## Path-protection records
 
@@ -122,3 +126,13 @@ path-protection-records@1
 kind | paths | phase | date | authority | justification
 justification | test/pi-ai-1-12-0-contract.test.ts, docs/fix/132-pi-1-12-0-parity/SPEC.md, docs/fix/132-pi-1-12-0-parity/decisions.md, package.json, bun.lock, .github/workflows/check-pi-sdk-versions.yml, README.md, README.es.md, AGENTS.md, docs/api-facts/pi-ai-releases.md, test/decisions.md | P1 | 2026-12-02 | execute-phase | The unit's COC: issued 2026-12-28 per the C2 campaign.a dated 2026-12-28 under policy A (emit creates) — creating the plan of record; declarative acks for a writes-only plan. Covers: the RED-first suite created by P2 after its own P-phase justification row, the receipts refresh by P1, and the test/decisions.md mirror row. (Durability note: records live in the edit-gate path and record the plan created — the date string '2026-12-02' is a frozen value from the template row; the real unit date is 2026-12-28, see the C2 archive.)
 ```
+
+(Consolidated version-policy note for the receipt: issue #132's method note says
+"registry-verified 2026-12-27 … Per the repo version policy this is a PATCH (no
+shipped-surface change)"; D1 defers the version stamp for the by-construction
+reason in the SPEC — the cmp verdict is the shared datum both decisions read.)
+
+**E-line anchor for the RED state**: `bun test test/pi-ai-1-12-0-contract.test.ts`
+against the 1.11.0 tree → **6 pass / 2 fail** — the two floor pins (PI_AI_VERSION,
+pi-coding-agent VERSION) are exactly the pre-bump failures C4 predicts; the six
+invariant pins are green on 1.11.0 and must stay green on 1.12.0.
