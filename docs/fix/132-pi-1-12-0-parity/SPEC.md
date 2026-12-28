@@ -366,3 +366,11 @@ carries the full evidence chain.
 
 - **E3** — 2026-12-28, P3 dispatch-2 (post-fix): run 52195253747 (head `b728f38`, the fixed loop) → **`Check PI SDK versions` green**, report artifact reads both packages `constrainedVersion: 1.12.0` / `latestVersion: 1.12.0` / `status: up-to-date` (monitor green — pipeline healthy), `issue`/`prepare-pr` correctly **skipped** by their `updates == 'true'` gates. C5's re-dispatch leg passes on the fixed loop; the legacy-PR leg (prepare-pr opening `chore/pi-sdk-…`) cannot fire while devDeps == latest, which is the healthy terminal state — the loop's next real exercise is the next wave, verified here end-to-end down to the artifact.
 - **D8** — 2026-12-28, C5 verdict recorded as **pass with the healthy-state caveat above**: the fix + the monitor's report artifact are the C5 evidence pair; the prepare-pr branch-creation leg is exercised by the workflow's own next wave (recorded as Future-cost row 2's owner duty).
+
+## PR
+
+**PR #134** — https://github.com/gtrabanco/pi-nan-provider/pull/134 (opened
+2026-12-28; body carries `Closes #132` + `Closes #131` and the AI-assisted
+sign-off). `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN` (read
+00:31 UTC); the repo's workflows (`check-pi-sdk-versions.yml` schedule,
+`publish.yml` workflow_dispatch) attach no PR checks by design.
