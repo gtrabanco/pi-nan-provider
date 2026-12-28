@@ -185,7 +185,8 @@ Computed verdict (2026-12-28, branch tip = `main` head, CLI stdout pasted verbat
 ## Known pre-existing issues
 
 - `.serena/project.yml` dirty in the working tree at unit open (gitignored local Serena config rewrite by a tool release) — **does not affect** this unit: gitignored, never part of a diff; left uncommitted.
-- `runner unit-doc validate` and `--triage` reject this repo's established unit-doc shape without the Objective/Why/User-outcome/Evidence/Progress-log generation; this doc CLOSES that gap by carrying all of them (documented in `docs/LOGS.md` 2026-12-11 entries as the known validator-generation gap, now repaired on this unit rather than degraded) — **does not affect** the unit's gates: the deterministic gates remain `bun test` + `bun run typecheck` + parity.
+- `runner unit-doc validate` initially rejected the doc for the missing Objective/Why/User-outcome/Evidence/Progress-log generation — this doc now carries all of them and `validate` exits 0 (the generation gap `docs/LOGS.md`'s 2026-12-11 entries record, repaired on this unit rather than degraded).
+- `runner unit-route <unit> --triage <unit>` (the lane text's invocation) does not exist at the installed pin 5.0.3 — `unit-route` takes exactly one argument — and the router answers `historical` for every unit here because the clone has no roadmap/index carrier (same degradation as the #120/#121 and dedicated-endpoint-models SPECs). The authoritative triage source is the `runner flow` block pasted in § Triaged steps. **Does not affect** the unit's determined gates: `bun test` + `bun run typecheck` + README parity.
 - sdk-monitor's issue updater rewrote the sdk-monitor issue body on 12-26/12-27 cycles because the branch guard only checks "already exists" — **does not affect** this unit (its PR guard and body template are untouched beyond the loop fix).
 
 ## Tasks
@@ -215,9 +216,44 @@ Computed verdict (2026-12-28, branch tip = `main` head, CLI stdout pasted verbat
 
 ## Triaged steps
 
-> Paste the `runner unit-route --triage 132` stdout block here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+> The lane's `runner unit-route --triage <slug>` invocation does not exist at the
+> installed pin (5.0.3 — `unit-route` takes exactly one argument; tried `132
+--triage 132`, `<slug> --triage`, `<slug> --triage` alone — all exit 1). The
+> authoritative triage at this pin is the `runner flow` block below, pasted
+> verbatim: its `steps:` line is the triaged step list (the same source and shape
+> the #120/#121 and dedicated-endpoint-models SPECs pasted under the same
+> substrate-absent degradation). The lane never re-derives or reorders it (owner:
+> `skills/unit-lane/SKILL.md` §Turn contract).
 
-_(pending — first read hit the validator-generation gap above; re-run right after this doc is committed and paste the block here before the first execute hand-off)_
+```text
+FLOW — 132-pi-1-12-0-parity
+unit: 132-pi-1-12-0-parity
+unit-type: fix
+scope: small
+tier: standard
+planned: yes
+steps: plan, implement, tests, evidence, review, docs
+skipped: research: trivial scope, design: trivial scope, release: not a feature
+retriage: no
+stop-after: none
+stop: none
+next-step: done
+next: nothing to do — the unit is archived: its status source is gone (merge state lives in the forge)
+session: single-session
+read-set (2):
+  docs/fix/132-pi-1-12-0-parity/SPEC.md
+  docs/fix/132-pi-1-12-0-parity/decisions.md
+receipt: route=historical · step=done · tier=n/a · continuation=/flow 132-pi-1-12-0-parity
+fingerprint: dbc051607ea830fa36702925591a21027463cd39a4f8d093d0bbc71022697254
+```
+
+Degradation note: `route: historical` / `next-step: done` are the router's
+substrate-absent answer — this clone has no `docs/ROADMAP.md` row or fix-index
+for any unit (predecessors `123-admission-layer`, `issue-120-nan-gpu`,
+`dedicated-endpoint-models` route `historical` identically, CLI-read
+2026-12-28) while this unit is in fact open work at P1. Execution therefore
+runs through the § Tasks phases in order at the declared `tier: standard`, one
+`/execute-phase` hand-off each, exactly as those units did.
 
 ## Evidence
 

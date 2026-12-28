@@ -44,3 +44,24 @@ and every `cmp` verdict is `identical` unless a delta is stated.
 
 To be filled by P2 (E-line cites this file; scratch dir is `mktemp -d` under
 `/tmp` and is removed at close).
+
+**D3 — lane decision, 2026-12-28 — triage source and router route.**
+Authority: the installed runner pin 5.0.3's own CLI surface. Facts: (a) the
+lane text's `runner unit-route <unit> --triage <unit>` invocation does not
+exist — `unit-route` takes exactly one argument, three argument-count refusals
+recorded (exit 1 ×3); (b) `runner unit-doc validate` passed after the doc
+gained the Objective/Why/User-outcome/Evidence/Progress-log generation and the
+doc dropped the in-doc Findings table this repo's fix units never carry; (c)
+`runner flow 132-pi-1-12-0-parity` prints the authoritative triage
+(`steps: plan, implement, tests, evidence, review, docs`; skipped: research,
+design, release; `tier: standard`), pasted into § Triaged steps.
+
+**D2b — lane decision, 2026-12-28 — router `route: historical` degraded, not
+obeyed.** The router answers `historical`/`next-step: done` because this clone
+has no roadmap row or fix-index carrying the status; the predecessors
+(`123-admission-layer`, `issue-120-nan-gpu`, `dedicated-endpoint-models`) all
+route `historical` while being merged/done units, CLI-read 2026-12-28. The
+lane does not take `route: historical` as an instruction to stop: the unit is
+open work at P1, and execution proceeds through § Tasks exactly as the #121
+unit did. There is no `ceremony unit` op to set a status at this pin (help
+read 2026-12-28).
