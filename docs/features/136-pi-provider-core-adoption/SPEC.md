@@ -236,7 +236,85 @@ Budget: strong
 
 ## Next
 
-The triage printed `relay: bootstrap-needed` and the seam is `ask`: the owner picks relay legs or inline `/execute-phase`. Until answered, the lane is parked — no phase dispatch.
+The triage printed `relay: bootstrap-needed` and the seam is `ask`: the owner picks relay legs or inline `/execute-phase`. Until answered, the lane is parked — no phase dispatch. After leg 5's review below, the remaining work is the receipt boundary: push, PR with `Closes #136` carrying this doc as the verification record, `/review-change` receipt at the PR head, `runner relay check` PASS, `State: Complete`.
+
+## Review
+
+**R1 (fresh-context coherence review) — 2026-12-28, HEAD `20975f5`, relay leg 5, cycle 1.**
+
+Reviewer context: fresh pi-relay leg (`136-pi-provider-core-adoption`, leg 5), no
+prior lane context; charter + status baton read, `runner relay check`
+`verdict: PASS` / `phase: done` read before starting. Ceremony degradations
+recorded honestly (same crate-state as the #132 review): `ceremony review cite`
+→ `inventory-unreadable` (no `docs/workflow/GATE_INVENTORY.md` in this repo —
+gates remain the unit-doc validators, re-run below); `resolve-passes@1` inline
+floor for every pass (no route configured); `self-supervising-diff` verdict
+`FAIL` with 21 stale-surface / empty-glob errors — every declared supervisory
+surface lives in the workflow's own monorepo, absent from this consuming repo;
+the diff-vs-merge-base touch list was checked directly: no supervisory-surface
+path in the reviewed range.
+
+- **(a) log/Progress ↔ diff**: the branch's 23 changed paths vs `15f8eccb`
+  (main) are exactly the unit's declared surfaces (engine swap `src/` ×5 +
+  `package.json`/`bun.lock`, catalog rates ×2 + RED suite, CI retirement ×3,
+  README ×2, unit folder ×2, api-facts, skill patch, changeset, LOGS). Every
+  Progress entry (P1–P6, E1–E9, D8–D10) names work the diff or decisions.md
+  contains; no substantive change is unrecorded. `test/issue-91` trim carries
+  its path-protection justification row in decisions.md.
+- **(b) decisions ↔ plan ↔ ACs**: D8 (diff-guard 1643 > 400 exception) records
+  the atomic-swap refusal to split a red tree; D9 (packet-guard allow) is the
+  owner-delegated continuity answer; D10 (no replacement monitor) resolves
+  PE-005 within S3. No AC or obligation row was moved or softened: the
+  Obligations table differs across branch history only in the `status` column
+  (`planned` → `verified`, formatter column widths), verified by normalized
+  field-by-field diff of 554e201 → HEAD — validator text, authority source and
+  affected-invariant columns are byte-identical.
+- **(c) evidence re-run at head `20975f5`** (all exit 0): full `bun test` →
+  **1329 pass / 0 fail / 88 files** (8814 expect, 5.99 s); `bun run typecheck`
+  clean (151 files); `bun run fmt` 0 changed; `unit-doc validate` exit 0;
+  `phase-lint` PASS (6/6, fingerprint `fbb06b4b…`, matches E9);
+  `diff-guard --base be520c8` PASS (47 lines, 5 files, limit 8);
+  `relay check` PASS (`dispatch: unresolved` recorded); `rg check-pi-sdk-versions
+.github scripts` → no matches (O4); targeted suites re-run: catalog pin 26/26,
+  extension-load + mid-convo + model-facts + factory + parity + repo-layout +
+  sidecar/env + debug suites 146/146 and 21/21. PE-002 cross-check: all nine
+  changed rate families and the unchanged rows in `scripts/manual-overrides.ts`
+  match the dashboard matrix (`claude-haiku 1.25·15.63`, `sonnet 12.5·312.5`,
+  `opus 25·625`, `glm5.3 10.47`, `glm5.3-flash 1.31`, `glm5.4 14.95`,
+  `terra 6.25·62.5`, `sol 12.5·125`, `astra 125·625`); roster 25 unchanged;
+  provenance notes all cite the 2026-12-28 HTML.
+- **(d) design coherence (the S1 goal)**: `src/core-connection.ts` installs the
+  NaN profile + catalog seams once, idempotently (pi entrypoint, factory and
+  vendor adapters all call `ensureNanCoreInstalled`); `src/provider-factory.ts`
+  composes the core chain in the core README's documented order with the two
+  vendor slots (mid-convo guard, served-set composer) and sync evidence sinks,
+  each carrying its recorded reason; `src/index.ts` exports
+  `createNanCompatibleProvider` from the core (single implementation rule kept);
+  the retired module set matches the retirement table (zero `src/` imports of
+  `pi-ai-loader`/sanitizer/admission internals remain — the surviving vendor
+  files are the NaN-facing modules the core does not own: profile-specific env
+  brands, the sync JSONL writer, the vendor policy resolvers, the file-path
+  evidence readers `/nan-debug` renders). O1–O6 validators all re-run green.
+
+Machine grammar (fenced literal — the formatter must keep the four lines
+adjacent for the crate's packet checker):
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 1 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
+- Report-note N1 (report-only): `src/pi-ai-loader.ts` (465 lines) and
+  `src/openai-compat-sanitizer.ts` (670 lines) remain in the tree although no
+  `src/` importer reaches them (duty now lives in the core's own copies, used
+  via the factory's core imports); their suites (`issue-8-pi-ai-instance`,
+  sanitizer pins, `issue-110`) still pass against the local copies and the
+  retirement table names the import sweep as P3 evidence, not their deletion.
+  Disposition: keep as-is this unit — deleting them is a candidate follow-up
+  sweep with the affected suites, out of the coherence lane's edit scope
+  (findings-only rule); recorded here so the successor lane sees the gap.
 
 ## References
 
