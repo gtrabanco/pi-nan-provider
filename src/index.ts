@@ -35,13 +35,14 @@
 
 import type { ExtensionAPI, ProviderConfig } from "@earendil-works/pi-coding-agent";
 import type { Provider } from "@earendil-works/pi-ai";
+import { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
+import { registerNanUsageCommand } from "./usage.ts";
+import { installNanCore } from "./core-connection.ts";
 import { configureProviderAttribution, resolveProviderAttributionEnabled } from "./attribution.ts";
 import { registerNanMcpCommand } from "./commands.ts";
-import { registerNanUsageCommand } from "./usage.ts";
 import { registerNanDebugCommand } from "./debug-command.ts";
 import { registerNanFeedbackCommand, registerNanSettingsCommand } from "./feedback-command.ts";
 import { baselineModels } from "./fetch-models.ts";
-import { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
 import { PROVIDERS } from "./providers.ts";
 import { NAN_API_KEY_ENV } from "./api-key.ts";
 import { mediaToolsEnabled } from "./media-gate.ts";
@@ -144,6 +145,11 @@ function registerFeedbackTool(pi: ExtensionAPI): number {
 // ── Extension entrypoint ─────────────────────────────────────────────────
 
 export default async function nanProviderExtension(pi: ExtensionAPI): Promise<void> {
+	// Install the NaN profile + catalog seams before anything reads env or the
+	// catalog: every core surface (factory, chain, sidecars, commands) resolves
+	// through the active profile from here on. The vendor adapters re-ensure
+	// idempotently when a test or consumer skips the pi entrypoint.
+	installNanCore();
 	// Attribution privacy gate: the header identifies this package, so it
 	// follows `NAN_NO_ATTRIBUTION` and, on hosts that still have it (pi <= 1.6),
 	// pi's install-telemetry setting. pi 1.7 removed telemetry entirely, so
@@ -199,7 +205,7 @@ export {
 } from "./model-facts.ts";
 
 /** Exposed for advanced consumers that want the typed provider factory directly. */
-export { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
+export { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "pi-provider-core";
 export { PROVIDERS, NAN_PROVIDER } from "./providers.ts";
 
 /**

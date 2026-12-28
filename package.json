@@ -67,5 +67,8 @@
 	"bugs": {
 		"url": "https://github.com/gtrabanco/pi-nan-provider/issues"
 	},
-	"homepage": "https://github.com/gtrabanco/pi-nan-provider#readme"
+	"homepage": "https://github.com/gtrabanco/pi-nan-provider#readme",
+	"dependencies": {
+		"pi-provider-core": "1.12.1"
+	}
 }
