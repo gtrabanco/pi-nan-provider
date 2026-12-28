@@ -18,9 +18,10 @@
  *    /chat/completions; this catalog records the family typing for exactly
  *    those three ids with the Anthropic TTL tier (300s/1h) documented on
  *    anthropic.json (upstream pi-ai's own rows for the same backend models).
- *  - NaN credit rates (dashboard HTML, maintainer-supplied 2026-12-22):
- *    per-1M credit prices for the credit-billed models; membership models
- *    stay 0. The cache-warming economics read these numbers.
+ *  - NaN credit rates (dashboard HTML, maintainer-supplied 2026-12-22,
+ *    refreshed 2026-12-28 per issue #136 S4): per-1M credit prices for the
+ *    credit-billed models; membership models stay 0. The cache-warming
+ *    economics read these numbers.
  *
  * Wire-level contract only; this file makes no network request.
  */
@@ -94,27 +95,27 @@ describe("catalog cache typing — the Claude 5.5 trio carries the Anthropic cac
 	});
 });
 
-describe("catalog credit rates — the maintainer's dashboard HTML (2026-12-22)", () => {
+describe("catalog credit rates — the maintainer's dashboard HTML (2026-12-28)", () => {
 	/** credit rates per 1M tokens from the Credit packs page (data-testid rows). */
 	const CREDIT_RATES: Record<string, { input: number; cached: number; output: number; cacheWrite?: number }> = {
 		"deepseek-v4-flash": { input: 10.5, cached: 0.21, output: 42 },
-		"glm5.3-flash": { input: 5.25, cached: 1.05, output: 17.5 },
+		"glm5.3-flash": { input: 5.25, cached: 1.31, output: 17.5 },
 		"mimo-v2.6-flash": { input: 7, cached: 0.14, output: 14 },
 		"qwen3.8-flash": { input: 10.12, cached: 1.08, output: 31.73, cacheWrite: 10 },
-		"glm5.3": { input: 49, cached: 9.1, output: 154 },
-		"glm5.4": { input: 70, cached: 13, output: 220 },
+		"glm5.3": { input: 49, cached: 10.47, output: 154 },
+		"glm5.4": { input: 70, cached: 14.95, output: 220 },
 		"kimi-k3.1-pro": { input: 100, cached: 10, output: 500, cacheWrite: 100 },
 		"qwen3.8-max": { input: 120, cached: 15, output: 360 },
 		"qwen4-max": { input: 70.65, cached: 3.55, output: 212 },
 		"deepseek-v4-pro": { input: 86.13, cached: 2.87, output: 258.39 },
 		hy4: { input: 41.7, cached: 2.1, output: 125.05 },
 		"hy4-flash": { input: 10.5, cached: 0.21, output: 42 },
-		"gpt-6.1-terra": { input: 50, cached: 2.5, output: 250, cacheWrite: 62.5 },
-		"gpt-6.1-sol": { input: 100, cached: 5, output: 500, cacheWrite: 125 },
-		"gpt-6-astra": { input: 500, cached: 50, output: 2500, cacheWrite: 625 },
-		"claude-haiku-5-5": { input: 5, cached: 0.5, output: 25, cacheWrite: 6.25 },
-		"claude-sonnet-5-5": { input: 100, cached: 5, output: 500, cacheWrite: 125 },
-		"claude-opus-5-5": { input: 200, cached: 10, output: 1000, cacheWrite: 250 },
+		"gpt-6.1-terra": { input: 50, cached: 6.25, output: 250, cacheWrite: 62.5 },
+		"gpt-6.1-sol": { input: 100, cached: 12.5, output: 500, cacheWrite: 125 },
+		"gpt-6-astra": { input: 500, cached: 125, output: 2500, cacheWrite: 625 },
+		"claude-haiku-5-5": { input: 5, cached: 1.25, output: 25, cacheWrite: 15.63 },
+		"claude-sonnet-5-5": { input: 100, cached: 12.5, output: 500, cacheWrite: 312.5 },
+		"claude-opus-5-5": { input: 200, cached: 25, output: 1000, cacheWrite: 625 },
 	};
 
 	/** Membership-included (no credit counter): the card says credits draw on packs only. */
