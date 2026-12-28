@@ -4984,3 +4984,10 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** Leg 2 owns P3: add pi-provider-core@1.12.1 (verified on npm, not yet a dependency), install profile + catalog seams in src/index.ts, commands via pi-provider-core/pi, retirement sweep; then P4 CI deprecation, P5 README sync, P6 gate+changeset, and the receipt boundary (push, PR Closes #136)
 - **Timestamp:** 2026-12-28T18:44:44Z
 - **Branch:** feat/136-pi-provider-core-adoption
+
+## 2026-12-28T18:44:57Z — feat/136-pi-provider-core-adoption — auto
+
+- **Commits:** 5 (`e572506b…554e2013`)
+- **Files:** 6 files
+- **Summary:** Relay 136-pi-provider-core-adoption leg 1 opened: loaded relay/relay-runner skills, read charter + baton (.agentic-workflow/relays/136-pi-provider-core-adoption/), inspected unit doc SPEC.md and repo state; suite green at 1305 pass in 4.88s. Tree carries in-flight P3 work (pi-provider-core wiring, modified src/index.ts, provider-factory, usage, new src/core-connection.ts, bun.lock/package.json).
+- **→ Next:** Continue P3 engine swap: finish pi-provider-core integration, run bun test + bun run typecheck, execute the retirement import sweep; then P4 CI deprecation, P5 README sync, P6 gate+changeset, receipt boundary (push, PR Closes #136).
