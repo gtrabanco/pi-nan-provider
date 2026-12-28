@@ -322,10 +322,11 @@ Las imágenes siguen en la superficie nativa `ProviderImages` ([Modelos de image
 ---
 
 Las actualizaciones del SDK de pi (`@earendil-works/pi-ai` / `@earendil-works/pi-coding-agent`)
-también están automatizadas: el workflow semanal `check-pi-sdk-versions` abre el issue
-`sdk-monitor` **y** prepara un PR con el bump de devDependencies (`bun test` +
-`bun run typecheck` + diff de superficie de tipos incluidos) para revisión humana — ver
-`.github/workflows/check-pi-sdk-versions.yml` y `scripts/check-pi-sdk-versions.mjs`.
+no están vigiladas por un CI programado: el motor y la absorción del SDK del host viven en
+[`pi-provider-core`](https://github.com/gtrabanco/pi-provider-core) y el workflow y script
+`check-pi-sdk-versions` fueron retirados (issue #136). Los bumps de pin son trabajo humano
+deliberado — ejecuta el procedimiento de re-verificación en
+`.pi/skills/pi-sdk-reverify/SKILL.md` (gate `bun test` + `bun run typecheck`).
 
 ---
 
@@ -788,7 +789,6 @@ bun run generate-models   # Regenerar catálogo de fallback
 bun test                  # Ejecutar todos los tests
 bun run typecheck         # Typechecking (bun check --incremental)
 bun run fmt               # Formatear el árbol (bun fmt); fmt:check solo verifica
-bun run check-pi-sdk-versions           # ¿Hay una versión nueva de pi / pi-ai?
 bun bench/issue-69-sanitizer-single-pass/bench.ts   # Benchmarks y diferenciales (ver `bench/`)
 ```
 
