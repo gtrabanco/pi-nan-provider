@@ -309,3 +309,23 @@ none
 - pi-ai runtime behavior NaN depends on (retryability ladder, overflow classification, transcript shape): guarded by the whole existing suite staying green and the new 1.12.0 contract suite; no assertion weakened.
 - sdk-monitor automation flow (`check` → `issue`/`prepare-pr`): guarded by C5's re-dispatch; the `check` job is untouched, the `issue` job only re-learns `prepare-pr`'s branch.
 - README heading parity (issue #72): `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exits 0 at every README edit.
+
+## Diff guard (after implement steps)
+
+```text
+DIFF-GUARD BREACH (agentic_workflow_run diff-guard --base 1100f07, exit 1)
+Lines: 709 > 400 · Files: 12 > 8
+Anti-gaming: NEVER shrink a diff by deleting comments, blank lines, docs or
+tests. One honest split attempted? If the unit still cannot fit, stop and
+report the real count with an exception flag — never force the number.
+```
+
+**Exception recorded (D7, 2026-12-28)**: the 709 lines are the cmp receipts +
+evidence/ledger rows in the unit folder, the new RED-first contract suite
+(106 test LOC, test-budget ladder silent — no added production LOC), and the
+docs receipts (README ×2, AGENTS, api-facts) — a receipt-heavy re-verification
+wave whose whole point is documentation of measured facts. No honest split
+exists: the receipts, the suite and their citations all belong to this one
+unit's single deliverable (adopt 1.12.0 and prove it). Nothing was shrunk to
+fit. `agentic_workflow_run test-budget --base 1100f07` verdict: `finding:
+none` (no added production LOC; ratio n/a, ceiling n/a).
