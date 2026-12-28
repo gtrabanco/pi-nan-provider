@@ -283,6 +283,7 @@ runs through the § Tasks phases in order at the declared `tier: standard`, one
 - **D6** — 2026-12-28, dispatch 52194578954 re-ran the OLD loop (fix is local-only) and reproduced the identical failure (`line 32: $2: unbound variable`, Prepare job failure) — CI-side repro receipt; C5's green verdict is deferred to the post-fix push (see decisions.md D6).
 - **G1** — 2026-12-28, `bun test` (whole suite) · exit 0 · 1305 pass / 0 fail / 8779 expect / 87 files, wall 26.5 s (load-bound window, host load 8.3–9.2; the #99 precedent measured 20.3 s pre-change wall in the same window kind — O4 recorded with that note).
 - **G2** — 2026-12-28, `bun run typecheck` · exit 0 · `bun check --incremental`: no type errors in 150 files.
+- **R3** — 2026-12-28, review-change final review (relay leg 2) · REVIEW-PASS · 0 material / 1 report-note at head `f8171d5`: axes code/security/perf inline (spawn degrade recorded), verify isolated subagent PASS, design/a11y/seo/brand skipped (no UI/web surface); cite route `inventory-unreadable` (no gate inventory in this repo — gates remain G1–G3, re-run); AC block constant across 24 commits; S2 container repro re-confirmed; receipt emitted at this head.
 
 ## Next
 
@@ -396,6 +397,51 @@ and 9.9 s at load `11.84 12.86 12.29` (1305 pass / 0 fail both times),
 reproducing the load-bound mechanism already noted in O4/G1/G3; the note
 stands, no gate is affected.
 
+**R3 (review-change final review) — 2026-12-28, HEAD `f8171d5`, relay leg 2, cycle 1.**
+
+Reviewer context: fresh pi-relay leg (`132-pi-1-12-0-parity`, leg 2); the
+final PR review per `/review-change` at standard tier → `fused-inline`, with
+the `review-verify` axis isolated (fresh subagent, own PASS table); pass
+model resolution per `resolve-passes@1` answered `spawn: inline` for every
+pass (no route configured — inline degradation recorded, per the gpu-unit R5
+precedent). Skipped axes: design/a11y/seo/brand — no UI/web surface.
+
+Structural checks run by this review: workspace clean and in sync with origin
+at the reviewed head; frozen-acceptance AC block recomputed constant across
+all 24 branch commits (body-only digest `d746771b26edeb53…`, incl.-heading
+`5f423521cdc9278a…`); per-criterion coverage C1–C9 all met at the head —
+C1 devDeps `1.12.0 1.12.0` (version `1.11.0`), C2 contract suite 8/8 plus the
+sha256 pins in `decisions.md`, C3 src/scripts diff empty, C4 RED state
+6 pass / 2 fail reproduced at `bacc661` by the isolated verifier in a
+throwaway worktree (removed after, tree untouched), C5 run 52195253747
+success at `b728f38`, C6 both READMEs + heading parity, C7 api-facts entry
+with `(verified 2026-12-28)`, C8 version untouched + clean `.changesets`,
+C9 gates exit 0 with the load-bound wall recorded (O4/G1). The gate-citation
+step (`ceremony review cite`) is a mis-run cited check on this repo: the
+crate answers `inventory-unreadable` because `docs/workflow/GATE_INVENTORY.md`
+does not exist here — the gates stay the unit doc's own G1–G3 lines, re-run
+by this review. The supervisor detector
+(`runner self-supervising-diff --base 1100f07 --head f8171d5`) emitted its
+one mandatory typed finding (the AGENTS.md delta inside the reviewed range);
+disposition follows the gpu-unit owner warranty (R5, 2026-12-21): the change
+is the facts-ledger bullet only (compat-receipt table row), a declared unit
+surface — covered, not folded. A fresh container repro of the S2 fix ran in
+this review: the OLD word-split loop → `$2: unbound variable`, exit 1; the
+NEW `IFS= read -r` loop → exit 0 (ephemeral node containers, scratch
+removed). Adversarial checklist: the CI-config box ticks — surfaced as a
+report line only per the measured-first rule (the CI surface already carries
+the lane dispatch repro, the live green re-dispatch run, and this review's
+container repro). 0 material findings; 1 report-note (suite wall vs the ≤ 5 s
+budget claim: host-load-bound and pre-existing — the unit's own pre-bump
+baseline recorded 19.3–23.8 s; mechanism journaled in O4/G1, and C9's
+validator is the recorded G-line, which exists).
+
+REVIEW-VERDICT: PASS
+
+- Findings: 0 material, 1 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+
 **R1 — 2026-12-28, HEAD `a6b4cf4`, cycle 1, unit-lane in-doc review (single-session lane at tier standard).**
 
 Axes run: correctness (loop semantics under `set -euo pipefail`, redirect
@@ -450,9 +496,12 @@ sign-off). `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN` (read
   one** — recorded here; the project's real gate remains the pre-push hook
   (`bun test` + `typecheck` + fmt + catalog check, G1–G3 receipts above).
 - **Review receipt** — `review-receipt verify --pr 134` → exit 3,
-  `missing-review-receipt` (no SHA-bound `REVIEW-PASS` comment posted). Per
-  the close-out ladder, the closing block therefore hands to
-  `/review-change 132-pi-1-12-0-parity` (the receipt's sole owner) and no
-  `/audit-pr` is printed.
+  `missing-review-receipt` (no SHA-bound `REVIEW-PASS` comment posted) — this
+  state routed the close-out to `/review-change 132-pi-1-12-0-parity` (R3
+  above, its sole owner), and no `/audit-pr` was printed before the receipt.
+- **Review receipt (after R3)** — `/review-change` REVIEW-PASS at `f8171d5`;
+  `review-receipt emit --pr 134 --head f8171d5 --scope-base main` posted the
+  SHA-bound `review-change:pass` marker at the PR head and the emitter's exit
+  code confirmed newest-marker currency at the reviewed head.
 
 - **E4** — 2026-12-28, the machine-written gate receipt dir `.agentic-workflow/gate/` (emitted by `gate-receipt run`) is untracked scratch by the repo's own convention (the gitignore comment block: the tracked agentic-workflow surface is the unit ledgers under `docs/fix/`; `.agentic-workflow/` holds machine state) — removed locally, absence recorded above; not committed.
