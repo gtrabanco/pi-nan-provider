@@ -4914,3 +4914,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** relay 132-pi-1-12-0-parity is closed (PR #134 merged → #132 and #131 auto-closed); nothing pending for this unit. If resuming provider work, note the unit's Future row: pi-provider-core consumption for the defensive chain stays deferred, re-read when returning to the sanitizer/guard/classifier area.
 - **Timestamp:** 2026-12-28T03:18:17Z
 - **Branch:** main
+
+## 2026-12-28T03:19:03Z — main — narrative
+
+- **Commits:** 1 (`0b098d29…0b098d29`)
+- **Files:** docs/LOGS.md
+- **Summary:** Relay 132-pi-1-12-0-parity leg 1: fresh-context coherence review — R2 REVIEW-PASS written into SPEC.md, every Evidence row re-run, C4 RED state reproduced in a worktree, AC hash constant; PR #134 merged by the owner.
+- **Decisions:** AC integrity via git-history hash (no ac-hash line exists); RED state re-created honestly in a throwaway worktree; obligations open:5 reported as bookkeeping; no code touched.
+- **→ Next:** Relay closed (#132/#131 auto-closed on merge); pi-provider-core Future row stays deferred.
+- **Timestamp:** 2026-12-28T03:19:03Z
+- **Branch:** main
