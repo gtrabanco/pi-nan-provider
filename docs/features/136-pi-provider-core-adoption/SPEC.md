@@ -1,0 +1,231 @@
+---
+type: feature
+scope: large
+roadmap_summary: Adopt pi-provider-core as the engine (catalog-only vendor layer), refresh credit rates, deprecate the pi version-check CI
+---
+
+# 136 — pi-provider-core-adoption
+
+> One-line: adopt `pi-provider-core` as this provider's engine — keep only the NaN catalog and vendor data locally — refresh the dashboard credit rates, and deprecate the pi version-check CI.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-web codemode (agentic-workflow runner)","model":{"name":"GLM 5.3 Flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+**S1 — Adopt pi-provider-core as the engine; this package keeps only the NaN catalog.**
+
+> Vamos a adoptar como core de este provider https://github.com/gtrabanco/pi-provider-core, la idea es no escribir el núcleo del provider sino solamente mantener el catálogo de nan
+
+**S2 — Implement via unit-lane (not a hand-rolled PR series); review first, then implement.**
+
+> Por ahora solo revisalo para preparar la issue y luego implementarlo vía unit-lane
+
+**S3 — pi novelties are absorbed via the core; the pi version-check CI becomes deprecated.**
+
+> la idea no es implementar las novedades de pi directamente nosotros sino vía este paquete por lo que el ci de comprobación de versión de pi también quedaría deprecado
+
+**S4 — Adopt the attached updated credit-pack rates (owner supplied the Credit packs dashboard HTML, 2026-12-28), after checking whether anything changed.**
+
+> Además te adjunto el catálogo actual de nan con costes actualizados, no sé si hay algún cambio o no
+
+**S5 — The migration must not regress the vendor surface or the measured compat facts (kill-switch, mid-convo pins, image models, media tools, commands).**
+
+> La idea es mantener el catálogo de nan (owner intent restated at #136) — the catalog, its pins and the vendor surface survive the swap; nothing about the dashboard's 18-model roster forces a roster change (our 25 entries include the membership-included trio the dashboard does not price).
+
+## Impact
+
+- Consumers of this package's exports (`NAN_MODEL_FACTS`, `createNanCompatibleProvider` re-export, `PROVIDERS`, media raw functions) keep their shapes — verified post-migration by the surface tests.
+- The runtime provider defense chain is composed by the core (same wrapper order, pinned upstream by the core's own `defense-chain` test); local per-module tests keep passing where they pin NaN-facing semantics (markers, env gates) and are retired/simplified where they only re-covered core internals now owned upstream.
+- The pi version-check CI stops filing sdk-monitor issues (#91 workflow + script); the sdk-monitor issue updater (#133 pattern) must not resurrect — deprecation disables both the schedule and its updater target.
+- New runtime dependency: `pi-provider-core`; the pinned SDK devDeps stay for typecheck.
+- Sidecar names, env precedence (`NAN_*` > `PI_CORE_*`) and the settings file (`nan-provider.json`) preserve on-disk history — the core derives them from the profile.
+
+## Surfaces
+
+- provider-engine (src/provider-factory + chain modules)
+- catalog-generator (scripts/generate-models + manual-overrides + models.generated)
+- pi-integration (src/index.ts wiring, commands, tools registration)
+- ci-workflows (.github/workflows + scripts/check-pi-sdk-versions.mjs)
+- readme-sync (README.md / README.es.md)
+
+## Integration surfaces
+
+| Surface or consumer                                                | Wiring this unit delivers                                                                                                                                                                                          | Status |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| `pi-provider-core` (npm)                                           | imported from `src/` as the engine: `activateProfile`, `setCatalogAccess`, `setCatalogMeta`, `setImageModels`, `setAspectRatioSizes`, `createNanCompatibleProvider`, `register*Command` from `pi-provider-core/pi` | P3     |
+| `NAN_MODEL_FACTS` public surface                                   | unchanged export from `src/model-facts.ts` through the new `src/index.ts`                                                                                                                                          | P3     |
+| Media tools surface (`nan_tts`…`nan_voices`, gate `NAN_MEDIA_MCP`) | registration kept vendor-side; gate delegates to the core profile semantics with NaN env names                                                                                                                     | P3     |
+| `/nan-usage` quota table                                           | built on core `registerUsageCommand` with the NaN `ModelQuota` rows injected                                                                                                                                       | P3     |
+| `/nan-settings` vocabulary                                         | rebuilt on the core menu framework (`defineMenu`) keeping command name + keys                                                                                                                                      | P3     |
+| Credit rates refresh                                               | `scripts/manual-overrides.ts` + regenerated `models.generated.ts` with the 2026-12-28 dashboard figures                                                                                                            | P2     |
+| pi version-check CI                                                | workflow + script removed; monitor decision recorded in `decisions.md`                                                                                                                                             | P4     |
+| README EN/ES                                                       | heading parity preserved; core adoption + new rates documented in both                                                                                                                                             | P5     |
+
+## Non-functional requirements
+
+| Requirement         | Applies to                                          | Status                                                                            |
+| ------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------- |
+| security-by-default | every engine surface (env, base URL transport rule) | inherited from the core validated resolver + profile; verified by migration tests |
+| error states        | overflow/admission/guards                           | inherited from the core chain; NaN signals profiled (`signals` in the profile)    |
+| observability       | evidence sidecars                                   | same file names via profile `sidecarPrefix: "nan"`                                |
+| perf                | test budget + served-set hot path                   | core composer measured upstream; `bun test` ≤ 5 s enforced locally                |
+| i18n-and-copy       | README EN/ES                                        | heading parity test kept green                                                    |
+
+## Retirements
+
+This unit retires the local duplicate engine — each row's import sweep is its removal evidence:
+
+| Retired surface                                                                                                           | Replacement                                                                                                         | Evidence                                          |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `src/provider-factory.ts` + chain wrappers (sanitizer, stream guards, mid-convo, classifier, admission, taps, jsonl, zip) | core modules under the same names, exported from `pi-provider-core`                                                 | import sweep at P3 (`rg -c` on removed names → 0) |
+| `src/api-key.ts`, `src/base-url.ts`, `src/attribution.ts`, `src/nan-state.ts`, `src/media-gate.ts`, `src/pi-ai-loader.ts` | core `api-key`/`base-url`/`attribution`/`provider-state`/`media-gate`/`pi-ai-loader` with the NaN profile installed | import sweep at P3                                |
+| motor of `src/fetch-models.ts`, `src/images.ts`                                                                           | core `fetch-models`/`images` + the catalog seams; NaN generator answers + image model defs stay                     | import sweep at P3                                |
+| `src/debug-report.ts` + the command/usage/settings/gpu/shell-guard registration bodies                                    | core `debug-report` + `pi-provider-core/pi` adapters with vendor vocabulary                                         | import sweep at P3                                |
+| `scripts/check-pi-sdk-versions.mjs` + `.github/workflows/check-pi-sdk-versions.yml`                                       | none (deprecated per S3; monitor decision in `decisions.md`)                                                        | file removal at P4                                |
+
+Survivors recorded up front (NaN-only policy the core never owned): feedback drafting flow (#119), the five media tools (#85/#107), GPU CLI operations (#120), `NAN_MODEL_FACTS` (#47), the catalog data itself. The P3 sweep decides row-by-row; a declared survivor records why.
+
+## Non-goals
+
+- No live NaN probes: no #58 re-probe (the core consumes the catalog pins; the trigger files were byte-identical 1.11.0→1.12.0 per #132's verification), no capability re-measurement.
+- No catalog edits beyond the dashboard rates (S4): no roster changes, no context/maxTokens changes without a live-row divergence.
+- No pi-roam plugin adoption (`pi-provider-core/pi-roam`): this package is a pi coding-agent extension.
+- No release/version change beyond the changeset: stamping stays with `bun run release`.
+- No re-editing of published forge content.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — understood: true / contained_risk: contained / resumable_from_diff: true, ceremony: unit-doc, verification: gates (runner ceremony tier classify ran; the unit's changed-path set is code+data+docs, same tier per the verdict rules)
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- open 2026-12-28 (S3 consequence, owner wording): a pi-provider-core release monitor to replace the deprecated sdk-monitor CI — decided in this unit's P4, drafted in `decisions.md`.
+
+## Future cost
+
+- Future pi-ai/pi-coding-agent bumps need no per-release contract suites here: the core owns SDK absorption. Existing `test/pi-ai-*-contract.test.ts` suites stay as pinned regression history until a later unit retires them.
+- `pi-provider-core` becomes a load-time hard dependency: a bad core release wedges extension load; the core's own gate plus this package's extension-load test are the mitigations.
+
+## Applicable tests
+
+- RED-first catalog rate test pinning the dashboard figures (`test/catalog-refresh-2026-12-28.test.ts`).
+- Extension-load and provider-surface tests green with the core engine (`test/extension-load.test.ts`; the factory-shared guard evolved to the new contract).
+- Env-precedence and sidecar-name tests against the profile.
+- `test/repo-layout.test.ts` after engine-module removals; README heading parity (`test/issue-72-readme-heading-parity.test.ts`).
+
+## Known pre-existing issues
+
+- sdk-monitor CI `Type-surface diff` step word-splits its loop (`$2: unbound variable`) — recorded in #131/#132 history; affects: the deprecated workflow this unit removes.
+
+## Tasks
+
+- P1 — RED-first catalog rate test: write `test/catalog-refresh-2026-12-28.test.ts` pinning the dashboard rates (Claude trio ×2.5 cacheRead + cacheWrite, glm trio, GPT trio ×2.5; the unchanged rows pinned too) and watch it fail on the current snapshot (validator: `bun test test/catalog-refresh-2026-12-28.test.ts` exits 1 pre-fix, exits 0 post-P2)
+  (Implements: S4)
+  - Relevant files: test/catalog-refresh-2026-12-28.test.ts
+- P2 — Update `scripts/manual-overrides.ts` cost notes with the 2026-12-28 dashboard provenance and regenerate `scripts/models.generated.ts` (`bun run generate-models`); P1 test turns green (validator: `bun test test/catalog-refresh-2026-12-28.test.ts` exits 0)
+  (Implements: S4)
+  - Relevant files: scripts/manual-overrides.ts, scripts/models.generated.ts
+- P3 — Engine swap: add `pi-provider-core`; rewrite `src/index.ts` to install the profile + catalog seams + image defs, register providers via the core factory and commands via `pi-provider-core/pi` with vendor vocabulary; execute the Retirement table's import sweep (validator: `bun test` exits 0; `bun run typecheck` exits 0)
+  (Implements: S1, S5)
+  - Relevant files: src/index.ts, package.json, src/ (per Retirement table)
+- P4 — Deprecate the pi version-check CI: remove `scripts/check-pi-sdk-versions.mjs` + `.github/workflows/check-pi-sdk-versions.yml`; record the monitor decision in `decisions.md` (validator: `rg check-pi-sdk-versions .github scripts` exits 1 / no matches; `bun test test/repo-layout.test.ts` exits 0)
+  (Implements: S3)
+  - Relevant files: scripts/check-pi-sdk-versions.mjs, .github/workflows/check-pi-sdk-versions.yml, docs/features/136-pi-provider-core-adoption/decisions.md
+- P5 — README EN/ES sync: engine adoption, new rates, `PI_CORE_*` env alias, CI deprecation; heading parity green (validator: `bun test test/issue-72-readme-heading-parity.test.ts` exits 0)
+  (Implements: S1, S3, S4)
+  - Relevant files: README.md, README.es.md
+- P6 — Verification: full gate + changeset (validator: `bun test` exits 0; `bun run typecheck` exits 0; a changeset fragment exists under `.changesets/`)
+  (Implements: S1, S2, S5)
+  - Relevant files: .changesets/, test/
+
+### Planning evidence
+
+| id     | authority-kind                                                                                                 | claim                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | source                                                                                                  | freshness  | affected-decision-or-obligation |
+| :----- | :------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ | :--------- | :------------------------------ |
+| PE-001 | measurement                                                                                                    | The core's engine covers this package's local chain: strict sanitizer, reasoning-only + mid-convo guards, overflow classifier, admission, http-attempts/cache-anomaly/response-rays taps, the provider factory, and the pi command adapters (debug/usage/settings/gpu/shell-guard/menus) are all exported from `pi-provider-core` npm v1.12.1 (`dist/core/index.d.ts`, `dist/pi/index.d.ts`).                                                                                                                                                                                                                                                                         | pi-provider-core 1.12.1 tarball (`npm pack`, read 2026-12-28) + its README "The provider recipe for pi" | 2026-12-28 | O1, O3                          |
+| PE-002 | measurement                                                                                                    | Credit-rate diff vs the current snapshot: 9 model families change cacheRead (claude-haiku-5-5 0.5→1.25, claude-sonnet-5-5 5→12.5, claude-opus-5-5 10→25, glm5.3 9.1→10.47, glm5.3-flash 1.05→1.31, glm5.4 13→14.95, gpt-6.1-terra 2.5→6.25, gpt-6.1-sol 5→12.5, gpt-6-astra 50→125), cacheWrite changes only for the Claude trio (6.25→15.63, 125→312.5, 250→625); unchanged: deepseek-v4-flash 0.21, deepseek-v4-pro 2.87, mimo-v2.6-flash 0.14, qwen3.8-flash 1.08/10, qwen3.8-max 15, qwen4-max 3.55, kimi-k3.1-pro 10/100, hy4 2.1, hy4-flash 0.21; gemma4/qwen3.6/qwen4-35b-a3b absent from the dashboard (membership-included, rates stay 0); no roster change. | Owner-supplied Credit packs dashboard HTML (2026-12-28) diffed against `scripts/models.generated.ts`    | 2026-12-28 | O5                              |
+| PE-003 | documented (code-read)                                                                                         | The core profile preserves sidecar names, env precedence and the settings file: `sidecarFile` → `<sidecarPrefix>-<name>.jsonl` (prefix `nan` keeps `nan-*.jsonl`), `resolveEnv` reads historical `<PREFIX>_` first then `PI_CORE_`, and `provider-state` persists to the profile's settings file (`nan-provider.json`).                                                                                                                                                                                                                                                                                                                                               | pi-provider-core README env table + `dist/core/profile.d.ts`/`provider-state.d.ts`                      | 2026-12-28 | O2, O3                          |
+| PE-004 | documented (code-read)                                                                                         | The core consumes mid-conversation compat from the installed catalog entries/pins (`CatalogAccess`/`CatalogAdapter.measuredPins`), so the false pins (deepseek-v4-pro, hy4, hy4-flash) and the `NAN_MIDCONVO_SYSTEM` kill-switch survive without a live re-probe; the probe trigger files were byte-identical 1.11.0→1.12.0.                                                                                                                                                                                                                                                                                                                                          | `dist/core/catalog-registry.d.ts` + `dist/core/mid-convo-system.d.ts`; #132's 1.12.0 verification       | 2026-12-28 | O1                              |
+| PE-005 | unknown — owner has not fixed the monitor replacement (workflow removal vs a pi-provider-core release watcher) | Deprecation route for the pi version-check CI.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | issue #136 (S3 names deprecation, not the replacement)                                                  | 2026-12-28 | O4                              |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant                                                                                             | phase | task | implementation-owner | validator                                                                       | required-evidence | status  |
+| :------------ | :--------------- | :------------------------------------------------------------------------------------------------------------------------- | :---- | :--- | :------------------- | :------------------------------------------------------------------------------ | :---------------- | :------ |
+| O1            | S5               | Mid-convo compat pins (3 false ids) and the `NAN_MIDCONVO_SYSTEM` kill-switch survive the engine swap without a live probe | P3    | P3   | execute-phase        | `bun test test/issue-58-mid-convo-system.test.ts` exits 0                       | P3 evidence row   | planned |
+| O2            | S1               | Sidecar names and the settings file keep their on-disk identity (`nan-http-attempts.jsonl`, `nan-provider.json`, …)        | P3    | P3   | execute-phase        | sidecar-name test in the P3 runs exits 0                                        | P3 evidence row   | planned |
+| O3            | S1               | Env precedence preserved: `NAN_*` wins over `PI_CORE_*`; `NAN_BASE_URL`/`NAN_API_KEY` keep working                         | P3    | P3   | execute-phase        | env-precedence test exits 0                                                     | P3 evidence row   | planned |
+| O4            | S3               | The pi version-check CI no longer exists on main and the monitor decision is recorded                                      | P4    | P4   | execute-phase        | `rg check-pi-sdk-versions .github scripts` finds nothing (exit 1)               | P4 evidence row   | planned |
+| O5            | S4               | Regenerated catalog carries exactly the dashboard figures from PE-002, roster unchanged                                    | P2    | P2   | execute-phase        | `bun test test/catalog-refresh-2026-12-28.test.ts` exits 0                      | P2 evidence row   | planned |
+| O6            | S5               | Public surface intact: extension loads on pi, `NAN_MODEL_FACTS`, provider export, media raw functions unchanged            | P3    | P3   | execute-phase        | `bun test test/extension-load.test.ts test/issue-47-model-facts.test.ts` exit 0 | P3 evidence row   | planned |
+
+## Triaged steps
+
+```text
+TRIAGE — 136-pi-provider-core-adoption (feature)
+Steps: implement, evidence
+Tiers: implement: cheap, evidence: strong
+Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: small scope
+Budget: strong
+```
+
+## Findings
+
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+
+## Log
+
+- **L1** — 2026-12-28, the request, verbatim:
+  ```
+  Vamos a adoptar como core de este provider https://github.com/gtrabanco/pi-provider-core, la idea es no escribir el núcleo del provider sino solamente mantener el catálogo de nan
+
+  Por ahora solo revisalo para preparar la issue y luego implementarlo vía unit-lane
+
+  Además te adjunto el catálogo actual de nan con costes actualizados, no sé si hay algún cambio o no, la idea no es implementar las novedades de pi directamente nosotros sino vía este paquete por lo que el ci de comprobación de versión de pi también quedaría deprecado
+  ```
+- **E1** — 2026-12-28, `runner unit-route --triage 136-pi-provider-core-adoption` · exit 0 · Steps: implement, evidence; Tiers: implement: cheap, evidence: strong.
+- **P0** — 2026-12-28 05:10 — unit doc created from template, pre-spec written, issue #136 filed with the migration map — next: relay seam answer or P1 execution.
+
+## Next
+
+The triage printed `relay: bootstrap-needed` and the seam is `ask`: the owner picks relay legs or inline `/execute-phase`. Until answered, the lane is parked — no phase dispatch.
+
+## References
+
+- Issue: [gtrabanco/pi-nan-provider#136](https://github.com/gtrabanco/pi-nan-provider/issues/136)
+- Core: [gtrabanco/pi-provider-core](https://github.com/gtrabanco/pi-provider-core) (npm v1.12.1), README "The provider recipe for pi", defense chain order
+- Prior direction: #132 (adopt-later line), core-scoping decision 2026-12-24 (issues #1/#2/#7/#12/#14/#15 of the core)
+- Pre-spec: docs/pre-spec/2026-12-28-pi-provider-core-adoption.md
