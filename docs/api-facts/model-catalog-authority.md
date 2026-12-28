@@ -271,3 +271,30 @@ on packs only`), so `NAN_MODEL_FACTS.billingClass` is `credit-standard`. Its
   the same reason. `qwen3.8-flash` stays unmapped: only `none` was sampled for
   it, so no other level is mapped. Probe: short prompt, `max_tokens: 2048`,
   streaming with `include_usage`; 10 requests, under 50k tokens.
+
+- **The provider engine lives in `pi-provider-core` (issue #136, 2026-12-28).**
+  Since the P3 engine swap this package runs on `pi-provider-core@1.12.1` (npm,
+  runtime dependency): the strict sanitizer, the reasoning-only and overflow
+  guards, the admission layer, the evidence taps (http-attempts, cache-anomaly,
+  response-rays, mid-convo), the pi-ai loader and the pi command adapters are
+  the core's. This package keeps only the NaN side of the contract, installed
+  through `src/core-connection.ts` (`activateProfile` + `setCatalogAccess` +
+  `setCatalogMeta` + `setImageModels` + `setAspectRatioSizes`): the generated
+  catalog, `MEASURED_PINS`, the non-chat ids, the image table and the quota
+  table. The NaN profile keeps the on-disk identity — `sidecarPrefix: "nan"`
+  → `nan-*.jsonl`, `settingsFile: "nan-provider.json"`, `envPrefix: "NAN"` so
+  `NAN_*` still wins and the core's generic `PI_CORE_*` is only the fallback.
+  Three vendor pieces keep their slots with stated reasons
+  (`src/provider-factory.ts` header): the mid-convo guard (the core's 1.12.x
+  lazy stream proxy has no `result()`, which the core's own classifier calls at
+  stream creation — the 20 ON-pinned ids would throw pre-wire), the read-time
+  served-set composer (the core composer reaches the catalog registry, which
+  breaks injected-deps consumers) and the synchronous default evidence sinks
+  (`src/jsonl-sink.ts`, the #77 "row exists when the turn exits" contract).
+  The seam carries **this package's** `isDedicatedModelId` /
+  `responsesTwinBaseId` / `chatCompletionsToolPolicyFor` from
+  `src/fetch-models.ts`: passing the core's own exports of those names makes
+  the core recurse through the catalog access until the stack blows.
+  Regression pins: `test/issue-58-mid-convo-system.test.ts`,
+  `test/extension-load.test.ts`, `test/issue-47-model-facts.test.ts`,
+  `test/issue-77-agent-dir-isolation.test.ts`, `test/env-base-url.test.ts`.
