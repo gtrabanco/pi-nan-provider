@@ -188,7 +188,7 @@ Survivors recorded up front (NaN-only policy the core never owned): feedback dra
 | O2            | S1               | Sidecar names and the settings file keep their on-disk identity (`nan-http-attempts.jsonl`, `nan-provider.json`, …)        | P3    | P3   | execute-phase        | sidecar-name test in the P3 runs exits 0                                        | P3 evidence row   | planned |
 | O3            | S1               | Env precedence preserved: `NAN_*` wins over `PI_CORE_*`; `NAN_BASE_URL`/`NAN_API_KEY` keep working                         | P3    | P3   | execute-phase        | env-precedence test exits 0                                                     | P3 evidence row   | planned |
 | O4            | S3               | The pi version-check CI no longer exists on main and the monitor decision is recorded                                      | P4    | P4   | execute-phase        | `rg check-pi-sdk-versions .github scripts` finds nothing (exit 1)               | P4 evidence row   | planned |
-| O5            | S4               | Regenerated catalog carries exactly the dashboard figures from PE-002, roster unchanged                                    | P2    | P2   | execute-phase        | `bun test test/catalog-refresh-2026-12-28.test.ts` exits 0                      | P2 evidence row   | planned |
+| O5            | S4               | Regenerated catalog carries exactly the dashboard figures from PE-002, roster unchanged                                    | P2    | P2   | execute-phase        | `bun test test/catalog-refresh-2026-12-28.test.ts` exits 0                      | P2 evidence row   | met     |
 | O6            | S5               | Public surface intact: extension loads on pi, `NAN_MODEL_FACTS`, provider export, media raw functions unchanged            | P3    | P3   | execute-phase        | `bun test test/extension-load.test.ts test/issue-47-model-facts.test.ts` exit 0 | P3 evidence row   | planned |
 
 ## Triaged steps
@@ -218,6 +218,8 @@ Budget: strong
   ```
 - **E1** — 2026-12-28, `runner unit-route --triage 136-pi-provider-core-adoption` · exit 0 · Steps: implement, evidence; Tiers: implement: cheap, evidence: strong.
 - **P0** — 2026-12-28 05:10 — unit doc created from template, pre-spec written, issue #136 filed with the migration map — next: relay seam answer or P1 execution.
+- **P1** — 2026-12-28 — RED-first rate pin landed: `test/catalog-refresh-2026-12-28.test.ts` gained 26 assertions (the 2026-12-28 dashboard figures, the unchanged rows and the roster) and failed 13 against the 2026-12-22 snapshot — `bun test test/catalog-refresh-2026-12-28.test.ts` exit 1.
+- **P2** — 2026-12-28 — `scripts/manual-overrides.ts` cost notes now cite the 2026-12-28 dashboard supply and the new figures, `bun run generate-models` regenerated `scripts/models.generated.ts` (81 lines moved, roster unchanged), and the superseded `test/nan-cache-affinity-catalog.test.ts` rate pins moved to the 2026-12-28 dashboard. `bun test test/catalog-refresh-2026-12-28.test.ts` exit 0 (26 pass); full `bun test` 1331 pass / 0 fail (3.95 s); `bun run typecheck` clean.
 
 ## Next
 
