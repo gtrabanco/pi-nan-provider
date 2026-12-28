@@ -390,3 +390,5 @@ sign-off). `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN` (read
   the close-out ladder, the closing block therefore hands to
   `/review-change 132-pi-1-12-0-parity` (the receipt's sole owner) and no
   `/audit-pr` is printed.
+
+- **E4** — 2026-12-28, the machine-written gate receipt dir `.agentic-workflow/gate/` (emitted by `gate-receipt run`) is untracked scratch by the repo's own convention (the gitignore comment block: the tracked agentic-workflow surface is the unit ledgers under `docs/fix/`; `.agentic-workflow/` holds machine state) — removed locally, absence recorded above; not committed.
