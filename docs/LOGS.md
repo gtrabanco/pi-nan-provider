@@ -4924,3 +4924,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** Relay closed (#132/#131 auto-closed on merge); pi-provider-core Future row stays deferred.
 - **Timestamp:** 2026-12-28T03:19:03Z
 - **Branch:** main
+
+## 2026-12-28T03:18:58Z — main — narrative
+
+- **Commits:** 1 (`0b098d29…0b098d29`)
+- **Files:** docs/LOGS.md
+- **Summary:** Relay 132-pi-1-12-0-parity leg 2 (receipt boundary) closed and PR #134 is MERGED. Leg 2 ran the /review-change final review R3 at head f8171d5 (verify axis isolated as a fresh subagent: PASS — whole suite 1305/0, contract suite 8/8, RED state 6/2 reproduced at bacc661 in a throwaway worktree; fused axes code/security/perf inline; design/a11y/seo/brand skipped, no UI/web surface), re-ran C1-C9 at the head, reconfirmed the S2 workflow fix with a container repro (old word-split loop `$2: unbound variable` exit 1, new `IFS= read -r` loop exit 0), verdict REVIEW-PASS 0 material / 1 report-note. Posted the SHA-bound review-change:pass receipt at the PR head (review-receipt emit --scope-base main, current at 6d52721), ran the closeout ladder (relay check + relay closeout PASS, baton State: Complete), and the owner then merged PR #134 (merge commit 694eec6, Closes #132 + #131).
+- **Decisions:** (1) Verdict-block grammar vs formatter: the crate's Packet.ts reviewVerdictOf reads raw adjacent lines while bun fmt inserts a blank line between a paragraph verdict line and the bullet list — machine verdict blocks in unit docs are now fenced literals (formatter-stable, packet-checker-readable), fixing relay check FAIL flips at 255e8ab/f8171d5/12bf10f/6d52721. (2) Vehicle orchestration without an in-repo vehicle: the issue's dispatch repro was re-proven with ephemeral node:20-slim podman containers mounting /tmp probe scripts (REPRO-CONFIRMED), keeping the host tree untouched. (3) Supervisor finding disposition: the mandatory self-supervising-diff typed finding (AGENTS.md delta inside the reviewed range) covered per the gpu-unit owner warranty (R5 2026-12-21) — the delta is the compat-receipts facts-ledger bullet only. (4) Ceremony degradation recorded honestly: ceremony review cite -> inventory-unreadable (no docs/workflow/GATE_INVENTORY.md in this repo; gates remain the unit doc's G1-G3 lines, re-run by the review), resolve-passes@1 inline floor for every pass (no route configured).
+- **→ Next:** Nothing pending for the relay — it is Complete and PR #134 is merged, so unit 132 closes with the merge. Optional follow-up for the owner: the automated chore/pi-sdk-1.12.0 PR (sdk-monitor's own next step) and any future pi release wave follow the same lane pattern (docs/fix/132-pi-1-12-0-parity/SPEC.md is the receipt).
+- **Timestamp:** 2026-12-28T03:18:58Z
+- **Branch:** main
