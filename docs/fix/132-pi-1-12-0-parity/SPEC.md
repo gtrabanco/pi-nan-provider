@@ -329,3 +329,34 @@ exists: the receipts, the suite and their citations all belong to this one
 unit's single deliverable (adopt 1.12.0 and prove it). Nothing was shrunk to
 fit. `agentic_workflow_run test-budget --base 1100f07` verdict: `finding:
 none` (no added production LOC; ratio n/a, ceiling n/a).
+
+## Review
+
+**R1 — 2026-12-28, HEAD `a6b4cf4`, cycle 1, unit-lane in-doc review (single-session lane at tier standard).**
+
+Axes run: correctness (loop semantics under `set -euo pipefail`, redirect
+placement, `repo-root` resolution), scope (non-goals held: no src/ change, no
+probe, no version move; C3/O1 empty diff), security (no new secrets, no
+unquoted expansion remaining in the edited span, curl args fine), perf (loop
+input is 2 rows; no N+1 introduced), debt (none new), a11y/design/brand (n/a —
+no UI), verify (RED→GREEN receipts, gates re-run at post-bump head).
+
+Findings:
+
+- **F1 — blocked, resolved in-cycle**: the workflow re-dispatch (C5) ran
+  against base `1100f07` (local-only commits, workflow files execute from the
+  run's head) and reproduced the old loop's failure — expected ordering, not a
+  defect (D6); C5's green verdict moves to the post-fix push. No scope change.
+- **A1 — advisory, dispositioned**: dispatch run 52194578954's `issue` job
+  updated the sdk-monitor issue with `updates=false` rows? NO — verified the
+  `issue` job succeeded under its `updates == 'true'` gate (jobs JSON read);
+  the issue body the issue-timeline shows was last written 12-27, unchanged.
+  No action.
+- **A2 — advisory, dispositioned**: the `while` loop runs in a pipeline
+  subshell; the step writes only via the `{ … } > /tmp/sdk-surface.md`
+  grouping whose stdout the loop feeds — verified no variable set inside the
+  loop is read after it (checked: `name`/`oldver`/`newver` are loop-local).
+  No action.
+
+**REVIEW-PASS** — one cycle, zero open rows, `docs/fix/132-pi-1-12-0-parity/`
+carries the full evidence chain.
