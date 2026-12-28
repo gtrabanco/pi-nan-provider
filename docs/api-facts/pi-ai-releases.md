@@ -1,4 +1,29 @@
-# pi / pi-ai release compat receipts (1.0.0 → 1.11.0)
+# pi / pi-ai release compat receipts (1.0.0 → 1.12.0)
+
+- **pi 1.12.0 / pi-ai 1.12.0 compat** (verified 2026-12-28; devDependencies
+  1.11.0 → 1.12.0 in `docs/fix/132-pi-1-12-0-parity`; **no release stamped —
+  version deferral recorded as D1** in the unit's `decisions.md`: no shipped
+  surface changes, and the release tool refuses a zero-fragment PATCH by
+  construction, so MINOR 1.12.x stays available for the next real user-facing
+  release line; peer range unchanged at `^1.4.0`). **No `src/` change and no
+  live probe (zero quota):** the registry tarball diff (2026-12-28, `cmp -s`
+  per file over the full CONSUMED_SURFACE list, receipts + sha256 pins in the
+  unit's `decisions.md`) shows the consumed surface byte-identical 1.11.0 →
+  1.12.0 — 15/15 pi-ai files (including the #58 probe triggers
+  `utils/transcript.js` / `api/openai-completions.js`, so the trigger does NOT
+  fire) and 6/6 pi-coding-agent files; `dist/utils/version.js` differs only in
+  the `PI_AI_VERSION` string. What moved around it, inert for NaN's
+  `openai-completions` route: (a) pi-ai device-flow OAuth files
+  (`dist/auth/oauth/*.js` — google-ai-ultra, radius, xai, kimi-coding, load)
+  add `verificationUriComplete`; NaN auth is a static env API key
+  (`envApiKeyAuth`), the surface is never touched; (b) `PREFERRED_PROVIDER_IDS`
+  re-homes from pi-coding-agent `core/preferred-providers.js` (file dropped)
+  to pi-ai `dist/providers/preferred.js`; the named issue note said the old
+  file keeps re-exporting it, but the 1.12.0 tarball shows NO re-export — the
+  pi-coding-agent consumers (`oauth-selector.js`, `interactive-mode.js`) import
+  `@earendil-works/pi-ai/providers/preferred` directly; either way this package
+  imports neither file; (c) provider data tables and the bundled pi-coding-agent
+  chunks refreshed (bundle-hash churn).
 
 - **pi 1.11.0 / pi-ai 1.11.0 compat** (verified 2026-12-22; devDependencies
   1.10.0 → 1.11.0; **no release implied yet** — no `src/` or shipped-surface

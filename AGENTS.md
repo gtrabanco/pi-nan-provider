@@ -314,7 +314,7 @@ not guarantees — see `docs/api-facts/model-catalog-authority.md`).
 | Sanitizer tool-call repair, minted-id collisions, measured perf (issues #52/#69/#89)                                               | [`sanitizer-history-repair.md`](docs/api-facts/sanitizer-history-repair.md) |
 | Native media tools #85/#88/#107 (TTS/STT/embed/rerank)                                                                             | [`media-tools.md`](docs/api-facts/media-tools.md)                           |
 | Reasoning-only stream limit, circuit breakers, responses terminal-event breaker                                                    | [`streaming-guards.md`](docs/api-facts/streaming-guards.md)                 |
-| pi / pi-ai per-release compat receipts (1.0.0 → 1.10.0) and the #58 probe procedure                                                | [`pi-ai-releases.md`](docs/api-facts/pi-ai-releases.md)                     |
+| pi / pi-ai per-release compat receipts (1.0.0 → 1.12.0) and the #58 probe procedure                                                | [`pi-ai-releases.md`](docs/api-facts/pi-ai-releases.md)                     |
 | Mid-conversation system messages (issues #58/#59) and kill-switch                                                                  | [`mid-convo-system.md`](docs/api-facts/mid-convo-system.md)                 |
 | Image models, reference-image base64 decode                                                                                        | [`images.md`](docs/api-facts/images.md)                                     |
 | Context-overflow classifiers, cold-cache 524 ceiling                                                                               | [`context-overflow.md`](docs/api-facts/context-overflow.md)                 |
