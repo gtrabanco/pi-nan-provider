@@ -4974,3 +4974,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** Open threads: disambiguation probe (GET/OPTIONS on video-gen and its parent path) or a NaN feature request (issue or nan_feedback with AI-assisted sign-off) asking how minimax-h3 is invoked and what /api/video-gen/refs is; both need owner approval. No code changed this session.
 - **Timestamp:** 2026-12-28T03:23:54Z
 - **Branch:** main
+
+## 2026-12-28T18:44:44Z — feat/136-pi-provider-core-adoption — manual
+
+- **Commits:** 5 (`e572506b…554e2013`)
+- **Files:** 6 files
+- **Summary:** Relay 136 leg 1: adopted the 2026-12-28 Credit-pack rates (P1+P2) and re-cut the unit plan so every phase lints PASS
+- **Decisions:** Rate authority = the 2026-12-28 dashboard figures published in issue #136 (the HTML itself is not in the workspace); RED-first pin in test/catalog-refresh-2026-12-28.test.ts, then manual-overrides + generate-models, and the superseded 2026-12-22 pins in nan-cache-affinity-catalog.test.ts moved to the new dashboard; the P3 bullet was re-cut because phase-lint rejected an over-window task and a non-glob Relevant-files entry
+- **→ Next:** Leg 2 owns P3: add pi-provider-core@1.12.1 (verified on npm, not yet a dependency), install profile + catalog seams in src/index.ts, commands via pi-provider-core/pi, retirement sweep; then P4 CI deprecation, P5 README sync, P6 gate+changeset, and the receipt boundary (push, PR Closes #136)
+- **Timestamp:** 2026-12-28T18:44:44Z
+- **Branch:** feat/136-pi-provider-core-adoption
