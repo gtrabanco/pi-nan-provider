@@ -257,18 +257,32 @@ runs through the § Tasks phases in order at the declared `tier: standard`, one
 
 ## Evidence
 
-| date | work | proof | checks |
-| :--- | :--- | :---- | :----- |
+| date       | work                         | proof                                                                                                                                                                                                        | checks |
+| :--------- | :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
+| 2026-12-28 | baseline gates (pre-bump)    | `bun test` → 1297 pass / 0 fail / 8771 expect / 86 files (wall 19.3–23.8 s; load-bound per the #99 precedent, host load 8.3–9.2 — not change-caused, see O4) · `bun run typecheck` → exit 0 · devDeps 1.11.0 | ok     |
+| 2026-12-28 | C2/O3 consumed-surface cmp   | registry tarballs ×4, `cmp -s` ×21 → **21/21 identical, 0 differ**; receipts + sha256 pins in `decisions.md`; #58 trigger does not fire; **no probe run, zero quota**                                        | ok     |
+| 2026-12-28 | O2 verification block re-run | `npm view` dist-tags → both `latest=1.12.0` (pi-ai mod 2026-12-25T18:46:05Z, pca mod 2026-12-25T18:49:48Z — unchanged from the issue's 2026-12-27 read); `gh run list` → last run is the failing 51893417631 | ok     |
+| 2026-12-28 | C4 RED state                 | `bun test test/pi-ai-1-12-0-contract.test.ts` → **6 pass / 2 fail** on 1.11.0 (exactly the two floor pins); after bump → **8 pass / 0 fail**                                                                 | ok     |
+| 2026-12-28 | C1 devDeps + gates post-bump | `bun -e` → `pi-ai: 1.12.0`, `pca: 1.12.0`, version `1.11.0` (D1), peer `^1.4.0 ^1.4.0` · `bun test` → **1305 pass / 0 fail / 8779 expect / 87 files** · `bun run typecheck` → exit 0                         | ok     |
+| 2026-12-28 | C3/O1 src untouched          | `git diff --name-only 1100f07 -- src/ scripts/` → empty                                                                                                                                                      | ok     |
+| 2026-12-28 | PE-2/S2 repro + fix          | old loop under `set -euo pipefail` → exit 1 (`$2: unbound variable`); new `IFS= read -r` loop → both rows parsed, exit 0; CI-side repro: dispatch 52194578954 reproduced the identical failure (D6)          | ok     |
+| 2026-12-28 | C6/C7 receipts               | `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` → exit 0; `rg -q "pi 1\.12\.0 / pi-ai 1\.12\.0"` both READMEs → 0; api-facts 1.12.0 entry present with `(verified 2026-12-28)`         | ok     |
+| 2026-12-28 | C8 version untouched         | `rg -n '"version"' package.json` → `"version": "1.11.0",`; `.changesets/` unchanged (README.md only, pre-existing)                                                                                           | ok     |
 
 ## Progress log
 
-- (none yet — first entry lands with P1)
+- P(setup) — 2026-12-28 00:1x — branch cut, unit doc + ledger + cmp receipts committed → `ab3064e`/`622a077`/`4cfb101`.
+- P1 — 2026-12-28 — path-protection records + RED suite + CI loop fix + receipts → `e343e74`, `bacc661`, `1836e8b`, `1754b7a` (D6 dispatch repro note `0eec95d`).
+- P2 — 2026-12-28 — devDeps pinned 1.12.0, contract suite 8/8, suite 1305 green, typecheck clean → `146d610` (mirror row in `test/decisions.md` same commit family).
 
 ## Log
 
 - **L1** — 2026-12-28, the request, verbatim: `--from-issue #132` — issue #132 "pi 1.12.0 parity — gtrabanco/pi-nan-provider" (parity-monitor): pi 1.12.0 devDependencies adoption + CI `Type-surface diff` fix + receipts refresh + version decision, per the issue's Adopt-now/checklist items quoted in §Specs.
 - **E1** — 2026-12-28, `gh issue view 132 --json number,title,state,labels,body` · exit 0 · 1 row: `OPEN`, title and body as quoted in §Specs.
 - **D1** — 2026-12-28, owner decision recorded in `decisions.md`: version move deferred (see § Why → Version decision).
+- **D6** — 2026-12-28, dispatch 52194578954 re-ran the OLD loop (fix is local-only) and reproduced the identical failure (`line 32: $2: unbound variable`, Prepare job failure) — CI-side repro receipt; C5's green verdict is deferred to the post-fix push (see decisions.md D6).
+- **G1** — 2026-12-28, `bun test` (whole suite) · exit 0 · 1305 pass / 0 fail / 8779 expect / 87 files, wall 26.5 s (load-bound window, host load 8.3–9.2; the #99 precedent measured 20.3 s pre-change wall in the same window kind — O4 recorded with that note).
+- **G2** — 2026-12-28, `bun run typecheck` · exit 0 · `bun check --incremental`: no type errors in 150 files.
 
 ## Next
 
