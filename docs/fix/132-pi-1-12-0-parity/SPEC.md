@@ -374,3 +374,19 @@ carries the full evidence chain.
 sign-off). `mergeable: MERGEABLE`, `mergeStateStatus: CLEAN` (read
 00:31 UTC); the repo's workflows (`check-pi-sdk-versions.yml` schedule,
 `publish.yml` workflow_dispatch) attach no PR checks by design.
+
+## Receipt stage (close-out ladder)
+
+- **Gate receipt** — `gate-receipt run` at head `08fe7734` → verdict
+  **`degraded`** (`unrecognized-gate-output`: this repo has no
+  handshake-gate producer the 5.x producer can drive — `scripts/local-gate.ts`
+  is not a service of the installed crate; receipt written to
+  `.agentic-workflow/gate/gate-receipt.json`). Per `gate-producer@1`: a
+  project with no handshake gate **records that absence instead of fabricating
+  one** — recorded here; the project's real gate remains the pre-push hook
+  (`bun test` + `typecheck` + fmt + catalog check, G1–G3 receipts above).
+- **Review receipt** — `review-receipt verify --pr 134` → exit 3,
+  `missing-review-receipt` (no SHA-bound `REVIEW-PASS` comment posted). Per
+  the close-out ladder, the closing block therefore hands to
+  `/review-change 132-pi-1-12-0-parity` (the receipt's sole owner) and no
+  `/audit-pr` is printed.
