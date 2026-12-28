@@ -332,6 +332,64 @@ none` (no added production LOC; ratio n/a, ceiling n/a).
 
 ## Review
 
+**R2 (fresh-context coherence review) — 2026-12-28, HEAD `f6ae1ef`, relay leg 1, cycle 1.**
+
+Reviewer context: fresh pi-relay leg (`132-pi-1-12-0-parity`, leg 1), no prior
+lane context; positive verification per `skills/unit-lane/references/RELAY.md`
+§Coherence review, checklist (a)–(d), with `runner relay check`
+`verdict: PASS` / `phase: done` read before starting.
+
+- **(a) log/Progress ↔ diff**: the branch's 11 changed paths vs `1100f07` are
+  exactly the unit's declared surfaces (workflow, devDeps + lock, receipts
+  ×4, RED-first suite + mirror row, unit folder ×2). Every Progress entry
+  (P(setup)/P1/P2/P3/P4 + E1–E4/D/D7/D9/G1–G3/R1) names work the diff or the
+  forge state contains; no substantive change is unrecorded. Functional
+  commits: `bacc661` (RED suite), `146d610` (bump), `1836e8b` (loop fix);
+  the rest are unit-doc records.
+- **(b) decisions ↔ plan ↔ ACs**: D1 (version deferred) conforms to S5/C8 —
+  version `1.11.0` untouched, `.changesets/` empty; D3/D2b (triage-source
+  degradation) did not move any gate; D6 (C5 ordering) is recorded as a decision,
+  not a criterion edit; D7 (diff-guard exception) records refusal to game the
+  count; D9 resolves both Future rows within close-out rules. No AC was moved
+  or softened by any decision.
+- **(c) evidence re-run at head `f6ae1ef`** (all exit 0 unless stated):
+  C1 `bun -e` → `1.12.0 1.12.0` (version `1.11.0`); C2 sha256 pins re-derived
+  from installed node_modules match decisions.md exactly (`openai-completions.js`
+  `528d9347…`, `transcript.js` `f01f0d03…`, `version.js` differs only by the
+  version string, as recorded); C3 `git diff --name-only 1100f07 -- src/ scripts/`
+  → empty; C4 RED state reproduced in a throwaway worktree at `bacc661`
+  (fresh `bun install`, suite isolated from the 1.12.0 tree) → **6 pass / 2 fail,
+  the failures exactly `PI_AI_VERSION is at least 1.12.0` and `pi-coding-agent
+VERSION is at least 1.12.0`** (worktree removed after; no tree change);
+  C5 run 52195253747 `conclusion: success` at `b728f38`, `Check PI SDK versions`
+  job green, `issue`/`prepare-pr` skipped by their gates; O2 registry read →
+  `latest=1.12.0` both packages, `time.modified` unchanged from the 2026-12-25
+  stamps; C6 both READMEs carry the line, heading parity exit 0; C7 api-facts
+  1.12.0 entry present with `(verified 2026-12-28)`; C8 `.changesets` clean;
+  C9 `bun test` → **1305 pass / 0 fail** (8779 expect, 87 files), `bun run
+typecheck` → exit 0, contract suite **8 pass / 0 fail**; `test-budget --base
+1100f07` → `finding: none` (0 added production LOC), re-confirming D7's
+  silent ladder.
+- **(d) AC-section integrity**: no `ac-hash:` line exists at the frontmatter
+  (the triage skipped `design`, per the pasted flow block), so integrity was
+  verified across git history instead: the § Acceptance criteria block hashed
+  identically (`f2ad08674074c537…`) at every commit from `ab3064e` to
+  `f6ae1ef` — the ACs are unchanged from triage.
+
+**REVIEW-VERDICT: PASS**
+
+- Findings: 0 material, 1 report-note
+- Evidence reproduced: yes (every Evidence row re-ran at `f6ae1ef`, including
+  the forge-dependent and RED-state rows)
+- AC integrity: unchanged from triage (AC block hash constant across all 22
+  branch commits; no `ac-hash:` frontmatter line exists at this pin — see (d))
+
+Report-note N1 (informational, no action): the C9/O4 suite wall is host-load
+bound on this shared box — measured 17.6 s wall at load `16.67 13.68 12.46`
+and 9.9 s at load `11.84 12.86 12.29` (1305 pass / 0 fail both times),
+reproducing the load-bound mechanism already noted in O4/G1/G3; the note
+stands, no gate is affected.
+
 **R1 — 2026-12-28, HEAD `a6b4cf4`, cycle 1, unit-lane in-doc review (single-session lane at tier standard).**
 
 Axes run: correctness (loop semantics under `set -euo pipefail`, redirect
