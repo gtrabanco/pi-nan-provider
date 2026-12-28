@@ -377,14 +377,15 @@ typecheck` → exit 0, contract suite **8 pass / 0 fail**; `test-budget --base
   identically (`f2ad08674074c537…`) at every commit from `ab3064e` to
   `f6ae1ef` — the ACs are unchanged from triage.
 
-REVIEW-VERDICT: PASS
+Machine grammar (fenced literal — the formatter must keep the four lines
+adjacent for the crate's packet checker; full wording in the detail bullets):
 
+```
+REVIEW-VERDICT: PASS
 - Findings: 0 material, 1 report-notes
 - Evidence reproduced: yes
 - AC integrity: unchanged from triage
-
-(The four-line grammar above is the machine-checked form; the notes below keep
-the full evidence wording from the R2 run.)
+```
 
 - Evidence detail: every Evidence row re-ran at `f6ae1ef`, including the
   forge-dependent and RED-state rows. AC integrity detail: the AC block hash
@@ -436,11 +437,15 @@ budget claim: host-load-bound and pre-existing — the unit's own pre-bump
 baseline recorded 19.3–23.8 s; mechanism journaled in O4/G1, and C9's
 validator is the recorded G-line, which exists).
 
-REVIEW-VERDICT: PASS
+Machine verdict (fenced literal — the formatter must keep the four lines
+adjacent for the crate's packet checker):
 
+```
+REVIEW-VERDICT: PASS
 - Findings: 0 material, 1 report-notes
 - Evidence reproduced: yes
 - AC integrity: unchanged from triage
+```
 
 **R1 — 2026-12-28, HEAD `a6b4cf4`, cycle 1, unit-lane in-doc review (single-session lane at tier standard).**
 
