@@ -4934,3 +4934,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** Nothing pending for the relay — it is Complete and PR #134 is merged, so unit 132 closes with the merge. Optional follow-up for the owner: the automated chore/pi-sdk-1.12.0 PR (sdk-monitor's own next step) and any future pi release wave follow the same lane pattern (docs/fix/132-pi-1-12-0-parity/SPEC.md is the receipt).
 - **Timestamp:** 2026-12-28T03:18:58Z
 - **Branch:** main
+
+## 2026-12-28T03:20:26Z — main — auto
+
+- **Commits:** 0
+- **Files:** —
+- **Summary:** Session close for the pi-relay continuation of unit 132-pi-1-12-0-parity: relay leg R2 (coherence review, REVIEW-PASS 0 material / 1 report-note at 255e8ab) and leg R3 (receipt boundary, review-change pass receipt current at 6d52721, closeout ladder PASS, baton State: Complete) are done; PR #134 was MERGED by the owner (694eec6, Closes #132 + #131). This entry carries the session end for the invocation recorded at 03:18:22Z.
+- **Decisions:** Relay legs composed by the dispatch tool from the baton cursor (leg 1 at the strong tier qdiv0/unlimited:z.ai/glm-5.3-flash thinking high, transport pi-web auto); in-doc verdict blocks re-cut as fenced literals so the packet checker reads raw lines; the relay never merged — the charter forbids it and the owner merged. D1 version deferral stands (package stays 1.11.0, no changeset fragment).
+- **→ Next:** Relay Complete — no successor. Owner-side threads: optional /audit-pr post-merge re-verification of PR #134; the sdk-monitor's next wave is the first real exercise of the repaired prepare-pr leg; pi-provider-core defense-chain consumption stays Adopt-later (D9); release deferred until a shipped surface lands on the pi 1.12.0 verified line.
+- **Timestamp:** 2026-12-28T03:20:26Z
+- **Branch:** main
