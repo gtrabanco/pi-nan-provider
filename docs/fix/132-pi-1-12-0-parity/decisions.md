@@ -161,3 +161,9 @@ LOC — the test-budget ladder answers `finding: none`), and the docs receipts
 unit from the facts they receipt; no honest split exists. Nothing was deleted,
 comment-stripped or whitespace-gamed to fit (anti-gaming rule obeyed). The
 verify-first ladder (RED→GREEN receipts, gates) is unchanged.
+
+**D9 — lane decision, 2026-12-28 — Future rows resolved at close.** Row 1
+(pi-provider-core consumption): **kept deferred** — it is the issue's recorded
+Adopt-later intent, owned by gtrabanco/pi-provider-core; re-read when this
+repo returns to the defensive-chain area. Row 2 (none else): confirmed none.
+Dated 2026-12-28; no row discarded, no row planned-now.
