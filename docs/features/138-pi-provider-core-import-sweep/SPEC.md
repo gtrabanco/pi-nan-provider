@@ -239,6 +239,11 @@ Note (execution reading, not an edit of the block): the `Tiers:` line is the cat
 - **E3** — 2026-12-29, `runner unit-route --triage 138-pi-provider-core-import-sweep` · exit 0 full list pasted verbatim into `## Triaged steps` (research, design, plan, implement, tests, evidence, review, docs, release; fused design+plan; 7 relay legs on the pi-web addendum).
 - **E4** — 2026-12-29, `agentic-workflow.mjs config get relay.seam` · exit 0 · **`ask`** (receipts: the raw scope file `/home/agent/.pi/agent/agentic-workflow.json:247` = `"seam": "ask"`; the router's `relay-seam: ask` line agrees). A pi-extension `config get` answered `relays` — contradicted by the crate CLI and the raw file; tooling discrepancy recorded, the `ask` value governs. Under `ask`: seed the packet as draft, ask the owner the one bootstrap question (relay legs vs inline), stop for the answer.
 - **P0** — 2026-12-29 03:35 — unit folder + SPEC created (from template, provenance stamped), pre-spec written (`questions: none`), retirements table measured row-by-row (PE-001..005), triage pasted verbatim, ACs cut from the issue's done criteria — next: relay bootstrap ask to the owner (decided seam `ask`), stop for the answer.
+- **P1** — 2026-12-29 04:10 — RED-first sweep suite landed on branch `feat/138-pi-provider-core-import-sweep` @ main `ddbdf35`: `test/repo-layout-sweep.test.ts` carries one existence/import assertion per retirement row r1–r17 (delete rows: file gone AND 0 `src/` importers; engine rows 15–17: NaN vendor surface stays, retired engine symbols no longer exported locally, core seam declared in the installed `pi-provider-core@1.12.1` barrel; r13/r14: vendor guard/composer still local pending the P4 verdict). Against main it is **RED as required** — `bun test test/repo-layout-sweep.test.ts` exit 1, 15 fail / 2 pass (r13, r14), the only failures in the full suite. `bun test` exit 1 (1331 pass / 15 fail / 89 files, 24.82 s host-limited); `bun run typecheck` clean (152 files); `bun run fmt` 1 changed. Next: P2 (delete the two dead files + re-point their test suites).
+- **E5** — 2026-12-29, `bun test test/repo-layout-sweep.test.ts` on main · **exit 1** · 15 fail / 2 pass, 28 expect — the RED receipt for O1 (rows r1–r12, r15–r17 fail; r13/r14 pass by design, their verdict is P4's).
+- **E6** — 2026-12-29, `bun test` full on main+suite · exit 1 · 1331 pass / 15 fail / 89 files (24.82 s) — every failure is a sweep row, nothing else moved.
+- **E7** — 2026-12-29, `bun run typecheck` · exit 0 · 152 files clean · `bun run fmt` · exit 0 · 1 file formatted.
+- **E8** — 2026-12-29, `path-protection-records@1` justification recorded in `decisions.md` for `test/repo-layout-sweep.test.ts` (new P1 deliverable per `## Applicable tests`).
 
 ## Acceptance criteria
 
@@ -252,7 +257,7 @@ Cut from the issue's `## Criterio de done` (S5), one AC per observable outcome:
 
 ## Next
 
-Ask the owner the bootstrap question under the resolved `ask` seam (relay legs — seed `.agentic-workflow/relays/138-pi-provider-core-import-sweep/` as draft and dispatch leg 1 — or inline `/execute-phase 138-pi-provider-core-import-sweep P1`); stop for the answer.
+P1 is done (RED sweep suite committed). P2 is next: delete `src/pi-ai-loader.ts` + `src/openai-compat-sanitizer.ts` and re-point their test suites to the `pi-provider-core` imports; the suite rows r1–r2 flip green in the same commit as the deletion. The remaining phases P3–P6 and the coherence-review leg run after it.
 
 ## References
 
