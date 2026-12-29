@@ -4974,3 +4974,77 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **→ Next:** Open threads: disambiguation probe (GET/OPTIONS on video-gen and its parent path) or a NaN feature request (issue or nan_feedback with AI-assisted sign-off) asking how minimax-h3 is invoked and what /api/video-gen/refs is; both need owner approval. No code changed this session.
 - **Timestamp:** 2026-12-28T03:23:54Z
 - **Branch:** main
+
+## 2026-12-28T18:44:44Z — feat/136-pi-provider-core-adoption — manual
+
+- **Commits:** 5 (`e572506b…554e2013`)
+- **Files:** 6 files
+- **Summary:** Relay 136 leg 1: adopted the 2026-12-28 Credit-pack rates (P1+P2) and re-cut the unit plan so every phase lints PASS
+- **Decisions:** Rate authority = the 2026-12-28 dashboard figures published in issue #136 (the HTML itself is not in the workspace); RED-first pin in test/catalog-refresh-2026-12-28.test.ts, then manual-overrides + generate-models, and the superseded 2026-12-22 pins in nan-cache-affinity-catalog.test.ts moved to the new dashboard; the P3 bullet was re-cut because phase-lint rejected an over-window task and a non-glob Relevant-files entry
+- **→ Next:** Leg 2 owns P3: add pi-provider-core@1.12.1 (verified on npm, not yet a dependency), install profile + catalog seams in src/index.ts, commands via pi-provider-core/pi, retirement sweep; then P4 CI deprecation, P5 README sync, P6 gate+changeset, and the receipt boundary (push, PR Closes #136)
+- **Timestamp:** 2026-12-28T18:44:44Z
+- **Branch:** feat/136-pi-provider-core-adoption
+
+## 2026-12-28T18:44:57Z — feat/136-pi-provider-core-adoption — auto
+
+- **Commits:** 5 (`e572506b…554e2013`)
+- **Files:** 6 files
+- **Summary:** Relay 136-pi-provider-core-adoption leg 1 opened: loaded relay/relay-runner skills, read charter + baton (.agentic-workflow/relays/136-pi-provider-core-adoption/), inspected unit doc SPEC.md and repo state; suite green at 1305 pass in 4.88s. Tree carries in-flight P3 work (pi-provider-core wiring, modified src/index.ts, provider-factory, usage, new src/core-connection.ts, bun.lock/package.json).
+- **→ Next:** Continue P3 engine swap: finish pi-provider-core integration, run bun test + bun run typecheck, execute the retirement import sweep; then P4 CI deprecation, P5 README sync, P6 gate+changeset, receipt boundary (push, PR Closes #136).
+
+## 2026-12-28T19:56:45Z — feat/136-pi-provider-core-adoption — Relay leg 2, P3 (engine swap) in progress
+
+- **Commits:** 7 (`e572506b…796fa9ba`)
+- **Files:** 7 files
+- **Summary:** Relay leg 2 of unit 136 began the P3 engine swap to `pi-provider-core@1.12.1`: dependency added, `src/core-connection.ts` installs the NaN profile + catalog seams (profile signals, `NAN_GENERATED_MODELS` + measured pins via `setCatalogAccess`, image models + aspect-ratio table), and `src/provider-factory.ts` / `src/usage.ts` now delegate to the core (`createNanCompatibleProvider`, `registerUsageCommand` with the NaN quota table) — ~1,200 duplicate engine lines removed. Extension-load probe passes: 25 chat models + 2 image models register through the core.
+- **Decisions:** (1) The seams install lazily via `ensureNanCoreInstalled()` so direct factory calls from tests work without the pi entrypoint; (2) the gates (`mediaToolsEnabled`, `gpuToolsEnabled`) stay local for now — the core's are async, and a sync-swap would ripple through tests; (3) duplicate-engine retirement proceeds per-module in later slices, keeping the published surface (re-exports) intact.
+- **Next:** Run `bun test` in ≤60 s batches (full-suite run hit the 2-min timeout; start with the P3 validators `test/extension-load.test.ts test/issue-58-mid-convo-system.test.ts`, then batch the remaining suites), fix the failures the core port causes (usage render/heartbeat differences), then commit P3, write the unit-doc Evidence rows, refresh the baton, and dispatch leg 3 (P4: deprecate the pi version-check CI).
+
+## 2026-12-29T03:02:24Z — feat/136-pi-provider-core-adoption — Relay leg 6, receipt boundary: relay Complete, PR #137 open
+
+- **Branch:** `feat/136-pi-provider-core-adoption` @ `d3592d2` (pushed to origin; 16 commits `e572506b…d3592d2e`, 23 files)
+- **Summary:** Closed relay 136 by executing the baton's last gap, the receipt boundary: pushed the branch (first push; origin had only `main`), opened **PR #137** (base `main`, `Closes #136`, SPEC.md as the verification record, the Spanish AI sign-off in the body), and posted the SHA-bound `review-change:pass` receipt at head `d3592d2` (`review-receipt emit --scope-base main`, scope manifest `b67259d1…`; `review-receipt verify --pr 137` → current). Baton → `State: Complete`; `relay check` PASS (`dispatch: none — no pending leg`) and `relay closeout` **PASS**. P1–P6 done, O1–O6 verified, R1 coherence review REVIEW-PASS (0 material / 1 report-note N1).
+- **Decisions:** (1) No `/audit-pr` merge-ready marker posted — the installed crate (5.1.0-canary.20261227.2) has no `audit-pr` service (only `audit-pr-gate`), and this unit's triage tier is `standard`: `TIER_CLOSEOUTS.standard` owes receipts only (`review-change:pass` + `gate-receipt@1` as declared absence, per gate-producer@1, same posture as #132's G5); the session/marker path is `high`-tier or owner escalation, and the closeout ladder itself names `→ Next: /audit-pr <PR url>` as optional. (2) Packet-guard refusals consumed honestly: two baton writes were refused before the Complete grammar held — `Review:` must read `receipt current at <40-hex>[ · pr <url>]` (the R1 verdict is evidence, not the receipt; get the SHA from `review-receipt verify`), `Legs: 5 → 6`, `Phase: done`; and the packet log refuses bash appends (D9 guard), entries go through the write/edit path. (3) Doc settles were done before the receipt emit (receipt currency confirms bytes at the reviewed head).
+- **Next:** PR #137 https://github.com/gtrabanco/pi-nan-provider/pull/137 is **OPEN, awaiting the human review/merge** (not merged). Optional owner escalation: `/audit-pr` for the merge-ready marker. Follow-up candidate (not this unit): sweep unreachable local `src/pi-ai-loader.ts` / `src/openai-compat-sanitizer.ts` copies with their suites (report-note N1 in SPEC §Review).
+
+## 2026-12-29T03:03:17Z — feat/136-pi-provider-core-adoption — manual
+
+- **Commits:** 16 (`e572506b…d3592d2e`)
+- **Files:** 23 files
+- **Summary:** Relay 136-pi-provider-core-adoption legs 3–4 finished the unit's implementation: leg 3 (P4) retired the pi version-check CI (workflow + detector script + prepare-pr generator, 860 lines, npm script dropped) with monitor decision D10 and the issue-91 corpus trimmed to its writeState half; leg 4 (P5/P6) synced README EN/ES (engine adoption, 2026-12-28 rates, PI_CORE_* alias, CI deprecation) and ran the full gate; the coherence review returned REVIEW-PASS (0 material, 1 report-note).
+- **Decisions:** D10: no replacement pi-provider-core/pi release monitor in this unit — the manual pi-sdk-reverify skill route owns pin bumps; a watcher can be re-proposed as its own unit. D9 recorded the leg-2 packet-guard consent. The pivot session answered the bootstrap seam: relay legs, not inline execution.
+- **Next:** Relay leg with the receipt boundary: push feat/136-pi-provider-core-adoption, open the PR (Closes #136, SPEC.md as verification record), post the /review-change receipt at the PR head, verify runner relay check 136-pi-provider-core-adoption PASS, then set State: Complete in the packet baton.
+
+## 2026-12-29T03:02:31Z — feat/136-pi-provider-core-adoption — auto
+
+- **Commits:** 16 (`e572506b…d3592d2e`)
+- **Files:** 23 files
+- **Summary:** Relay 136 finished: legs 4–6 closed the unit. Leg 4 synced README EN/ES (provider-core-engine row, `PI_CORE_*` env-alias paragraph, 2026-12-28 credit-rate note, api-facts engine record) and left the single changeset fragment, full gate green (PR wind-up in `3bef049`/`20975f5`). Legs 5–6 (fresh sessions) ran the coherence review — REVIEW-PASS, 0 material / 1 report-note N1 (local `pi-ai-loader.ts`/`openai-compat-sanitizer.ts` copies with no `src/` importer, follow-up sweep candidate) — and the receipt boundary: branch pushed, **PR #137 open with `Closes #136`** and the SHA-bound `review-change:pass` receipt current at head `d3592d2`. Baton: `State: Complete`.
+- **Decisions:** (1) The ES credit-rate note and the engine row went through the table-cell check (pipes per row) after the first insertion merged two rows — parity by structure, not text. (2) `docs/api-facts/*`/`docs/features/*` are tracked but under the gitignored `docs/*`: plain `git add` exits 1, `git add -f` lands them. (3) The review leg returned a second fresh review not owed: R1 is the coherence review and stands at the current result. (4) `/audit-pr` marker not posted — the `standard` tier closeout owes `review-change:pass` (posted, current) + a declared-absence `gate-receipt@1`; owner may run `/audit-pr` optionally.
+- **→ Next:** Human merge of PR #137 (https://github.com/gtrabanco/pi-nan-provider/pull/137, base main, `Closes #136`); then `bun run release` consumes `.changesets/2026-12-28-feature-c38b4f30.md`. Optional follow-up unit: sweep the two local copies named in report-note N1.
+- **Timestamp:** 2026-12-29T03:02:31Z
+- **Branch:** feat/136-pi-provider-core-adoption
+
+## 2026-12-29T03:03:08Z — feat/136-pi-provider-core-adoption — narrative
+
+- **Commits:** 16 (`e572506b…d3592d2e`)
+- **Files:** 23 files
+- **Summary:** Relay 136-pi-provider-core-adoption leg 5 — the R1 fresh-context coherence review the baton owed. Re-ran every gate at `20975f5` (`bun test` 1329 pass / 0 fail / 88 files in 5.99 s, typecheck clean 151 files, fmt 0 changed, unit-doc validate 0, phase-lint PASS 6/6, diff-guard vs `be520c8` PASS, relay check PASS), re-ran the O1–O6 validator suites and debug suites green, cross-checked all nine credit-rate families in `scripts/manual-overrides.ts` against the PE-002 dashboard matrix (roster 25 unchanged, provenance dates 2026-12-28), verified the Obligations table's integrity across git history (validator/authority columns byte-identical from `554e201`; only status moved planned→verified), and checked diff↔log↔decisions coherence (23 changed paths = exactly the unit's declared surfaces). Verdict **REVIEW-PASS — 0 material / 1 report-note N1** (pi-ai-loader.ts + openai-compat-sanitizer.ts remain with no local importer; follow-up sweep candidate, not a blocker), recorded in SPEC.md `## Review` with the fenced verdict block (commit `d3592d2`). Ceremony degradations recorded as for #132: cite→inventory-unreadable, resolve-passes inline floor, self-supervising-diff 21 stale-surface errors from crate-monorepo paths absent here.
+- **Decisions:** (1) A second fresh review is not owed: R1 is the coherence review and its REVIEW-PASS stands at the current result — the remaining work is the receipt boundary only. (2) Report-note N1 dispositioned keep-as-is this unit (deleting the two orphaned engine modules is a follow-up sweep with their suites; the findings-only lane cannot edit). (3) The bash-append packet guard rung again on the leg-5 log write and was resolved through the legitimate edit path (same as D9). (4) Baton Phase wording conformed to the relay-check grammar (`Phase: done`, not a composite label) after relay check FAIL caught it.
+- **Next:** Leg 6 (dispatched as session `01a2bf13-c86b-70ef-acee-9111feab8896`) runs the receipt boundary: push `feat/136-pi-provider-core-adoption`, open the PR with `Closes #136` + the unit doc as verification record + the Spanish AI sign-off, post the SHA-bound `review-change:pass` receipt via `runner review-receipt emit --pr <N> --head "$(git rev-parse HEAD)" --scope-base main`, run relay check (expect PASS), set the baton `State: Complete`; any tree write after the receipt voids it, so docs settle first.
+
+## 2026-12-29T03:03:37Z — feat/136-pi-provider-core-adoption — manual
+
+- **Commits:** 17 (`e572506b…87c622cd`)
+- **Files:** 23 files
+- **Summary:** Relay 136-pi-provider-core-adoption finished: the owner flagged a stalled leg 2 (P3 engine swap ran ~14 h and archived uncommitted); the conductor reconciled, root-caused three pi-provider-core@1.12.1 regressions (catalog-seam self-recursion wedging every model read; the core mid-convo lazyStream lacking result() so 20 ON ids threw pre-wire; the core served-set composer's catalog-access + async sinks breaking the #65/#77 contracts), fixed them with two vendor slots (mid-convo guard, served-set composer + sync sinks) and committed P3 (5631d59/47ec7c0/fe573f2). The chain then ran P4 (pi version-check CI retired, monitor decision D10: not built — the pi-sdk-reverify skill owns pin bumps by hand) in leg 3, P5+P6 in leg 4 (README EN/ES synced, full gate + changeset), and leg 5 (R1) performed the fresh-context coherence review: REVIEW-PASS, 0 material / 1 report-note. Push + PR #137 opened (Closes #136), /review-change receipt verified current at d3592d2; baton State: Complete.
+- **Decisions:** Test budget rule set by the owner: integration tests for this package must run in 1-2 minutes max, never longer (bun test is ~16-20 s). D8: the P3 diff-guard BREACH (1643 > 400 lines) recorded as an exception — the engine swap is one atomic retirement, never shrunk. D9: the relay-packet bash-append guard consented (allow) — packet documents go through the write tool only. D10: no replacement release monitor built; pi-sdk-reverify skill owns pin bumps manually. Vendor slots for the mid-convo guard and served-set composer are deliberate survivors recorded in the factory header, not drift.
+- **Next:** The owner reviews/merges PR #137 (https://github.com/gtrabanco/pi-nan-provider/pull/137, Closes #136): receipt is current, audit-pr is the terminal merge gate. After merge, the relay packet stays Complete for the record; a pi-provider-core release monitor can be re-proposed as its own unit without resurrecting the deleted workflow.
+
+## 2026-12-29T03:05:40Z — feat/136-pi-provider-core-adoption — manual
+
+- **Commits:** 17 (`e572506b…3aba1297`)
+- **Files:** 23 files
+- **Summary:** Relay 136-pi-provider-core-adoption legs 3–4 of this mismatched runner: leg 3 executed P4 — the pi version-check CI retired (workflow + detector + prepare-pr generator removed, npm script dropped, issue-91 corpus trimmed to its writeState half with the path-protection row, README/skill dead references rewritten, monitor decision D10) — and leg 4 completed P5/P6 + the receipt boundary pushed by successor sessions (PR #137 open, receipt current). Session close: the /log-session invocation arrived after relay closeout had already consumed both the entry write and its commit, so this entry restores the append-only sequence the close guard requires.
+- **Decisions:** (1) session-close states are an ordering contract: a tail guard that runs between render and close leaves the close guard unable to see its baseline append; the dedupe fix is upstream (baseline snapshot instead of HEAD-only verification). (2) D10 stands: no replacement release monitor in this unit; pi-sdk-reverify owns pin bumps by hand.
+- **→ Next:** Nothing owed by this session — PR #137 (https://github.com/gtrabanco/pi-nan-provider/pull/137) awaits the human merge; relay 136 packet is Complete; entry kept for the guard's ordering record.

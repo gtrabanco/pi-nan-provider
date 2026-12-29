@@ -30,12 +30,15 @@ Two rules bound the page:
 
 ## When to use
 
-- `bun run check-pi-sdk-versions` flagged a new pi or pi-ai release, or a
-  `chore/pi-sdk-*` PR was opened.
+- A pi or pi-ai release lands (the owner names one), or the pinned SDK versions
+  in `package.json` `devDependencies` look stale.
 - The owner names a release ("pi 1.10.1 is out") and the number needs
   confirming.
 - A new `pi` feature looks like it could replace a workaround in `src/`.
 - The recorded compat bullet looks stale.
+
+Since issue #136 the scheduled `check-pi-sdk-versions` workflow is retired: no
+CI files `sdk-monitor` issues or bump PRs, so this procedure is run by hand.
 
 Not for: a bare `bun update` with no verification, a dependency bump inside the
 same patch line (still re-run the gate), or a live NaN probe. This skill does
@@ -46,7 +49,7 @@ not call the gateway; a probe is a separate, maintainer-approved step.
 1. Read the pinned versions this repository actually has:
 
    ```bash
-   bun run check-pi-sdk-versions
+   rg -n '"@earendil-works/pi-(ai|coding-agent)"' package.json
    ```
 
 2. Read what npm publishes for both packages, and whether the owner's number

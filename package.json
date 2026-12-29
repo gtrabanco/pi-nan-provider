@@ -45,8 +45,7 @@
 		"fmt": "bun fmt",
 		"fmt:check": "bun fmt --check",
 		"changeset": "bun run scripts/add-changeset.ts",
-		"release": "bun run scripts/release.ts",
-		"check-pi-sdk-versions": "node scripts/check-pi-sdk-versions.mjs --report"
+		"release": "bun run scripts/release.ts"
 	},
 	"peerDependencies": {
 		"@earendil-works/pi-ai": "^1.4.0",
@@ -67,5 +66,8 @@
 	"bugs": {
 		"url": "https://github.com/gtrabanco/pi-nan-provider/issues"
 	},
-	"homepage": "https://github.com/gtrabanco/pi-nan-provider#readme"
+	"homepage": "https://github.com/gtrabanco/pi-nan-provider#readme",
+	"dependencies": {
+		"pi-provider-core": "1.12.1"
+	}
 }
