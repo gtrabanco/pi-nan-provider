@@ -73,3 +73,112 @@ itself when the core aligns with the published contract.
 `stateFile`), `media-gate` (`mediaToolsEnabled`, `mediaToolsSource`), `admission`, `http-attempts`,
 `cache-anomaly`, `response-rays`, `jsonl-sink` (`sidecarCompactionPlan`), `zip`, `value-utils`,
 `reasoning-only-stream-guard`.
+
+## D-138-04 — Row r13 (mid-convo guard slot) SURVIVES; the wrap stays, the core bug is issue #40
+
+**Context.** Row r13 (`src/mid-convo-system.ts`) is the guard slot. The unit's `## Retirements` row 13
+allows dissolution into the core's `withMidConvoSystemGuard` only if the upstream `lazyStream`/`result()`
+bug is gone; otherwise the vendor wrap survives with this written reason. Measured 2026-12-29 against
+the installed `pi-provider-core@1.12.1`:
+
+```
+core.withContextOverflowClassification(core.withMidConvoSystemGuard(fakeApi, {sink})).stream(model, ctx, {})
+  → TypeError: n.result is not a function. (In 'n.result()', 'n.result' is undefined)
+core.withContextOverflowClassification(vendorGuard(fakeApi, {sink})).stream(model, ctx, {})  → OK
+```
+
+`withMidConvoSystemGuard`, called alone, creates a stream fine; the crash appears when the core's own
+outer wrapper (`withContextOverflowClassification`) calls `stream.result()` on the `lazyStream()`
+substitute the core guard returns for a repair candidate. So the core's guard cannot sit under the
+core's classifier chain for any model pinned `supportsMidConvoSystemMessages: true` (20 ids). The
+vendor guard builds a real `AssistantMessageEventStream` (pi-ai `createAssistantMessageEventStream`),
+which has `result()`.
+
+**Decision.** Keep `src/mid-convo-system.ts` as the only survivor of the guard row: it is the proven
+implementation and the core's classifier works with it unchanged. Sweep row r13 stays the `engine`
+shape with `stays: [withMidConvoSystemGuard]` and no retired symbols — nothing moves, the row's
+verdict is "survivor, written reason".
+
+**Upstream.** The defect is already tracked by **gtrabanco/pi-provider-core#40** (OPEN, opened
+2026-12-29 by the owner; the same code path and the same reproduction this leg measured). The S4
+report therefore does not re-file it — it is already an open upstream issue, and re-editing is against
+the unit's non-goals.
+
+**Why not the alternatives.** Dissolving the guard into the core fails the chain at stream creation
+(measured above) — a hard regression for 20 catalog ids, against the sweep's "zero intended behaviour
+change". Fixing the core is out of scope (## Non-goals). A second guard copy would be a duplicate
+engine file the sweep exists to delete.
+
+**When it deletes itself.** When the core ships a `withMidConvoSystemGuard` whose returned stream
+exposes `result()` (issue #40 closed), the vendor file drops to a re-export and r13 flips to a
+delete row with the same assertion shape as r3–r11.
+
+## D-138-05 — Row r14 (served-set composer) SURVIVES; the core composer is NOT a drop-in
+
+**Context.** Row r14 (`src/served-set.ts`) dissolves if the core's `createServedSetComposer(overlayMap,
+deps?)` passes the #65 suite's contracts. Measured 2026-12-29 against the installed
+`pi-provider-core@1.12.1` with the NaN profile + catalog seams installed:
+
+| #65 contract (suite)                                                      | core composer (measured)                     | vendor composer  |
+| ------------------------------------------------------------------------- | -------------------------------------------- | ---------------- |
+| once-per-read resolution (`C3`/`O1`) — 1 attribution read, 1 setting read | 1 read, 1 read (passes)                      | passes           |
+| healthy set returned as the provider's own array (`C2`/`O2`)              | **new array, every element rebuilt** (25/25) | same array       |
+| same element objects (`C2`)                                               | **0 of 25 identical**                        | identical        |
+| output values equal to the pre-change chain (`C1`)                        | value-equal (passes)                         | passes           |
+| works with no catalog access installed (injected-deps consumers)          | **throws** `no catalog access installed`     | pure, no catalog |
+| `getModels`/`getAllModels` identity-stable across reads (C2/D-65-04)      | not, because every compose allocates         | passes           |
+
+The core composer (`dist-bun/index-xne3dspr.js`) reads `catalogRegistry().nonChatModelIds` on every
+compose, so it needs a catalog install; and its loop rebuilds every entry (`{...model}`) instead of
+returning the input array when nothing changed — so the healthy-session fast path of #65 C2 is lost.
+
+**Decision.** Keep `src/served-set.ts` as the single survivor of the composer row with this written
+reason. The vendor composer is pure (no catalog registry), returns the provider's own array on a
+healthy set, and the core's own `withDefenseChain` / factory chain still consumes it through
+`createServedSetComposer` re-exported by `provider-factory.ts`. Sweep row r14 stays the `engine` shape
+with `stays: [createServedSetComposer]`.
+
+**Why not the alternatives.** Swapping to the core composer breaks the #65 suite in three places
+(same-array, same-element, injected-deps) — two of its contracts are behavioural, not just
+performance. Fixing the core is out of scope. Keeping a duplicate composer beside the core's would
+be the second copy this sweep deletes.
+
+**Upstream.** The composer + catalog-registry coupling and the always-rebuild loop join the S4 report
+(O6) as findings for `pi-provider-core`. When the core composer returns the input array on a healthy
+set and stops reading the registry on compose, the vendor file drops to a re-export and r14 flips to
+a delete row. (Not yet filed separately from the S4 report below.)
+
+## D-138-06 — S4 upstream report: six findings, one already filed upstream
+
+**Context.** O6 says: if the vendor wrap stays, the upstream findings are reported to
+`pi-provider-core` (signed forge writes) before unit close. The sweep measured six findings in the
+installed `pi-provider-core@1.12.1` that the NaN vendor layer repairs:
+
+| #   | finding                                                                                                     | source      | upstream status                                      |
+| --- | ----------------------------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------- |
+| 1   | dedicated sanitizer pass skipped when the strict pass changed anything (`store`/`stream_options`/…)         | D-138-01    | in **#41**                                           |
+| 2   | dedicated pass never drops `tools`/`tool_choice` despite the `.d.ts` `dropTools` answer                     | D-138-01    | in **#41**                                           |
+| 3   | `providerAttributionOptedOut` reads `NO_ATTRIBUTION` (unprefixed), so `NAN_NO_ATTRIBUTION` does not opt out | D-138-03 #1 | in **#41**                                           |
+| 4   | `providerAttributionHeaderValue()` carries a leading `@` (`@gtrabanco/…`) vs the published value            | D-138-03 #2 | in **#41**                                           |
+| 5   | core file sinks write a tick after `record()` (`default*Path()` is a `Promise`) — #77 row-on-disk broken    | D-138-03 #3 | in **#41**                                           |
+| 6   | GPU shell block persists as `gpuShellBlocked` instead of the published `nanGpuShellBlocked`                 | D-138-03 #4 | in **#41**                                           |
+| +   | `withMidConvoSystemGuard`'s `lazyStream()` substitute lacks `result()` → outer wrappers crash at create     | PE-004 #1   | **gtrabanco/pi-provider-core#40** (OPEN, 2026-12-29) |
+| +   | composer reads the catalog registry on every compose — no pure compose without a catalog install            | D-138-05    | in **#41**                                           |
+| +   | composer rebuilds every entry on a healthy set — the #65 C2 same-array fast path is lost                    | D-138-05    | in **#41**                                           |
+
+**Decision.** Finding (mid-convo `result()`) is **already filed** as
+[gtrabanco/pi-provider-core#40](https://github.com/gtrabanco/pi-provider-core/issues/40) (OPEN,
+opened 2026-12-29 by the owner; verified from this session with `gh issue view 40`). The remaining
+eight findings are filed as one signed forge issue on
+[gtrabanco/pi-provider-core](https://github.com/gtrabanco/pi-provider-core/issues) (see the issue
+link in the unit log / this record) — one issue covering the sanitizer dedicated pass (1–2), the
+attribution contract (3–4), the sink/settings-key contract (5–6) and the composer purity (7–8), each
+with its measured reproduction.
+
+**Why not nine separate issues.** The findings are the same class — the NaN vendor layer repairing
+a core seam that diverges from the published contract — and the sweep already carries them in one
+report (D-138-01 + D-138-03 + D-138-05). One issue is the smallest forge write that satisfies O6
+without re-editing or duplicating #40.
+
+**Sign-off.** The forge text is Spanish (the owner's conversation language) and carries the required
+AI sign-off line: "Redactada automáticamente con ayuda de una IA."
