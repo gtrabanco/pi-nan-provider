@@ -74,6 +74,70 @@ itself when the core aligns with the published contract.
 `cache-anomaly`, `response-rays`, `jsonl-sink` (`sidecarCompactionPlan`), `zip`, `value-utils`,
 `reasoning-only-stream-guard`.
 
+## D-138-07 — P5's r15 is blocked: the core's published barrel omits 19 declared fetch-models exports
+
+**Context.** P5 attempted row r15 (retire the `src/fetch-models.ts` engine onto the core's
+`resolveCatalog`/`mergeLiveWithGenerated`/`buildOverlayMap`). Re-pointing `src/fetch-models.ts` at
+`pi-provider-core@1.12.1` typechecks for the 12 names the core actually exports but **not** for the
+rest: the core's `dist/core/fetch-models.d.ts` **declares 31** exported symbols while its published
+barrel (`dist/core/index.d.ts` + the bundled `dist-bun/core/index.js` export block, 407 names)
+exposes only **12** of them. Measured 2026-12-29 from `import * as core from "pi-provider-core"`:
+
+| present at runtime (12)                                                                                                                                                                                                                                               | missing (19)                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `generatedModels`, `DEFAULT_MODELS_TIMEOUT_MS`, `isDedicatedModelId`, `toModel`, `baselineModels`, `responsesTwinBaseId`, `chatCompletionsToolPolicyFor`, `resolveCatalog`, `generatedCatalogMeta`, `overlayGeneratedCapabilities`, `buildOverlayMap`, `applyOverlay` | `NAN_COMPAT_API`, `UNKNOWN_MODEL_LIMITS`, `DEDICATED_MODEL_PREFIX`, `NON_CHAT_MODEL_IDS`, `isCatalogCurrent`, `NON_CHAT_MODES`, `measuredPinFor`, `listLiveModels`, `listLiveModelIds`, `setLiveCapabilities`, `resetLiveCapabilities`, `chatCompletionsToolsFor`, `catalogToolPolicyPins`, `catalogToolPolicyNeverOnChatPins`, `applyLiveCapabilities`, `mergeLiveWithGenerated`, `fetchNanCompatibleModels`, `buildGeneratedCatalogMap`, `generatedCatalogMap` |
+
+The gap is between the core's own facade (`catalog-export.d.ts` declares `mergeLiveWithGenerated`,
+`setLiveCapabilities`, `resetLiveCapabilities`, `buildGeneratedCatalogMap`, `generatedCatalogMap`)
+and its index re-export list (which drops exactly those five), plus the live-capability API
+(`listLiveModels`, `applyLiveCapabilities`, `NON_CHAT_MODES`, …) that no barrel re-exports at all.
+The core's own `fetch-models.d.ts` therefore describes an API a consumer cannot reach: a provider
+that imports `setLiveCapabilities`/`applyLiveCapabilities`/`mergeLiveWithGenerated` from the package
+root gets `undefined` (measured; `typeof core.mergeLiveWithGenerated === "undefined"` on both the
+`bun` and `node` builds, and deep-importing `pi-provider-core/dist/core/fetch-models.js` fails the
+package's `exports` map).
+
+**Why it blocks r15.** `mergeLiveWithGenerated` (and the live-capability set/reset/apply family that
+`applyOverlay` and the `#65` suites drive via `setLiveCapabilities`) cannot be re-pointed at the core:
+the symbols are declared in its `.d.ts` but absent from its runtime exports. Keeping them local
+would leave `src/fetch-models.ts` carrying the engine the row retires; deleting them would break
+~15 suites (`issue-101-*`, `issue-65-*`, `live-model-capabilities`, `attribution`, `fetch-models`,
+…). The sweep's non-goals forbid fixing the core in this PR.
+
+**Decision.** r15 stays **pending** for this leg: record the measured gap, do not weaken the sweep
+row and do not resurrect a second engine copy. The finding joins the S4 report as a **tenth** item
+(the core's fetch-models barrel omits 19 declared exports) — to be reported in a follow-up forge
+write (a new signed issue; the unit's non-goals forbid re-editing #40/#41). r12 (the classifier row)
+landed green in the same leg; r16/r17 remain for the next leg.
+
+**Evidence.** `diff` of `dist/core/fetch-models.d.ts` exported declarations (31) against
+`Object.keys(import("pi-provider-core"))` (407 names, 12 of the 31 present) — see the unit log's P5
+evidence rows. Reproduce with:
+`bun -e 'import * as c from "pi-provider-core"; console.log(typeof c.mergeLiveWithGenerated, typeof c.setLiveCapabilities)'` → `undefined undefined`.
+
+## D-138-08 — P5's r16/r17 are also blocked by the same barrel gap
+
+**Context.** r16 retires `createNanImagesApi`/`baselineImageModels` onto the core's
+`createProviderImagesApi`/`baselineImageModels`; r17 retires `buildDebugReport`/
+`registerNanDebugCommand` onto the core's `buildDebugReport`/`registerDebugCommand`. Measured
+2026-12-29: the core **does** export `createProviderImagesApi`, `baselineImageModels`,
+`validateNanImageSize`, `resolveNanImageSize`, `imageSizeForAspectRatio`, `setImageModels`,
+`buildDebugReport`, `renderDebugReport`, `writeDebugReport`, `writeDebugZip`,
+`registerDebugCommand`, `parseDebugArgs`, `parseFlexibleTime`, `classifyErrorMessage`
+(`typeof === "function"`).
+
+**Measured drift found before the swap (why r16/r17 cannot be blindly re-pointed):**
+
+- `baselineImageModels` from the core applies **core attribution** (`@gtrabanco/pi-nan-provider@1.12.1`,
+  leading `@` and the core's own version) — the D-138-03 #2 drift, in image models too.
+- `buildDebugReport` from the core adds a **`size_limit`** error class (`byClass` has 6 keys:
+  overflow, rate_limited, invalid_request, size_limit, transport, other) while the local report and
+  the `#44`/`#116` suites pin the 5-key shape (`toEqual({overflow, rate_limited, invalid_request,
+transport, other})`).
+
+Both are small and repairable in a vendor seam (as D-138-03 did for attribution), but each needs its
+own measured decision before the row can turn green; r16/r17 therefore stay **pending** for leg 6.
+
 ## D-138-04 — Row r13 (mid-convo guard slot) SURVIVES; the wrap stays, the core bug is issue #40
 
 **Context.** Row r13 (`src/mid-convo-system.ts`) is the guard slot. The unit's `## Retirements` row 13
