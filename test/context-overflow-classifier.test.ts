@@ -5,13 +5,16 @@ import {
 	classifyStreamContextOverflow,
 	estimateRequestTokens,
 	ESTIMATED_BYTES_PER_TOKEN,
+	genericBadRequest,
 	isGenericNanBadRequest,
-	NAN_GENERIC_BAD_REQUEST,
 	withContextOverflowClassification,
-} from "../src/context-overflow-classifier.ts";
+} from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
-const GENERIC_400_WRAPPED = `400: {"message":"${NAN_GENERIC_BAD_REQUEST}","type":"invalid_request_error"}`;
+ensureNanCoreInstalled();
+const GENERIC_BAD_REQUEST = genericBadRequest() as string;
+const GENERIC_400_WRAPPED = `400: {"message":"${GENERIC_BAD_REQUEST}","type":"invalid_request_error"}`;
 
 function errorMessage(overrides: Partial<AssistantMessage> = {}): AssistantMessage {
 	return {
@@ -101,7 +104,7 @@ describe("estimateRequestTokens", () => {
 
 describe("isGenericNanBadRequest", () => {
 	test("matches NaN's generic 400 with or without pi-ai's status wrapper", () => {
-		expect(isGenericNanBadRequest({ errorMessage: NAN_GENERIC_BAD_REQUEST })).toBe(true);
+		expect(isGenericNanBadRequest({ errorMessage: GENERIC_BAD_REQUEST })).toBe(true);
 		expect(isGenericNanBadRequest({ errorMessage: GENERIC_400_WRAPPED })).toBe(true);
 	});
 
@@ -119,7 +122,7 @@ describe("classifyContextOverflowError", () => {
 		expect(result).toBe(message);
 		expect(isContextOverflow(message, WINDOW)).toBe(true);
 		// The original provider text is preserved, never silently discarded.
-		expect(message.errorMessage).toContain(NAN_GENERIC_BAD_REQUEST);
+		expect(message.errorMessage).toContain(GENERIC_BAD_REQUEST);
 	});
 
 	test("leaves a generic 400 on a within-window request untouched", () => {

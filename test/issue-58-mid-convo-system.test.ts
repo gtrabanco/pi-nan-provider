@@ -49,7 +49,7 @@ import {
 	type MidConvoCollapseSink,
 } from "../src/mid-convo-system.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
-import { withContextOverflowClassification } from "../src/context-overflow-classifier.ts";
+import { withContextOverflowClassification } from "pi-provider-core";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
 type Json = Record<string, unknown>;

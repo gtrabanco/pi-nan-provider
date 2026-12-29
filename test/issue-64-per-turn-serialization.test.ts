@@ -32,11 +32,7 @@ import {
 	type CacheAnomalySink,
 } from "pi-provider-core";
 import { withHttpAttemptCapture, type HttpAttemptEntry, type HttpAttemptSink } from "pi-provider-core";
-import {
-	estimateRequestTokens,
-	NAN_GENERIC_BAD_REQUEST,
-	withContextOverflowClassification,
-} from "../src/context-overflow-classifier.ts";
+import { estimateRequestTokens, genericBadRequest, withContextOverflowClassification } from "pi-provider-core";
 import {
 	withMidConvoSystemGuard,
 	type MidConvoCollapseRecord,
@@ -47,9 +43,10 @@ import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
 
+const GENERIC_BAD_REQUEST = genericBadRequest() as string;
 const NOW = new Date("2026-12-07T10:00:00.000Z");
 const WINDOW = 262_144;
-const GENERIC_400 = `400: {"message":"${NAN_GENERIC_BAD_REQUEST}","type":"invalid_request_error"}`;
+const GENERIC_400 = `400: {"message":"${GENERIC_BAD_REQUEST}","type":"invalid_request_error"}`;
 
 function message(overrides: Partial<AssistantMessage> = {}): AssistantMessage {
 	return {

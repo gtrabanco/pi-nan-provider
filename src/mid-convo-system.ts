@@ -61,8 +61,8 @@ import {
 	type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { createBoundedJsonlSink } from "./nan-sidecar.ts";
+import { isGenericNanBadRequest, memoizedRequestTokens } from "pi-provider-core";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { memoizedRequestTokens, isGenericNanBadRequest } from "./context-overflow-classifier.ts";
 
 /** Read-time kill-switch: `0`/`false`/`no` disables, `1`/`true`/`on` forces. */
 export const MID_CONVO_SYSTEM_ENV = "NAN_MIDCONVO_SYSTEM";

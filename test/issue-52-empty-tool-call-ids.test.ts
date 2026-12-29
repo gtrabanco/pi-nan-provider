@@ -32,11 +32,15 @@ import {
 	classifyContextOverflowError,
 	ESTIMATED_BYTES_PER_TOKEN,
 	estimateRequestTokens,
-	NAN_GENERIC_BAD_REQUEST,
-} from "../src/context-overflow-classifier.ts";
+	genericBadRequest,
+} from "pi-provider-core";
 import { sanitizeOpenAICompatPayload } from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+
+ensureNanCoreInstalled();
+const GENERIC_BAD_REQUEST = genericBadRequest() as string;
 
 type Json = Record<string, unknown>;
 
@@ -301,7 +305,7 @@ describe("issue #52 — the measurement that forbids loosening the threshold", (
 				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 			},
 			stopReason: "error" as const,
-			errorMessage: `400: {"message":"${NAN_GENERIC_BAD_REQUEST}","type":"invalid_request_error","param":null,"code":"400"}`,
+			errorMessage: `400: {"message":"${GENERIC_BAD_REQUEST}","type":"invalid_request_error","param":null,"code":"400"}`,
 			timestamp: 0,
 		};
 		const out = classifyContextOverflowError(message, { contextWindow: MIMO_CONTEXT_WINDOW }, estimated);

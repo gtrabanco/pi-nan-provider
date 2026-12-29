@@ -14,7 +14,7 @@
  * (`git archive <base> | tar -x -C /tmp/<dir>` plus a `node_modules` symlink).
  */
 import { withHttpAttemptCapture, withCacheAnomalyCapture } from "pi-provider-core";
-import { withContextOverflowClassification } from "../../src/context-overflow-classifier.ts";
+import { withContextOverflowClassification } from "pi-provider-core";
 import { withMidConvoSystemGuard } from "../../src/mid-convo-system.ts";
 import { withReasoningOnlyStreamGuard } from "pi-provider-core";
 
