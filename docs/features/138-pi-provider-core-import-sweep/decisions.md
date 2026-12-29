@@ -106,9 +106,10 @@ would leave `src/fetch-models.ts` carrying the engine the row retires; deleting 
 
 **Decision.** r15 stays **pending** for this leg: record the measured gap, do not weaken the sweep
 row and do not resurrect a second engine copy. The finding joins the S4 report as a **tenth** item
-(the core's fetch-models barrel omits 19 declared exports) — to be reported in a follow-up forge
-write (a new signed issue; the unit's non-goals forbid re-editing #40/#41). r12 (the classifier row)
-landed green in the same leg; r16/r17 remain for the next leg.
+(the core's fetch-models barrel omits 19 declared exports) and is filed as
+**[gtrabanco/pi-provider-core#43](https://github.com/gtrabanco/pi-provider-core/issues/43)** (new
+signed issue, Spanish, 2026-12-29; the unit's non-goals forbid re-editing #40/#41). r12 (the
+classifier row) landed green in the same leg; r16/r17 remain for the next leg.
 
 **Evidence.** `diff` of `dist/core/fetch-models.d.ts` exported declarations (31) against
 `Object.keys(import("pi-provider-core"))` (407 names, 12 of the 31 present) — see the unit log's P5
