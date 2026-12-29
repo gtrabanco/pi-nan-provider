@@ -45,7 +45,7 @@ import { pathToFileURL } from "node:url";
 
 const HERE = import.meta.dir;
 const ROOT = resolve(HERE, "..", "..");
-const DEFAULT_SHIPPED = join(ROOT, "src", "openai-compat-sanitizer.ts");
+const DEFAULT_SHIPPED = join(ROOT, "src", "nan-sanitizer.ts");
 const DEFAULT_CANDIDATE = join(HERE, "single-pass-candidate.ts");
 
 type Json = Record<string, unknown>;

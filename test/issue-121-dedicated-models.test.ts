@@ -30,7 +30,7 @@ import {
 	type CatalogSource,
 } from "../src/fetch-models.ts";
 import { fetchDedicatedEndpoints } from "../src/gpu/dedicated.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "../src/nan-sanitizer.ts";
 import { createNanCompatibleProvider, modelToolDropOptions } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 

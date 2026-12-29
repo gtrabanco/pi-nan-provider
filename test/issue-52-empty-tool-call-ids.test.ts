@@ -34,7 +34,7 @@ import {
 	estimateRequestTokens,
 	NAN_GENERIC_BAD_REQUEST,
 } from "../src/context-overflow-classifier.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 

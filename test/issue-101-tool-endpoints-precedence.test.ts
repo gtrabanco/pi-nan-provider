@@ -36,8 +36,11 @@ import {
 	setLiveCapabilities,
 	type LiveModelCapabilities,
 } from "../src/fetch-models.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { wrapApiForStrictSanitization } from "../src/provider-factory.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 

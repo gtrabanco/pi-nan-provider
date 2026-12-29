@@ -28,7 +28,7 @@ const { buildDebugReport, renderDebugReport } = (await imp("src/debug-report.ts"
 const { gatewayPairFromChunk, fingerprintPayload, createCacheAnomalyFileSink } = (await imp(
 	"src/cache-anomaly.ts",
 )) as any;
-const { sanitizeOpenAICompatPayload } = (await imp("src/openai-compat-sanitizer.ts")) as any;
+const { sanitizeOpenAICompatPayload } = (await imp("src/nan-sanitizer.ts")) as any;
 const { createResponseRayFileSink } = (await imp("src/response-rays.ts")) as any;
 const { createHttpAttemptFileSink, readHttpAttempts } = (await imp("src/http-attempts.ts")) as any;
 const { createMidConvoCollapseFileSink } = (await imp("src/mid-convo-system.ts")) as any;

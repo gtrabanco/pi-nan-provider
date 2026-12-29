@@ -32,7 +32,7 @@ import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 
 type Json = Record<string, unknown>;
 

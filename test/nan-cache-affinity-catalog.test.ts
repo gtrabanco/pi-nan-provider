@@ -28,7 +28,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { NAN_GENERATED_MODELS, toModel, type GeneratedModelEntry } from "../src/fetch-models.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 

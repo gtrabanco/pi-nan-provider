@@ -42,7 +42,6 @@ import {
 	withContextOverflowClassification,
 	withHttpAttemptCapture,
 	withReasoningOnlyStreamGuard,
-	wrapApiForStrictSanitization,
 	type NanCompatibleProviderOptions,
 	type OpenAICompatibleProviderConfig,
 } from "pi-provider-core";
@@ -62,6 +61,7 @@ import {
 } from "./fetch-models.ts";
 import { isObject } from "./value-utils.ts";
 import { createServedSetComposer, type ServedSetDeps } from "./served-set.ts";
+import { wrapNanApiForStrictSanitization } from "./nan-sanitizer.ts";
 import { createAdmissionShadowFileSink } from "./admission.ts";
 import { createCacheAnomalyFileSink } from "./cache-anomaly.ts";
 import { createHttpAttemptFileSink } from "./http-attempts.ts";
@@ -70,7 +70,11 @@ import { createResponseRayFileSink } from "./response-rays.ts";
 
 export type { ServedSetDeps } from "./served-set.ts";
 export type { NanCompatibleProviderOptions, OpenAICompatibleProviderConfig } from "pi-provider-core";
-export { modelToolDropOptions, wrapApiForStrictSanitization } from "pi-provider-core";
+// `wrapApiForStrictSanitization` keeps its core shape and is re-exported with the
+// NaN dedicated-route repair the installed core still lacks (see
+// `src/nan-sanitizer.ts` for the two proven defects and their fix).
+export { modelToolDropOptions } from "pi-provider-core";
+export { wrapNanApiForStrictSanitization as wrapApiForStrictSanitization } from "./nan-sanitizer.ts";
 export { createServedSetComposer } from "./served-set.ts";
 
 /** The streaming chain for one chat api: core layers, vendor mid-convo slot. */
@@ -84,7 +88,7 @@ async function composeNanChain(
 	// then fall back to the profile's agent-dir sidecars.
 	const opts = isObject(options) ? (options satisfies NanCompatibleProviderOptions) : undefined;
 	const sinks = (opts ?? {}) as Partial<NanCompatibleProviderOptions>;
-	const sanitized = wrapApiForStrictSanitization(apiFactory());
+	const sanitized = wrapNanApiForStrictSanitization(apiFactory());
 	// Issue #73: resolve the breaker threshold once per provider build
 	// (env → persisted → default) and scope the guard to this provider id.
 	const threshold = await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);

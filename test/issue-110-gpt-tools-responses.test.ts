@@ -29,8 +29,9 @@ import {
 	buildOverlayMap,
 } from "../src/fetch-models.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { wrapApiForStrictSanitization } from "../src/provider-factory.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 import {
 	chatCompletionsToolPolicyFor,
 	listLiveModels,
@@ -41,6 +42,8 @@ import {
 } from "../src/fetch-models.ts";
 import { NAN_MODEL_FACTS } from "../src/model-facts.ts";
 import { NAN_TOOL_CALLING_VALUES } from "../src/model-facts-core.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE: CatalogSource = {
 	providerId: "nan",
@@ -442,7 +445,7 @@ describe("issue #110 — the four /v1/responses twins", () => {
 
 describe("issue #110 — the provider streams chat and responses apis through one wrapper chain", () => {
 	test("the openai-responses factory resolves from the same (dev) pi-ai instance as the chat one", async () => {
-		const { resolveOpenAIResponsesApi, resolveOpenAICompletionsApi } = await import("../src/pi-ai-loader.ts");
+		const { resolveOpenAIResponsesApi, resolveOpenAICompletionsApi } = await import("pi-provider-core");
 		const [responsesFactory, completionsFactory] = await Promise.all([
 			resolveOpenAIResponsesApi(),
 			resolveOpenAICompletionsApi(),
@@ -459,7 +462,7 @@ describe("issue #110 — the provider streams chat and responses apis through on
 	});
 
 	test("the wrapped responses api hands its payload to the sanitizer chain and rewrites the twin id to its base (issue #114)", async () => {
-		const { resolveOpenAIResponsesApi } = await import("../src/pi-ai-loader.ts");
+		const { resolveOpenAIResponsesApi } = await import("pi-provider-core");
 		const inner = await resolveOpenAIResponsesApi();
 		let seen: unknown;
 		const responsesPayload = {

@@ -31,7 +31,7 @@
 import { describe, expect, test } from "bun:test";
 import { normalizeContext, type Model } from "@earendil-works/pi-ai";
 import { baselineModels, mergeLiveWithGenerated } from "../src/fetch-models.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 

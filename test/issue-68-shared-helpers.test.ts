@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { formatCount } from "../src/usage.ts";
@@ -112,14 +112,16 @@ describe("issue #68 — one isObject, unchanged verdicts", () => {
 	});
 });
 
-describe("issue #68 — the sanitizer's stricter predicate stays its own function", () => {
-	test("the sanitizer names it isPlainObject and never calls the shared isObject", () => {
-		const text = read("openai-compat-sanitizer.ts");
-		// No declaration, no call site and no import of the shared helper.
-		expect(countIn(text, "isObject(")).toBe(0);
-		expect(countIn(text, 'from "./value-utils.ts"')).toBe(0);
-		expect(countIn(text, "function isPlainObject(")).toBe(1);
-		expect(text).toContain("!Array.isArray(value)");
+describe("issue #138 — the sanitizer now lives upstream in pi-provider-core", () => {
+	test("the local duplicate is retired and no src/ module carries a sanitizer body", () => {
+		// The structural pin of #68 is obsolete once the file moves upstream; what
+		// matters locally is that no copy survives and the core seam answers.
+		expect(existsSync(new URL("openai-compat-sanitizer.ts", SRC))).toBe(false);
+		// No src/ module re-declares the sanitizer body or imports the retired path.
+		const redeclarations = countAcross("function sanitizeOpenAICompatPayload(");
+		expect(redeclarations.filter((m) => m.name !== "nan-sanitizer.ts")).toEqual([]);
+		const importers = countAcross('from "./openai-compat-sanitizer.ts"');
+		expect(importers).toEqual([]);
 	});
 
 	test("an array is still not a plain object on the sanitizer path", () => {
