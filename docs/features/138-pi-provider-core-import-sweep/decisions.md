@@ -366,3 +366,29 @@ vs core render on the fixture (only #1/#2 differ), the vendor repair probe (5-ke
 `counts` and `metadata.json`, `classifyErrorMessage("… gateway limit")` → `other`), sweep row r17
 green (`test/repo-layout-sweep.test.ts` 16 pass / 1 fail — r15 remains), suites `bun test` 1345 pass /
 1 fail (r15 only), `bun run typecheck` clean (139 files), `bun run fmt` exit 0.
+
+## D-138-11 — r15 route: WAIT for the upstream core release (owner decision, 2026-12-29)
+
+**Context.** r15 (the `src/fetch-models.ts` engine onto the core's `resolveCatalog` /
+`mergeLiveWithGenerated` / `buildOverlayMap`) is blocked by the measured barrel gap of
+`pi-provider-core@1.12.1` (D-138-07): 19 of the 31 declared `fetch-models` exports are absent from
+the published barrel, and the package `exports` map blocks deep imports. The gap is filed upstream
+as **[gtrabanco/pi-provider-core#43](https://github.com/gtrabanco/pi-provider-core/issues/43)**
+(OPEN, 2026-12-29, signed Spanish body with the measured reproduction); the latest core on npm is
+still `1.12.1`.
+
+**Owner decision (2026-12-29, ask `acfcd7aa-ecc7-4b64-ba28-72bce95bcdcb`).** Wait — the owner will
+say "continue" once a core release fixes and publishes #43. r15 stays **pending** (the sweep suite
+is 16 pass / 1 fail — only r15); no written-reason survivor, no amendment of the retirements row 15
+or AC1's size band.
+
+**When the owner says continue.** Re-check that the new core version exports the 19 names
+(`bun -e 'import * as c from "pi-provider-core"; console.log(typeof c.mergeLiveWithGenerated, typeof c.setLiveCapabilities)'`),
+land r15 the way r16/r17 landed (a vendor seam only if a measured drift appears, else the plain
+re-point), flip the r15 sweep row green, then P6 (README EN/ES + changeset + the size band) and the
+coherence-review leg.
+
+**State at the pause.** Branch `feat/138-pi-provider-core-import-sweep` @ `9fb7d6c` (r17 work commit
+`ddeaea3`; `docs` receipt `9fb7d6c`; branched from main `ddbdf35`; PR not opened — the
+coherence-review leg owns push/PR). Gates: `bun test` 1345 pass / 1 fail (only r15, blocked),
+`bun run typecheck` clean, `bun run fmt` clean, `unit-doc validate` ok, survivor paths untouched.
