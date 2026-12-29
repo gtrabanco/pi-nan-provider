@@ -1,0 +1,263 @@
+---
+type: feature
+scope: large
+roadmap_summary: Complete #136 engine adoption — delete the local duplicate engine rows and consume pi-provider-core seams (import sweep)
+---
+
+# 138 — pi-provider-core-import-sweep
+
+> One-line: execute the retirement table #137 left undone — delete the local duplicate engine rows (dead loader/sanitizer, sinks/env family, composer, motors) and consume the `pi-provider-core` seams, keeping only the NaN vendor layer (catalog, media tools, GPU, feedback, `NAN_MODEL_FACTS`).
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi-web codemode (agentic-workflow runner)","model":{"name":"GLM 5.3 Flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Specs
+
+Requirements cut one per distinct ask, in the issue's order: the sweep itself (S1), the five-row per-row criterion (S2), survivors untouched (S3), test-first validators (S4), the upstream report (S5), and the done criteria (S6). Corrections carry their own id (none yet).
+
+**S1 — Execute the leftover retirement table of #136: delete the local duplicate engine.**
+
+> «#136 se adoptó vía PR #137: el wiring del engine (`pi-provider-core@1.12.1`) está instalado y verde … Pero la tabla `## Retirements` del SPEC de #136 quedó ejecutada solo en la fila factory/usage/CI. La revisión R1 lo registró como report-note: _"deleting them is a candidate follow-up sweep … recorded here so the successor lane sees the gap"_. Este es ese issue.»
+
+**S2 — Per-row criterion: five groups, each row names its action and its core seam.**
+
+> «| Muertos: `pi-ai-loader.ts`, `openai-compat-sanitizer.ts` | borrar + migrar sus suites … | Sinks/env: `admission.ts`, `api-key.ts`, `base-url.ts`, `attribution.ts`, `nan-state.ts`, `cache-anomaly.ts`, `response-rays.ts`, `http-attempts.ts`, `jsonl-sink.ts`, `zip.ts`, `value-utils.ts`, `reasoning-only-stream-guard.ts` | consumir del core; los sinks vendor del contrato #77 … pasan por `composeDefenseChain({ sinkMode: "own-sink", sinks })` … | Composer: `served-set.ts` | disolver si `ServedSetDeps` del core cubre los casos de test de #65; si no, queda el único survivor con razón escrita | Motores: `fetch-models.ts` (motor, no respuestas NaN), `images.ts` (motor, no defs), `context-overflow-classifier.ts`, `debug-report.ts`, `debug-command.ts` | mover al core; aquí quedan `manual-overrides.ts`, `models.generated.ts`, defs de imágenes, quota table de `/nan-usage`, vocabulario NaN | Slot mid-convo guard (`mid-convo-system.ts`) | decidir: reportar el bug del core … y mantener el wrap vendor hasta fix upstream, o fix en el core primero.»
+
+(elided: the issue's full table — carried row-by-row in the unit's `## Retirements` below with the seam verification of this session.)
+
+**S3 — Test-first validators: one existence/import assertion per retirement row.**
+
+> «Cada fila ⇒ un test de existencia/import en la suite, **test-first**: `expect(existsSync("src/pi-ai-loader.ts")).toBe(false)` + `rg "from \"./pi-ai-loader\"" src/` = 0. Una aserción por fila, never behavioral suites de comportamiento globales — fue el hueco que hizo invisible el sweep en #137.»
+
+**S4 — Upstream report: the 3 hallazgos of #136's leg 2 to pi-provider-core (parallel, blocks only the guard row).**
+
+> «Reportar a `pi-provider-core` los 3 hallazgos reales del leg 2 de #136: (1) self-recursión del catalog-seam si los wrappers del core se pasan por el propio seam, (2) `lazyStream` sin `result()` consumido síncronamente en create-time por su classifier, (3) sinks file asíncronos por defecto vs el contrato #77 de fila-en-disco.»
+
+**S5 — Done criteria.**
+
+> «`wc -l src/*.ts` baja de ~12.900 a ~3.500–4.000 (solo vendor: catálogo, tools, feedback, GPU, wiring). Gate completo verde: `bun test` ≤ 5 s, `bun run typecheck`, `bun run fmt`. README EN/ES paridad + changeset. SPEC del unit con tabla de retiradas donde **cada fila done ⇄ deletión es bidireccional** (lo que dijo #136 y no hizo #137).»
+
+## Impact
+
+- **Consumers of this unit's deliverables:** every `src/` module that still imports a retired local row (measured importers per file in `## Retirements` — PE-003); `src/index.ts` re-exports, `src/provider-factory.ts` chain composition; `test/` suites importing the local paths (`issue-8-pi-ai-instance`, `openai-compat-sanitizer`, `issue-110`, `issue-89`, `issue-52`, the sanitizer-pin suites, `attribution.test.ts`, `issue-65-served-set-pipeline`).
+- **What this unit consumes:** `pi-provider-core@1.12.1` seams verified in the installed tarball this session (PE-002): `composeDefenseChain(..., { sinkMode: "own-sink", sinks })`, `createServedSetComposer(overlayMap, deps?)`, `resolveCatalog`/`baselineModels`/`buildOverlayMap`, `buildDebugReport`, `withMidConvoSystemGuard` + the collapse sink, the `pi-ai-loader`, `provider-state` (the profile-backed replacement for the local `nan-state` — the core module's name), `media-gate`, `api-key`, `base-url`, `attribution`, `http-attempts`, `cache-anomaly`, `response-rays`, `jsonl-sink`, `zip`, `value-utils`, `reasoning-only-stream-guard`, `context-overflow-classifier`, `images`, `debug-command`.
+- **What stops being true:** `src/pi-ai-loader.ts` and `src/openai-compat-sanitizer.ts` disappear (0 src/ importers today, measured); the vendor chain wrappers inside `src/provider-factory.ts` (own-sink sink wiring, mid-convo slot, composer) reduce to core calls or written-reason survivors; `src/index.ts` re-export targets move to the core; `test/attribution.test.ts` and `test/issue-65-served-set-pipeline.test.ts` re-point from local to core modules.
+- **Ask before touching live surfaces:** none — all consumers are inside this repo; forge-side writes (the upstream report) are new public content, signed per the AI-content rule, never re-edits.
+
+## Surfaces
+
+- src-engine-sweep
+- test-migration
+- readmes
+- changeset
+
+## Integration surfaces
+
+| Surface or consumer                                                                                      | Wiring this unit delivers                                              | Status |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------ |
+| `pi-provider-core` seams (defense chain, composer, catalog, debug, guards, loaders)                      | imported — every retired local row replaced by the core import         | P2–P5  |
+| `test/` suites for the migrated rows (`issue-8`, sanitizer pins, `issue-110`, `attribution`, `issue-65`) | linked — imports re-pointed to the core's modules, semantics unchanged | P2–P5  |
+| README EN/ES parity (engine adoption section)                                                            | updated — import-sweep note reflecting the final vendor layer          | P6     |
+| `.changesets/` fragment                                                                                  | linked — user-facing src deletion recorded for the release             | P6     |
+
+## Non-functional requirements
+
+| Requirement         | Applies to                                                                                 | Status |
+| ------------------- | ------------------------------------------------------------------------------------------ | ------ |
+| security-by-default | evidence sinks keep the #77 on-disk-row-when-turn-ends contract via `sinkMode: "own-sink"` | O2     |
+| observability       | sidecar names, `/nan-debug`, http-attempts evidence keep identity                          | O3     |
+| perf                | `bun test` ≤ 5 s; the served-set composer keeps one-pass-per-read (#65)                    | O4     |
+| i18n-and-copy       | README EN/ES stay mirrors; changeset in English                                            | P6     |
+
+The charter carries no separate `Standing requirements` slot beyond the repo AGENTS.md rules; rows above answer from those rules (`slot absent` degrade noted for review).
+
+## Retirements
+
+Each row: the retired local surface, its core replacement (verified in the installed `pi-provider-core@1.12.1` tarball, PE-002), the measured importers it has today (PE-003), and the sweep-suite row that proves it. **Bidirectional rule (the #137 lesson): a row is done only when the file is deleted AND the src/ import count is 0 — and the SPEC row flips to done in the same commit as the deletion.**
+
+| #   | Retired surface                                                                                                   | Replacement (core seam)                                                                                                                                                                                    | Local importers today                                                 | Sweep-suite row                              |
+| --- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------- |
+| 1   | `src/pi-ai-loader.ts` (465 lines) — dead                                                                          | core `pi-ai-loader`                                                                                                                                                                                        | none in src/                                                          | r1: `existsSync` false + src/ import count 0 |
+| 2   | `src/openai-compat-sanitizer.ts` (670) — dead                                                                     | core `openai-compat-sanitizer` / `wrapApiForStrictSanitization`                                                                                                                                            | none in src/ (test suites only)                                       | r2                                           |
+| 3   | `src/admission.ts` (839)                                                                                          | core `admission` + own-sink wiring                                                                                                                                                                         | `feedback-command`, `http-attempts` (import loop), `provider-factory` | r3                                           |
+| 4   | `src/api-key.ts` (107), `src/base-url.ts` (~63)                                                                   | core `api-key` / `base-url` behind the installed profile                                                                                                                                                   | api-key: 8 src files; base-url: 4                                     | r4                                           |
+| 5   | `src/attribution.ts` (152)                                                                                        | core `attribution`                                                                                                                                                                                         | 5                                                                     | r5                                           |
+| 6   | `src/nan-state.ts` (182)                                                                                          | core `provider-state` (profile-backed; NaN settings file kept by profile)                                                                                                                                  | 5                                                                     | r6                                           |
+| 7   | `src/media-gate.ts` (~172)                                                                                        | core `media-gate`                                                                                                                                                                                          | 2                                                                     | r7                                           |
+| 8   | `src/http-attempts.ts` (609)                                                                                      | core `http-attempts` + `createHttpAttemptFileSink` (own-sink)                                                                                                                                              | `debug-report`, `provider-factory`                                    | r8                                           |
+| 9   | `src/cache-anomaly.ts` (347), `src/response-rays.ts` (~115)                                                       | core `cache-anomaly` / `response-rays`                                                                                                                                                                     | cache-anomaly: 4; response-rays: 4                                    | r9                                           |
+| 10  | `src/jsonl-sink.ts` (107), `src/zip.ts` (114), `src/value-utils.ts` (105)                                         | core `jsonl-sink` / `zip` / `value-utils`                                                                                                                                                                  | jsonl-sink: 5; zip: 1; value-utils: 6                                 | r10                                          |
+| 11  | `src/reasoning-only-stream-guard.ts` (572)                                                                        | core `withReasoningOnlyStreamGuard`                                                                                                                                                                        | 1 (`debug-report`)                                                    | r11                                          |
+| 12  | `src/context-overflow-classifier.ts` (364)                                                                        | core `context-overflow-classifier`                                                                                                                                                                         | 1 (`mid-convo-system`)                                                | r12                                          |
+| 13  | `src/mid-convo-system.ts` (315) — the guard slot row                                                              | core `withMidConvoSystemGuard` + collapse sink — **if** the upstream `lazyStream`/`result()` bug is reported and the vendor wrap must stay, this row survives with its written reason (decisions.md D-row) | 2 (`served-set`, `provider-factory`)                                  | r13                                          |
+| 14  | `src/served-set.ts` (119) — the composer row                                                                      | dissolve if core `ServedSetDeps` composer passes the #65 suite (compose without catalog install, injected deps, one-pass-per-read); else stays the single survivor with written reason                     | 1 (`provider-factory`)                                                | r14                                          |
+| 15  | engine of `src/fetch-models.ts` (of 1294; NaN answers, `isDedicatedModelId`, tool policy, generator command stay) | core `resolveCatalog`/`baselineModels`/`buildOverlayMap`/`mergeLiveWithGenerated`                                                                                                                          | 5 src files                                                           | r15                                          |
+| 16  | engine of `src/images.ts` (of 523; `NAN_IMAGE_MODELS`, sizes, rule, `NAN_IMAGE_API` surface stay)                 | core `images` + `pi` adapters                                                                                                                                                                              | 2 src files                                                           | r16                                          |
+| 17  | `src/debug-report.ts` (1658) + `src/debug-command.ts` (247)                                                       | core `buildDebugReport` + core `debug-command` with NaN vocabulary                                                                                                                                         | debug-report: 3; debug-command: 1                                     | r17                                          |
+
+Survivors with written reason (never touched): media tools #85/#107, GPU CLI #120 (`src/gpu/`), feedback flow #119 (`feedback-flow`/`nan-feedback`/`feedback-command`/`usage` quota table/`commands`), `NAN_MODEL_FACTS` #47 (`model-facts-core.ts`/`model-facts.ts`), catalog (`scripts/manual-overrides.ts`, `scripts/models.generated.ts`), `src/core-connection.ts` (the install seam), `src/providers.ts`, `src/provider-factory.ts` (composition shell), `src/index.ts`, `src/nan-tools.ts`/`nan-tool-defs.ts`, `src/model-facts.ts`.
+
+## Non-goals
+
+- No live NaN probes (no #58 re-probe, no capability re-measurement) — the mid-convo row's bug report is a forge write, never a live call.
+- No catalog data changes: roster, rates, pins stay byte-identical to the #137 state.
+- No `pi-roam` adapter adoption.
+- No release/version change here: `bun run release` owns stamping; only the changeset fragment lands.
+- No re-editing of published forge content; upstream reports are new, signed content.
+- No new vendor features; the sweep is deletion + import re-point, zero intended behavior change.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — understood: true / contained_risk: contained / resumable_from_diff: true, ceremony: unit-doc, verification: gates (`runner ceremony tier classify` ran 2026-12-29 on main, empty-change → fail-closed `standard`; the changed-path set is code+test+docs, same tier per the verdict rules)
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- open 2026-12-29: pending upstream fixes in `pi-provider-core` (the S4 findings), tracked forge-side by the report itself; this unit never fixes the core.
+
+## Future cost
+
+- Future core releases must keep the seams this unit consumes (defense chain own-sink, composer deps, catalog exports, debug builder, loader); the core's gate + this package's extension-load suite are the mitigations.
+- The sweep suite (r1–r17) stands as the guard: a future PR re-adding a local engine copy fails it.
+
+## Applicable tests
+
+- New `test/repo-layout-sweep.test.ts`: one existence/import assertion per retirement row r1–r17 (RED-first on main: rows fail pre-sweep, flip green row-by-row as deletions land).
+- Migrated suites re-pointed to core imports: `test/issue-8-pi-ai-instance.test.ts`, `test/openai-compat-sanitizer.test.ts`, `test/issue-110-gpt-tools-responses.test.ts`, `test/issue-89-minted-id-collision.test.ts`, `test/issue-52-empty-tool-call-ids.test.ts`, `test/attribution.test.ts`, `test/issue-65-served-set-pipeline.test.ts`, sanitizer-pin suites (`issue-4-token-usage`, `issue-34-max-completion-tokens`, `issue-68-shared-helpers`, `issue-101-tool-endpoints-precedence`, `issue-112-responses-reasoning-status`, `nan-cache-affinity-catalog`, `issue-121-dedicated-models`).
+- Standing gates: `test/extension-load.test.ts` (public surface intact), `test/repo-layout.test.ts`, `test/issue-72-readme-heading-parity.test.ts`, the provider-factory-shared guard.
+
+## Known pre-existing issues
+
+- Memory probe degraded (session-ambiguity, 2026-12-29) — does-not-affect this unit (tooling note only).
+- #136's R1 report-note (the unfinished retirement table) — that IS this unit; affects: the whole unit.
+
+## Tasks
+
+- P1 — RED-first sweep test: write `test/repo-layout-sweep.test.ts` with one existence/import assertion per retirement row r1–r17; watch rows fail on main (validator: `bun test test/repo-layout-sweep.test.ts` exits 1 pre-sweep, 0 post-P5)
+  (Implements: S3)
+  - Relevant files: test/repo-layout-sweep.test.ts
+- P2 — Dead files: delete `src/pi-ai-loader.ts` + `src/openai-compat-sanitizer.ts`; re-point their 7 test suites to the core imports (validator: r1–r2 green; `bun test test/issue-8-pi-ai-instance.test.ts test/openai-compat-sanitizer.test.ts test/issue-110-gpt-tools-responses.test.ts` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: src/pi-ai-loader.ts, src/openai-compat-sanitizer.ts, test/issue-8-pi-ai-instance.test.ts, test/openai-compat-sanitizer.test.ts, test/issue-110-gpt-tools-responses.test.ts
+- P3 — Sinks/env family: delete the 13 local files (admission, api-key, base-url, attribution, nan-state, media-gate, cache-anomaly, response-rays, http-attempts, jsonl-sink, zip, value-utils, reasoning-only-stream-guard) and re-point all src/ importers to the core; wire the vendor sinks through `composeDefenseChain({ sinkMode: "own-sink", sinks })` in `provider-factory.ts` (validator: r3–r11 green; `bun run typecheck` exits 0; `bun test test/attribution.test.ts test/issue-58-mid-convo-system.test.ts` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: src/admission.ts, src/api-key.ts, src/base-url.ts, src/attribution.ts, src/nan-state.ts, src/media-gate.ts, src/cache-anomaly.ts, src/response-rays.ts, src/http-attempts.ts, src/jsonl-sink.ts, src/zip.ts, src/value-utils.ts, src/reasoning-only-stream-guard.ts, src/provider-factory.ts, src/nan-feedback.ts, src/feedback-flow.ts, src/feedback-command.ts, src/commands.ts, src/nan-tools.ts, src/usage.ts, src/index.ts, src/debug-command.ts
+- P4 — Composer + guard slot decisions: measure the core `ServedSetDeps` composer against the #65 suite; decide the composer row (dissolve vs written-reason survivor) and the mid-convo slot row (file the S4 upstream report first if the wrap stays); both decisions recorded as D-rows in `decisions.md` (validator: r13–r14 verdicts recorded; `bun test test/issue-65-served-set-pipeline.test.ts` exits 0)
+  (Implements: S2, S4)
+  - Relevant files: src/served-set.ts, src/mid-convo-system.ts, src/provider-factory.ts, docs/features/138-pi-provider-core-import-sweep/decisions.md
+- P5 — Motors: move the `fetch-models.ts`/`images.ts` engines to the core (NaN answers, image defs/sizes/rule, `NAN_IMAGE_API` surface stay) and delete the `debug-report.ts`/`debug-command.ts` bodies in favor of core builders with NaN vocabulary (validator: r15–r17 green; `bun test` exits 0, ≤ 5 s)
+  (Implements: S1, S2, S3)
+  - Relevant files: src/fetch-models.ts, src/images.ts, src/debug-report.ts, src/debug-command.ts, src/index.ts, src/nan-feedback.ts, src/feedback-flow.ts, src/model-facts-core.ts
+- P6 — README EN/ES sync + changeset + size check: engine-sweep note in both mirrors, fragment under `.changesets/`, `wc -l src/*.ts` inside the 3.500–4.000 band (validator: `bun test test/issue-72-readme-heading-parity.test.ts` exits 0; fragment exists (`runner changeset list` or ls); gate green)
+  (Implements: S5)
+  - Relevant files: README.md, README.es.md, .changesets/
+
+### Planning evidence
+
+| id     | authority-kind         | claim                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | source                                                                     | freshness                                 | affected-decision-or-obligation |
+| :----- | :--------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- | :---------------------------------------- | :------------------------------ |
+| PE-001 | measurement            | Both dead files have 0 importers in `src/` (`rg -l 'pi-ai-loader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | openai-compat-sanitizer' src/` → 0 hits); 7 test suites import them today. | tree read vs `main` (7b65b2f), 2026-12-29 | 2026-12-29                      | O1  |
+| PE-002 | measurement            | Core seams verified in the installed `pi-provider-core@1.12.1` tarball: `composeDefenseChain` + `sinkMode: "own-sink"` (core/defense-chain.d.ts), `createServedSetComposer(overlayMap, deps?)` (core/provider-factory.d.ts:117), catalog exports (core/catalog-export.d.ts:5), `buildDebugReport` (core/debug-report.d.ts:340), mid-convo guard (core/mid-convo-system.d.ts:147), plus module files for every sink/env row: admission, api-key, attribution, base-url, provider-state, media-gate, http-attempts, cache-anomaly, response-rays, jsonl-sink, zip, value-utils, reasoning-only-stream-guard, context-overflow-classifier, pi-ai-loader, images, fetch-models, debug-command. | `node_modules/pi-provider-core/dist/core/index.d.ts` read 2026-12-29       | 2026-12-29                                | O2, O5                          |
+| PE-003 | measurement            | Importers per retired file measured this session (rg over src/, excluding self): admission 3, api-key 8, base-url 4, attribution 5, nan-state 5, media-gate 2, http-attempts 2, cache-anomaly 4, response-rays 4, jsonl-sink 5, zip 1, value-utils 6, ROSG 1, classifier 1, mid-convo 2, served-set 1, fetch-models 5, images 2, debug-report 3, debug-command 1.                                                                                                                                                                                                                                                                                                                          | this session's rg sweep over src/                                          | 2026-12-29                                | O1, O5                          |
+| PE-004 | documented (code-read) | The vendor pieces the chain keeps today have measured reasons in the `src/provider-factory.ts` header: (1) the core lazy bridge lacks `result()` at create time while the core classifier calls it synchronously (20 catalog ids ON throw pre-wire), (2) the core composer reaches the catalog registry on every compose (no pure compose without install), (3) core file sinks resolve paths async vs the #77 row-on-disk contract. These are P4's pinned decision inputs, measured in #136's leg 2.                                                                                                                                                                                      | `src/provider-factory.ts` lines 14–27                                      | 2026-12-28 (leg 2), re-read 2026-12-29    | O4, O6                          |
+| PE-005 | documented (issue)     | The upstream report (S4) fires only if the vendor wrap stays (r13/r14 outcome = survivor); if the core composer/guard satisfy the suites, the report narrows to what remains true.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | issue #138 (S4)                                                            | 2026-12-28                                | O6                              |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant                                                                                                                            | phase | task | implementation-owner | validator                                                                                        | required-evidence   | status  |
+| :------------ | :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :---- | :--- | :------------------- | :----------------------------------------------------------------------------------------------- | :------------------ | :------ |
+| O1            | S3               | Every retirement row is test-first: the RED suite fails on main and each row flips green in the same commit as its deletion (done⇄deletion bidirectional) | P1    | P1   | execute-phase        | `bun test test/repo-layout-sweep.test.ts` exits 1 on main, 0 after P5                            | P1–P5 evidence rows | planned |
+| O2            | S2               | The #77 evidence contract holds via core `sinkMode: "own-sink"` wiring (a turn's sidecar rows exist on disk when the turn ends)                           | P3    | P3   | execute-phase        | sink-contract assertion green in the migrated suites                                             | P3 evidence row     | planned |
+| O3            | S2               | Sidecar names, settings file and env precedence keep identity (`nan-*.jsonl`, `nan-provider.json`, `NAN_*` over `PI_CORE_*`)                              | P3    | P3   | execute-phase        | env/sidecar assertions in the migrated suites green                                              | P3 evidence row     | planned |
+| O4            | S2               | The served-set one-pass-per-read contract (#65 C3) survives the composer decision                                                                         | P4    | P4   | execute-phase        | `bun test test/issue-65-served-set-pipeline.test.ts` exits 0                                     | P4 evidence row     | planned |
+| O5            | S3               | Survivors untouched: media tools, GPU, feedback, `NAN_MODEL_FACTS`, catalog — byte-identical beyond import re-points                                      | P5    | P5   | execute-phase        | `git diff --stat` on survivor paths shows no semantic edits; `test/extension-load.test.ts` green | P5 evidence row     | planned |
+| O6            | S4               | If the vendor mid-convo wrap stays, the 3 upstream findings are reported to pi-provider-core (signed forge writes) before unit close                      | P4    | P4   | owner (forge)        | issue links recorded in decisions.md                                                             | decisions.md D-rows | planned |
+
+## Triaged steps
+
+> Verbatim paste of `runner unit-route --triage 138-pi-provider-core-import-sweep` (2026-12-29). This block is the machine's authoritative step list; the lane never re-derives, reorders or invents steps.
+
+```text
+TRIAGE — 138-pi-provider-core-import-sweep (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/138-pi-provider-core-import-sweep
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/138-pi-provider-core-import-sweep/ (charter → docs/features/138-pi-provider-core-import-sweep/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 138-pi-provider-core-import-sweep P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/138-pi-provider-core-import-sweep/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/138-pi-provider-core-import-sweep", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 138-pi-provider-core-import-sweep` to PASS before writing `State: Complete`
+```
+
+Note (execution reading, not an edit of the block): the `Tiers:` line is the catalog's per-step tier table; the phase hand-off tier is the `implement` entry — `cheap`. The addendum's `relay-seam: ask` matches the resolved config: the crate CLI (`agentic-workflow.mjs config get relay.seam`) prints `ask` and the raw scope file (`/home/agent/.pi/agent/agentic-workflow.json:247`) reads `"seam": "ask"`; a pi-extension `config get relay.seam` answered `relays` this session and is contradicted by both — recorded as a tooling discrepancy, never trusted here. Under `ask` the turn next asks the owner the one bootstrap question (relay legs, or inline `/execute-phase 138-pi-provider-core-import-sweep P1`) and stops for the answer; the owner's 2026-12-28 #136 choice (relay legs) is context, never a preselection (RELAY.md §Bootstrap step 3).
+
+## Findings
+
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+
+## Log
+
+- **L1** — 2026-12-29, the request (issue #138, opened by the owner 2026-12-28; verbatim opener):
+  ```
+  #136 se adoptó vía PR #137: el wiring del engine (`pi-provider-core@1.12.1`) está instalado y verde — `src/core-connection.ts` instala el profile + catalog seams, `src/provider-factory.ts` compone la cadena defensiva del core, rates 2026-12-28 y retirada del CI de versión de pi incluidas.
+
+  Pero la tabla `## Retirements` del SPEC de #136 quedó ejecutada solo en la fila factory/usage/CI. La revisión R1 lo registró como report-note: *"deleting them is a candidate follow-up sweep … recorded here so the successor lane sees the gap"*. Este es ese issue.
+  ```
+- **E1** — 2026-12-29, `runner memory probe` · exit 0 · **degraded** — session-ambiguity failed (3 ambiguous_active_runtime_sessions, 20 closed-space findings); recorded once, work proceeds.
+- **E2** — 2026-12-29, `runner ceremony tier classify` · exit 0 · tier `standard` (empty-change fail-closed); the unit's real changed path set is code+test+docs, same tier.
+- **E3** — 2026-12-29, `runner unit-route --triage 138-pi-provider-core-import-sweep` · exit 0 full list pasted verbatim into `## Triaged steps` (research, design, plan, implement, tests, evidence, review, docs, release; fused design+plan; 7 relay legs on the pi-web addendum).
+- **E4** — 2026-12-29, `agentic-workflow.mjs config get relay.seam` · exit 0 · **`ask`** (receipts: the raw scope file `/home/agent/.pi/agent/agentic-workflow.json:247` = `"seam": "ask"`; the router's `relay-seam: ask` line agrees). A pi-extension `config get` answered `relays` — contradicted by the crate CLI and the raw file; tooling discrepancy recorded, the `ask` value governs. Under `ask`: seed the packet as draft, ask the owner the one bootstrap question (relay legs vs inline), stop for the answer.
+- **P0** — 2026-12-29 03:35 — unit folder + SPEC created (from template, provenance stamped), pre-spec written (`questions: none`), retirements table measured row-by-row (PE-001..005), triage pasted verbatim, ACs cut from the issue's done criteria — next: relay bootstrap ask to the owner (decided seam `ask`), stop for the answer.
+
+## Acceptance criteria
+
+Cut from the issue's `## Criterio de done` (S5), one AC per observable outcome:
+
+- **AC1** — `wc -l src/*.ts` lands in the 3.500–4.000 band (from ~12.886): only the vendor layer remains (catalog, tools, feedback, GPU, wiring).
+- **AC2** — every retirement row r1–r17 of `## Retirements` is bidirectionally done: file deleted (or engine moved) AND its src/ import count is 0, proven by the green row of `test/repo-layout-sweep.test.ts` in the same state.
+- **AC3** — full gate green: `bun test` exits 0 in ≤ 5 s, `bun run typecheck` exits 0, `bun run fmt` clean.
+- **AC4** — README EN/ES parity holds (`test/issue-72-readme-heading-parity.test.ts` exit 0) with the engine-sweep note in both mirrors, and exactly one changeset fragment exists under `.changesets/`.
+- **AC5** — the row-13/row-14 decisions (mid-convo guard slot, served-set composer) are recorded in `decisions.md` with their measured evidence, and the S4 upstream report is filed to pi-provider-core if (and only if) the vendor wrap stays.
+
+## Next
+
+Ask the owner the bootstrap question under the resolved `ask` seam (relay legs — seed `.agentic-workflow/relays/138-pi-provider-core-import-sweep/` as draft and dispatch leg 1 — or inline `/execute-phase 138-pi-provider-core-import-sweep P1`); stop for the answer.
+
+## References
+
+- Issue: #138 (this unit's request; the PR carries `Closes #138`)
+- Parent: #136 / PR #137 — the adoption unit whose retirement table this sweep executes (`docs/features/136-pi-provider-core-adoption/SPEC.md`, its `## Retirements` and decisions)
+- Pre-spec: `docs/pre-spec/2026-12-29-pi-provider-core-import-sweep.md`
+- Core: `pi-provider-core@1.12.1` (npm) — seams verified in the installed tarball (PE-002); the 3 findings of S4 are the upstream report candidates
+- Facts: `docs/api-facts/served-set-pipeline.md` (#65/#19 composer pipeline), `docs/api-facts/sanitizer-history-repair.md` (#52/#69/#89), `docs/api-facts/diagnostics-sidecars.md` (#77 row-on-disk contract, http-attempts)
