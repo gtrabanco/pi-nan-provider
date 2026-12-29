@@ -50,7 +50,7 @@ import { createProvider, envApiKeyAuth, type Provider } from "@earendil-works/pi
 import { isObject } from "pi-provider-core";
 import { ensureNanCoreInstalled } from "./core-connection.ts";
 import { withMidConvoSystemGuard } from "./mid-convo-system.ts";
-import { NAN_IMAGE_API, baselineImageModels, createNanImagesApi } from "./images.ts";
+import { NAN_IMAGE_API, nanBaselineImageModels, createProviderImagesApi } from "./images.ts";
 import {
 	baselineModels,
 	buildOverlayMap,
@@ -125,7 +125,7 @@ export async function createNanCompatibleProvider(
 	const completionsChain = await composeNanChain(resolveOpenAICompletionsApi, config, options);
 	const responsesChain = await composeNanChain(resolveOpenAIResponsesApi, config, options);
 
-	const imageModels = baselineImageModels(source);
+	const imageModels = nanBaselineImageModels(source);
 	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
 
 	// Last successful live /models result, shared between fetchModels (writes)
@@ -151,7 +151,7 @@ export async function createNanCompatibleProvider(
 		auth: { apiKey: envApiKeyAuth(`${config.name} API key`, [...config.envVars]) },
 		models: [...baselineModels(source), ...imageModels],
 		images: {
-			[NAN_IMAGE_API]: createNanImagesApi({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }),
+			[NAN_IMAGE_API]: createProviderImagesApi({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }),
 		},
 		fetchModels: async (context) => {
 			const credential = context.credential;

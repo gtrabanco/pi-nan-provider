@@ -247,3 +247,45 @@ without re-editing or duplicating #40.
 
 **Sign-off.** The forge text is Spanish (the owner's conversation language) and carries the required
 AI sign-off line: "Redactada automáticamente con ayuda de una IA."
+
+## D-138-09 — P5's r16 lands: the image engine moves to the core, the attribution drift gets a vendor seam
+
+**Context.** Row 16 retires the `src/images.ts` engine (`createNanImagesApi`, `baselineImageModels`
+and the resolvers) onto `pi-provider-core@1.12.1`. Measured 2026-12-29 against the installed tarball:
+the core exports `createProviderImagesApi`, `baselineImageModels`, `imageSizeForAspectRatio`,
+`resolveNanImageSize`, `validateNanImageSize`, `imageApiId`, `setImageModels`, `setAspectRatioSizes`
+(`typeof === "function"`), and its behaviour matches the local module on every probe:
+`baselineImageModels(source)` returns the same two bodies (every field identical except the header),
+and the size validators/resolvers answer byte-identical values and error messages on valid, `auto`,
+off-grid, out-of-range, ratio and non-string inputs. `createProviderImagesApi` produces the same
+request shapes (JSON body / FormData), error texts and never-throws contract.
+
+**The one drift (D-138-08 #1).** The core's `baselineImageModels` stamps its own attribution value
+(`@gtrabanco/pi-nan-provider@1.12.1`, leading `@` plus the core's version) where the published
+header is `gtrabanco/pi-nan-provider@<this package's version>` (`attr` suite pins it). The vendor
+layer repairs it the D-138-03 way: `nanBaselineImageModels(source)` maps the core baseline and
+re-applies the published header through `nan-attribution.ts` (`withProviderAttribution`), leaving
+every other field byte-identical. The retired engine names (`createNanImagesApi`,
+`baselineImageModels`) are no longer exported from `src/images.ts`; `createProviderImagesApi` is
+re-exported from the core (as `nan-attribution.ts` does for `stripProviderAttribution`).
+
+**What stays (the NaN vendor data).** `NAN_IMAGE_MODELS` (the two definitions with their provenance
+notes), `NAN_IMAGE_API` (the literal `"nan-images"` — the core's `imageApiId()` reads the active
+profile, so a module-level call would throw before `activateProfile()` at extension load; the
+derived value is the same), `NAN_IMAGE_SIZE_RULE` and `NAN_ASPECT_RATIO_SIZES` (installed at boot by
+`core-connection.ts` through `setImageModels`/`setAspectRatioSizes`).
+
+**Test re-points (no assertion weakened).**
+
+- `test/nan-images.test.ts` calls `createProviderImagesApi` and `nanBaselineImageModels`, and calls
+  `ensureNanCoreInstalled()` at load (D-138-02) — the core baseline and the size resolvers read the
+  installed profile/table; without it the baseline answers `[]` and `imageSizeForAspectRatio` throws.
+- The issue #66 source-text pin ("the shipped reference decode is the native pass") now asserts the
+  vendor seam owns no decode loop and the core's published types declare the engine it exercises —
+  the decode itself lives in the core's bundle, not in `src/images.ts`.
+- `provider-factory.ts` wires `createProviderImagesApi` and `nanBaselineImageModels`; the suites
+  (`attribution`, `issue-65-served-set-pipeline`) re-point their import names.
+
+**Evidence.** Core seam probe (`typeof` functions), body/validator equivalence probe, attribution
+probe (`nanBaselineImageModels` header = `gtrabanco/pi-nan-provider@1.11.0`), sweep row r16 green
+(`test/repo-layout-sweep.test.ts` 15 pass / 2 fail — r15, r17 remain), suites 90 pass / 0 fail.

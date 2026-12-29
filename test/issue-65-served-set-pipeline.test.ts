@@ -42,7 +42,7 @@ import {
 	toModel,
 	type OverlayEntry,
 } from "../src/fetch-models.ts";
-import { baselineImageModels } from "../src/images.ts";
+import { nanBaselineImageModels } from "../src/images.ts";
 import { applyMidConvoSystemSetting, MID_CONVO_SYSTEM_ENV } from "../src/mid-convo-system.ts";
 import { createNanCompatibleProvider, createServedSetComposer, type ServedSetDeps } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
@@ -56,7 +56,7 @@ const IMAGE_SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1"
 /** Served-model shape the composer touches; both chat and image entries fit. */
 type Served = Model<string> | ImageModel<string>;
 
-const imageModels = baselineImageModels(IMAGE_SOURCE);
+const imageModels = nanBaselineImageModels(IMAGE_SOURCE);
 const overlayMap = buildOverlayMap(SOURCE, NAN_GENERATED_MODELS, imageModels);
 
 /** Pre-change chain, kept verbatim as the reference implementation (S9). */

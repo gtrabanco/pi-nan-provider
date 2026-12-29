@@ -12,7 +12,7 @@ import {
 	withProviderAttribution,
 } from "../src/nan-attribution.ts";
 import { baselineModels, mergeLiveWithGenerated, buildOverlayMap } from "../src/fetch-models.ts";
-import { baselineImageModels } from "../src/images.ts";
+import { nanBaselineImageModels } from "../src/images.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
@@ -77,7 +77,7 @@ describe("provider attribution header", () => {
 	});
 
 	test("every overlay entry carries the header (stale-catalog correction path)", () => {
-		const overlay = buildOverlayMap(SOURCE, undefined, baselineImageModels(SOURCE));
+		const overlay = buildOverlayMap(SOURCE, undefined, nanBaselineImageModels(SOURCE));
 		expect(overlay.size).toBeGreaterThan(0);
 		for (const entry of overlay.values()) {
 			const headers = entry.chat?.headers ?? entry.image?.headers;
@@ -86,7 +86,7 @@ describe("provider attribution header", () => {
 	});
 
 	test("baseline image models carry the header and the image request path merges it", () => {
-		for (const model of baselineImageModels(SOURCE)) {
+		for (const model of nanBaselineImageModels(SOURCE)) {
 			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 		}
 	});

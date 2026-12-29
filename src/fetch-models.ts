@@ -1222,7 +1222,7 @@ function withLiveCaps(
 export interface OverlayEntry {
 	/** For chat models: the pi-ai Model produced by toModel(entry, source). */
 	chat?: Model<string>;
-	/** For image models: the ImageModel from baselineImageModels(source). */
+	/** For image models: the ImageModel from nanBaselineImageModels(source). */
 	image?: ImageModel<string>;
 }
 
