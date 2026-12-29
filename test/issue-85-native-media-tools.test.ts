@@ -29,9 +29,15 @@ import type { ToolDefinition } from "@earendil-works/pi-coding-agent";
 import extension from "../src/index.ts";
 import { registerNanMcpCommand } from "../src/commands.ts";
 import { nanEmbed, nanRerank, nanRequest, nanStt, nanTts, nanVoices, safeName, writeUnique } from "../src/nan-tools.ts";
-import { NAN_API_KEY_ENV, resolveStoredNanApiKey } from "../src/api-key.ts";
-import { NAN_STATE_FILE, readBridgeState, writeBridgeState } from "../src/nan-state.ts";
+import { resolveStoredProviderApiKey, readBridgeState, writeBridgeState } from "pi-provider-core";
 import { NAN_MEDIA_TOOL_NAMES } from "../src/commands.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
+
+const NAN_API_KEY_ENV = "NAN_API_KEY";
+const NAN_STATE_FILE = "nan-provider.json";
+const resolveStoredNanApiKey = resolveStoredProviderApiKey;
 
 // ── infra ──────────────────────────────────────────────────────────────────
 
@@ -232,7 +238,7 @@ describe("issue #85 registration", () => {
 	});
 
 	test("persisted toggle mediaMcp=false hides the media tools, leaving nan_feedback and the GPU tools", async () => {
-		writeBridgeState("mediaMcp", false);
+		await writeBridgeState("mediaMcp", false);
 		const { pi, tools } = mockPi();
 		await extension(pi);
 		expect(tools.map((t) => t.tool.name).sort()).toEqual([
@@ -376,7 +382,7 @@ describe("issue #85 wire contracts", () => {
 
 	test("nanRequest attaches Bearer auth and throws an explicit error without a key", async () => {
 		delete process.env.NAN_API_KEY;
-		expect(resolveStoredNanApiKey()).toBeUndefined();
+		expect(await resolveStoredNanApiKey()).toBeUndefined();
 		const { impl } = fetchSpy();
 		let message = "";
 		try {
@@ -487,10 +493,10 @@ describe("issue #85 env-only auth (S3)", () => {
 		// request: the explicit error fires and nothing is sent.
 		expect(message).toContain("NAN_API_KEY");
 		expect(calls.length).toBe(0);
-		expect(resolveStoredNanApiKey()).toBe("sk-stored-source"); // exists, ignored
+		expect(await resolveStoredNanApiKey()).toBe("sk-stored-source"); // exists, ignored
 	});
 
-	test("docs no longer promise the stored credential for the tools (S3 sibling pin)", () => {
+	test("docs no longer promise the stored credential for the tools (S3 sibling pin)", async () => {
 		const root = join(import.meta.dir, "..");
 		for (const file of ["README.md", "README.es.md", "CHANGELOG.md"]) {
 			const source = readFileSync(join(root, file), "utf8");
@@ -511,7 +517,7 @@ describe("issue #85 env-only auth (S3)", () => {
 
 	// A3 RED pins: the stale retarget label and the stale env-cleanup key are
 	// visible here so the correction cannot land without touching them.
-	test("compat suite names the retargeted surface (A3)", () => {
+	test("compat suite names the retargeted surface (A3)", async () => {
 		const source = readFileSync(join(import.meta.dir, "compat.test.ts"), "utf8");
 		expect(source).toContain("native provider + the five native media tools by default");
 		expect(source).not.toContain("NAN_MEDIA_MCP_COMMAND");
@@ -534,7 +540,7 @@ describe("issue #85 env-only auth (S3)", () => {
 // ── write safety ───────────────────────────────────────────────────────────
 
 describe("issue #85 write safety", () => {
-	test("writeUnique never overwrites: collision gets -2, then -3", () => {
+	test("writeUnique never overwrites: collision gets -2, then -3", async () => {
 		const first = writeUnique("clip", ".mp3", "", Buffer.from("a"));
 		const second = writeUnique("clip", ".mp3", "", Buffer.from("b"));
 		const third = writeUnique("clip", ".mp3", "", Buffer.from("c"));
@@ -543,7 +549,7 @@ describe("issue #85 write safety", () => {
 		expect(third).toBe(join(outputDir, "clip-3.mp3"));
 	});
 
-	test("safeName strips traversal and weird characters", () => {
+	test("safeName strips traversal and weird characters", async () => {
 		expect(safeName("../../etc/passwd")).toBe("etc-passwd");
 		expect(safeName("..\\..\\windows")).toBe("windows");
 		expect(safeName(" recordings/2026?* ")).toBe("recordings-2026");
@@ -551,7 +557,7 @@ describe("issue #85 write safety", () => {
 		expect(safeName("---")).toBe("output");
 	});
 
-	test("traversal names are sanitized inside the output directory (upstream contract)", () => {
+	test("traversal names are sanitized inside the output directory (upstream contract)", async () => {
 		// safeName strips every non-[a-z0-9] char, so `../..` cannot survive: the
 		// path the server 1.5.0 shipped (and this port keeps) never leaves the dir.
 		const p = writeUnique("../../escape", ".mp3", "", Buffer.from("x"));
@@ -559,7 +565,7 @@ describe("issue #85 write safety", () => {
 		expect(p).toBe(join(outputDir, "escape.mp3"));
 	});
 
-	test("output dir is created on demand", () => {
+	test("output dir is created on demand", async () => {
 		const nested = join(outputDir, "sub", "dir");
 		process.env.NAN_OUTPUT_DIR = nested;
 		const first = writeUnique("clip", ".mp3", "", Buffer.from("a"));
@@ -606,7 +612,7 @@ describe("issue #85 /nan-mcp retargeted to native tools", () => {
 	test("/nan-mcp disable persists the toggle", async () => {
 		const { handler, ctx } = commandPi();
 		await handler("disable", ctx);
-		expect(readBridgeState("mediaMcp")).toBe(false);
+		expect(await readBridgeState("mediaMcp")).toBe(false);
 
 		const { pi, tools } = mockPi();
 		await extension(pi);
@@ -628,10 +634,10 @@ describe("issue #85 /nan-mcp retargeted to native tools", () => {
 	});
 
 	test("/nan-mcp enable persists and a fresh extension run registers the tools", async () => {
-		writeBridgeState("mediaMcp", false);
+		await writeBridgeState("mediaMcp", false);
 		const { handler, ctx } = commandPi();
 		await handler("enable", ctx);
-		expect(readBridgeState("mediaMcp")).toBe(true);
+		expect(await readBridgeState("mediaMcp")).toBe(true);
 
 		const { pi, tools } = mockPi();
 		await extension(pi);
@@ -680,7 +686,7 @@ describe("issue #85 bridge removal", () => {
 		expect(hits.trim()).toBe("");
 	});
 
-	test("bridge files are gone", () => {
+	test("bridge files are gone", async () => {
 		const root = join(import.meta.dir, "..");
 		expect(existsSync(join(root, "scripts/check-nan-mcp-server.ts"))).toBe(false);
 		expect(existsSync(join(root, ".github/workflows/check-nan-mcp-server-update.yml"))).toBe(false);

@@ -10,9 +10,14 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { mediaToolsEnabled, mediaToolsSource } from "./media-gate.ts";
-import { mediaMcpEnvExplicit } from "./api-key.ts";
-import { NAN_STATE_FILE, readBridgeState, writeBridgeState } from "./nan-state.ts";
+import {
+	mediaMcpEnvExplicit,
+	mediaToolsEnabled,
+	mediaToolsSource,
+	readBridgeState,
+	stateFile,
+	writeBridgeState,
+} from "pi-provider-core";
 import { NAN_GPU_MCP_ENV, NAN_GPU_TOOLS_ENV, gpuToolsEnabled, gpuToolsSource } from "./gpu/gate.ts";
 import { NAN_GPU_TOOL_NAMES } from "./gpu/tools.ts";
 
@@ -25,11 +30,11 @@ function envOverrideLabel(): string {
 	return `env NAN_MEDIA_MCP=${process.env.NAN_MEDIA_MCP ?? ""} (overrides persisted)`;
 }
 
-function sourceLabel(): string {
-	const source = mediaToolsSource();
+async function sourceLabel(): Promise<string> {
+	const source = await mediaToolsSource();
 	if (source === "env") return envOverrideLabel();
 	if (source === "persisted") {
-		return `persisted in <agentDir>/${NAN_STATE_FILE} (media tools: ${readBridgeState("mediaMcp")})`;
+		return `persisted in <agentDir>/${stateFile()} (media tools: ${await readBridgeState("mediaMcp")})`;
 	}
 	return "default (media tools are enabled by default)";
 }
@@ -42,11 +47,11 @@ function gpuEnvValue(): string | undefined {
 	return undefined;
 }
 
-function gpuSourceLabel(): string {
-	const source = gpuToolsSource();
+async function gpuSourceLabel(): Promise<string> {
+	const source = await gpuToolsSource();
 	if (source === "env") return `env ${gpuEnvValue()} (overrides persisted)`;
 	if (source === "persisted") {
-		return `persisted in <agentDir>/${NAN_STATE_FILE} (gpu tools: ${readBridgeState("gpuTools")})`;
+		return `persisted in <agentDir>/${stateFile()} (gpu tools: ${await readBridgeState("gpuTools")})`;
 	}
 	return "default (gpu tools are enabled by default)";
 }
@@ -60,27 +65,27 @@ function countActive(pi: ExtensionAPI, names: readonly string[]): number {
 	}
 }
 
-function statusMessage(pi: ExtensionAPI): string {
-	const enabled = mediaToolsEnabled();
+async function statusMessage(pi: ExtensionAPI): Promise<string> {
+	const enabled = await mediaToolsEnabled();
 	const registered = countActive(pi, NAN_MEDIA_TOOL_NAMES);
-	const gpuEnabled = gpuToolsEnabled();
+	const gpuEnabled = await gpuToolsEnabled();
 	const gpuRegistered = countActive(pi, NAN_GPU_TOOL_NAMES);
 	return [
-		`media tools: ${enabled ? "enabled" : "disabled"} — ${sourceLabel()}.`,
+		`media tools: ${enabled ? "enabled" : "disabled"} — ${await sourceLabel()}.`,
 		`  Tools: ${NAN_MEDIA_TOOL_NAMES.join(", ")}.`,
 		`  Registered this session: ${registered} of ${NAN_MEDIA_TOOL_NAMES.length}${enabled ? "" : " (disabled — /nan-mcp enable applies on next load or /reload)"}.`,
-		`gpu tools: ${gpuEnabled ? "enabled" : "disabled"} — ${gpuSourceLabel()}.`,
+		`gpu tools: ${gpuEnabled ? "enabled" : "disabled"} — ${await gpuSourceLabel()}.`,
 		`  Tools: ${NAN_GPU_TOOL_NAMES.join(", ")}.`,
 		`  Registered this session: ${gpuRegistered} of ${NAN_GPU_TOOL_NAMES.length}${gpuEnabled ? "" : " (disabled — /nan-mcp gpu enable applies on next load or /reload)"}.`,
 		"Configure media with /nan-mcp enable|disable; GPU with /nan-mcp gpu enable|disable; both persist.",
 	].join("\n");
 }
 
-function gpuStatusMessage(pi: ExtensionAPI): string {
-	const enabled = gpuToolsEnabled();
+async function gpuStatusMessage(pi: ExtensionAPI): Promise<string> {
+	const enabled = await gpuToolsEnabled();
 	const registered = countActive(pi, NAN_GPU_TOOL_NAMES);
 	return [
-		`gpu tools: ${enabled ? "enabled" : "disabled"} — ${gpuSourceLabel()}.`,
+		`gpu tools: ${enabled ? "enabled" : "disabled"} — ${await gpuSourceLabel()}.`,
 		`  Tools: ${NAN_GPU_TOOL_NAMES.join(", ")}.`,
 		`  Registered this session: ${registered} of ${NAN_GPU_TOOL_NAMES.length}${enabled ? "" : " (disabled — /nan-mcp gpu enable applies on next load or /reload)"}.`,
 		"Configure with /nan-mcp gpu enable|disable; the toggle persists.",
@@ -110,17 +115,17 @@ export function registerNanMcpCommand(pi: ExtensionAPI): void {
 			const subcommand = rawSubcommand.toLowerCase();
 
 			if (subcommand === "status" && rest.length === 0) {
-				ctx.ui.notify(statusMessage(pi), "info");
+				ctx.ui.notify(await statusMessage(pi), "info");
 				return;
 			}
 
 			if ((subcommand === "enable" || subcommand === "disable") && rest.length === 0) {
 				const enabled = subcommand === "enable";
-				writeBridgeState("mediaMcp", enabled);
+				await writeBridgeState("mediaMcp", enabled);
 				ctx.ui.notify(
 					enabled
-						? `Enabled media tools, persisted in <agentDir>/${NAN_STATE_FILE}. Applies on next load or /reload${mediaMcpEnvExplicit() ? ` — overridden this session by env NAN_MEDIA_MCP=${process.env.NAN_MEDIA_MCP}` : ""}.`
-						: `Disabled media tools, persisted in <agentDir>/${NAN_STATE_FILE}. They stay hidden${mediaMcpEnvExplicit() ? ` — env NAN_MEDIA_MCP=${process.env.NAN_MEDIA_MCP} also overrides` : " on next load or /reload"}.`,
+						? `Enabled media tools, persisted in <agentDir>/${stateFile()}. Applies on next load or /reload${mediaMcpEnvExplicit() ? ` — overridden this session by env NAN_MEDIA_MCP=${process.env.NAN_MEDIA_MCP}` : ""}.`
+						: `Disabled media tools, persisted in <agentDir>/${stateFile()}. They stay hidden${mediaMcpEnvExplicit() ? ` — env NAN_MEDIA_MCP=${process.env.NAN_MEDIA_MCP} also overrides` : " on next load or /reload"}.`,
 					"info",
 				);
 				return;
@@ -129,17 +134,17 @@ export function registerNanMcpCommand(pi: ExtensionAPI): void {
 			if (subcommand === "gpu") {
 				const gpuSub = (rest[0] ?? "status").toLowerCase();
 				if (gpuSub === "status" && rest.length <= 1) {
-					ctx.ui.notify(gpuStatusMessage(pi), "info");
+					ctx.ui.notify(await gpuStatusMessage(pi), "info");
 					return;
 				}
 				if ((gpuSub === "enable" || gpuSub === "disable") && rest.length === 1) {
 					const enabled = gpuSub === "enable";
-					writeBridgeState("gpuTools", enabled);
+					await writeBridgeState("gpuTools", enabled);
 					const envLabel = gpuEnvValue();
 					ctx.ui.notify(
 						enabled
-							? `Enabled gpu tools, persisted in <agentDir>/${NAN_STATE_FILE}. Applies on next load or /reload${envLabel ? ` — overridden this session by env ${envLabel}` : ""}.`
-							: `Disabled gpu tools, persisted in <agentDir>/${NAN_STATE_FILE}. They stay hidden${envLabel ? ` — env ${envLabel} also overrides` : " on next load or /reload"}.`,
+							? `Enabled gpu tools, persisted in <agentDir>/${stateFile()}. Applies on next load or /reload${envLabel ? ` — overridden this session by env ${envLabel}` : ""}.`
+							: `Disabled gpu tools, persisted in <agentDir>/${stateFile()}. They stay hidden${envLabel ? ` — env ${envLabel} also overrides` : " on next load or /reload"}.`,
 						"info",
 					);
 					return;

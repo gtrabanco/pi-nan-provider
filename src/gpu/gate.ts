@@ -12,7 +12,7 @@
  * NAN_GPU_KEY requirement is superseded.
  */
 
-import { bridgeSource, readBridgeState, resolveBridgeEnabled, type BridgeSource } from "../nan-state.ts";
+import { bridgeSource, readBridgeState, resolveBridgeEnabled, type BridgeSource } from "pi-provider-core";
 
 export const NAN_GPU_TOOLS_ENV = "NAN_GPU_TOOLS";
 export const NAN_GPU_MCP_ENV = "NAN_GPU_MCP";
@@ -31,7 +31,7 @@ function envOverride(): { explicit: boolean; truthy: boolean } {
 	return { explicit: false, truthy: false };
 }
 
-export function gpuToolsEnabled(): boolean {
+export async function gpuToolsEnabled(): Promise<boolean> {
 	const env = envOverride();
 	return resolveBridgeEnabled("gpuTools", env.explicit, env.truthy, true);
 }
@@ -41,16 +41,16 @@ export function gpuToolsEnabled(): boolean {
  * message names the layer that blocked loading (the #120 toggle; there is no
  * credential layer since the 2026-12-21 correction).
  */
-export function gpuGateBlockReason(): string | undefined {
-	if (!gpuToolsEnabled()) {
-		const source = gpuToolsSource();
+export async function gpuGateBlockReason(): Promise<string | undefined> {
+	if (!(await gpuToolsEnabled())) {
+		const source = await gpuToolsSource();
 		return source === "env"
 			? "disabled by NAN_GPU_TOOLS/NAN_GPU_MCP for this session"
-			: `disabled by /nan-mcp gpu (persisted gpuTools: ${readBridgeState("gpuTools")})`;
+			: `disabled by /nan-mcp gpu (persisted gpuTools: ${await readBridgeState("gpuTools")})`;
 	}
 	return undefined;
 }
 
-export function gpuToolsSource(): BridgeSource {
+export async function gpuToolsSource(): Promise<BridgeSource> {
 	return bridgeSource("gpuTools", envOverride().explicit);
 }

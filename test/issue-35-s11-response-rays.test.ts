@@ -17,20 +17,19 @@ import { join } from "node:path";
 import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
-	createCacheAnomalyFileSink,
 	withCacheAnomalyCapture,
 	type CacheAnomalyRecord,
 	type CacheAnomalySink,
-} from "../src/cache-anomaly.ts";
-import {
-	RESPONSE_RAYS_FILE,
-	RESPONSE_RAYS_MAX_LINES,
-	createResponseRayFileSink,
-	readResponseRays,
-	type ResponseRayRecord,
-	type ResponseRaySink,
-} from "../src/response-rays.ts";
+	responseRaysFile,
+} from "pi-provider-core";
+import { createCacheAnomalyFileSink } from "../src/nan-sidecar.ts";
+import { readResponseRays, type ResponseRayRecord, type ResponseRaySink } from "pi-provider-core";
+import { RESPONSE_RAYS_MAX_LINES, createResponseRayFileSink } from "../src/nan-sidecar.ts";
+const RESPONSE_RAYS_FILE = responseRaysFile();
 import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-11-11T10:00:00.000Z");
 
@@ -293,10 +292,10 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 		expect(Object.keys(rendered.files)).toContain("anomalies.jsonl");
 	});
 
-	test("the reader maps by response id and tolerates a missing file", () => {
-		expect(readResponseRays(join(scratch(), "absent.jsonl")).size).toBe(0);
+	test("the reader maps by response id and tolerates a missing file", async () => {
+		expect((await readResponseRays(join(scratch(), "absent.jsonl"))).size).toBe(0);
 		const path = join(scratch(), RESPONSE_RAYS_FILE);
 		writeFileSync(path, "");
-		expect(readResponseRays(path).size).toBe(0);
+		expect((await readResponseRays(path)).size).toBe(0);
 	});
 });

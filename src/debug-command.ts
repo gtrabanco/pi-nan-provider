@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { homedir as osHomedir } from "node:os";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { resolveNanApiKeyFromRegistry } from "./api-key.ts";
+import { resolveProviderApiKeyFromRegistry as resolveNanApiKeyFromRegistry } from "pi-provider-core";
 import {
 	DEBUG_USAGE_LINE,
 	buildDebugReport,

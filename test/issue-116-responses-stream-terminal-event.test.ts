@@ -32,7 +32,10 @@ import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
 import { composeFeedbackDraft } from "../src/nan-feedback.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
-import { resetReasoningOnlyStreamBreaker, withReasoningOnlyStreamGuard } from "../src/reasoning-only-stream-guard.ts";
+import { resetReasoningOnlyStreamBreaker, withReasoningOnlyStreamGuard } from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const MODEL_A = "gpt-6.1-sol-responses";
 const MODEL_B = "gpt-6.1-terra-responses";

@@ -5,7 +5,7 @@
  */
 
 import type { OpenAICompatibleProviderConfig } from "./provider-factory.ts";
-import { resolveValidatedBaseUrl } from "./base-url.ts";
+import { resolveValidatedBaseUrl } from "pi-provider-core";
 
 /**
  * NaN Builders — https://nan.builders — community LiteLLM gateway.

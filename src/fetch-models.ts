@@ -33,7 +33,7 @@
 
 import type { ImageModel, Model } from "@earendil-works/pi-ai";
 import type { ThinkingLevelMap, OpenAICompletionsCompat } from "@earendil-works/pi-ai";
-import { withProviderAttribution } from "./attribution.ts";
+import { withProviderAttribution } from "./nan-attribution.ts";
 import { DEDICATED_MODELS_TIMEOUT_MS, fetchDedicatedEndpoints } from "./gpu/dedicated.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 

@@ -36,10 +36,12 @@ import {
 } from "pi-provider-core";
 import { ProviderGpuCli } from "pi-provider-core";
 import { fetchUsageReport as coreFetchUsageReport, MAX_USAGE_WINDOW_DAYS, USAGE_TIMEOUT_MS } from "pi-provider-core";
+import { formatThousands } from "pi-provider-core";
 import { ensureNanCoreInstalled } from "./core-connection.ts";
-import { NAN_API_KEY_ENV } from "./api-key.ts";
-import { resolveValidatedBaseUrl } from "./base-url.ts";
-import { formatThousands } from "./value-utils.ts";
+import { resolveValidatedBaseUrl } from "pi-provider-core";
+// The NaN env name is stable through the profile (`envPrefix: "NAN"`):
+// kept as a literal so a module that loads before the profile install still reads it.
+const NAN_API_KEY_ENV = "NAN_API_KEY";
 
 export type {
 	FetchUsageResult,

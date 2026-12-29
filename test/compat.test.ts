@@ -6,7 +6,11 @@ import type { ExtensionAPI, ProviderConfig } from "@earendil-works/pi-coding-age
 import type { Provider } from "@earendil-works/pi-ai";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import extension, { NAN_PROVIDER, PROVIDERS } from "../src/index.ts";
-import { NAN_STATE_FILE, writeState } from "../src/nan-state.ts";
+import { stateFile, writeState } from "pi-provider-core";
+const NAN_STATE_FILE = stateFile();
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 interface FakePiOptions {
 	rejectNativeProvider?: boolean;
@@ -220,7 +224,7 @@ describe("pi version compatibility (one entrypoint, any runtime)", () => {
 		const env = cleanEnv(["PI_CODING_AGENT_DIR"]);
 		const dir = mkdtempSync(join(tmpdir(), "nan-compat-native-"));
 		env.set("PI_CODING_AGENT_DIR", dir);
-		writeState({ mediaMcp: false });
+		await writeState({ mediaMcp: false });
 		try {
 			const { pi, recorded } = fakePi();
 			await extension(pi);

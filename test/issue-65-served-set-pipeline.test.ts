@@ -30,7 +30,7 @@ import {
 	configureProviderAttribution,
 	stripProviderAttribution,
 	withProviderAttribution,
-} from "../src/attribution.ts";
+} from "pi-provider-core";
 import {
 	NON_CHAT_MODEL_IDS,
 	applyLiveCapabilities,
@@ -46,6 +46,9 @@ import { baselineImageModels } from "../src/images.ts";
 import { applyMidConvoSystemSetting, MID_CONVO_SYSTEM_ENV } from "../src/mid-convo-system.ts";
 import { createNanCompatibleProvider, createServedSetComposer, type ServedSetDeps } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 const IMAGE_SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;

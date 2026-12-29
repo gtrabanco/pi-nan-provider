@@ -26,7 +26,7 @@
 
 import { Buffer } from "node:buffer";
 import type { AssistantImages, ImageModel, ProviderImages } from "@earendil-works/pi-ai";
-import { withProviderAttribution } from "./attribution.ts";
+import { withProviderAttribution } from "./nan-attribution.ts";
 
 // ── Custom API id ──────────────────────────────────────────────────────────
 

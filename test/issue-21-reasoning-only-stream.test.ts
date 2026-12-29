@@ -3,10 +3,13 @@ import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } f
 
 import {
 	REASONING_ONLY_STREAM_REASON,
-	NAN_TRUNCATION_MARKER,
+	truncationMarker,
 	isReasoningOnlyStreamChunk,
 	withReasoningOnlyStreamGuard,
-} from "../src/reasoning-only-stream-guard.ts";
+} from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 // ── Helper: build a minimal AssistantMessage ──────────────────────────────
 
@@ -93,7 +96,7 @@ describe("isReasoningOnlyStreamChunk", () => {
 	});
 
 	test("exports the expected constant values", () => {
-		expect(NAN_TRUNCATION_MARKER).toBe("nan_truncation");
+		expect(truncationMarker()).toBe("nan_truncation");
 		expect(REASONING_ONLY_STREAM_REASON).toBe("reasoning_only_stream");
 	});
 });

@@ -20,9 +20,6 @@ import { join } from "node:path";
 import type { AssistantMessage, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
-	HTTP_ATTEMPTS_FILE,
-	HTTP_ATTEMPTS_MAX_LINES,
-	createHttpAttemptFileSink,
 	pickResponseHeaders,
 	readHttpAttempts,
 	withHttpAttemptCapture,
@@ -30,7 +27,13 @@ import {
 	type HttpAttemptRecord,
 	type HttpResponseRecord,
 	type HttpAttemptSink,
-} from "../src/http-attempts.ts";
+	httpAttemptsFile,
+} from "pi-provider-core";
+import { HTTP_ATTEMPTS_MAX_LINES, createHttpAttemptFileSink } from "../src/nan-sidecar.ts";
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-11-24T12:00:00.000Z");
 
@@ -599,8 +602,8 @@ describe("issue #49 — bounded best-effort sidecar (O8)", () => {
 		await expect(runOne(api, okFetch())).resolves.toBeUndefined();
 	});
 
-	test("the reader tolerates a missing file and skips corrupted or incomplete rows", () => {
-		expect(readHttpAttempts(join(scratch(), "absent.jsonl"))).toEqual([]);
+	test("the reader tolerates a missing file and skips corrupted or incomplete rows", async () => {
+		expect(await readHttpAttempts(join(scratch(), "absent.jsonl"))).toEqual([]);
 		const path = join(scratch(), HTTP_ATTEMPTS_FILE);
 		writeFileSync(
 			path,
@@ -631,6 +634,6 @@ describe("issue #49 — bounded best-effort sidecar (O8)", () => {
 				"",
 			].join("\n"),
 		);
-		expect(readHttpAttempts(path).map((entry) => entry.request_id)).toEqual(["r1"]);
+		expect((await readHttpAttempts(path)).map((entry) => entry.request_id)).toEqual(["r1"]);
 	});
 });

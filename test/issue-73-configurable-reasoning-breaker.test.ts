@@ -21,14 +21,18 @@ import type {
 } from "@earendil-works/pi-ai";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
-import { NAN_REASONING_BREAKER_THRESHOLD_ENV, resolveReasoningBreakerThreshold, writeState } from "../src/nan-state.ts";
+import { reasoningBreakerThresholdEnv, resolveReasoningBreakerThreshold, writeState } from "pi-provider-core";
+const NAN_REASONING_BREAKER_THRESHOLD_ENV = reasoningBreakerThresholdEnv();
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import {
 	REASONING_ONLY_BREAKER_THRESHOLD,
 	resetReasoningOnlyStreamBreaker,
 	withReasoningOnlyStreamGuard,
-} from "../src/reasoning-only-stream-guard.ts";
+} from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const MODEL_A = "mimo-v2.6-flash";
 const MODEL_B = "qwen3.6";
@@ -159,24 +163,24 @@ function errorMessageOf(message: AssistantMessage): string {
 // ── C1: config resolution (default, env override, invalid, 0/off) ────────
 
 describe("issue #73 — config resolution (S3a, S3c-1)", () => {
-	test("default threshold is 2 when neither env nor persisted config exists", () => {
+	test("default threshold is 2 when neither env nor persisted config exists", async () => {
 		expect(REASONING_ONLY_BREAKER_THRESHOLD).toBe(2);
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
 	});
 
-	test("the env var sets a positive integer threshold (with whitespace tolerated)", () => {
+	test("the env var sets a positive integer threshold (with whitespace tolerated)", async () => {
 		process.env[THRESHOLD_ENV] = "5";
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(5);
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(5);
 		process.env[THRESHOLD_ENV] = " 1 ";
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(1);
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(1);
 	});
 
-	test("invalid env values fall back to the default 2", () => {
+	test("invalid env values fall back to the default 2", async () => {
 		for (const value of ["abc", "2.5", "-1", "0.5", "1e2", "2x", "NaN"]) {
 			process.env[THRESHOLD_ENV] = value;
 			expect({
 				value,
-				resolved: resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
+				resolved: await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
 			}).toEqual({
 				value,
 				resolved: 2,
@@ -184,12 +188,12 @@ describe("issue #73 — config resolution (S3a, S3c-1)", () => {
 		}
 	});
 
-	test("0 and off (case-insensitive) disable the breaker", () => {
+	test("0 and off (case-insensitive) disable the breaker", async () => {
 		for (const value of ["0", "off", "OFF", " off "]) {
 			process.env[THRESHOLD_ENV] = value;
 			expect({
 				value,
-				resolved: resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
+				resolved: await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD),
 			}).toEqual({
 				value,
 				resolved: 0,
@@ -197,7 +201,7 @@ describe("issue #73 — config resolution (S3a, S3c-1)", () => {
 		}
 	});
 
-	test("exports the env name it reads", () => {
+	test("exports the env name it reads", async () => {
 		expect(NAN_REASONING_BREAKER_THRESHOLD_ENV).toBe(THRESHOLD_ENV);
 	});
 });
@@ -205,42 +209,42 @@ describe("issue #73 — config resolution (S3a, S3c-1)", () => {
 // ── C2: persisted config + precedence ────────────────────────────────────
 
 describe("issue #73 — persisted config resolution (S3a, S3c-1)", () => {
-	test("uses reasoningBreakerThreshold from nan-provider.json when env is unset", () => {
-		writeState({ reasoningBreakerThreshold: 4 });
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(4);
+	test("uses reasoningBreakerThreshold from nan-provider.json when env is unset", async () => {
+		await writeState({ reasoningBreakerThreshold: 4 });
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(4);
 	});
 
-	test("persisted 0 disables the breaker", () => {
-		writeState({ reasoningBreakerThreshold: 0 });
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
+	test("persisted 0 disables the breaker", async () => {
+		await writeState({ reasoningBreakerThreshold: 0 });
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
 	});
 
-	test("env wins over persisted config (including 0/off)", () => {
-		writeState({ reasoningBreakerThreshold: 4 });
+	test("env wins over persisted config (including 0/off)", async () => {
+		await writeState({ reasoningBreakerThreshold: 4 });
 		process.env[THRESHOLD_ENV] = "6";
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(6);
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(6);
 		process.env[THRESHOLD_ENV] = "off";
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
 	});
 
-	test("an explicitly invalid env value falls back to 2, not to the persisted value", () => {
-		writeState({ reasoningBreakerThreshold: 4 });
+	test("an explicitly invalid env value falls back to 2, not to the persisted value", async () => {
+		await writeState({ reasoningBreakerThreshold: 4 });
 		process.env[THRESHOLD_ENV] = "nonsense";
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
 	});
 
-	test("invalid persisted values fall back to 2", () => {
-		writeState({ reasoningBreakerThreshold: -3 });
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
-		writeState({ reasoningBreakerThreshold: 2.5 });
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
+	test("invalid persisted values fall back to 2", async () => {
+		await writeState({ reasoningBreakerThreshold: -3 });
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
+		await writeState({ reasoningBreakerThreshold: 2.5 });
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(2);
 	});
 
-	test("persisted string 'off' / numeric strings are parsed with the same rules", () => {
-		writeState({ reasoningBreakerThreshold: "off" as never });
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
-		writeState({ reasoningBreakerThreshold: "7" as never });
-		expect(resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(7);
+	test("persisted string 'off' / numeric strings are parsed with the same rules", async () => {
+		await writeState({ reasoningBreakerThreshold: "off" as never });
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(0);
+		await writeState({ reasoningBreakerThreshold: "7" as never });
+		expect(await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD)).toBe(7);
 	});
 });
 
@@ -339,7 +343,7 @@ describe("issue #73 — threshold 0 disables the breaker (S3a, S3c-3)", () => {
 
 	test("env 'off' disables through the resolved threshold", async () => {
 		process.env[THRESHOLD_ENV] = "off";
-		const threshold = resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);
+		const threshold = await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);
 		const messages = await attemptSequence(6, {
 			marker: true,
 			options: { threshold },
@@ -348,8 +352,8 @@ describe("issue #73 — threshold 0 disables the breaker (S3a, S3c-3)", () => {
 	});
 
 	test("persisted 0 disables through the resolved threshold", async () => {
-		writeState({ reasoningBreakerThreshold: 0 });
-		const threshold = resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);
+		await writeState({ reasoningBreakerThreshold: 0 });
+		const threshold = await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);
 		const messages = await attemptSequence(6, {
 			marker: true,
 			options: { threshold },
@@ -551,7 +555,7 @@ describe("issue #73 — provider scope (S4a, S4b)", () => {
 });
 
 describe("issue #73 — no new public export surface (S4c)", () => {
-	test("src/index.ts exports no breaker threshold/config symbol", () => {
+	test("src/index.ts exports no breaker threshold/config symbol", async () => {
 		const indexSource = readFileSync(new URL("../src/index.ts", import.meta.url), "utf8");
 		expect(indexSource).not.toContain("withReasoningOnlyStreamGuard");
 		expect(indexSource).not.toContain("resolveReasoningBreakerThreshold");

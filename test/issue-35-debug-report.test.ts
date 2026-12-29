@@ -21,7 +21,11 @@ import {
 	writeDebugReport,
 	writeDebugZip,
 } from "../src/debug-report.ts";
-import { CACHE_ANOMALY_FILE, CACHE_ANOMALY_KIND, type CacheAnomalyRecord } from "../src/cache-anomaly.ts";
+import { CACHE_ANOMALY_KIND, type CacheAnomalyRecord, cacheAnomalyFile } from "pi-provider-core";
+const CACHE_ANOMALY_FILE = cacheAnomalyFile();
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-11-11T12:00:00.000Z");
 let scratchDirs: string[] = [];

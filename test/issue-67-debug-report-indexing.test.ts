@@ -17,8 +17,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
-import { CACHE_ANOMALY_FILE, CACHE_ANOMALY_KIND, type CacheAnomalyRecord } from "../src/cache-anomaly.ts";
-import { HTTP_ATTEMPTS_FILE, type HttpAttemptRecord, type HttpResponseRecord } from "../src/http-attempts.ts";
+import { CACHE_ANOMALY_KIND, type CacheAnomalyRecord, cacheAnomalyFile, httpAttemptsFile } from "pi-provider-core";
+const CACHE_ANOMALY_FILE = cacheAnomalyFile();
+import { type HttpAttemptRecord, type HttpResponseRecord } from "pi-provider-core";
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 /**
  * The structural half of C1–C3 reads the source instead of timing it: the

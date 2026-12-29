@@ -9,13 +9,13 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { readNanGpuShellBlocked } from "../nan-state.ts";
+import { readNanGpuShellBlocked } from "../nan-sidecar.ts";
 
 export const NAN_GPU_SHELL_BLOCK_REASON =
 	"Blocked by /nan-settings nanGpuShell block: direct `nan gpu` shell calls are disabled. Use the /nan-gpu command (or re-enable with /nan-settings nanGpuShell allow).";
 
-export function nanGpuShellBlocked(): boolean {
-	return readNanGpuShellBlocked() === true;
+export async function nanGpuShellBlocked(): Promise<boolean> {
+	return (await readNanGpuShellBlocked()) === true;
 }
 
 /** Split a shell string into simple-command segments, respecting quotes and escapes. */
@@ -283,8 +283,8 @@ export function isNanGpuShellInvocation(command: string, depth = 0): boolean {
 
 export function registerNanGpuShellGuard(pi: ExtensionAPI): void {
 	if (typeof pi.on !== "function") return;
-	pi.on("tool_call", (event) => {
-		if (!nanGpuShellBlocked()) return;
+	pi.on("tool_call", async (event) => {
+		if (!(await nanGpuShellBlocked())) return;
 		if (!event || typeof event !== "object") return;
 		const toolName = String((event as { toolName?: unknown }).toolName ?? "").toLowerCase();
 		if (

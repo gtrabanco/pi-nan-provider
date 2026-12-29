@@ -30,8 +30,8 @@ import {
 	withCacheAnomalyCapture,
 	type CacheAnomalyRecord,
 	type CacheAnomalySink,
-} from "../src/cache-anomaly.ts";
-import { withHttpAttemptCapture, type HttpAttemptEntry, type HttpAttemptSink } from "../src/http-attempts.ts";
+} from "pi-provider-core";
+import { withHttpAttemptCapture, type HttpAttemptEntry, type HttpAttemptSink } from "pi-provider-core";
 import {
 	estimateRequestTokens,
 	NAN_GENERIC_BAD_REQUEST,
@@ -42,7 +42,10 @@ import {
 	type MidConvoCollapseRecord,
 	type MidConvoCollapseSink,
 } from "../src/mid-convo-system.ts";
-import { withReasoningOnlyStreamGuard } from "../src/reasoning-only-stream-guard.ts";
+import { withReasoningOnlyStreamGuard } from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-12-07T10:00:00.000Z");
 const WINDOW = 262_144;

@@ -22,11 +22,14 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Model } from "@earendil-works/pi-ai";
-import { configureProviderAttribution } from "../src/attribution.ts";
+import { configureProviderAttribution } from "pi-provider-core";
 import { baselineModels, resetLiveCapabilities, setLiveCapabilities } from "../src/fetch-models.ts";
 import { MID_CONVO_SYSTEM_ENV } from "../src/mid-convo-system.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 

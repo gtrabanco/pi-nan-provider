@@ -36,20 +36,29 @@ import { basename, dirname, join } from "node:path";
 import { PI_AI_VERSION } from "@earendil-works/pi-ai";
 import { VERSION as PI_VERSION, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { GENERATED_CATALOG_META } from "../scripts/models.generated.ts";
-import { CACHE_ANOMALY_FILE, defaultCacheAnomalyPath, type CacheAnomalyRecord } from "./cache-anomaly.ts";
 import {
-	HTTP_ATTEMPTS_FILE,
-	defaultHttpAttemptPath,
+	cacheAnomalyFile,
+	createZip,
+	formatThousands,
+	httpAttemptsFile,
+	isObject,
+	isResponsesStreamWithoutTerminalEventError,
 	readHttpAttempts,
+	readResponseRays,
+	responseRaysFile,
+	type CacheAnomalyRecord,
 	type HttpAttemptEntry,
 	type HttpAttemptRecord,
 	type HttpResponseRecord,
-} from "./http-attempts.ts";
-import { RESPONSE_RAYS_FILE, readResponseRays } from "./response-rays.ts";
-import { isResponsesStreamWithoutTerminalEventError } from "./reasoning-only-stream-guard.ts";
+} from "pi-provider-core";
+import { defaultCacheAnomalyPath, defaultHttpAttemptPath, defaultResponseRayPath } from "./nan-sidecar.ts";
+
+// Sidecar names are stable through the profile (`sidecarPrefix: "nan"`): kept as
+// literals so the module loads before the profile install still resolves them.
+const CACHE_ANOMALY_FILE = "nan-cache-anomalies.jsonl";
+const HTTP_ATTEMPTS_FILE = "nan-http-attempts.jsonl";
+const RESPONSE_RAYS_FILE = "nan-response-rays.jsonl";
 import { fetchUsageReport, rollingWindow, type UsageWindow } from "./usage.ts";
-import { formatThousands, isObject } from "./value-utils.ts";
-import { createZip } from "./zip.ts";
 
 export const DEFAULT_DEBUG_WINDOW_DAYS = 7;
 export const MAX_DEBUG_WINDOW_DAYS = 90;
@@ -922,9 +931,9 @@ function inWindow(date: string, window: DebugWindow): boolean {
 	return date >= window.start.slice(0, 10) && date <= window.end.slice(0, 10);
 }
 
-function readAttempts(file: string): HttpAttemptEntry[] {
+async function readAttempts(file: string): Promise<HttpAttemptEntry[]> {
 	try {
-		return readHttpAttempts(file);
+		return await readHttpAttempts(file);
 	} catch {
 		return [];
 	}
@@ -1105,9 +1114,9 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 	}
 	const sessionsDir = options.sessionsDir ?? join(agentDir, "sessions");
 	const anomalyFile =
-		options.anomalyFile ?? (options.agentDir ? join(agentDir, CACHE_ANOMALY_FILE) : defaultCacheAnomalyPath());
+		options.anomalyFile ?? (options.agentDir ? join(agentDir, CACHE_ANOMALY_FILE) : await defaultCacheAnomalyPath());
 	// Per-response cf-ray sidecar (issue #35 S11): joined onto turns below.
-	const rayByResponseId = readResponseRays(options.raysFile ?? join(agentDir, RESPONSE_RAYS_FILE));
+	const rayByResponseId = await readResponseRays(options.raysFile ?? join(agentDir, RESPONSE_RAYS_FILE));
 
 	const anomalies = readAnomalies(anomalyFile).filter((record) => inWindow(record.detected_at.slice(0, 10), window));
 	// Grouped once so filling a row does not rescan the whole file per row
@@ -1121,8 +1130,10 @@ export async function buildDebugReport(options: BuildDebugReportOptions = {}): P
 	}
 
 	// HTTP attempt tap (issue #49): one row per attempt plus one per response.
-	const attemptEntries = readAttempts(
-		options.attemptsFile ?? (options.agentDir ? join(agentDir, HTTP_ATTEMPTS_FILE) : defaultHttpAttemptPath()),
+	const attemptEntries = (
+		await readAttempts(
+			options.attemptsFile ?? (options.agentDir ? join(agentDir, HTTP_ATTEMPTS_FILE) : await defaultHttpAttemptPath()),
+		)
 	).filter((entry) => inWindow((entry.kind === "attempt" ? entry.started_at : entry.ended_at).slice(0, 10), window));
 	const attemptsOnly = attemptEntries.filter((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
 	// The terminal attempt of a completed logical request is (request_id, attempt_n).

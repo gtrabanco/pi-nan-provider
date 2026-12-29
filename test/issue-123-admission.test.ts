@@ -22,14 +22,13 @@ import type {
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 
 import {
-	ADMISSION_SHADOW_FILE,
 	DEFAULT_ADMISSION_MAX_QUEUED,
 	DEFAULT_ADMISSION_MAX_WAIT_MS,
 	DEFAULT_ADMISSION_MODE,
 	DEFAULT_ADMISSION_RPM,
 	AdmissionWaitError,
+	admissionShadowFile,
 	classifyAdmission429,
-	createAdmissionShadowFileSink,
 	fingerprintApiKey,
 	readAdmissionShadow,
 	resetAdmissionState,
@@ -38,18 +37,22 @@ import {
 	type AdmissionConfig,
 	type AdmissionShadowRecord,
 	type AdmissionSink,
-} from "../src/admission.ts";
-import {
-	HTTP_ATTEMPTS_FILE,
-	createHttpAttemptFileSink,
-	readHttpAttempts,
-	withHttpAttemptCapture,
-	type HttpAttemptRecord,
-} from "../src/http-attempts.ts";
-import { NAN_STATE_FILE, readAdmissionModeSetting } from "../src/nan-state.ts";
+	httpAttemptsFile,
+	stateFile,
+} from "pi-provider-core";
+import { createAdmissionShadowFileSink } from "../src/nan-sidecar.ts";
+const ADMISSION_SHADOW_FILE = admissionShadowFile();
+import { readHttpAttempts, withHttpAttemptCapture, type HttpAttemptRecord } from "pi-provider-core";
+import { createHttpAttemptFileSink } from "../src/nan-sidecar.ts";
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+import { readAdmissionModeSetting } from "pi-provider-core";
+const NAN_STATE_FILE = stateFile();
 import { registerNanSettingsCommand } from "../src/feedback-command.ts";
 import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const MODEL = { id: "deepseek-v4-flash", provider: "nan", api: "openai-completions" };
 const NOW = new Date("2026-12-20T12:00:00.000Z");
@@ -201,21 +204,21 @@ async function run(
 // ── configuration + fingerprint + classification ──────────────────────────
 
 describe("issue #123 — configuration and fingerprint", () => {
-	test("defaults and env/persisted precedence", () => {
+	test("defaults and env/persisted precedence", async () => {
 		expect(DEFAULT_ADMISSION_MODE).toBe("shadow");
 		expect(DEFAULT_ADMISSION_RPM).toBe(60);
 		expect(DEFAULT_ADMISSION_MAX_WAIT_MS).toBe(30_000);
 		expect(DEFAULT_ADMISSION_MAX_QUEUED).toBe(32);
 
-		expect(resolveAdmissionConfig({}, undefined)).toEqual({
+		expect(await resolveAdmissionConfig({}, undefined)).toEqual({
 			mode: DEFAULT_ADMISSION_MODE,
 			rpm: DEFAULT_ADMISSION_RPM,
 			maxWaitMs: DEFAULT_ADMISSION_MAX_WAIT_MS,
 			maxQueued: DEFAULT_ADMISSION_MAX_QUEUED,
 		});
-		expect(resolveAdmissionConfig({}, "enforce").mode).toBe("enforce");
+		expect((await resolveAdmissionConfig({}, "enforce")).mode).toBe("enforce");
 		expect(
-			resolveAdmissionConfig(
+			await resolveAdmissionConfig(
 				{
 					NAN_ADMISSION_MODE: "off",
 					NAN_ADMISSION_RPM: "70",
@@ -227,14 +230,18 @@ describe("issue #123 — configuration and fingerprint", () => {
 		).toEqual({ mode: "off", rpm: 70, maxWaitMs: 5000, maxQueued: 8 });
 	});
 
-	test("invalid env values fail loudly, naming the variable and value", () => {
-		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MODE: "wait" }, undefined)).toThrow(/NAN_ADMISSION_MODE.*wait/);
-		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_RPM: "0" }, undefined)).toThrow(/NAN_ADMISSION_RPM.*0/);
-		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_RPM: "abc" }, undefined)).toThrow(/NAN_ADMISSION_RPM.*abc/);
-		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MAX_WAIT_MS: "-1" }, undefined)).toThrow(
+	test("invalid env values fail loudly, naming the variable and value", async () => {
+		await expect(resolveAdmissionConfig({ NAN_ADMISSION_MODE: "wait" }, undefined)).rejects.toThrow(
+			/NAN_ADMISSION_MODE.*wait/,
+		);
+		await expect(resolveAdmissionConfig({ NAN_ADMISSION_RPM: "0" }, undefined)).rejects.toThrow(/NAN_ADMISSION_RPM.*0/);
+		await expect(resolveAdmissionConfig({ NAN_ADMISSION_RPM: "abc" }, undefined)).rejects.toThrow(
+			/NAN_ADMISSION_RPM.*abc/,
+		);
+		await expect(resolveAdmissionConfig({ NAN_ADMISSION_MAX_WAIT_MS: "-1" }, undefined)).rejects.toThrow(
 			/NAN_ADMISSION_MAX_WAIT_MS/,
 		);
-		expect(() => resolveAdmissionConfig({ NAN_ADMISSION_MAX_QUEUED: "0" }, undefined)).toThrow(
+		await expect(resolveAdmissionConfig({ NAN_ADMISSION_MAX_QUEUED: "0" }, undefined)).rejects.toThrow(
 			/NAN_ADMISSION_MAX_QUEUED/,
 		);
 	});
@@ -560,7 +567,7 @@ describe("issue #123 — #49 attempt evidence carries admission_wait_ms", () => 
 		await run(shadow, first.fetchImpl, "sk-a");
 		clock = 1_000;
 		await run(shadow, first.fetchImpl, "sk-a");
-		let attempts = readHttpAttempts(attemptsFile).filter(
+		let attempts = (await readHttpAttempts(attemptsFile)).filter(
 			(entry): entry is HttpAttemptRecord => entry.kind === "attempt",
 		);
 		expect(attempts).toHaveLength(2);
@@ -584,7 +591,9 @@ describe("issue #123 — #49 attempt evidence carries admission_wait_ms", () => 
 		const enforceFetch = scriptedFetch([{ status: 200 }, { status: 429, headers: { "retry-after": "2" } }]);
 		await run(enforce, enforceFetch.fetchImpl, "sk-b");
 		await run(enforce, enforceFetch.fetchImpl, "sk-b");
-		attempts = readHttpAttempts(enforceFile).filter((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
+		attempts = (await readHttpAttempts(enforceFile)).filter(
+			(entry): entry is HttpAttemptRecord => entry.kind === "attempt",
+		);
 		expect(attempts).toHaveLength(2);
 		expect(attempts[1]!.admission_wait_ms).toBe(60_000);
 		expect(attempts[1]!.status).toBe(429);
@@ -614,11 +623,11 @@ describe("issue #123 — /nan-settings admission and /nan-debug visibility", () 
 		const handler = commands.get("nan-settings")!;
 
 		await handler("admission bogus", ctx);
-		expect(readAdmissionModeSetting()).toBeUndefined();
+		expect(await readAdmissionModeSetting()).toBeUndefined();
 		expect(notifications.at(-1)!.type).toBe("warning");
 
 		await handler("admission enforce", ctx);
-		expect(readAdmissionModeSetting()).toBe("enforce");
+		expect(await readAdmissionModeSetting()).toBe("enforce");
 		const state = JSON.parse(readFileSync(join(dir, NAN_STATE_FILE), "utf8"));
 		expect(state.admissionMode).toBe("enforce");
 

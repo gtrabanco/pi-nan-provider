@@ -5,6 +5,9 @@
  * models, images and usage. No bump (owner directive extends #91).
  */
 import { describe, expect, test } from "bun:test";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 describe("env base URL on every NaN surface", () => {
 	const ORIGINAL = process.env.NAN_BASE_URL;
@@ -16,7 +19,9 @@ describe("env base URL on every NaN surface", () => {
 	}
 
 	test("resolver exported from a shared module defaults to api.nan.builders/v1", async () => {
-		const { resolveValidatedBaseUrl, DEFAULT_NAN_BASE_URL } = await import("../src/base-url.ts");
+		const { resolveValidatedBaseUrl, DEFAULT_BASE_URL } = await import("pi-provider-core");
+		ensureNanCoreInstalled();
+		const DEFAULT_NAN_BASE_URL = DEFAULT_BASE_URL();
 		expect(DEFAULT_NAN_BASE_URL).toBe("https://api.nan.builders/v1");
 		await withEnv(undefined, () => expect(resolveValidatedBaseUrl()).toBe("https://api.nan.builders/v1"));
 	});
@@ -30,13 +35,14 @@ describe("env base URL on every NaN surface", () => {
 
 	test("provider config rejects an insecure base URL loudly", async () => {
 		await withEnv("http://insecure.example/v1", async () => {
-			const { resolveValidatedBaseUrl } = await import("../src/base-url.ts");
+			const { resolveValidatedBaseUrl } = await import("pi-provider-core");
+			ensureNanCoreInstalled();
 			expect(() => resolveValidatedBaseUrl()).toThrow(/https/);
 		});
 	});
 
 	test("loopback http stays allowed (test servers)", async () => {
-		const { resolveValidatedBaseUrl } = await import("../src/base-url.ts");
+		const { resolveValidatedBaseUrl } = await import("pi-provider-core");
 		await withEnv("http://127.0.0.1:8123/v1", () => {
 			expect(resolveValidatedBaseUrl()).toBe("http://127.0.0.1:8123/v1");
 		});

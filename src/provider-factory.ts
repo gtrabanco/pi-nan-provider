@@ -47,6 +47,7 @@ import {
 } from "pi-provider-core";
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { createProvider, envApiKeyAuth, type Provider } from "@earendil-works/pi-ai";
+import { isObject } from "pi-provider-core";
 import { ensureNanCoreInstalled } from "./core-connection.ts";
 import { withMidConvoSystemGuard } from "./mid-convo-system.ts";
 import { NAN_IMAGE_API, baselineImageModels, createNanImagesApi } from "./images.ts";
@@ -59,14 +60,15 @@ import {
 	resolveCatalog,
 	type CatalogSource,
 } from "./fetch-models.ts";
-import { isObject } from "./value-utils.ts";
 import { createServedSetComposer, type ServedSetDeps } from "./served-set.ts";
 import { wrapNanApiForStrictSanitization } from "./nan-sanitizer.ts";
-import { createAdmissionShadowFileSink } from "./admission.ts";
-import { createCacheAnomalyFileSink } from "./cache-anomaly.ts";
-import { createHttpAttemptFileSink } from "./http-attempts.ts";
+import {
+	createAdmissionShadowFileSink,
+	createCacheAnomalyFileSink,
+	createHttpAttemptFileSink,
+	createResponseRayFileSink,
+} from "./nan-sidecar.ts";
 import { createMidConvoCollapseFileSink } from "./mid-convo-system.ts";
-import { createResponseRayFileSink } from "./response-rays.ts";
 
 export type { ServedSetDeps } from "./served-set.ts";
 export type { NanCompatibleProviderOptions, OpenAICompatibleProviderConfig } from "pi-provider-core";

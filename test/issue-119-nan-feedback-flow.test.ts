@@ -25,7 +25,8 @@ import {
 	type FeedbackSendRecord,
 } from "../src/nan-feedback.ts";
 import { buildDebugReport, type DebugTurn } from "../src/debug-report.ts";
-import { HTTP_ATTEMPTS_FILE, type HttpAttemptRecord, type HttpResponseRecord } from "../src/http-attempts.ts";
+import { type HttpAttemptRecord, type HttpResponseRecord, httpAttemptsFile } from "pi-provider-core";
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import {
 	DEFAULT_FEEDBACK_MODEL,
 	FEEDBACK_MODEL_INHERIT,
@@ -42,8 +43,12 @@ import {
 } from "../src/feedback-flow.ts";
 import { registerNanFeedbackCommand, registerNanSettingsCommand } from "../src/feedback-command.ts";
 import { nanFeedbackTool } from "../src/nan-tool-defs.ts";
-import { NAN_STATE_FILE, readFeedbackModelSetting, readState, writeFeedbackModelSetting } from "../src/nan-state.ts";
+import { readFeedbackModelSetting, readState, stateFile, writeFeedbackModelSetting } from "pi-provider-core";
+const NAN_STATE_FILE = stateFile();
 import { nanMediaTools } from "../src/nan-tool-defs.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-12-18T12:00:00.000Z");
 const PROMPT_LITERAL = "PROMPT-SECRET-119";
@@ -227,7 +232,7 @@ function assistantText(text: string, overrides: Record<string, unknown> = {}): R
 		content: [{ type: "text", text }],
 		api: "openai-completions",
 		provider: "nan",
-		model: DEFAULT_FEEDBACK_MODEL,
+		model: DEFAULT_FEEDBACK_MODEL(),
 		usage: {
 			input: 1,
 			output: 1,
@@ -370,7 +375,7 @@ function fakeCtx(
 // ── contract: burst / in-flight / 503 / 403 ───────────────────────────────
 
 describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
-	test("five sends are allowed immediately; the sixth waits 10 s; a 10 s gap refills the burst slot", () => {
+	test("five sends are allowed immediately; the sixth waits 10 s; a 10 s gap refills the burst slot", async () => {
 		for (let count = 0; count < 5; count += 1) {
 			const records = Array.from({ length: count }, () => record(NOW));
 			const limit = feedbackRateLimit(records, "agent", NOW);
@@ -547,7 +552,7 @@ describe("issue #119 — deterministic core (S4, S8, S9-C2)", () => {
 		expect(prepared.ok).toBe(true);
 		if (!prepared.ok) return;
 		expect(llmCalls).toHaveLength(1);
-		expect(llmCalls[0]!.model).toEqual({ id: DEFAULT_FEEDBACK_MODEL, provider: "nan" });
+		expect(llmCalls[0]!.model).toEqual({ id: DEFAULT_FEEDBACK_MODEL(), provider: "nan" });
 		const serializedContext = JSON.stringify(llmCalls[0]!.context);
 		expect(serializedContext).toContain(failed.turn_id);
 		expect(serializedContext).toContain("qwen3.6");
@@ -683,19 +688,19 @@ describe("issue #119 — feedback model + /nan-settings (S7, S8, S9-C4)", () => 
 	test("default is qwen4-35b-a3b; persisted override and inherit resolve, missing/no-auth fail loudly", async () => {
 		const stateDir = scratch();
 		setEnv("PI_CODING_AGENT_DIR", stateDir);
-		expect(readFeedbackModelSetting()).toBe("qwen4-35b-a3b");
-		expect(DEFAULT_FEEDBACK_MODEL).toBe("qwen4-35b-a3b");
+		expect(await readFeedbackModelSetting()).toBe("qwen4-35b-a3b");
+		expect(DEFAULT_FEEDBACK_MODEL()).toBe("qwen4-35b-a3b");
 
 		const { registry } = fakeRegistry();
 		const defaultResolved = await resolveFeedbackModel({ modelRegistry: registry });
 		expect(defaultResolved.modelId).toBe("qwen4-35b-a3b");
 
-		writeFeedbackModelSetting("qwen3.6");
-		expect(readFeedbackModelSetting()).toBe("qwen3.6");
+		await writeFeedbackModelSetting("qwen3.6");
+		expect(await readFeedbackModelSetting()).toBe("qwen3.6");
 		const override = await resolveFeedbackModel({ modelRegistry: registry });
 		expect(override.modelId).toBe("qwen3.6");
 
-		writeFeedbackModelSetting(FEEDBACK_MODEL_INHERIT);
+		await writeFeedbackModelSetting(FEEDBACK_MODEL_INHERIT);
 		const inherit = await resolveFeedbackModel({
 			modelRegistry: registry,
 			sessionModel: { id: "session-model-x", provider: "nan" },
@@ -706,16 +711,16 @@ describe("issue #119 — feedback model + /nan-settings (S7, S8, S9-C4)", () => 
 			/inherit/i,
 		);
 
-		writeFeedbackModelSetting("not-a-catalog-model");
+		await writeFeedbackModelSetting("not-a-catalog-model");
 		await expect(resolveFeedbackModel({ modelRegistry: registry })).rejects.toThrow(/not-a-catalog-model/);
 
-		writeFeedbackModelSetting(DEFAULT_FEEDBACK_MODEL);
+		await writeFeedbackModelSetting(DEFAULT_FEEDBACK_MODEL());
 		const noModelRegistry = { ...fakeRegistry().registry, find: () => undefined } as FeedbackModelRegistryLike;
 		await expect(resolveFeedbackModel({ modelRegistry: noModelRegistry })).rejects.toThrow(/qwen4-35b-a3b/);
 
 		const noAuthRegistry = fakeRegistry({ authOk: false }).registry;
 		await expect(resolveFeedbackModel({ modelRegistry: noAuthRegistry })).rejects.toThrow(/auth/i);
-		expect(readState().feedbackModel).toBe(DEFAULT_FEEDBACK_MODEL);
+		expect((await readState()).feedbackModel).toBe(DEFAULT_FEEDBACK_MODEL());
 	});
 
 	test("the LLM call uses the persisted override or the session model for inherit", async () => {
@@ -726,7 +731,7 @@ describe("issue #119 — feedback model + /nan-settings (S7, S8, S9-C4)", () => 
 		const turns = await fixtureTurns(agentDir);
 		const turnId = turns[0]!.turn_id;
 
-		writeFeedbackModelSetting("qwen3.6");
+		await writeFeedbackModelSetting("qwen3.6");
 		const calls: Array<{ model: { id: string; provider: string }; context: unknown }> = [];
 		const { registry } = fakeRegistry();
 		const override = await prepareFeedbackDraft({
@@ -739,7 +744,7 @@ describe("issue #119 — feedback model + /nan-settings (S7, S8, S9-C4)", () => 
 		expect(override.ok).toBe(true);
 		expect(calls[0]!.model.id).toBe("qwen3.6");
 
-		writeFeedbackModelSetting(FEEDBACK_MODEL_INHERIT);
+		await writeFeedbackModelSetting(FEEDBACK_MODEL_INHERIT);
 		const inheritCalls: Array<{ model: { id: string; provider: string }; context: unknown }> = [];
 		const inherit = await prepareFeedbackDraft({
 			agentDir,
@@ -752,7 +757,7 @@ describe("issue #119 — feedback model + /nan-settings (S7, S8, S9-C4)", () => 
 		expect(inherit.ok).toBe(true);
 		expect(inheritCalls[0]!.model.id).toBe("session-model-y");
 
-		writeFeedbackModelSetting("qwen3.8-flash");
+		await writeFeedbackModelSetting("qwen3.8-flash");
 		const missing = await prepareFeedbackDraft({
 			agentDir,
 			now: NOW,
@@ -777,16 +782,16 @@ describe("issue #119 — feedback model + /nan-settings (S7, S8, S9-C4)", () => 
 		expect(notifications.at(-1)!.message).toContain("default");
 
 		await settings.handler("feedbackModel qwen3.6", ctx);
-		expect(readFeedbackModelSetting()).toBe("qwen3.6");
+		expect(await readFeedbackModelSetting()).toBe("qwen3.6");
 		expect(existsSync(join(stateDir, NAN_STATE_FILE))).toBe(true);
-		expect(readState().feedbackModel).toBe("qwen3.6");
+		expect((await readState()).feedbackModel).toBe("qwen3.6");
 		expect(notifications.at(-1)!.message).toContain("qwen3.6");
 
 		await settings.handler("feedbackModel inherit", ctx);
-		expect(readFeedbackModelSetting()).toBe(FEEDBACK_MODEL_INHERIT);
+		expect(await readFeedbackModelSetting()).toBe(FEEDBACK_MODEL_INHERIT);
 
 		await settings.handler("feedbackModel not-a-catalog-model", ctx);
-		expect(readFeedbackModelSetting()).toBe(FEEDBACK_MODEL_INHERIT);
+		expect(await readFeedbackModelSetting()).toBe(FEEDBACK_MODEL_INHERIT);
 		expect(notifications.at(-1)!.level).toBe("warning");
 		expect(notifications.at(-1)!.message).toContain("not-a-catalog-model");
 	});
@@ -889,7 +894,7 @@ describe("issue #119 — /nan-feedback command (S5, S9-C1)", () => {
 		}
 	});
 
-	test("arguments parse --yes/--no and keep the free description", () => {
+	test("arguments parse --yes/--no and keep the free description", async () => {
 		expect(parseFeedbackCommandArgs("--yes the call failed")).toEqual({
 			ok: true,
 			args: { mode: "yes", description: "the call failed" },
@@ -987,7 +992,7 @@ describe("issue #119 — nan_feedback tool + published skill (S6, S9-C5)", () =>
 		expect(JSON.stringify(body)).not.toContain(RESPONSE_LITERAL);
 	});
 
-	test("the package publishes only the thin nan-feedback skill; .pi skills stay local", () => {
+	test("the package publishes only the thin nan-feedback skill; .pi skills stay local", async () => {
 		const root = resolve(import.meta.dir, "..");
 		const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
 			files?: string[];

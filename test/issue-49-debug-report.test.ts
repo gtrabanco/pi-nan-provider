@@ -26,7 +26,11 @@ import {
 	renderDebugReport,
 	writeDebugZip,
 } from "../src/debug-report.ts";
-import { HTTP_ATTEMPTS_FILE, type HttpAttemptRecord, type HttpResponseRecord } from "../src/http-attempts.ts";
+import { type HttpAttemptRecord, type HttpResponseRecord, httpAttemptsFile } from "pi-provider-core";
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-11-24T12:00:00.000Z");
 // The home-scrub contract keys on the running user's home directory, so the

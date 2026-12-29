@@ -15,7 +15,8 @@
  */
 
 import type { OverlayEntry } from "pi-provider-core";
-import { providerAttributionEnabled, stripProviderAttribution } from "./attribution.ts";
+import { providerAttributionEnabled } from "pi-provider-core";
+import { stripProviderAttribution } from "./nan-attribution.ts";
 import { applyMidConvoSystemSetting, resolveMidConvoSystemSetting } from "./mid-convo-system.ts";
 import { applyOverlay, NON_CHAT_MODEL_IDS } from "./fetch-models.ts";
 

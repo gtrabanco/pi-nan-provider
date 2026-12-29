@@ -12,7 +12,7 @@
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { resolveNanApiKeyFromRegistry } from "./api-key.ts";
+import { resolveProviderApiKeyFromRegistry as resolveNanApiKeyFromRegistry } from "pi-provider-core";
 import { NAN_FEEDBACK_FILE } from "./nan-feedback.ts";
 import {
 	FEEDBACK_USAGE_LINE,
@@ -25,18 +25,18 @@ import {
 	type FeedbackModelLike,
 	type FeedbackModelRegistryLike,
 } from "./feedback-flow.ts";
-import { ADMISSION_MODES, DEFAULT_ADMISSION_MODE, NAN_ADMISSION_MODE_ENV, type AdmissionMode } from "./admission.ts";
+import { ADMISSION_MODES, DEFAULT_ADMISSION_MODE, stateFile, type AdmissionMode } from "pi-provider-core";
+// Stable NaN env name (profile envPrefix "NAN"); literal so module load needs no profile.
+const NAN_ADMISSION_MODE_ENV = "NAN_ADMISSION_MODE";
+import { readNanGpuShellBlocked, writeNanGpuShellBlocked } from "./nan-sidecar.ts";
 import {
 	FEEDBACK_MODEL_INHERIT,
-	NAN_STATE_FILE,
 	readAdmissionModeSetting,
 	readFeedbackModelSetting,
-	readNanGpuShellBlocked,
 	readState,
 	writeAdmissionModeSetting,
 	writeFeedbackModelSetting,
-	writeNanGpuShellBlocked,
-} from "./nan-state.ts";
+} from "pi-provider-core";
 
 export interface NanFeedbackCommandDeps {
 	agentDir?: string;
@@ -150,20 +150,20 @@ export function registerNanFeedbackCommand(pi: ExtensionAPI, deps: NanFeedbackCo
 const SETTINGS_USAGE =
 	"Usage: /nan-settings [status] · /nan-settings feedbackModel <catalog-id|inherit> · /nan-settings admission <off|shadow|enforce> · /nan-settings nanGpuShell <block|allow|status>";
 
-function effectiveAdmissionMode(): { mode: string; source: "env" | "persisted" | "default" } {
+async function effectiveAdmissionMode(): Promise<{ mode: string; source: "env" | "persisted" | "default" }> {
 	const envRaw = process.env[NAN_ADMISSION_MODE_ENV]?.trim();
 	if (envRaw) return { mode: envRaw.toLowerCase(), source: "env" };
-	const persisted = readAdmissionModeSetting();
+	const persisted = await readAdmissionModeSetting();
 	if (persisted !== undefined) return { mode: persisted.toLowerCase(), source: "persisted" };
 	return { mode: DEFAULT_ADMISSION_MODE, source: "default" };
 }
 
-function settingsStatusMessage(): string {
-	const value = readFeedbackModelSetting();
-	const persisted = readState().feedbackModel;
+async function settingsStatusMessage(): Promise<string> {
+	const value = await readFeedbackModelSetting();
+	const persisted = (await readState()).feedbackModel;
 	const source = typeof persisted === "string" && persisted.trim() !== "" ? "persisted" : "default";
-	const admission = effectiveAdmissionMode();
-	const shellBlocked = readNanGpuShellBlocked();
+	const admission = await effectiveAdmissionMode();
+	const shellBlocked = await readNanGpuShellBlocked();
 	return [
 		"NaN provider settings:",
 		`  feedbackModel: ${value} (${source})${value === FEEDBACK_MODEL_INHERIT ? " — uses the session model" : ""}`,
@@ -212,12 +212,12 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			const tokens = args.trim().split(/\s+/).filter(Boolean);
 			if (tokens.length === 0 || tokens[0] === "status" || tokens[0] === "show" || tokens[0] === "help") {
-				ctx.ui.notify(settingsStatusMessage(), "info");
+				ctx.ui.notify(await settingsStatusMessage(), "info");
 				return;
 			}
 			if (tokens[0] === "admission") {
 				if (tokens.length === 1) {
-					ctx.ui.notify(settingsStatusMessage(), "info");
+					ctx.ui.notify(await settingsStatusMessage(), "info");
 					return;
 				}
 				if (tokens.length > 2) {
@@ -232,16 +232,16 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 					);
 					return;
 				}
-				writeAdmissionModeSetting(requested as AdmissionMode);
+				await writeAdmissionModeSetting(requested as AdmissionMode);
 				ctx.ui.notify(
-					`admission set to "${requested}" and persisted in <agentDir>/${NAN_STATE_FILE}.${process.env[NAN_ADMISSION_MODE_ENV]?.trim() ? ` Env ${NAN_ADMISSION_MODE_ENV}=${process.env[NAN_ADMISSION_MODE_ENV]} overrides it this session.` : ""}`,
+					`admission set to "${requested}" and persisted in <agentDir>/${stateFile()}.${process.env[NAN_ADMISSION_MODE_ENV]?.trim() ? ` Env ${NAN_ADMISSION_MODE_ENV}=${process.env[NAN_ADMISSION_MODE_ENV]} overrides it this session.` : ""}`,
 					"info",
 				);
 				return;
 			}
 			if (tokens[0] === "nanGpuShell") {
 				if (tokens.length === 1 || (tokens.length === 2 && tokens[1]!.toLowerCase() === "status")) {
-					ctx.ui.notify(settingsStatusMessage(), "info");
+					ctx.ui.notify(await settingsStatusMessage(), "info");
 					return;
 				}
 				if (tokens.length > 2) {
@@ -258,11 +258,11 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 					);
 					return;
 				}
-				writeNanGpuShellBlocked(blocked);
+				await writeNanGpuShellBlocked(blocked);
 				ctx.ui.notify(
 					blocked
-						? `nanGpuShell set to blocked and persisted in <agentDir>/${NAN_STATE_FILE}. Shell \`nan gpu\` invocations are rejected while blocked.`
-						: `nanGpuShell set to allowed and persisted in <agentDir>/${NAN_STATE_FILE}.`,
+						? `nanGpuShell set to blocked and persisted in <agentDir>/${stateFile()}. Shell \`nan gpu\` invocations are rejected while blocked.`
+						: `nanGpuShell set to allowed and persisted in <agentDir>/${stateFile()}.`,
 					"info",
 				);
 				return;
@@ -272,7 +272,7 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 				return;
 			}
 			if (tokens.length === 1) {
-				ctx.ui.notify(settingsStatusMessage(), "info");
+				ctx.ui.notify(await settingsStatusMessage(), "info");
 				return;
 			}
 			if (tokens.length > 2) {
@@ -287,9 +287,9 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 				);
 				return;
 			}
-			writeFeedbackModelSetting(value);
+			await writeFeedbackModelSetting(value);
 			ctx.ui.notify(
-				`feedbackModel set to "${value}" and persisted in <agentDir>/${NAN_STATE_FILE}.${value === FEEDBACK_MODEL_INHERIT ? " Drafts will use the session's model." : ""}`,
+				`feedbackModel set to "${value}" and persisted in <agentDir>/${stateFile()}.${value === FEEDBACK_MODEL_INHERIT ? " Drafts will use the session's model." : ""}`,
 				"info",
 			);
 		},

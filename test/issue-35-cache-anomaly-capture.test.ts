@@ -21,14 +21,17 @@ import { join } from "node:path";
 import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
-	CACHE_ANOMALY_FILE,
 	CACHE_ANOMALY_KIND,
-	createCacheAnomalyFileSink,
-	defaultCacheAnomalyPath,
 	withCacheAnomalyCapture,
 	type CacheAnomalyRecord,
 	type CacheAnomalySink,
-} from "../src/cache-anomaly.ts";
+	cacheAnomalyFile,
+} from "pi-provider-core";
+import { createCacheAnomalyFileSink, defaultCacheAnomalyPath } from "../src/nan-sidecar.ts";
+const CACHE_ANOMALY_FILE = cacheAnomalyFile();
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-11-11T10:00:00.000Z");
 
@@ -315,10 +318,10 @@ describe("issue #35 — duplicate id/created detection", () => {
 });
 
 describe("issue #35 — local persistence", () => {
-	test("default path is <agentDir>/nan-cache-anomalies.jsonl", () => {
+	test("default path is <agentDir>/nan-cache-anomalies.jsonl", async () => {
 		const dir = scratch();
 		process.env.PI_CODING_AGENT_DIR = dir;
-		expect(defaultCacheAnomalyPath()).toBe(join(dir, CACHE_ANOMALY_FILE));
+		expect(await defaultCacheAnomalyPath()).toBe(join(dir, CACHE_ANOMALY_FILE));
 	});
 
 	test("file sink appends one JSON line per record under the agent dir", () => {

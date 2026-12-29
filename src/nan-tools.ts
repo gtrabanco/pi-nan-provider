@@ -32,13 +32,16 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, isAbsolute, join, resolve, sep } from "node:path";
-import { NAN_API_KEY_ENV } from "./api-key.ts";
-import { resolveValidatedBaseUrl } from "./base-url.ts";
+import { resolveValidatedBaseUrl } from "pi-provider-core";
+
+// The NaN env name is stable through the profile (`envPrefix: "NAN"`):
+// kept as a literal so a module that loads before the profile install still reads it.
+const NAN_API_KEY_ENV = "NAN_API_KEY";
 
 // ── environment ────────────────────────────────────────────────────────────
 
 /** Default inference base (same constant the server 1.5.0 shipped). */
-export { DEFAULT_NAN_BASE_URL } from "./base-url.ts";
+export { DEFAULT_BASE_URL as DEFAULT_NAN_BASE_URL } from "pi-provider-core";
 export const DEFAULT_TIMEOUT_MS = 180_000;
 
 /** Whisper upload ceiling, as the tool text has always declared it. */

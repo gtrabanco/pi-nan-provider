@@ -16,10 +16,12 @@ import { join } from "node:path";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { createNanCompatibleProvider } from "../../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../../src/providers.ts";
-import { HTTP_ATTEMPTS_FILE } from "../../src/http-attempts.ts";
-import { RESPONSE_RAYS_FILE } from "../../src/response-rays.ts";
+import { HTTP_ATTEMPTS_FILE, RESPONSE_RAYS_FILE } from "../../src/nan-sidecar.ts";
 import { toModel } from "../../src/fetch-models.ts";
 import { NAN_GENERATED_MODELS } from "../../scripts/models.generated.ts";
+import { ensureNanCoreInstalled } from "../../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 /**
  * The canary id announced by every streamed chunk. The isolation test scans the

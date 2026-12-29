@@ -13,11 +13,10 @@
  * base-vs-change comparison runs the same file inside a scratch copy of the base
  * (`git archive <base> | tar -x -C /tmp/<dir>` plus a `node_modules` symlink).
  */
-import { withHttpAttemptCapture } from "../../src/http-attempts.ts";
-import { withCacheAnomalyCapture } from "../../src/cache-anomaly.ts";
+import { withHttpAttemptCapture, withCacheAnomalyCapture } from "pi-provider-core";
 import { withContextOverflowClassification } from "../../src/context-overflow-classifier.ts";
 import { withMidConvoSystemGuard } from "../../src/mid-convo-system.ts";
-import { withReasoningOnlyStreamGuard } from "../../src/reasoning-only-stream-guard.ts";
+import { withReasoningOnlyStreamGuard } from "pi-provider-core";
 
 /** The only two entry points the wrapped chain is driven through. */
 type StreamLike = {

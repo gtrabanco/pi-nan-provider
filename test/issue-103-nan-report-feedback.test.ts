@@ -18,11 +18,12 @@ import { join } from "node:path";
 
 import { debugReportDirName, buildDebugReport, parseDebugArgs, type DebugTurn } from "../src/debug-report.ts";
 import {
-	HTTP_ATTEMPTS_FILE,
 	pickResponseHeaders,
 	type HttpAttemptRecord,
 	type HttpResponseRecord,
-} from "../src/http-attempts.ts";
+	httpAttemptsFile,
+} from "pi-provider-core";
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import { registerNanDebugCommand } from "../src/debug-command.ts";
 import {
 	NAN_FEEDBACK_FILE,
@@ -33,6 +34,9 @@ import {
 	readFeedbackSends,
 	sendFeedback,
 } from "../src/nan-feedback.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-12-11T12:00:00.000Z");
 const PROMPT_LITERAL = "PROMPT-SECRET-LITERAL";

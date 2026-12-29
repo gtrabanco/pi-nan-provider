@@ -3,17 +3,21 @@ import { readFileSync } from "node:fs";
 import {
 	configureProviderAttribution,
 	PROVIDER_ATTRIBUTION_HEADER,
-	providerAttributionEnabled,
 	PROVIDER_ATTRIBUTION_OPTOUT_ENV,
+	providerAttributionEnabled,
+	providerAttributionOptedOut,
 	providerAttributionHeaderValue,
 	resolveProviderAttributionEnabled,
 	stripProviderAttribution,
 	withProviderAttribution,
-} from "../src/attribution.ts";
+} from "../src/nan-attribution.ts";
 import { baselineModels, mergeLiveWithGenerated, buildOverlayMap } from "../src/fetch-models.ts";
 import { baselineImageModels } from "../src/images.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" };
 

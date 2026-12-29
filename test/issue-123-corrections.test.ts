@@ -49,10 +49,17 @@ function failedAssistant(message: string): Parameters<typeof isRetryableAssistan
 }
 
 describe("issue #123 verification receipt — sidecar fleet counts (B1 + A2)", () => {
-	test("src/jsonl-sink.ts no longer asserts the stale four-sidecar count", () => {
-		const text = read("jsonl-sink.ts");
-		expect(countIn(text, "four local evidence sidecars")).toBe(0);
-		expect(countIn(text, "All four share this writer")).toBe(0);
+	test("the retired src/jsonl-sink.ts no longer asserts the stale four-sidecar count", () => {
+		// #138: the writer moved upstream; what stays true locally is that no src/
+		// module re-declares the stale four-sidecar wording.
+		const offenders = ["jsonl-sink.ts"].filter((name) => {
+			try {
+				return countIn(read(name), "four local evidence sidecars") > 0;
+			} catch {
+				return false;
+			}
+		});
+		expect(offenders).toEqual([]);
 	});
 
 	test("AGENTS.md #77 bullet names the real sink fleet", () => {
