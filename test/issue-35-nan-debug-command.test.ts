@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { DEFAULT_DEBUG_WINDOW_DAYS, parseDebugArgs, type DebugWindow } from "../src/debug-report.ts";
-import { registerNanDebugCommand } from "../src/debug-command.ts";
+import { nanRegisterDebugCommand } from "../src/debug-command.ts";
 import { debugReportDirName, debugReportZipName } from "../src/debug-report.ts";
 
 const NOW = new Date("2026-11-11T12:00:00.000Z");
@@ -154,14 +154,14 @@ describe("issue #35 — /nan-debug argument parsing", () => {
 describe("issue #35 — /nan-debug command flow", () => {
 	test("registers the command", () => {
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir: scratch(), now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir: scratch(), now: () => NOW });
 		expect(commands.map((c) => c.name)).toEqual(["nan-debug"]);
 	});
 
 	test("writes the redacted report and prints the preview without a zip", async () => {
 		const agentDir = fixtureAgentDir();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler("cache --window 2", ctx);
@@ -178,7 +178,7 @@ describe("issue #35 — /nan-debug command flow", () => {
 	test("--emit writes the zip next to the report", async () => {
 		const agentDir = fixtureAgentDir();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler("--window 2 --emit", ctx);
@@ -192,7 +192,7 @@ describe("issue #35 — /nan-debug command flow", () => {
 		const agentDir = fixtureAgentDir();
 		const out = join(scratch(), "evidence");
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx } = fakeCtx();
 
 		await commands[0]!.handler(`--window 2 --out ${out} --emit`, ctx);
@@ -208,7 +208,7 @@ describe("issue #35 — /nan-debug command flow", () => {
 		const agentDir = fixtureAgentDir();
 		const home = scratch();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, homedir: home, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, homedir: home, now: () => NOW });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler("--out ~/evidence --emit", ctx);
@@ -223,7 +223,7 @@ describe("issue #35 — /nan-debug command flow", () => {
 		const agentDir = fixtureAgentDir();
 		const calls: Array<{ window: DebugWindow; apiKey: string }> = [];
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, {
+		nanRegisterDebugCommand(pi, {
 			agentDir,
 			now: () => NOW,
 			fetchUsage: async (window, apiKey) => {
@@ -243,7 +243,7 @@ describe("issue #35 — /nan-debug command flow", () => {
 		const agentDir = fixtureAgentDir();
 		let calls = 0;
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, {
+		nanRegisterDebugCommand(pi, {
 			agentDir,
 			now: () => NOW,
 			fetchUsage: async () => {
@@ -262,7 +262,7 @@ describe("issue #35 — /nan-debug command flow", () => {
 	test("invalid arguments print usage and write nothing", async () => {
 		const agentDir = fixtureAgentDir();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler("--window 999", ctx);

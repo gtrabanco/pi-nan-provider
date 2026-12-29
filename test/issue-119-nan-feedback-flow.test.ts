@@ -24,7 +24,7 @@ import {
 	type FeedbackRequestBody,
 	type FeedbackSendRecord,
 } from "../src/nan-feedback.ts";
-import { buildDebugReport, type DebugTurn } from "../src/debug-report.ts";
+import { nanBuildDebugReport, type DebugTurn } from "../src/debug-report.ts";
 import { type HttpAttemptRecord, type HttpResponseRecord, httpAttemptsFile } from "pi-provider-core";
 const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import {
@@ -220,7 +220,7 @@ function sessionFixture(agentDir: string): void {
 
 async function fixtureTurns(agentDir: string): Promise<DebugTurn[]> {
 	sessionFixture(agentDir);
-	const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+	const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 	return report.turns;
 }
 

@@ -16,7 +16,12 @@
  */
 
 import { join } from "node:path";
-import { buildDebugReport, DEBUG_FEEDBACK_TYPES, DEFAULT_DEBUG_WINDOW_DAYS, packageVersion } from "./debug-report.ts";
+import {
+	DEBUG_FEEDBACK_TYPES,
+	DEFAULT_DEBUG_WINDOW_DAYS,
+	nanBuildDebugReport,
+	packageVersion,
+} from "./debug-report.ts";
 import type { DebugFeedbackReporter, DebugFeedbackType, DebugTurn } from "./debug-report.ts";
 import {
 	FEEDBACK_CLIENT_NAME,
@@ -369,7 +374,7 @@ export async function prepareFeedbackDraft(options: PrepareFeedbackDraftOptions)
 
 	let report;
 	try {
-		report = await buildDebugReport({
+		report = await nanBuildDebugReport({
 			agentDir: options.agentDir,
 			now,
 			windowDays: options.windowDays ?? DEFAULT_DEBUG_WINDOW_DAYS,

@@ -11,7 +11,7 @@ import type {
 import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
-import { buildDebugReport, classifyErrorMessage } from "../src/debug-report.ts";
+import { nanBuildDebugReport, classifyErrorMessage } from "../src/debug-report.ts";
 import {
 	REASONING_ONLY_BREAKER_THRESHOLD,
 	resetReasoningOnlyStreamBreaker,
@@ -426,7 +426,7 @@ describe("external-verify correction: /nan-debug recognizes the breaker message 
 				].join("\n")}\n`,
 			);
 
-			const report = await buildDebugReport({
+			const report = await nanBuildDebugReport({
 				agentDir,
 				now: new Date("2026-12-08T12:00:00.000Z"),
 				windowDays: 2,

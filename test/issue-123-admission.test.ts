@@ -48,7 +48,7 @@ const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import { readAdmissionModeSetting } from "pi-provider-core";
 const NAN_STATE_FILE = stateFile();
 import { registerNanSettingsCommand } from "../src/feedback-command.ts";
-import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
+import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
@@ -682,12 +682,12 @@ describe("issue #123 — /nan-settings admission and /nan-debug visibility", () 
 				transport_error: null,
 			})}\n`,
 		);
-		const report = await buildDebugReport({ agentDir: dir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir: dir, now: NOW, windowDays: 1 });
 		const turn = report.turns[0]!;
 		expect(turn.error_subtype).toBe("admission_wait_exceeded");
 		const attemptRow = report.httpAttempts.find((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
 		expect(attemptRow?.admission_wait_ms).toBe(5_000);
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["http_attempts.jsonl"]).toContain('"admission_wait_ms":5000');
 		expect(rendered.files["turns.jsonl"]).toContain('"admission_wait_exceeded"');
 	});

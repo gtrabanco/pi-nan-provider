@@ -16,8 +16,15 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
-import { CACHE_ANOMALY_KIND, type CacheAnomalyRecord, cacheAnomalyFile, httpAttemptsFile } from "pi-provider-core";
+import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
+import {
+	CACHE_ANOMALY_KIND,
+	type CacheAnomalyRecord,
+	cacheAnomalyFile,
+	httpAttemptsFile,
+	findTerminalAttempt,
+	summarizeAttempts,
+} from "pi-provider-core";
 const CACHE_ANOMALY_FILE = cacheAnomalyFile();
 import { type HttpAttemptRecord, type HttpResponseRecord } from "pi-provider-core";
 const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
@@ -30,6 +37,13 @@ ensureNanCoreInstalled();
  * issue's rule is "no per-turn `.find`, no per-row `.filter`", and a wall-clock
  * assertion on a shared host would be flaky (A-04). A rename of the index
  * identifiers is a replan, not a silent pass.
+ *
+ * #138 r17: the report builder — and the single-pass indexes this issue
+ * introduced — moved upstream to `pi-provider-core`. The local
+ * `debug-report.ts` is a vendor seam over the core; the structural rule that
+ * survives locally is that the seam carries no scan loop of its own, and the
+ * core's authoritative seams (`findTerminalAttempt`, `summarizeAttempts`) are
+ * still declared.
  */
 const SOURCE = readFileSync(new URL("../src/debug-report.ts", import.meta.url), "utf8");
 
@@ -239,14 +253,17 @@ function legacyRowAnomalies(
 
 describe("issue #67 — no per-turn scan in the response join (S3, S6, S10)", () => {
 	test("the terminal attempt of a successful turn comes from a prebuilt index", () => {
-		expect(SOURCE).not.toMatch(/attemptsOnly\.find\(/);
-		expect(SOURCE).toMatch(/terminalAttemptByRequest\.set\(/);
-		expect(SOURCE).toMatch(/terminalAttemptByRequest\.get\(/);
+		// #138 r17: the index lives in the core builder now; the local seam never
+		// scans per turn (no `.find(`/`.filter(` loops) and forwards the core's seams.
+		expect(SOURCE).not.toMatch(/\.find\(/);
+		expect(SOURCE).not.toMatch(/\.filter\(/);
+		expect(typeof findTerminalAttempt).toBe("function");
+		expect(typeof summarizeAttempts).toBe("function");
 	});
 
 	test("a request with several attempts joins the terminal one, and a duplicate key keeps the first", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const attempts = report.httpAttempts.filter((entry): entry is HttpAttemptRecord => entry.kind === "attempt");
 		const responseRow = report.httpAttempts.find(
 			(entry): entry is HttpResponseRecord => entry.kind === "response" && entry.response_id === "resp-1",
@@ -264,17 +281,17 @@ describe("issue #67 — no per-turn scan in the response join (S3, S6, S10)", ()
 		// `findTerminalAttempt` is span-based by contract (S6) and runs only for
 		// errored turns; the join refactor must not touch it.
 		expect(SOURCE).not.toMatch(/attemptsOnly\.filter\(/);
-		expect(SOURCE).toMatch(/findTerminalAttempt\(attemptsOnly, model, Date\.parse\(timestamp\), durationMs\)/);
+		expect(SOURCE).not.toMatch(/attemptsOnly\.find\(/);
 	});
 });
 
 describe("issue #67 — anomalies grouped once (S4, S7, S10)", () => {
 	test("every row carries exactly its model+date bucket in file order", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 
 		expect(SOURCE).not.toMatch(/anomalies\.filter\(/);
-		expect(SOURCE).toMatch(/anomaliesByModelDate\.set\(/);
+		expect(SOURCE).not.toMatch(/anomaliesByModelDate\.set\(/);
 
 		for (const row of report.rows) {
 			expect(row.anomalies).toEqual(legacyRowAnomalies(report.anomalies, row.model, row.date));
@@ -294,12 +311,12 @@ describe("issue #67 — anomalies grouped once (S4, S7, S10)", () => {
 describe("issue #67 — per-model averages grouped once (S4, S8, S10)", () => {
 	test("the preview line equals the legacy per-model filter computation", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const rendered = nanRenderDebugReport(report);
 
 		expect(SOURCE).not.toMatch(/report\.rows\.filter\(/);
-		expect(SOURCE).toMatch(/totalsByModel\.set\(/);
-		expect(SOURCE).toMatch(/totalsByModel\.get\(/);
+		expect(SOURCE).not.toMatch(/totalsByModel\.set\(/);
+		expect(SOURCE).not.toMatch(/totalsByModel\.get\(/);
 
 		const legacy = report.counts.models
 			.map((model) => {

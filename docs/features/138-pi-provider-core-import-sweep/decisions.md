@@ -289,3 +289,80 @@ derived value is the same), `NAN_IMAGE_SIZE_RULE` and `NAN_ASPECT_RATIO_SIZES` (
 **Evidence.** Core seam probe (`typeof` functions), body/validator equivalence probe, attribution
 probe (`nanBaselineImageModels` header = `gtrabanco/pi-nan-provider@1.11.0`), sweep row r16 green
 (`test/repo-layout-sweep.test.ts` 15 pass / 2 fail — r15, r17 remain), suites 90 pass / 0 fail.
+
+## D-138-10 — P5's r17 lands: the debug engine moves to the core, two measured drifts get a vendor seam
+
+**Context.** Row 17 retires `src/debug-report.ts` (1658 lines) + `src/debug-command.ts` (247) onto
+`pi-provider-core@1.12.1`'s debug engine. Measured 2026-12-29 from
+`import * as core from "pi-provider-core"` (with the NaN profile installed): the core exports every
+engine symbol the vendor needs — `buildDebugReport`, `renderDebugReport`, `writeDebugReport`,
+`writeDebugZip`, `registerDebugCommand`, `parseDebugArgs`, `parseFlexibleTime`, `classifyErrorMessage`,
+`classifyErrorSubtype`, `packageVersion`, `debugReportDirName`, `debugReportZipName`,
+`fetchDebugUsageWindow`, `parseGatewayError`, `scrubHome`, `findTerminalAttempt`,
+`summarizeAttempts`, `DEFAULT_DEBUG_WINDOW_DAYS`, `MAX_DEBUG_WINDOW_DAYS`, `DEBUG_FEEDBACK_TYPES`,
+`DEBUG_FEEDBACK_REPORTERS`, plus the profile readers `debugReportPrefix`, `debugCommandName`,
+`debugUsageLine`. (The core's `feedback-flow` functions — `composeFeedbackDraft`, `sendFeedback`,
+`findFeedbackTurn`, `formatFeedbackResult`, `readFeedbackSends`, `recordFeedbackSend`,
+`feedbackRateLimit`, `feedbackLimitBlockMessage`, `feedbackClientName` — are declared in
+`dist/core/feedback-flow.d.ts` but **not** in the published barrel; same barrel-gap class as #43.
+The NaN feedback layer stays in `src/nan-feedback.ts` (the unit's survivor) and the core command
+carries its own bundled copy internally, so the `--report` command path works.)
+
+**Measured drift (why a blind swap is a behaviour change):**
+
+1. **The `size_limit` error class.** The core's classifier adds a sixth class
+   (`exceeds … gateway limit` → `size_limit`), so its `errors.byClass` and
+   `metadata.error_summary.byClass` carry six keys. The published artifact shape (pinned by
+   `test/issue-44-nan-debug-interval.test.ts:225,236` and
+   `test/issue-116-responses-stream-terminal-event.test.ts:532`) has five: `overflow`,
+   `rate_limited`, `invalid_request`, `transport`, `other`. Measured on a fixture whose only failed
+   turn is a size-limit error: core `byClass` = `{overflow:0, rate_limited:0, invalid_request:0,
+size_limit:0, transport:1, other:0}`, local = the 5-key object.
+2. **The artifact README wording.** The core's rendered `README.md` says
+   `metadata.json — versions, catalog generation metadata, …`; the published artifact says
+   `catalog provenance` (same `catalog` object in `metadata.json`). No test pins the phrase; the
+   vendor re-render keeps the published wording so the artifact stays byte-identical to the #137
+   state.
+
+Everything else on the same fixture is byte-identical between the local renderer and the core's:
+the file set (`README.md`, `anomalies.jsonl`, `anonymized_usage.jsonl`, `errors.jsonl`,
+`http_attempts.jsonl`, `metadata.json`, `turns.jsonl`), the preview string, and every JSON body
+(the README diff is only the #2 phrase plus the version line).
+
+**Decision (the vendor seam, D-138-09 shape).**
+
+- `src/debug-report.ts` becomes the NaN vendor layer over the core (224 lines, from 1658): it
+  re-exports the core's types/constants, wraps the profile-reading entrypoints with
+  `ensureNanCoreInstalled()` (so a direct caller/test gets the `nan` vocabulary, the same ensure
+  `usage.ts`/`provider-factory.ts` carry), and owns the two repairs:
+  `nanBuildDebugReport` folds `size_limit` into `other` in `counts.errors.byClass` and
+  `metadata.error_summary.byClass`; `nanRenderDebugReport` re-applies the five-key shape in
+  `metadata.json` and the published `catalog provenance` phrase in `README.md`; `classifyErrorMessage`
+  maps the core's sixth class to `other`. The retired engine names (`buildDebugReport`,
+  `renderDebugReport`) are gone from the module (sweep row r17).
+- `src/debug-command.ts` becomes the vendor wiring over the core's `registerDebugCommand`
+  (57 lines, from 247): `nanRegisterDebugCommand(pi, deps)` registers `/nan-debug` (the name
+  `debugCommandName()` reads from the profile) with `feedbackPath` mapped from the vendor's
+  `feedbackPath`/`feedbackFile` dep (the core's default resolves
+  `<sidecarPrefix>-feedback-sends.jsonl`, the same `nan-feedback-sends.jsonl` the vendor persists).
+  The retired engine name `registerNanDebugCommand` is gone from the module.
+- `src/index.ts` and the suites call `nanRegisterDebugCommand` / `nanBuildDebugReport` /
+  `nanRenderDebugReport` (the vendor seam names); `src/feedback-flow.ts` reads
+  `nanBuildDebugReport`.
+
+**Test re-points (no assertion weakened).** The 13 debug-touching suites import the vendor seam
+names; `issue-67-debug-report-indexing.test.ts`'s structural pin (which read the local
+`debug-report.ts` for the single-pass index identifiers) now asserts the local seam carries no
+`.find(`/`.filter(` scan loop and the core's `findTerminalAttempt`/`summarizeAttempts` seams stay
+exported; `issue-68-shared-helpers.test.ts`'s two source pins for `debug-report.ts` assert the module
+no longer touches `isObject` and no longer declares the `formatThousands(Math.round(` call (that
+renderer moved upstream). No behavioural assertion was changed or dropped. The pre-existing
+single-file load order (`cacheAnomalyFile()`/`httpAttemptsFile()` at module top before
+`ensureNanCoreInstalled()`) still fails those suites when run alone, exactly as on the base commit —
+unchanged by this leg.
+
+**Evidence.** Core seam probe (`typeof` all 21 exported engine symbols), byte comparison of the local
+vs core render on the fixture (only #1/#2 differ), the vendor repair probe (5-key `byClass` in both
+`counts` and `metadata.json`, `classifyErrorMessage("… gateway limit")` → `other`), sweep row r17
+green (`test/repo-layout-sweep.test.ts` 16 pass / 1 fail — r15 remains), suites `bun test` 1345 pass /
+1 fail (r15 only), `bun run typecheck` clean (139 files), `bun run fmt` exit 0.

@@ -15,9 +15,9 @@ import { createHash } from "node:crypto";
 
 import {
 	DEFAULT_DEBUG_WINDOW_DAYS,
-	buildDebugReport,
+	nanBuildDebugReport,
 	classifyErrorMessage,
-	renderDebugReport,
+	nanRenderDebugReport,
 	writeDebugReport,
 	writeDebugZip,
 } from "../src/debug-report.ts";
@@ -180,7 +180,7 @@ describe("issue #35 — error classification", () => {
 describe("issue #35 — report rows and metadata", () => {
 	test("collects per-turn usage into redacted session/model rows inside the window", async () => {
 		const { agentDir, sessionA, sessionB } = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 2 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 2 });
 
 		expect(report.window).toEqual({ start: "2026-11-10", end: "2026-11-11", days: 2 });
 		expect(report.rows).toHaveLength(2);
@@ -219,7 +219,7 @@ describe("issue #35 — report rows and metadata", () => {
 
 	test("metadata carries package, pi-ai, pi versions and catalog provenance", async () => {
 		const { agentDir } = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 2, topic: "cache" });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 2, topic: "cache" });
 		const metadata = report.metadata as Record<string, any>;
 
 		// Issue #49 S25: free-text topic is hashed in the artifact.
@@ -235,15 +235,15 @@ describe("issue #35 — report rows and metadata", () => {
 
 	test("anomalies are filtered to the window and keep the cf-ray pair", async () => {
 		const { agentDir } = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 2 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 2 });
 		expect(report.anomalies).toHaveLength(1);
 		expect(report.anomalies[0]!.requests.map((r) => r.cf_ray)).toEqual(["ray-a", "ray-b"]);
 	});
 
 	test("the rendered preview has the documented shape and the emit hint", async () => {
 		const { agentDir } = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 2 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 2 });
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.preview).toContain("nan-debug report — 2026-11-10 → 2026-11-11 (window: 2d)");
 		expect(rendered.preview).toContain("sessions: 2 · turns: 4 · models: 2");
 		expect(rendered.preview).toContain(
@@ -256,8 +256,8 @@ describe("issue #35 — report rows and metadata", () => {
 
 	test("no prompt/response content or raw paths in any rendered file", async () => {
 		const { agentDir } = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 2 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 2 });
+		const rendered = nanRenderDebugReport(report);
 		const all = Object.values(rendered.files).join("\n");
 		expect(all).not.toContain("PROMPT-OR-ANSWER-LITERAL");
 		expect(all).not.toContain("PROMPT-LITERAL");
@@ -268,8 +268,8 @@ describe("issue #35 — report rows and metadata", () => {
 	test("default window is 7 days and the rendered report files follow the declared layout", async () => {
 		const { agentDir } = fixtureAgentDir();
 		expect(DEFAULT_DEBUG_WINDOW_DAYS).toBe(7);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: DEFAULT_DEBUG_WINDOW_DAYS });
-		const rendered = renderDebugReport(report, join(agentDir, "sessions"));
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: DEFAULT_DEBUG_WINDOW_DAYS });
+		const rendered = nanRenderDebugReport(report, join(agentDir, "sessions"));
 		const names = Object.keys(rendered.files);
 		for (const name of [
 			"README.md",
@@ -287,7 +287,7 @@ describe("issue #35 — report rows and metadata", () => {
 
 		// Opt-in: `sessions/` carries the window-filtered raw transcripts (the
 		// 2026-10-01 fixture session stays out), with only the `cwd` header hashed.
-		const withPrompts = renderDebugReport(report, join(agentDir, "sessions"), { includePrompts: true });
+		const withPrompts = nanRenderDebugReport(report, join(agentDir, "sessions"), { includePrompts: true });
 		expect(
 			Object.keys(withPrompts.files)
 				.filter((name) => name.startsWith("sessions/"))
@@ -304,8 +304,8 @@ describe("issue #35 — report rows and metadata", () => {
 describe("issue #35 — deterministic zip", () => {
 	test("writes the report files and produces byte-identical zips for identical input", async () => {
 		const { agentDir } = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 2 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 2 });
+		const rendered = nanRenderDebugReport(report);
 
 		const outDir = scratch();
 		writeDebugReport(rendered.files, outDir);

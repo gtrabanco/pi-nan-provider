@@ -40,7 +40,7 @@ import { registerNanUsageCommand } from "./usage.ts";
 import { installNanCore } from "./core-connection.ts";
 import { configureProviderAttribution, resolveProviderAttributionEnabled } from "./nan-attribution.ts";
 import { registerNanMcpCommand } from "./commands.ts";
-import { registerNanDebugCommand } from "./debug-command.ts";
+import { nanRegisterDebugCommand } from "./debug-command.ts";
 import { registerNanFeedbackCommand, registerNanSettingsCommand } from "./feedback-command.ts";
 import { baselineModels } from "./fetch-models.ts";
 import { PROVIDERS } from "./providers.ts";
@@ -171,7 +171,7 @@ export default async function nanProviderExtension(pi: ExtensionAPI): Promise<vo
 	if (typeof pi.registerCommand === "function") {
 		registerNanMcpCommand(pi);
 		registerNanUsageCommand(pi, { gpuExec: createNodeNanGpuExec() });
-		registerNanDebugCommand(pi);
+		nanRegisterDebugCommand(pi);
 		registerNanFeedbackCommand(pi);
 		registerNanSettingsCommand(pi);
 		registerNanGpuCommand(pi);

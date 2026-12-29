@@ -101,8 +101,16 @@ describe("issue #68 — one isObject, unchanged verdicts", () => {
 	test("the former owners import the predicate from the core instead of declaring it", () => {
 		for (const name of ["debug-report.ts", "provider-factory.ts"]) {
 			expect({ name, declares: countIn(read(name), "function isObject(") }).toEqual({ name, declares: 0 });
+		}
+		// #138 r17: the debug-report body moved upstream, so the module no longer
+		// touches the predicate at all; the factory still imports the core's copy.
+		for (const name of ["provider-factory.ts"]) {
 			expect({ name, imports: countIn(read(name), "isObject") > 0 }).toEqual({ name, imports: true });
 		}
+		expect({ name: "debug-report.ts", imports: countIn(read("debug-report.ts"), "isObject") }).toEqual({
+			name: "debug-report.ts",
+			imports: 0,
+		});
 	});
 
 	test("verdicts match the copies it replaced", () => {
@@ -145,7 +153,9 @@ describe("issue #68 — one separator pattern, each call site keeps its rounding
 
 	test("counts truncate and averages round, through the shared primitive", () => {
 		expect(countIn(read("usage.ts"), "formatThousands(Math.trunc(")).toBe(1);
-		expect(countIn(read("debug-report.ts"), "formatThousands(Math.round(")).toBe(1);
+		// #138 r17: the renderer's per-model average now lives in pi-provider-core;
+		// the local debug-report seam only re-applies the published vocabulary.
+		expect(countIn(read("debug-report.ts"), "formatThousands(Math.round(")).toBe(0);
 	});
 
 	test("formats the same numbers the way both call sites did", () => {

@@ -21,10 +21,10 @@ import { createHash } from "node:crypto";
 
 import {
 	DEBUG_USAGE_LINE,
-	buildDebugReport,
+	nanBuildDebugReport,
 	parseDebugArgs,
 	parseFlexibleTime,
-	renderDebugReport,
+	nanRenderDebugReport,
 } from "../src/debug-report.ts";
 
 const NOW = new Date("2026-11-11T12:00:00.000Z");
@@ -187,20 +187,20 @@ describe("issue #44 — frozen failures: interval windows (B4, A3)", () => {
 	test("an interval starting on a session's date includes it, at --window parity", async () => {
 		const agentDir = fixtureAgentDir();
 
-		const byInterval = await buildDebugReport({ agentDir, now: NOW, interval: "2026-11-10" });
+		const byInterval = await nanBuildDebugReport({ agentDir, now: NOW, interval: "2026-11-10" });
 		// Point interval = from 2026-11-10 until now: the start-date session (a) and
 		// today's session (b) both belong to it — the start date must not be dropped.
 		expect(byInterval.counts.sessions).toBe(2);
 		expect(byInterval.counts.turns).toBe(3);
 
-		const byWindow = await buildDebugReport({ agentDir, now: NOW, windowDays: 2 });
+		const byWindow = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 2 });
 		expect(byWindow.window).toEqual({ start: "2026-11-10", end: "2026-11-11", days: 2 });
 		expect(byWindow.counts.sessions).toBe(2);
 	});
 
 	test("same-day relative spans keep today's sessions", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, interval: "2h" });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, interval: "2h" });
 		expect(report.counts.sessions).toBe(1);
 		expect(report.counts.turns).toBe(1);
 	});
@@ -217,20 +217,20 @@ describe("issue #44 — frozen failures: interval windows (B4, A3)", () => {
 describe("issue #44 — frozen failures: error_summary metadata (B2)", () => {
 	test("metadata.json carries error_summary with total and byClass", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7 });
 		const metadata = report.metadata as Record<string, unknown>;
 
 		expect(metadata.error_summary).toEqual({
 			total: 1,
 			byClass: { overflow: 0, rate_limited: 0, invalid_request: 0, transport: 1, other: 0 },
 		});
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["metadata.json"]).toContain('"error_summary"');
 	});
 
 	test("error_summary total equals the errors.jsonl row count (zero-error report carries zeros)", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, interval: "2026-11-11" });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, interval: "2026-11-11" });
 		const metadata = report.metadata as Record<string, any>;
 		expect(metadata.error_summary?.total).toBe(0);
 		expect(metadata.error_summary?.byClass).toEqual({
@@ -248,8 +248,8 @@ describe("issue #44 — frozen failures: error_summary metadata (B2)", () => {
 describe("issue #44 — errors.jsonl and preview claims", () => {
 	test("a transport error drops its message; a gateway body is capped at 200 chars", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7 });
+		const rendered = nanRenderDebugReport(report);
 		const row = JSON.parse(rendered.files["errors.jsonl"]!.trim().split("\n")[0]!);
 
 		// Issue #49 S23/S26: transport texts and local exception paths are never stored.
@@ -285,7 +285,7 @@ describe("issue #44 — errors.jsonl and preview claims", () => {
 				"",
 			].join("\n"),
 		);
-		const gatewayReport = await buildDebugReport({ agentDir: gatewayDir, now: NOW, windowDays: 7 });
+		const gatewayReport = await nanBuildDebugReport({ agentDir: gatewayDir, now: NOW, windowDays: 7 });
 		const gatewayRow = gatewayReport.errors[0]!;
 		expect(gatewayRow.message_truncated).toHaveLength(200);
 		expect(gatewayRow.message_hash).toBe(md5Short(gateway));
@@ -296,8 +296,8 @@ describe("issue #44 — errors.jsonl and preview claims", () => {
 
 	test("preview renders the documented errors line", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7 });
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.preview).toContain("errors: 1 total (transport: 1)");
 	});
 });
@@ -308,9 +308,9 @@ describe("issue #44 — frozen failures: sessions/ redaction scope (B5)", () => 
 	test("raw cwd never reaches any rendered file; transcript text stays under sessions/ only", async () => {
 		const agentDir = fixtureAgentDir();
 		const sessionsDir = join(agentDir, "sessions");
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7, sessionsDir });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7, sessionsDir });
 		// Issue #49: transcripts are opt-in; `sessions/` only exists with the flag.
-		const rendered = renderDebugReport(report, sessionsDir, { includePrompts: true });
+		const rendered = nanRenderDebugReport(report, sessionsDir, { includePrompts: true });
 
 		const names = Object.keys(rendered.files);
 		expect(names.some((name) => name.startsWith("sessions/"))).toBe(true);
@@ -335,8 +335,8 @@ describe("issue #44 — frozen failures: sessions/ redaction scope (B5)", () => 
 	test("the rendered README states the sessions/ exception instead of an absolute claim", async () => {
 		const agentDir = fixtureAgentDir();
 		const sessionsDir = join(agentDir, "sessions");
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7, sessionsDir });
-		const rendered = renderDebugReport(report, sessionsDir);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7, sessionsDir });
+		const rendered = nanRenderDebugReport(report, sessionsDir);
 		const readme = rendered.files["README.md"]!;
 
 		// The default artifact promises no content and documents the opt-in instead

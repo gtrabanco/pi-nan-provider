@@ -26,7 +26,7 @@ import { createCacheAnomalyFileSink } from "../src/nan-sidecar.ts";
 import { readResponseRays, type ResponseRayRecord, type ResponseRaySink } from "pi-provider-core";
 import { RESPONSE_RAYS_MAX_LINES, createResponseRayFileSink } from "../src/nan-sidecar.ts";
 const RESPONSE_RAYS_FILE = responseRaysFile();
-import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
+import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
@@ -268,7 +268,7 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 			].join("\n"),
 		);
 
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7 });
 		expect(report.turns).toHaveLength(2);
 		const withRay = report.turns.find((turn) => turn.response_id === "chatcmpl-1")!;
 		const withoutId = report.turns.find((turn) => turn.response_id === null)!;
@@ -276,7 +276,7 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 		expect(withRay.cf_ray).toBe("ray-newer");
 		expect(withoutId.cf_ray).toBeNull();
 
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["turns.jsonl"]).toContain('"cf_ray":"ray-newer"');
 		expect(rendered.files["turns.jsonl"]).toContain('"cf_ray":null');
 	});
@@ -284,10 +284,10 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 	test("a missing sidecar leaves every row null and the report otherwise intact", async () => {
 		const agentDir = scratch();
 		writeTurnSession(agentDir, ["chatcmpl-1"]);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7 });
 		expect(report.turns).toHaveLength(1);
 		expect(report.turns[0]!.cf_ray).toBeNull();
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["turns.jsonl"]).toContain('"cf_ray":null');
 		expect(Object.keys(rendered.files)).toContain("anomalies.jsonl");
 	});

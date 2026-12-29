@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { debugReportDirName, buildDebugReport, parseDebugArgs, type DebugTurn } from "../src/debug-report.ts";
+import { debugReportDirName, nanBuildDebugReport, parseDebugArgs, type DebugTurn } from "../src/debug-report.ts";
 import {
 	pickResponseHeaders,
 	type HttpAttemptRecord,
@@ -24,7 +24,7 @@ import {
 	httpAttemptsFile,
 } from "pi-provider-core";
 const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
-import { registerNanDebugCommand } from "../src/debug-command.ts";
+import { nanRegisterDebugCommand } from "../src/debug-command.ts";
 import {
 	NAN_FEEDBACK_FILE,
 	composeFeedbackDraft,
@@ -294,7 +294,7 @@ describe("issue #103 — arguments (C1, C7)", () => {
 describe("issue #103 — draft composition (C1, C2, C3)", () => {
 	test("the body carries only the schema keys, the gateway call id and no content", async () => {
 		const fixture = fixtureAgentDir();
-		const report = await buildDebugReport({
+		const report = await nanBuildDebugReport({
 			agentDir: fixture.agentDir,
 			now: NOW,
 			windowDays: 1,
@@ -327,7 +327,7 @@ describe("issue #103 — draft composition (C1, C2, C3)", () => {
 
 	test("no gateway call id omits request_id instead of inventing one", async () => {
 		const fixture = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir: fixture.agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir: fixture.agentDir, now: NOW, windowDays: 1 });
 		const turn = findFeedbackTurn(report.turns, fixture.noCallIdTurnId)!;
 		expect(turn.call_id).toBeNull();
 
@@ -338,7 +338,7 @@ describe("issue #103 — draft composition (C1, C2, C3)", () => {
 
 	test("the selector accepts a turn_id, a response_id and last", async () => {
 		const fixture = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir: fixture.agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir: fixture.agentDir, now: NOW, windowDays: 1 });
 
 		expect(findFeedbackTurn(report.turns, fixture.failedTurnId)?.model).toBe("qwen3.6");
 		expect(findFeedbackTurn(report.turns, "chatcmpl-ok")?.model).toBe("glm5.3-flash");
@@ -348,7 +348,7 @@ describe("issue #103 — draft composition (C1, C2, C3)", () => {
 
 	test("turns expose turn_id and call_id for both a failed and a successful call", async () => {
 		const fixture = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir: fixture.agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir: fixture.agentDir, now: NOW, windowDays: 1 });
 		const failed = report.turns.find((turn) => turn.model === "qwen3.6")!;
 		const succeeded = report.turns.find((turn) => turn.response_id === "chatcmpl-ok")!;
 
@@ -427,7 +427,7 @@ describe("issue #103 — command flow (C1, C5)", () => {
 		const { pi, commands } = fakePi();
 		const log: string[] = [];
 		const network = okFetch(undefined, log);
-		registerNanDebugCommand(pi, {
+		nanRegisterDebugCommand(pi, {
 			agentDir: fixture.agentDir,
 			now: () => NOW,
 			fetchFeedback: network.fetchFeedback,
@@ -466,7 +466,7 @@ describe("issue #103 — command flow (C1, C5)", () => {
 		const fixture = fixtureAgentDir();
 		const { pi, commands } = fakePi();
 		const network = okFetch();
-		registerNanDebugCommand(pi, { agentDir: fixture.agentDir, now: () => NOW, fetchFeedback: network.fetchFeedback });
+		nanRegisterDebugCommand(pi, { agentDir: fixture.agentDir, now: () => NOW, fetchFeedback: network.fetchFeedback });
 		const { ctx, notifications } = fakeCtx({ confirmed: false });
 
 		await commands[0]!.handler(`--report last`, ctx);
@@ -480,7 +480,7 @@ describe("issue #103 — command flow (C1, C5)", () => {
 		const fixture = fixtureAgentDir();
 		const { pi, commands } = fakePi();
 		const network = okFetch();
-		registerNanDebugCommand(pi, { agentDir: fixture.agentDir, now: () => NOW, fetchFeedback: network.fetchFeedback });
+		nanRegisterDebugCommand(pi, { agentDir: fixture.agentDir, now: () => NOW, fetchFeedback: network.fetchFeedback });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler("--report nope", ctx);
@@ -505,7 +505,7 @@ describe("issue #103 — command flow (C1, C5)", () => {
 
 		const { pi, commands } = fakePi();
 		const network = okFetch();
-		registerNanDebugCommand(pi, { agentDir: fixture.agentDir, now: () => NOW, fetchFeedback: network.fetchFeedback });
+		nanRegisterDebugCommand(pi, { agentDir: fixture.agentDir, now: () => NOW, fetchFeedback: network.fetchFeedback });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler(`--report ${fixture.failedTurnId}`, ctx);
@@ -518,7 +518,7 @@ describe("issue #103 — command flow (C1, C5)", () => {
 		const fixture = fixtureAgentDir();
 		const { pi, commands } = fakePi();
 		let calls = 0;
-		registerNanDebugCommand(pi, {
+		nanRegisterDebugCommand(pi, {
 			agentDir: fixture.agentDir,
 			now: () => NOW,
 			fetchFeedback: (async () => {
