@@ -42,7 +42,7 @@ import { configureProviderAttribution, resolveProviderAttributionEnabled } from 
 import { registerNanMcpCommand } from "./commands.ts";
 import { nanRegisterDebugCommand } from "./debug-command.ts";
 import { registerNanFeedbackCommand, registerNanSettingsCommand } from "./feedback-command.ts";
-import { baselineModels } from "./fetch-models.ts";
+import { nanBaselineModels } from "./fetch-models.ts";
 import { PROVIDERS } from "./providers.ts";
 import { mediaToolsEnabled } from "pi-provider-core";
 
@@ -80,7 +80,7 @@ async function registerProviderCompat(pi: ExtensionAPI, config: OpenAICompatible
 		// Legacy config syntax: one env-var reference; first configured var wins.
 		...(config.envVars.length > 0 ? { apiKey: `$${config.envVars[0]}` } : {}),
 		api: "openai-completions",
-		models: baselineModels({ providerId: config.id, baseUrl: config.baseUrl }).map((model) => ({
+		models: nanBaselineModels({ providerId: config.id, baseUrl: config.baseUrl }).map((model) => ({
 			id: model.id,
 			name: model.name,
 			reasoning: model.reasoning,

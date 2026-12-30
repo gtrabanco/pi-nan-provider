@@ -44,7 +44,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { isContextOverflow, normalizeContext } from "@earendil-works/pi-ai";
-import { baselineModels } from "../src/fetch-models.ts";
+import { nanBaselineModels } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
@@ -89,8 +89,8 @@ interface TestMessage {
 	[key: string]: unknown;
 }
 
-function modelFor(id: string): ReturnType<typeof baselineModels>[number] {
-	const model = baselineModels(SOURCE).find((candidate) => candidate.id === id);
+function modelFor(id: string): ReturnType<typeof nanBaselineModels>[number] {
+	const model = nanBaselineModels(SOURCE).find((candidate) => candidate.id === id);
 	if (!model) throw new Error(`catalog model not found: ${id}`);
 	return model;
 }
@@ -209,7 +209,7 @@ interface MockGateway {
  * generic 400 even for within-window requests (a non-overflow 400).
  */
 function createGateway(
-	model: ReturnType<typeof baselineModels>[number],
+	model: ReturnType<typeof nanBaselineModels>[number],
 	options: { alwaysFail?: boolean } = {},
 ): MockGateway {
 	let bodyChars = 0;

@@ -68,7 +68,7 @@ import { gpuToolsEnabled, gpuToolsSource } from "../src/gpu/gate.ts";
 import { isNanGpuShellInvocation, registerNanGpuShellGuard } from "../src/gpu/shell-guard.ts";
 import { writeBridgeState } from "pi-provider-core";
 import { registerNanMcpCommand } from "../src/commands.ts";
-import { readNanGpuShellBlocked, writeNanGpuShellBlocked } from "../src/nan-sidecar.ts";
+import { readGpuShellBlocked, writeGpuShellBlocked } from "pi-provider-core";
 import { registerNanSettingsCommand } from "../src/feedback-command.ts";
 import extension from "../src/index.ts";
 import { buildUsageMessage, fetchUsageReport, registerNanUsageCommand, type UsageReport } from "../src/usage.ts";
@@ -1671,7 +1671,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 		const { ctx } = fakeCtx({ notifications });
 		await handler("nanGpuShell block", ctx);
 		expect(notifications.at(-1)?.level).toBe("info");
-		expect(await readNanGpuShellBlocked()).toBe(true);
+		expect(await readGpuShellBlocked()).toBe(true);
 		expect(readFileSync(join(dir, NAN_STATE_FILE), "utf8")).toContain("nanGpuShellBlocked");
 
 		const hookPi = {
@@ -1724,7 +1724,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 		expect(nonShell).toBeUndefined();
 
 		await handler("nanGpuShell allow", ctx);
-		expect(await readNanGpuShellBlocked()).toBe(false);
+		expect(await readGpuShellBlocked()).toBe(false);
 		const unblocked = await hooks[0]!(
 			{
 				type: "tool_call",

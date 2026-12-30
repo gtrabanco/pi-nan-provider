@@ -118,25 +118,18 @@ const ROWS: Row[] = [
 	{ kind: "delete", id: "r10", modules: ["jsonl-sink", "zip", "value-utils"] },
 	{ kind: "delete", id: "r11", modules: ["reasoning-only-stream-guard"] },
 	{ kind: "delete", id: "r12", modules: ["context-overflow-classifier"] },
-	// Rows 13–14 are decided in P4 (D-rows in decisions.md). Until that verdict
-	// lands the vendor guard/composer symbol must still be local and exported:
-	// the sweep never leaves a half-migrated module.
+	// Rows 13–14 were P4 survivors (D-138-04/05) until pi-provider-core 1.12.2
+	// shipped the fixes (issues #40/#41, D-138-12): r13 keeps the vendor seam
+	// (NaN vocabulary + sync repair sink) over the core guard; r14 dissolves.
 	{
 		kind: "engine",
 		id: "r13",
 		modules: ["mid-convo-system"],
 		stays: ["withMidConvoSystemGuard"],
 		retired: [],
-		coreSeams: [],
+		coreSeams: ["withMidConvoSystemGuard"],
 	},
-	{
-		kind: "engine",
-		id: "r14",
-		modules: ["served-set"],
-		stays: ["createServedSetComposer"],
-		retired: [],
-		coreSeams: [],
-	},
+	{ kind: "delete", id: "r14", modules: ["served-set"] },
 	// Rows 15–16 retire the ENGINE of the named file, not the file: the NaN
 	// vendor surface stays and the engine symbols move to the core.
 	{
@@ -163,6 +156,11 @@ const ROWS: Row[] = [
 		retired: ["buildDebugReport", "registerNanDebugCommand"],
 		coreSeams: ["buildDebugReport", "registerDebugCommand"],
 	},
+	// Rows 18–19 guard the vendor repair seams that pi-provider-core 1.12.2
+	// obsoleted (D-138-12): the sanitizer dedicated-pass repair and the
+	// synchronous sink family delete themselves when the core ships the fixes.
+	{ kind: "delete", id: "r18", modules: ["nan-sanitizer"] },
+	{ kind: "delete", id: "r19", modules: ["nan-sidecar"] },
 ];
 
 describe("issue #138 — pi-provider-core import sweep", () => {

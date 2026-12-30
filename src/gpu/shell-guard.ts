@@ -9,13 +9,13 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { readNanGpuShellBlocked } from "../nan-sidecar.ts";
+import { readGpuShellBlocked } from "pi-provider-core";
 
 export const NAN_GPU_SHELL_BLOCK_REASON =
 	"Blocked by /nan-settings nanGpuShell block: direct `nan gpu` shell calls are disabled. Use the /nan-gpu command (or re-enable with /nan-settings nanGpuShell allow).";
 
 export async function nanGpuShellBlocked(): Promise<boolean> {
-	return (await readNanGpuShellBlocked()) === true;
+	return (await readGpuShellBlocked()) === true;
 }
 
 /** Split a shell string into simple-command segments, respecting quotes and escapes. */

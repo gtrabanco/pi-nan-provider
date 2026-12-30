@@ -27,7 +27,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { NAN_GENERATED_MODELS, toModel, type GeneratedModelEntry } from "../src/fetch-models.ts";
+import { NAN_GENERATED_MODELS, nanToModel, type GeneratedModelEntry } from "../src/fetch-models.ts";
 import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
@@ -70,13 +70,13 @@ describe("catalog cache typing — the Claude 5.5 trio carries the Anthropic cac
 		}
 	});
 
-	test("toModel carries promptCache and the cache compat through to the pi-ai Model", () => {
+	test("nanToModel carries promptCache and the cache compat through to the pi-ai Model", () => {
 		for (const id of CLAUDE_CACHE_IDS) {
-			const model = toModel(entryFor(id), SOURCE);
+			const model = nanToModel(entryFor(id), SOURCE);
 			expect(model.promptCache).toEqual({ short: 300, long: 3600 });
 			expect(model.compat?.cacheControlFormat).toBe("anthropic");
 		}
-		const plain = toModel(entryFor("deepseek-v4-flash"), SOURCE);
+		const plain = nanToModel(entryFor("deepseek-v4-flash"), SOURCE);
 		expect(plain.promptCache).toBeUndefined();
 	});
 
@@ -163,7 +163,7 @@ describe("catalog credit rates — the maintainer's dashboard HTML (2026-12-28)"
 					phase: string,
 				) => { economicsAvailable: boolean; action: string };
 			};
-		const model = toModel(entryFor("deepseek-v4-flash"), SOURCE);
+		const model = nanToModel(entryFor("deepseek-v4-flash"), SOURCE);
 		const decision = evaluateCacheWarming(model, 120_000, "streaming");
 		// economicsAvailable (cost data readable) is the contract the credit
 		// rates unlock: the warmer proceeds past "cache economics unavailable".

@@ -22,9 +22,9 @@ import {
 	type CacheAnomalySink,
 	responseRaysFile,
 } from "pi-provider-core";
-import { createCacheAnomalyFileSink } from "../src/nan-sidecar.ts";
+import { createCacheAnomalyFileSink } from "pi-provider-core";
 import { readResponseRays, type ResponseRayRecord, type ResponseRaySink } from "pi-provider-core";
-import { RESPONSE_RAYS_MAX_LINES, createResponseRayFileSink } from "../src/nan-sidecar.ts";
+import { RESPONSE_RAYS_MAX_LINES, createResponseRayFileSink } from "pi-provider-core";
 const RESPONSE_RAYS_FILE = responseRaysFile();
 import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";

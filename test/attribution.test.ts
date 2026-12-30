@@ -11,7 +11,7 @@ import {
 	stripProviderAttribution,
 	withProviderAttribution,
 } from "../src/nan-attribution.ts";
-import { baselineModels, mergeLiveWithGenerated, buildOverlayMap } from "../src/fetch-models.ts";
+import { nanBaselineModels, nanMergeLiveWithGenerated, nanBuildOverlayMap } from "../src/fetch-models.ts";
 import { nanBaselineImageModels } from "../src/images.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
@@ -58,17 +58,17 @@ describe("provider attribution header", () => {
 	});
 
 	test("every baseline chat model carries the header", () => {
-		for (const model of baselineModels(SOURCE)) {
+		for (const model of nanBaselineModels(SOURCE)) {
 			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 		}
 	});
 
 	test("every merged live model carries the header (matched and unknown)", async () => {
-		const generated = baselineModels(SOURCE).map((m) => m.id);
+		const generated = nanBaselineModels(SOURCE).map((m) => m.id);
 		const firstCatalogId = generated[0];
 		if (!firstCatalogId) throw new Error("generated catalog is empty");
 		const liveIds = [firstCatalogId, "glm5.3", "brand-new-model"];
-		const merged = mergeLiveWithGenerated(liveIds, SOURCE);
+		const merged = nanMergeLiveWithGenerated(liveIds, SOURCE);
 		expect(merged.matched).toContain(firstCatalogId);
 		expect(merged.unknown).toContain("brand-new-model");
 		for (const model of merged.models) {
@@ -77,7 +77,7 @@ describe("provider attribution header", () => {
 	});
 
 	test("every overlay entry carries the header (stale-catalog correction path)", () => {
-		const overlay = buildOverlayMap(SOURCE, undefined, nanBaselineImageModels(SOURCE));
+		const overlay = nanBuildOverlayMap(SOURCE, undefined, nanBaselineImageModels(SOURCE));
 		expect(overlay.size).toBeGreaterThan(0);
 		for (const entry of overlay.values()) {
 			const headers = entry.chat?.headers ?? entry.image?.headers;

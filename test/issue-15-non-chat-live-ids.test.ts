@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
 	NON_CHAT_MODEL_IDS,
-	baselineModels,
-	mergeLiveWithGenerated,
-	resolveCatalog,
+	nanBaselineModels,
+	nanMergeLiveWithGenerated,
+	nanResolveCatalog,
 	UNKNOWN_MODEL_LIMITS,
 } from "../src/fetch-models.ts";
 
@@ -56,12 +56,12 @@ describe("NON_CHAT_MODEL_IDS export", () => {
 	});
 });
 
-describe("mergeLiveWithGenerated — non-chat ids", () => {
+describe("nanMergeLiveWithGenerated — non-chat ids", () => {
 	// Data-driven: every non-chat id must land in nonChat, never in models or unknown.
 	const nonChatIds = Object.keys(NON_CHAT_MODEL_IDS);
 
-	test.each(nonChatIds)("mergeLiveWithGenerated([%s]) → models: [], unknown: [], nonChat: [%s]", (id) => {
-		const merged = mergeLiveWithGenerated([id], SOURCE);
+	test.each(nonChatIds)("nanMergeLiveWithGenerated([%s]) → models: [], unknown: [], nonChat: [%s]", (id) => {
+		const merged = nanMergeLiveWithGenerated([id], SOURCE);
 		expect(merged.models).toEqual([]);
 		expect(merged.unknown).toEqual([]);
 		expect(merged.nonChat).toEqual([id]);
@@ -79,7 +79,7 @@ describe("mergeLiveWithGenerated — non-chat ids", () => {
 			"minimax-h3",
 			"brand-new-model",
 		];
-		const merged = mergeLiveWithGenerated(liveIds, SOURCE);
+		const merged = nanMergeLiveWithGenerated(liveIds, SOURCE);
 
 		// Chat ids that have generated data go to matched/models.
 		expect(merged.matched).toEqual(["qwen3.6"]);
@@ -101,7 +101,7 @@ describe("mergeLiveWithGenerated — non-chat ids", () => {
 	});
 
 	test("uncatalogued chat id still gets the placeholder with correct defaults", () => {
-		const merged = mergeLiveWithGenerated(["brand-new-model"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE);
 		expect(merged.unknown).toEqual(["brand-new-model"]);
 		expect(merged.nonChat).toEqual([]);
 		const model = merged.models[0]!;
@@ -112,7 +112,7 @@ describe("mergeLiveWithGenerated — non-chat ids", () => {
 	});
 });
 
-describe("resolveCatalog — non-chat ids", () => {
+describe("nanResolveCatalog — non-chat ids", () => {
 	test("non-chat ids excluded from models; nonChatIds set populated", async () => {
 		const liveResponse = {
 			data: [
@@ -127,7 +127,7 @@ describe("resolveCatalog — non-chat ids", () => {
 				{ id: "brand-new-model" },
 			],
 		};
-		const catalog = await resolveCatalog(SOURCE, { fetchImpl: jsonFetch(liveResponse) });
+		const catalog = await nanResolveCatalog(SOURCE, { fetchImpl: jsonFetch(liveResponse) });
 
 		// models must NOT contain non-chat ids.
 		const modelIds = catalog.models.map((m) => m.id);
@@ -158,7 +158,7 @@ describe("resolveCatalog — non-chat ids", () => {
 	});
 
 	test("fallback path (401) → nonChatIds is []", async () => {
-		const catalog = await resolveCatalog(SOURCE, {
+		const catalog = await nanResolveCatalog(SOURCE, {
 			fetchImpl: jsonFetch({ error: { message: "auth" } }, 401),
 		});
 		expect(catalog.nonChatIds).toEqual([]);
@@ -167,9 +167,9 @@ describe("resolveCatalog — non-chat ids", () => {
 	});
 });
 
-describe("baselineModels — defense in depth", () => {
-	test("baselineModels must not contain any non-chat id", () => {
-		const baselineIds = new Set(baselineModels(SOURCE).map((m) => m.id));
+describe("nanBaselineModels — defense in depth", () => {
+	test("nanBaselineModels must not contain any non-chat id", () => {
+		const baselineIds = new Set(nanBaselineModels(SOURCE).map((m) => m.id));
 		for (const nonChatId of Object.keys(NON_CHAT_MODEL_IDS)) {
 			expect(baselineIds.has(nonChatId), `baseline should not contain ${nonChatId}`).toBe(false);
 		}

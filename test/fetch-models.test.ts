@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import {
-	baselineModels,
-	fetchNanCompatibleModels,
+	nanBaselineModels,
+	nanFetchNanCompatibleModels,
 	listLiveModelIds,
-	mergeLiveWithGenerated,
+	nanMergeLiveWithGenerated,
 	UNKNOWN_MODEL_LIMITS,
 } from "../src/fetch-models.ts";
 
@@ -109,9 +109,9 @@ describe("listLiveModelIds", () => {
 	});
 });
 
-describe("mergeLiveWithGenerated", () => {
+describe("nanMergeLiveWithGenerated", () => {
 	test("live ids with generated matches keep the generated capabilities", () => {
-		const merged = mergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE);
 		expect(merged.matched).toEqual(["deepseek-v4-flash"]);
 		expect(merged.unknown).toEqual([]);
 		const model = merged.models[0]!;
@@ -129,7 +129,7 @@ describe("mergeLiveWithGenerated", () => {
 		// requires it to be excluded from the chat catalog, so it no longer
 		// surfaces here.  Only chat-style uncatalogued ids exercise the
 		// unknown-path placeholder logic.
-		const merged = mergeLiveWithGenerated(["brand-new-model", "another-new-model"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["brand-new-model", "another-new-model"], SOURCE);
 		expect(merged.unknown).toEqual(["brand-new-model", "another-new-model"]);
 		expect(merged.matched).toEqual([]);
 		expect(merged.models.map((model) => model.id).sort()).toEqual(["another-new-model", "brand-new-model"]);
@@ -143,7 +143,7 @@ describe("mergeLiveWithGenerated", () => {
 	});
 
 	test("mixed catalog keeps generated and uncatalogued live entries side by side", () => {
-		const merged = mergeLiveWithGenerated(["glm5.3-flash", "brand-new-model"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["glm5.3-flash", "brand-new-model"], SOURCE);
 		expect(merged.models.length).toBe(2);
 		expect(merged.matched).toEqual(["glm5.3-flash"]);
 		expect(merged.unknown).toEqual(["brand-new-model"]);
@@ -154,7 +154,7 @@ describe("mergeLiveWithGenerated", () => {
 		// catalog model, so a live id match returns the generated entry instead of
 		// the blind 128K/4K placeholder. docs/models (2026-11-17) declares it
 		// text-only and maps `off` to `minimal` (GLM cannot stop reasoning).
-		const merged = mergeLiveWithGenerated(["glm5.3"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["glm5.3"], SOURCE);
 		expect(merged.matched).toEqual(["glm5.3"]);
 		expect(merged.unknown).toEqual([]);
 		const model = merged.models[0]!;
@@ -179,7 +179,7 @@ describe("mergeLiveWithGenerated", () => {
 			["hy4-flash", 64_000],
 		]);
 		const ids = [...expected.keys()];
-		const merged = mergeLiveWithGenerated(ids, SOURCE);
+		const merged = nanMergeLiveWithGenerated(ids, SOURCE);
 		expect(merged.matched).toEqual(ids);
 		expect(merged.unknown).toEqual([]);
 		for (const model of merged.models) {
@@ -193,7 +193,7 @@ describe("mergeLiveWithGenerated", () => {
 		// NaN serves this model but models.dev provider nan does not list it, so
 		// without the manual-only catalog entry the live merge handed it
 		// UNKNOWN_MODEL_LIMITS and pi showed a 128K context for a 1M-token model.
-		const merged = mergeLiveWithGenerated(["mimo-v2.6-flash"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["mimo-v2.6-flash"], SOURCE);
 		expect(merged.matched).toEqual(["mimo-v2.6-flash"]);
 		expect(merged.unknown).toEqual([]);
 		const model = merged.models[0]!;
@@ -206,21 +206,21 @@ describe("mergeLiveWithGenerated", () => {
 
 describe("finish-reason compat (retryable truncation)", () => {
 	test("baseline models propagate supportsFinishReason: true so truncation is a retryable error", () => {
-		for (const model of baselineModels(SOURCE)) {
+		for (const model of nanBaselineModels(SOURCE)) {
 			expect(model.compat?.supportsFinishReason, model.id).toBe(true);
 		}
 	});
 
 	test("uncatalogued live ids also carry supportsFinishReason: true", () => {
 		// A model the catalog does not know yet must not silently stall either.
-		const merged = mergeLiveWithGenerated(["brand-new-model"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE);
 		expect(merged.models[0]!.compat?.supportsFinishReason).toBe(true);
 	});
 });
 
-describe("baselineModels", () => {
+describe("nanBaselineModels", () => {
 	test("returns the full generated catalog as pi-ai models", () => {
-		const models = baselineModels(SOURCE);
+		const models = nanBaselineModels(SOURCE);
 		expect(models.length).toBe(NAN_GENERATED_MODELS.length);
 		for (const model of models) {
 			// Issue #110: the four `-responses` twins ride pi-ai's openai-responses
@@ -233,7 +233,7 @@ describe("baselineModels", () => {
 	});
 
 	test("covers the founding community models with models.dev-sourced limits", () => {
-		const byId = new Map(baselineModels(SOURCE).map((model) => [model.id, model]));
+		const byId = new Map(nanBaselineModels(SOURCE).map((model) => [model.id, model]));
 		// Values pinned from models.dev provider "nan" (api.json): 2026-09-04 for
 		// qwen3.6 / gemma4 / deepseek-v4-flash; mimo-v2.6-flash joined models.dev
 		// on 2026-09-29 with exactly the limits the docs state.
@@ -272,9 +272,9 @@ describe("baselineModels", () => {
 	});
 });
 
-describe("fetchNanCompatibleModels", () => {
+describe("nanFetchNanCompatibleModels", () => {
 	test("success merges live ids with generated capabilities (partial catalog)", async () => {
-		const models = await fetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchNanCompatibleModels(SOURCE, {
 			fetchImpl: jsonFetch({ data: [{ id: "qwen3.6" }, { id: "glm5.3" }] }),
 		});
 		expect(models.length).toBe(2);
@@ -287,7 +287,7 @@ describe("fetchNanCompatibleModels", () => {
 	});
 
 	test("timeout falls back entirely to the generated catalog", async () => {
-		const models = await fetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchNanCompatibleModels(SOURCE, {
 			timeoutMs: 25,
 			fetchImpl: hangingFetch(),
 		});
@@ -295,14 +295,14 @@ describe("fetchNanCompatibleModels", () => {
 	});
 
 	test("auth error (401) falls back to the generated catalog", async () => {
-		const models = await fetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchNanCompatibleModels(SOURCE, {
 			fetchImpl: jsonFetch({ error: { message: "Authentication Error" } }, 401),
 		});
 		expect(models.length).toBe(NAN_GENERATED_MODELS.length);
 	});
 
 	test("empty live catalog falls back to the generated catalog", async () => {
-		const models = await fetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchNanCompatibleModels(SOURCE, {
 			fetchImpl: jsonFetch({ data: [] }),
 		});
 		expect(models.length).toBe(NAN_GENERATED_MODELS.length);

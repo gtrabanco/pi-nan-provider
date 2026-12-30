@@ -27,7 +27,7 @@ import {
 	type CacheAnomalySink,
 	cacheAnomalyFile,
 } from "pi-provider-core";
-import { createCacheAnomalyFileSink, defaultCacheAnomalyPath } from "../src/nan-sidecar.ts";
+import { createCacheAnomalyFileSink, defaultCacheAnomalyPath } from "pi-provider-core";
 const CACHE_ANOMALY_FILE = cacheAnomalyFile();
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 

@@ -33,6 +33,11 @@
  */
 
 import {
+	createAdmissionShadowFileSink,
+	createCacheAnomalyFileSink,
+	createHttpAttemptFileSink,
+	createResponseRayFileSink,
+	createServedSetComposer,
 	resolveOpenAICompletionsApi,
 	resolveOpenAIResponsesApi,
 	resolveReasoningBreakerThreshold,
@@ -42,6 +47,7 @@ import {
 	withContextOverflowClassification,
 	withHttpAttemptCapture,
 	withReasoningOnlyStreamGuard,
+	wrapApiForStrictSanitization,
 	type NanCompatibleProviderOptions,
 	type OpenAICompatibleProviderConfig,
 } from "pi-provider-core";
@@ -52,32 +58,19 @@ import { ensureNanCoreInstalled } from "./core-connection.ts";
 import { withMidConvoSystemGuard } from "./mid-convo-system.ts";
 import { NAN_IMAGE_API, nanBaselineImageModels, createProviderImagesApi } from "./images.ts";
 import {
-	baselineModels,
-	buildOverlayMap,
+	nanBaselineModels,
+	nanBuildOverlayMap,
 	DEFAULT_MODELS_TIMEOUT_MS,
 	isDedicatedModelId,
 	NAN_GENERATED_MODELS,
-	resolveCatalog,
+	nanResolveCatalog,
 	type CatalogSource,
 } from "./fetch-models.ts";
-import { createServedSetComposer, type ServedSetDeps } from "./served-set.ts";
-import { wrapNanApiForStrictSanitization } from "./nan-sanitizer.ts";
-import {
-	createAdmissionShadowFileSink,
-	createCacheAnomalyFileSink,
-	createHttpAttemptFileSink,
-	createResponseRayFileSink,
-} from "./nan-sidecar.ts";
 import { createMidConvoCollapseFileSink } from "./mid-convo-system.ts";
 
-export type { ServedSetDeps } from "./served-set.ts";
 export type { NanCompatibleProviderOptions, OpenAICompatibleProviderConfig } from "pi-provider-core";
-// `wrapApiForStrictSanitization` keeps its core shape and is re-exported with the
-// NaN dedicated-route repair the installed core still lacks (see
-// `src/nan-sanitizer.ts` for the two proven defects and their fix).
-export { modelToolDropOptions } from "pi-provider-core";
-export { wrapNanApiForStrictSanitization as wrapApiForStrictSanitization } from "./nan-sanitizer.ts";
-export { createServedSetComposer } from "./served-set.ts";
+export { modelToolDropOptions, wrapApiForStrictSanitization } from "pi-provider-core";
+export { createServedSetComposer, type ServedSetDeps } from "pi-provider-core";
 
 /** The streaming chain for one chat api: core layers, vendor mid-convo slot. */
 async function composeNanChain(
@@ -90,7 +83,7 @@ async function composeNanChain(
 	// then fall back to the profile's agent-dir sidecars.
 	const opts = isObject(options) ? (options satisfies NanCompatibleProviderOptions) : undefined;
 	const sinks = (opts ?? {}) as Partial<NanCompatibleProviderOptions>;
-	const sanitized = wrapNanApiForStrictSanitization(apiFactory());
+	const sanitized = wrapApiForStrictSanitization(apiFactory());
 	// Issue #73: resolve the breaker threshold once per provider build
 	// (env → persisted → default) and scope the guard to this provider id.
 	const threshold = await resolveReasoningBreakerThreshold(REASONING_ONLY_BREAKER_THRESHOLD);
@@ -126,7 +119,7 @@ export async function createNanCompatibleProvider(
 	const responsesChain = await composeNanChain(resolveOpenAIResponsesApi, config, options);
 
 	const imageModels = nanBaselineImageModels(source);
-	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
+	const overlayMap = nanBuildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
 
 	// Last successful live /models result, shared between fetchModels (writes)
 	// and filterModels (reads). When set it is authoritative for what your key
@@ -149,13 +142,13 @@ export async function createNanCompatibleProvider(
 		name: config.name,
 		baseUrl: config.baseUrl,
 		auth: { apiKey: envApiKeyAuth(`${config.name} API key`, [...config.envVars]) },
-		models: [...baselineModels(source), ...imageModels],
+		models: [...nanBaselineModels(source), ...imageModels],
 		images: {
 			[NAN_IMAGE_API]: createProviderImagesApi({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }),
 		},
 		fetchModels: async (context) => {
 			const credential = context.credential;
-			const resolved = await resolveCatalog(source, {
+			const resolved = await nanResolveCatalog(source, {
 				apiKey: credential?.type === "api_key" ? credential.key : undefined,
 				timeoutMs: options.timeoutMs ?? DEFAULT_MODELS_TIMEOUT_MS,
 				fetchImpl: options.fetchImpl,

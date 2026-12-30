@@ -28,13 +28,14 @@ import {
 import { ADMISSION_MODES, DEFAULT_ADMISSION_MODE, stateFile, type AdmissionMode } from "pi-provider-core";
 // Stable NaN env name (profile envPrefix "NAN"); literal so module load needs no profile.
 const NAN_ADMISSION_MODE_ENV = "NAN_ADMISSION_MODE";
-import { readNanGpuShellBlocked, writeNanGpuShellBlocked } from "./nan-sidecar.ts";
 import {
 	FEEDBACK_MODEL_INHERIT,
 	readAdmissionModeSetting,
 	readFeedbackModelSetting,
+	readGpuShellBlocked,
 	readState,
 	writeAdmissionModeSetting,
+	writeGpuShellBlocked,
 	writeFeedbackModelSetting,
 } from "pi-provider-core";
 
@@ -163,7 +164,7 @@ async function settingsStatusMessage(): Promise<string> {
 	const persisted = (await readState()).feedbackModel;
 	const source = typeof persisted === "string" && persisted.trim() !== "" ? "persisted" : "default";
 	const admission = await effectiveAdmissionMode();
-	const shellBlocked = await readNanGpuShellBlocked();
+	const shellBlocked = await readGpuShellBlocked();
 	return [
 		"NaN provider settings:",
 		`  feedbackModel: ${value} (${source})${value === FEEDBACK_MODEL_INHERIT ? " — uses the session model" : ""}`,
@@ -258,7 +259,7 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 					);
 					return;
 				}
-				await writeNanGpuShellBlocked(blocked);
+				await writeGpuShellBlocked(blocked);
 				ctx.ui.notify(
 					blocked
 						? `nanGpuShell set to blocked and persisted in <agentDir>/${stateFile()}. Shell \`nan gpu\` invocations are rejected while blocked.`

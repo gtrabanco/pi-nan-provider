@@ -31,7 +31,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { isRetryableAssistantError, normalizeContext } from "@earendil-works/pi-ai";
-import { baselineModels, mergeLiveWithGenerated } from "../src/fetch-models.ts";
+import { nanBaselineModels, nanMergeLiveWithGenerated } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
@@ -99,19 +99,19 @@ function assertRetryableTruncation(terminal: TerminalEvent): void {
 
 describe("issue #2 — a truncated NaN stream is a retryable error, never a silent stall", () => {
 	test("end-to-end (generated catalog model): missing finish_reason becomes stopReason 'error' + retry", async () => {
-		const model = baselineModels(SOURCE).find((candidate) => candidate.id === "glm5.3-flash");
+		const model = nanBaselineModels(SOURCE).find((candidate) => candidate.id === "glm5.3-flash");
 		expect(model).toBeDefined();
 		assertRetryableTruncation(await runTruncatedStream(model!));
 	});
 
 	test("end-to-end (uncatalogued placeholder model): the placeholder also errors + retries", async () => {
-		const placeholder = mergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0];
+		const placeholder = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0];
 		expect(placeholder).toBeDefined();
 		assertRetryableTruncation(await runTruncatedStream(placeholder!));
 	});
 
 	test("catalog contract: every generated model declares supportsFinishReason true", () => {
-		const models = baselineModels(SOURCE);
+		const models = nanBaselineModels(SOURCE);
 		expect(models.length).toBeGreaterThan(0);
 		for (const model of models) {
 			expect(model.compat?.supportsFinishReason, model.id).toBe(true);
@@ -119,20 +119,20 @@ describe("issue #2 — a truncated NaN stream is a retryable error, never a sile
 	});
 
 	test("catalog contract: the uncatalogued placeholder declares supportsFinishReason true", () => {
-		const placeholder = mergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
+		const placeholder = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
 		expect(placeholder.compat?.supportsFinishReason).toBe(true);
 	});
 });
 
 describe("issue #2 — the streaming-usage declaration matches the sanitizer", () => {
 	test("catalog contract: every generated model declares supportsUsageInStreaming true (stream_options is forwarded)", () => {
-		for (const model of baselineModels(SOURCE)) {
+		for (const model of nanBaselineModels(SOURCE)) {
 			expect(model.compat?.supportsUsageInStreaming, model.id).toBe(true);
 		}
 	});
 
 	test("catalog contract: the uncatalogued placeholder declares supportsUsageInStreaming true", () => {
-		const placeholder = mergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
+		const placeholder = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
 		expect(placeholder.compat?.supportsUsageInStreaming).toBe(true);
 	});
 
@@ -144,7 +144,7 @@ describe("issue #2 — the streaming-usage declaration matches the sanitizer", (
 		}) as unknown as typeof fetch;
 
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
-		const model = baselineModels(SOURCE).find((candidate) => candidate.id === "glm5.3-flash")!;
+		const model = nanBaselineModels(SOURCE).find((candidate) => candidate.id === "glm5.3-flash")!;
 		const stream = provider.stream(
 			model,
 			normalizeContext({

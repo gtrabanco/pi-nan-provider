@@ -35,11 +35,11 @@ import {
 	NON_CHAT_MODEL_IDS,
 	applyLiveCapabilities,
 	applyOverlay,
-	baselineModels,
-	buildOverlayMap,
+	nanBaselineModels,
+	nanBuildOverlayMap,
 	resetLiveCapabilities,
 	setLiveCapabilities,
-	toModel,
+	nanToModel,
 	type OverlayEntry,
 } from "../src/fetch-models.ts";
 import { nanBaselineImageModels } from "../src/images.ts";
@@ -56,15 +56,14 @@ const IMAGE_SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1"
 /** Served-model shape the composer touches; both chat and image entries fit. */
 type Served = Model<string> | ImageModel<string>;
 
+/** The two per-read controls the composer resolves; the non-chat table is installed. */
+type ComposeDeps = Pick<ServedSetDeps, "attributionEnabled" | "resolveMidConvoSetting">;
+
 const imageModels = nanBaselineImageModels(IMAGE_SOURCE);
-const overlayMap = buildOverlayMap(SOURCE, NAN_GENERATED_MODELS, imageModels);
+const overlayMap = nanBuildOverlayMap(SOURCE, NAN_GENERATED_MODELS, imageModels);
 
 /** Pre-change chain, kept verbatim as the reference implementation (S9). */
-function legacyCompose(
-	base: readonly Served[],
-	overlay: Map<string, OverlayEntry>,
-	deps: Required<ServedSetDeps>,
-): Served[] {
+function legacyCompose(base: readonly Served[], overlay: Map<string, OverlayEntry>, deps: ComposeDeps): Served[] {
 	const isStoredNonChatChatEntry = (m: Served): boolean =>
 		(m as { type?: string }).type !== "image" && NON_CHAT_MODEL_IDS[m.id] !== undefined;
 	const policy = <T extends { headers?: Record<string, string> }>(m: T): T =>
@@ -77,14 +76,14 @@ function legacyCompose(
 }
 
 /** Counts resolutions so "once per read" is observable, not assumed. */
-function countingDeps(overrides: Partial<Required<ServedSetDeps>> = {}): {
-	deps: Required<ServedSetDeps>;
+function countingDeps(overrides: Partial<ComposeDeps> = {}): {
+	deps: ComposeDeps;
 	attributionReads: () => number;
 	settingReads: () => number;
 } {
 	let attribution = 0;
 	let setting = 0;
-	const deps: Required<ServedSetDeps> = {
+	const deps: ComposeDeps = {
 		attributionEnabled: () => {
 			attribution += 1;
 			return overrides.attributionEnabled?.() ?? true;
@@ -128,7 +127,7 @@ function generatedEntry(id: string) {
 /** One entry of every kind the issue names, in a fixed order. */
 function mixedSet(): Served[] {
 	return [
-		toModel(generatedEntry("deepseek-v4-flash"), SOURCE), // catalog chat, freshly built
+		nanToModel(generatedEntry("deepseek-v4-flash"), SOURCE), // catalog chat, freshly built
 		staleChatEntry("glm5.3"), // stale stored chat, no cap data
 		staleChatEntry("deepseek-v4-flash", { contextWindow: 128_000, maxTokens: 4_096 }), // stale, same id as the fresh one
 		imageModels[0] as Served, // image entry
@@ -146,7 +145,7 @@ afterEach(() => {
 describe("issue #65 — resolution is once per read", () => {
 	test("the composer resolves the gate and the setting once for a 16-model set", () => {
 		const { deps, attributionReads, settingReads } = countingDeps();
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 		expect(base.length).toBeGreaterThan(1);
 
 		createServedSetComposer(overlayMap, deps)(base);
@@ -158,7 +157,7 @@ describe("issue #65 — resolution is once per read", () => {
 	test("two reads resolve twice, never more", () => {
 		const { deps, attributionReads, settingReads } = countingDeps();
 		const compose = createServedSetComposer(overlayMap, deps);
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 
 		compose(base);
 		compose(base);
@@ -169,7 +168,7 @@ describe("issue #65 — resolution is once per read", () => {
 
 	test("the pre-change chain resolved once per model (the regression this fixes)", () => {
 		const { deps, attributionReads, settingReads } = countingDeps();
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 
 		legacyCompose(base, overlayMap, deps);
 
@@ -184,7 +183,7 @@ describe("issue #65 — a healthy set is returned untouched", () => {
 	test("compose returns the exact input array and the same element objects", () => {
 		const { deps } = countingDeps();
 		const compose = createServedSetComposer(overlayMap, deps);
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 
 		const served = compose(base);
 
@@ -214,7 +213,7 @@ describe("issue #65 — a healthy set is returned untouched", () => {
 
 	test("a disabled gate or a set env is enough to leave the fast path", () => {
 		const off = countingDeps({ attributionEnabled: () => false }).deps;
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 
 		expect(createServedSetComposer(overlayMap, off)(base)).not.toBe(base);
 
@@ -272,7 +271,7 @@ describe("issue #65 — precedence keeps the strip last", () => {
 	test("a disabled gate strips the baked header from every served entry", () => {
 		const deps = countingDeps({ attributionEnabled: () => false }).deps;
 		const compose = createServedSetComposer(overlayMap, deps);
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 		expect(base.every((m) => (m as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER])).toBe(
 			true,
 		);
@@ -284,7 +283,7 @@ describe("issue #65 — precedence keeps the strip last", () => {
 	});
 
 	test("the kill-switch result survives the strip", () => {
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 		const compose = createServedSetComposer(
 			overlayMap,
 			countingDeps({ attributionEnabled: () => false, resolveMidConvoSetting: () => true }).deps,
@@ -301,7 +300,7 @@ describe("issue #65 — precedence keeps the strip last", () => {
 		// `glm5.3` is catalogued, so the overlay rebuilds it; the rebuild bakes a
 		// header only when the gate is on, which is exactly the case a strip that
 		// ran BEFORE the overlay would miss.
-		const baked = withProviderAttribution(toModel(generatedEntry("glm5.3"), SOURCE)) as Served;
+		const baked = withProviderAttribution(nanToModel(generatedEntry("glm5.3"), SOURCE)) as Served;
 
 		const served = applyOverlay(baked as never, overlayMap) as { headers?: Record<string, string> };
 		expect(served.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBeDefined();
@@ -320,7 +319,7 @@ describe("issue #65 — mid-session flips reach the next read", () => {
 			attributionEnabled: () => enabled,
 			resolveMidConvoSetting: () => undefined,
 		});
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 
 		expect(
 			(compose(base)[0] as { headers?: Record<string, string> }).headers?.[PROVIDER_ATTRIBUTION_HEADER],
@@ -343,7 +342,7 @@ describe("issue #65 — mid-session flips reach the next read", () => {
 			attributionEnabled: () => true,
 			resolveMidConvoSetting: () => setting,
 		});
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 		const compatOf = (models: readonly Served[]) => (models[0] as { compat?: Record<string, unknown> }).compat;
 
 		const catalog = compatOf(base);
@@ -361,7 +360,7 @@ describe("issue #65 — mid-session flips reach the next read", () => {
 
 	test("a live-caps change is applied on the next read", () => {
 		const compose = createServedSetComposer(overlayMap, countingDeps().deps);
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 		const catalogWindow = (base.find((m) => m.id === "deepseek-v4-flash") as Model<"openai-completions">).contextWindow;
 
 		setLiveCapabilities([{ id: "deepseek-v4-flash", contextWindow: 2_000_000, maxTokens: 400_000 }]);
@@ -376,7 +375,7 @@ describe("issue #65 — mid-session flips reach the next read", () => {
 
 	test("a second read after a caps change serves the same values", () => {
 		const compose = createServedSetComposer(overlayMap, countingDeps().deps);
-		const base = [...baselineModels(SOURCE)] as Served[];
+		const base = [...nanBaselineModels(SOURCE)] as Served[];
 
 		setLiveCapabilities([{ id: "glm5.3", contextWindow: 2_000_000 }]);
 		const first = compose(base);

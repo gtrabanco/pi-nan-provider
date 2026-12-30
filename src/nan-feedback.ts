@@ -27,8 +27,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { providerAttributionEnabled, providerAttributionHeaderValue, resolveValidatedBaseUrl } from "pi-provider-core";
-import { createBoundedJsonlSink } from "./nan-sidecar.ts";
+import {
+	createBoundedJsonlSink,
+	providerAttributionEnabled,
+	providerAttributionHeaderValue,
+	resolveValidatedBaseUrl,
+} from "pi-provider-core";
 import { PROVIDER_ATTRIBUTION_HEADER } from "./nan-attribution.ts";
 import type { DebugTurn, DebugFeedbackReporter, DebugFeedbackType } from "./debug-report.ts";
 

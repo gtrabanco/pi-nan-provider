@@ -45,7 +45,7 @@ import { normalizeContext, PI_AI_VERSION, type AssistantMessage, type Model } fr
 import { VERSION as PI_CODING_AGENT_VERSION } from "@earendil-works/pi-coding-agent";
 import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
-import { toModel } from "../src/fetch-models.ts";
+import { nanToModel } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
@@ -65,7 +65,7 @@ const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as 
 function modelFor(id: string): Model<"openai-completions"> {
 	const entry = NAN_GENERATED_MODELS.find((e) => e.id === id);
 	if (!entry) throw new Error(`generated catalog is missing model "${id}"`);
-	return toModel(entry, SOURCE);
+	return nanToModel(entry, SOURCE);
 }
 
 /** Mock NaN gateway: captures the request body and replays one short answer. */

@@ -727,10 +727,10 @@ describe("the manual facts layer and the shipped catalog agree (S6)", () => {
 	test("the catalog does not change what the provider registers", () => {
 		// Facts are a read-only projection; the registration path still derives
 		// its models from the generated catalog alone (issue #19 overlay intact).
-		const { baselineModels } = packageEntry as unknown as {
-			baselineModels?: unknown;
+		const { nanBaselineModels } = packageEntry as unknown as {
+			nanBaselineModels?: unknown;
 		};
-		expect(baselineModels).toBeUndefined();
+		expect(nanBaselineModels).toBeUndefined();
 		for (const id of CATALOG_IDS) {
 			expect(factsById[id]!.id).toBe(catalogById.get(id)!.id);
 		}

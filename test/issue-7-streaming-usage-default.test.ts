@@ -33,7 +33,7 @@
 import { describe, expect, test } from "bun:test";
 import { normalizeContext, type Model } from "@earendil-works/pi-ai";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
-import { baselineModels, mergeLiveWithGenerated } from "../src/fetch-models.ts";
+import { nanBaselineModels, nanMergeLiveWithGenerated } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
@@ -43,7 +43,7 @@ const SOURCE = { providerId: "nan", baseUrl: NAN_PROVIDER.baseUrl } as const;
 
 /** A stock catalog model, optionally with a user-style `models.json` override. */
 function modelFor(id: string, compat?: Model<"openai-completions">["compat"]): Model<"openai-completions"> {
-	const model = baselineModels(SOURCE).find((candidate) => candidate.id === id);
+	const model = nanBaselineModels(SOURCE).find((candidate) => candidate.id === id);
 	if (!model) throw new Error(`catalog model not found: ${id}`);
 	return compat ? { ...model, compat: { ...model.compat, ...compat } } : model;
 }
@@ -121,7 +121,7 @@ describe("issue #7 — chat models opt in to streaming usage by default", () => 
 	});
 
 	test("catalog contract: the uncatalogued live-model placeholder also declares it true", () => {
-		const placeholder = mergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
+		const placeholder = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
 		expect(placeholder.compat?.supportsUsageInStreaming).toBe(true);
 	});
 
@@ -154,7 +154,7 @@ describe("issue #7 — chat models opt in to streaming usage by default", () => 
 	});
 
 	test("an uncatalogued live chat model also reports real usage by default", async () => {
-		const placeholder = mergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
+		const placeholder = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
 		const gateway = usageGateway();
 		const final = await runTurn(placeholder, gateway);
 

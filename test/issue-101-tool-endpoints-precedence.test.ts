@@ -30,9 +30,9 @@ import {
 	applyLiveCapabilities,
 	chatCompletionsToolsFor,
 	listLiveModels,
-	mergeLiveWithGenerated,
+	nanMergeLiveWithGenerated,
 	resetLiveCapabilities,
-	resolveCatalog,
+	nanResolveCatalog,
 	setLiveCapabilities,
 	type LiveModelCapabilities,
 } from "../src/fetch-models.ts";
@@ -207,7 +207,7 @@ describe("issue #101 addendum — a chat model without `/v1/chat/completions` is
 	});
 
 	test("both the merge and the read-time overlay agree with the wire", async () => {
-		const merged = mergeLiveWithGenerated(
+		const merged = nanMergeLiveWithGenerated(
 			["gpt-6.1-terra", "deepseek-v4-pro"],
 			SOURCE,
 			NAN_GENERATED_MODELS,
@@ -313,7 +313,7 @@ describe("issue #101 addendum — a present wire value beats the catalog; a null
 		const caps = await listLiveModels({ baseUrl: SOURCE.baseUrl, fetchImpl: wireFetch() });
 		const row = caps!.find((model) => model.id === "glm5.3")!;
 		const overridden: LiveModelCapabilities = { ...row, supportsVision: true };
-		const merged = mergeLiveWithGenerated(["glm5.3"], SOURCE, NAN_GENERATED_MODELS, [overridden]);
+		const merged = nanMergeLiveWithGenerated(["glm5.3"], SOURCE, NAN_GENERATED_MODELS, [overridden]);
 		const served = merged.models[0]!;
 		expect(served.input).toEqual(["text", "image"]);
 		expect(served.thinkingLevelMap?.xhigh).toBe(
@@ -364,7 +364,7 @@ describe("issue #101 addendum — the facts carry the wire's measured cells", ()
 	});
 
 	test("the resolved catalog serves the 21 chat ids, the four issue-#110 twins, and no non-chat row", async () => {
-		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
+		const resolved = await nanResolveCatalog(SOURCE, { fetchImpl: wireFetch() });
 		// 21 wire chat rows + the four twins whose base ids are live (issue #110).
 		expect(resolved.models).toHaveLength(25);
 		expect(resolved.nonChatIds).toHaveLength(7);

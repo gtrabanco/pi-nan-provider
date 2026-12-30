@@ -32,7 +32,7 @@
 import { describe, expect, test } from "bun:test";
 import { normalizeContext, type AssistantMessage, type Model } from "@earendil-works/pi-ai";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
-import { toModel } from "../src/fetch-models.ts";
+import { nanToModel } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
@@ -44,7 +44,7 @@ const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as 
 function modelFor(id: string): Model<"openai-completions"> {
 	const entry = NAN_GENERATED_MODELS.find((e) => e.id === id);
 	if (!entry) throw new Error(`generated catalog is missing model "${id}"`);
-	return toModel(entry, SOURCE);
+	return nanToModel(entry, SOURCE);
 }
 
 const FINAL_USAGE_CHUNK = (usage: Json): string =>

@@ -68,6 +68,6 @@
 	},
 	"homepage": "https://github.com/gtrabanco/pi-nan-provider#readme",
 	"dependencies": {
-		"pi-provider-core": "1.12.1"
+		"pi-provider-core": "1.12.2"
 	}
 }

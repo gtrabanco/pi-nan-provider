@@ -24,14 +24,14 @@
 import { describe, expect, test } from "bun:test";
 import { transformMessages } from "@earendil-works/pi-ai/api/transform-messages";
 import { normalizeContext } from "@earendil-works/pi-ai";
-import { baselineModels } from "../src/fetch-models.ts";
+import { nanBaselineModels } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
 const SOURCE = { providerId: "nan", baseUrl: NAN_PROVIDER.baseUrl } as const;
 
-function modelFor(id: string): ReturnType<typeof baselineModels>[number] {
-	const model = baselineModels(SOURCE).find((candidate) => candidate.id === id);
+function modelFor(id: string): ReturnType<typeof nanBaselineModels>[number] {
+	const model = nanBaselineModels(SOURCE).find((candidate) => candidate.id === id);
 	if (!model) throw new Error(`catalog model not found: ${id}`);
 	return model;
 }

@@ -23,7 +23,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Model } from "@earendil-works/pi-ai";
 import { configureProviderAttribution } from "pi-provider-core";
-import { baselineModels, resetLiveCapabilities, setLiveCapabilities } from "../src/fetch-models.ts";
+import { nanBaselineModels, resetLiveCapabilities, setLiveCapabilities } from "../src/fetch-models.ts";
 import { MID_CONVO_SYSTEM_ENV } from "../src/mid-convo-system.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
@@ -55,7 +55,7 @@ describe("issue #65 correction — a provider built after a caps fetch serves th
 		// The caps set describes glm5.3 only: every other id keeps the snapshot,
 		// on this tree and on the base tree alike.
 		const deepseek = models.find((model) => model.id === "deepseek-v4-flash") as Model<"openai-completions">;
-		const snapshot = baselineModels(SOURCE).find((model) => model.id === "deepseek-v4-flash")!;
+		const snapshot = nanBaselineModels(SOURCE).find((model) => model.id === "deepseek-v4-flash")!;
 		expect(deepseek.contextWindow).toBe(snapshot.contextWindow);
 		expect(deepseek.maxTokens).toBe(snapshot.maxTokens);
 	});

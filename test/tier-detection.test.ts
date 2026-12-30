@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
-import { baselineModels, type CatalogSource } from "../src/fetch-models.ts";
+import { nanBaselineModels, type CatalogSource } from "../src/fetch-models.ts";
 
 const SOURCE: CatalogSource = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" };
 
@@ -50,7 +50,7 @@ describe("tier detection (filterModels driven by live /models)", () => {
 
 	test("a fresh provider with no live data filters nothing", async () => {
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
-		const available = provider.filterModels!(baselineModels(SOURCE), undefined);
+		const available = provider.filterModels!(nanBaselineModels(SOURCE), undefined);
 		expect(available.length).toBe(NAN_GENERATED_MODELS.length);
 	});
 });

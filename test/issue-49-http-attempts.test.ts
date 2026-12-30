@@ -29,7 +29,7 @@ import {
 	type HttpAttemptSink,
 	httpAttemptsFile,
 } from "pi-provider-core";
-import { HTTP_ATTEMPTS_MAX_LINES, createHttpAttemptFileSink } from "../src/nan-sidecar.ts";
+import { HTTP_ATTEMPTS_MAX_LINES, createHttpAttemptFileSink } from "pi-provider-core";
 const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 

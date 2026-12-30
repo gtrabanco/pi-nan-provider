@@ -16,12 +16,15 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { formatThousands, isObject } from "pi-provider-core";
-import { sidecarCompactionPlan } from "../src/nan-sidecar.ts";
+import {
+	createHttpAttemptFileSink,
+	createResponseRayFileSink,
+	formatThousands,
+	isObject,
+	sidecarCompactionPlan,
+} from "pi-provider-core";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 import { formatCount } from "../src/usage.ts";
-import { createResponseRayFileSink } from "../src/nan-sidecar.ts";
-import { createHttpAttemptFileSink } from "../src/nan-sidecar.ts";
 import { createMidConvoCollapseFileSink } from "../src/mid-convo-system.ts";
 
 const SRC = new URL("../src/", import.meta.url);
@@ -39,12 +42,11 @@ const SEPARATOR_PATTERN = "(?=(\\d{3})+(?!\\d))";
 
 describe("issue #68 — one bounded sink, three delegating creators", () => {
 	test("the bounded write machinery lives upstream in pi-provider-core", () => {
-		// #138: the local writer is retired; the only remaining declaration is the
-		// vendor sync seam (issue #77 row-on-disk timing, `nan-sidecar.ts`), which
-		// uses the core's compaction plan arithmetic.
+		// #138 r18 (1.12.2): the core owns the whole bounded writer; no src/
+		// module declares it any more.
 		expect(existsSync(new URL("jsonl-sink.ts", SRC))).toBe(false);
 		const owners = countAcross("export function createBoundedJsonlSink");
-		expect(owners.map((o) => o.name)).toEqual(["nan-sidecar.ts"]);
+		expect(owners).toEqual([]);
 		expect(typeof sidecarCompactionPlan).toBe("function");
 	});
 
@@ -133,7 +135,7 @@ describe("issue #138 — the sanitizer now lives upstream in pi-provider-core", 
 		expect(existsSync(new URL("openai-compat-sanitizer.ts", SRC))).toBe(false);
 		// No src/ module re-declares the sanitizer body or imports the retired path.
 		const redeclarations = countAcross("function sanitizeOpenAICompatPayload(");
-		expect(redeclarations.filter((m) => m.name !== "nan-sanitizer.ts")).toEqual([]);
+		expect(redeclarations).toEqual([]);
 		const importers = countAcross('from "./openai-compat-sanitizer.ts"');
 		expect(importers).toEqual([]);
 	});

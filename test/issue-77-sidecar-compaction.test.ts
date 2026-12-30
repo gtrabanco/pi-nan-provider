@@ -20,9 +20,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sidecarCompactionPlan } from "../src/nan-sidecar.ts";
-import { createHttpAttemptFileSink } from "../src/nan-sidecar.ts";
-import { createResponseRayFileSink } from "../src/nan-sidecar.ts";
+import { createHttpAttemptFileSink, createResponseRayFileSink, sidecarCompactionPlan } from "pi-provider-core";
 import { createMidConvoCollapseFileSink } from "../src/mid-convo-system.ts";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 

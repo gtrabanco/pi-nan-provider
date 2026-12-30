@@ -40,10 +40,14 @@ import {
 	httpAttemptsFile,
 	stateFile,
 } from "pi-provider-core";
-import { createAdmissionShadowFileSink } from "../src/nan-sidecar.ts";
 const ADMISSION_SHADOW_FILE = admissionShadowFile();
-import { readHttpAttempts, withHttpAttemptCapture, type HttpAttemptRecord } from "pi-provider-core";
-import { createHttpAttemptFileSink } from "../src/nan-sidecar.ts";
+import {
+	createAdmissionShadowFileSink,
+	createHttpAttemptFileSink,
+	readHttpAttempts,
+	withHttpAttemptCapture,
+	type HttpAttemptRecord,
+} from "pi-provider-core";
 const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import { readAdmissionModeSetting } from "pi-provider-core";
 const NAN_STATE_FILE = stateFile();

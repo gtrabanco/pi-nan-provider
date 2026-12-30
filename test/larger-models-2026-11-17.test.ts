@@ -20,7 +20,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { clampThinkingLevel, getSupportedThinkingLevels, normalizeContext, type Model } from "@earendil-works/pi-ai";
-import { mergeLiveWithGenerated, toModel } from "../src/fetch-models.ts";
+import { nanMergeLiveWithGenerated, nanToModel } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
@@ -60,7 +60,7 @@ const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
 function modelFor(id: string): Model<"openai-completions"> {
 	const entry = byId.get(id);
 	if (!entry) throw new Error(`generated catalog is missing model "${id}"`);
-	return toModel(entry, SOURCE);
+	return nanToModel(entry, SOURCE);
 }
 
 /** Mock NaN gateway: captures the request body, replays a plain answer. */
@@ -416,7 +416,7 @@ describe("2026-11-17 — cost stays zero on every model", () => {
 
 describe("2026-11-17 — the live /models snapshot resolves to catalog capabilities", () => {
 	test("every chat id from the live list is catalogued (no placeholder fallback)", () => {
-		const merged = mergeLiveWithGenerated([...LIVE_CHAT_IDS, ...LIVE_NON_CHAT_IDS], SOURCE);
+		const merged = nanMergeLiveWithGenerated([...LIVE_CHAT_IDS, ...LIVE_NON_CHAT_IDS], SOURCE);
 
 		expect(merged.unknown).toEqual([]);
 		expect(merged.matched.sort()).toEqual([...LIVE_CHAT_IDS].sort());
@@ -431,7 +431,7 @@ describe("2026-11-17 — the live /models snapshot resolves to catalog capabilit
 	});
 
 	test("qwen4-max and hy4-flash do not fall back to the unknown-model placeholder", () => {
-		const merged = mergeLiveWithGenerated(["qwen4-max", "hy4-flash"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["qwen4-max", "hy4-flash"], SOURCE);
 		const qwen = merged.models.find((model) => model.id === "qwen4-max")!;
 		const hy = merged.models.find((model) => model.id === "hy4-flash")!;
 
@@ -447,7 +447,7 @@ describe("2026-11-17 — the live /models snapshot resolves to catalog capabilit
 		// The December 2026 manual-only entry: its live id must reach the real
 		// capabilities, or pi would compact around 100K of a 262,144 window and
 		// turn reasoning off for a model that reasons by default.
-		const merged = mergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE);
+		const merged = nanMergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE);
 		const model = merged.models.find((candidate) => candidate.id === "qwen4-35b-a3b")!;
 
 		expect(model.contextWindow).toBe(262_144);

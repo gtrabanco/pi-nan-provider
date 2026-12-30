@@ -20,7 +20,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { getSupportedThinkingLevels, normalizeContext, type Model } from "@earendil-works/pi-ai";
-import { mergeLiveWithGenerated, toModel } from "../src/fetch-models.ts";
+import { nanMergeLiveWithGenerated, nanToModel } from "../src/fetch-models.ts";
 import { NAN_MODEL_FACTS } from "../src/model-facts.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
@@ -60,7 +60,7 @@ function entryFor(id: string) {
 }
 
 function modelFor(id: string): Model<"openai-completions"> {
-	return toModel(entryFor(id), SOURCE);
+	return nanToModel(entryFor(id), SOURCE);
 }
 
 /** Mock NaN gateway: captures the request body, replays a plain answer. */
@@ -229,7 +229,7 @@ describe("issue #99 — the seven ids reach the catalog with their documented va
 
 describe("issue #99 — the snapshot agrees with the live endpoint (S12)", () => {
 	test("every live row resolves to a catalogued model and keeps the same limits", () => {
-		const merged = mergeLiveWithGenerated(
+		const merged = nanMergeLiveWithGenerated(
 			LIVE_ROWS.map((row) => row.id),
 			SOURCE,
 			NAN_GENERATED_MODELS,

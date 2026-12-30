@@ -392,3 +392,95 @@ coherence-review leg.
 `ddeaea3`; `docs` receipt `9fb7d6c`; branched from main `ddbdf35`; PR not opened — the
 coherence-review leg owns push/PR). Gates: `bun test` 1345 pass / 1 fail (only r15, blocked),
 `bun run typecheck` clean, `bun run fmt` clean, `unit-doc validate` ok, survivor paths untouched.
+
+## D-138-12 — pi-provider-core 1.12.2 adoption (issue #140): r15 lands, the repair seams delete themselves, rows 13/14 dissolve
+
+**Context.** The owner published `pi-provider-core@1.12.2` (issue #140, 2026-12-30; closes upstream
+#40, #41 and #43) and said to continue the sweep and close #140 from the PR. Measured 2026-12-30
+against the installed 1.12.2:
+
+- all 19 declared `fetch-models` exports now resolve at the runtime barrel
+  (`typeof core.mergeLiveWithGenerated === "function"`, `setLiveCapabilities`, `applyLiveCapabilities`,
+  `listLiveModels`, `NON_CHAT_MODES`, …);
+- the dedicated sanitizer pass composes after the strict patch and drops `tools`/`tool_choice`
+  (`sanitizeOpenAICompatPayload({dedicated:true})` drops `reasoning_effort`, `tools`, `tool_choice`,
+  an incompatible `response_format` and remote image URLs with `store`+`stream_options` present);
+- attribution: the opt-out resolves the profile env family (`NAN_NO_ATTRIBUTION` → bare alias →
+  `PI_CORE_NO_ATTRIBUTION`) and the header value drops the leading `@` — but it reads the **core's**
+  `package.json`, yielding `gtrabanco/pi-nan-provider@1.12.2`;
+- the four evidence sinks (`createHttpAttemptFileSink`, `createResponseRayFileSink`,
+  `createCacheAnomalyFileSink`, `createAdmissionShadowFileSink`) write synchronously before
+  `record()` returns; the mid-convo collapse sink still resolves its path asynchronously (a tick
+  later, verified: `existsSync` false right after `record()`);
+- `writeGpuShellBlocked` persists `nanGpuShellBlocked` and `readGpuShellBlocked` reads a raw vendor
+  write (verified on the settings file);
+- the mid-convo guard's lazy stream exposes `result()` (the #40 fix);
+- `createServedSetComposer(overlayMap)` composes with no catalog install and passes the #65 suite;
+- the two debug-report drifts of D-138-10 remain in 1.12.2 (6-key `byClass` with `size_limit`, README
+  `catalog generation metadata`), so the `src/debug-report.ts` seam stays.
+
+**Decision.**
+
+1. Bump `pi-provider-core` to `1.12.2` in `package.json` (devDependency + lockfile).
+2. **r15 lands.** `src/fetch-models.ts` 1294 → 331 lines: NaN data (`NAN_GENERATED_MODELS` re-export,
+   `NON_CHAT_MODEL_IDS` with provenance, `MEASURED_PINS`), NaN policy (`isDedicatedModelId`,
+   `responsesTwinBaseId`, `catalogToolPolicyPins`, `catalogToolPolicyNeverOnChatPins`,
+   `chatCompletionsToolPolicyFor` over core `chatCompletionsToolsFor`) and the core engine re-exports
+   (`listLiveModels`, `setLiveCapabilities`, `applyLiveCapabilities`, `applyOverlay`,
+   `isCatalogCurrent`, `buildGeneratedCatalogMap`, `generatedCatalogMap`, `generatedCatalogMeta`,
+   `measuredPinFor`, constants and types). The model-producing wrappers are named `nan*` —
+   `nanToModel`, `nanBaselineModels`, `nanMergeLiveWithGenerated`, `nanResolveCatalog`,
+   `nanFetchNanCompatibleModels`, `nanOverlayGeneratedCapabilities`, `nanBuildOverlayMap` — because
+   they re-apply the published attribution header: the core stamps its own package version
+   (`gtrabanco/pi-nan-provider@1.12.2`) where the contract is this package's version
+   (`gtrabanco/pi-nan-provider@1.11.0`, pinned by `test/attribution.test.ts`). The header is rewritten
+   in place (new `headers` object on the same model object) so the core's `markCatalogBuilt` tag
+   survives and the #65 read path keeps its same-array identity. The wrappers call
+   `ensureNanCoreInstalled()` (the D-138-02 pattern: the core reads the installed catalog access), so
+   a direct suite/consumer works without a manual install. The 31 suites importing the engine names
+   re-point to the `nan*` names (mechanical rename, no assertion weakened).
+3. **The vendor repair seams the 1.12.2 fixes obsoleted delete themselves** (new sweep rows r18/r19):
+   - `src/nan-sanitizer.ts` (144) deleted; `provider-factory.ts` imports/re-exports the core's
+     `wrapApiForStrictSanitization`; `test/issue-121-dedicated-models.test.ts` imports
+     `sanitizeOpenAICompatPayload` from `pi-provider-core`.
+   - `src/nan-sidecar.ts` (213) deleted; `provider-factory.ts` takes the four sinks from the core,
+     `nan-feedback.ts` takes the core's `createBoundedJsonlSink`, `feedback-command.ts` and
+     `gpu/shell-guard.ts` use the core's `readGpuShellBlocked`/`writeGpuShellBlocked`, the test
+     suites/fixture take the core's paths, sinks and max-lines constants.
+4. **Rows 13 and 14 dissolve** (the D-138-04/05 reasons are gone):
+   - `src/served-set.ts` (120) deleted; `provider-factory.ts` re-exports the core's
+     `createServedSetComposer`/`ServedSetDeps`; the #65 suite passes against the core composer with
+     a type-level adjustment only (`ComposeDeps = Pick<ServedSetDeps, "attributionEnabled" |
+"resolveMidConvoSetting">`).
+   - `src/mid-convo-system.ts` 315 → 86 lines: the core's guard, kill-switch, compat application and
+     repair predicate re-export from `pi-provider-core`; the vendor keeps the NaN vocabulary
+     (`NAN_MIDCONVO_SYSTEM`, `nan-mid-convo-system.jsonl`, max lines) and the synchronous collapse
+     sink (the core's `createMidConvoCollapseFileSink` resolves its path through an async function,
+     which would break the #77 row-on-disk timing; the vendor hands the core's
+     `createBoundedJsonlSink` a sync resolver so the compaction arithmetic stays the core's).
+5. `src/nan-attribution.ts` 104 → 71 lines: delegates the gate, opt-out, resolution and strip to the
+   core; keeps only the vendor header value (this package's `package.json` version),
+   `withProviderAttribution` over it and `PROVIDER_ATTRIBUTION_OPTOUT_ENV`.
+6. `src/images.ts` (161) and `src/debug-report.ts` (267) seams stay: images re-applies the vendor
+   attribution on the core baseline; debug-report repairs the two D-138-10 drifts the 1.12.2 core
+   still ships.
+7. **Size and AC1.** `wc -l src/*.ts` is 5,018 after this leg (6,722 before; 12,886 at base). The
+   AC1 band 3.5–4.0k is not attainable: the "never touched" survivor floor alone is 4,042 lines
+   (4,022 at base) and the vendor seam files (fetch-models 331, debug-report 267, images 161,
+   mid-convo 86, nan-attribution 71, debug-command 62 = 978) sit on top. The band was computed
+   treating rows 15–17 as fully deleted, but their NaN vendor surfaces stay by design. AC1 is re-cut
+   to the measured floor (≤5.1k, only the vendor layer; every retirement row r1–r19 green in the
+   sweep suite).
+8. **Upstream note.** `providerAttributionHeaderValue` in the core reads the core's own
+   `package.json` (`gtrabanco/pi-nan-provider@<core version>`), not the provider's version, so a
+   provider cannot delete its attribution seam yet. Recorded as the remaining #140 follow-up; the
+   vendor seam deletes itself when the core reads a provider-supplied version.
+9. **Changelog policy (owner instruction, 2026-12-30).** pi-provider-core changes that affect this
+   provider go into the changelog (changeset fragment) whenever they are an improvement, each
+   improvement mentioned once. P6 owns the fragment.
+
+**Evidence.** exports probe (19 names `typeof === "function"`), sanitizer probe (dedicated payload
+keys `[model, messages]`), attribution probe (header `gtrabanco/pi-nan-provider@1.12.2`, opt-out
+`NAN_NO_ATTRIBUTION` true), sink probe (sync exists true; mid-convo core sink false), settings probe
+(`nanGpuShellBlocked` written/read), sweep suite 19 pass / 0 fail (r1–r19), full `bun test` 1348
+pass / 0 fail / 89 files, `bun run typecheck` clean (136 files), `bun run fmt` exit 0.
