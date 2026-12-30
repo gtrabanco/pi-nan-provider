@@ -87,8 +87,8 @@ Requirements cut one per distinct ask, in the issue's order: the sweep itself (S
 | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------ |
 | `pi-provider-core` seams (defense chain, composer, catalog, debug, guards, loaders)                      | imported — every retired local row replaced by the core import         | P2–P5  |
 | `test/` suites for the migrated rows (`issue-8`, sanitizer pins, `issue-110`, `attribution`, `issue-65`) | linked — imports re-pointed to the core's modules, semantics unchanged | P2–P5  |
-| README EN/ES parity (engine adoption section)                                                            | updated — import-sweep note reflecting the final vendor layer          | P6     |
-| `.changesets/` fragment                                                                                  | linked — user-facing src deletion recorded for the release             | P6     |
+| README EN/ES parity (engine adoption section)                                                            | updated — import-sweep note reflecting the final vendor layer          | P6 ✓   |
+| `.changesets/` fragment                                                                                  | linked — user-facing src deletion recorded for the release             | P6 ✓   |
 
 ## Non-functional requirements
 
@@ -286,6 +286,8 @@ Note (execution reading, not an edit of the block): the `Tiers:` line is the cat
 - **E38** — 2026-12-30, `wc -l src/*.ts` — **5,018 lines** (record low: 12,886 base → 6,722 at r16/r17 → 5,018 now). Survivor floor measured 4,042 (4,022 at base) + vendor seams 978 → AC1 re-cut by D-138-12 (the 3.5–4.0k band was computed assuming rows 15–17 vendor surfaces deleted; they stay by design).
 - **D-138-12 / owner instruction** — pi-provider-core changes that affect this provider belong in the changelog (changeset fragment, P6) when they are an improvement, each improvement mentioned once.
 - **#140 close** — the PR body must carry both `Closes #138` and `Closes #140` (owner instruction, 2026-12-30).
+- **P6** — 2026-12-30 — **README EN/ES sync + the changeset fragment landed** (commit `8e74354`). Both mirrors gain the engine-sweep note in the `Provider core engine` / `Motor del proveedor` row (#138 finished the retirement #136 left open; what stays here is the NaN vendor layer only — catalog + measured pins, image table, quota table, the attribution-version wrappers and the NaN-only policy), and the last two prose references to deleted files are gone: the admission row no longer names `src/admission.ts`, the strict-sanitizer paragraph no longer names `src/openai-compat-sanitizer.ts` (both credit the engine and cite #138). The rest of both READMEs already read correctly after P3/P5. One fragment under `.changesets/` (`2026-12-30-refactor-d2e20243.md`, type `refactor`, issue 138) records the sweep and the pi-provider-core 1.12.2 improvements this provider gains — mentioned ONCE each per D-138-12: the dedicated-route sanitizer pass after the strict pass, the `NAN_NO_ATTRIBUTION` opt-out, the synchronous evidence sidecars (#77 row-on-disk), the `nanGpuShellBlocked` settings key, the pure served-set composer with its same-array fast path, the mid-convo guard `result()`, and the 19 declared `fetch-models` exports reaching the published barrel. `package.json` version untouched (`1.11.0`) — `bun run release` stamps.
+- **E39** — 2026-12-30, P6 checks: `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exit 0 (identical heading levels); `bun test test/issue-72-readme-heading-parity.test.ts test/repo-layout.test.ts` **8 pass / 0 fail**; full `bun test` **1348 pass / 0 fail / 89 files** (10.90 s wall under host contention, CPU user 5.5 s — host-limited, CI budget 5 s); `bun run typecheck` clean (136 files); `bun run fmt` exit 0 (3 files formatted, 326 unchanged); `wc -l src/*.ts` **5,018** (AC1 re-cut, unchanged by P6); `.changesets/` holds exactly ONE #138 fragment (`2026-12-30-refactor-d2e20243.md`) beside the pre-existing #136 one.
 
 ## Acceptance criteria
 
@@ -299,7 +301,7 @@ Cut from the issue's `## Criterio de done` (S5), one AC per observable outcome:
 
 ## Next
 
-P3, P4 and P5 are complete: every retirement row r1–r19 is green in `test/repo-layout-sweep.test.ts` (r15 landed and r13/r14 dissolved with the 1.12.2 adoption; r18/r19 guard the retired repair seams; D-138-12). `wc -l src/*.ts` is 5,018 (AC1 re-cut: the survivor floor alone is 4,042). Next: **P6** (README EN/ES sync with the engine-sweep note, one changeset fragment mentioning the pi-provider-core 1.12.2 improvements that affect this provider once each, and the recorded size result) → the coherence-review leg (push, PR with `Closes #138` and `Closes #140`, `/review-change` receipt at head, `relay check` PASS, `State: Complete`).
+P6 is complete (README EN/ES sync + the changeset fragment + the recorded size check; commit `8e74354`). Every phase P1–P6 is landed and every retirement row r1–r19 is green. The remaining duty is the **coherence-review leg**: push the branch, open the PR with `Closes #138` and `Closes #140`, post the `/review-change` receipt at the PR head, run `runner relay check 138-pi-provider-core-import-sweep` to PASS, then write `State: Complete`.
 
 ## References
 
