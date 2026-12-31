@@ -34,6 +34,9 @@ import { nanBaselineModels, nanMergeLiveWithGenerated } from "../src/fetch-model
 import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 type Json = Record<string, unknown>;
 

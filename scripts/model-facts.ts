@@ -462,6 +462,28 @@ export const MODEL_FACTS: ModelFactsDeclarations = {
 			structuredOutput: "live-models",
 		},
 	),
+	// The NaN structured decision model (issue #139): classifier, never a chat
+	// model; billing is the decision endpoint's credits/M input rate, output 0.
+	"qwen4-35b-a3b-decide": {
+		toolCalling: "none",
+		maxTokensSemantics: "unmeasured",
+		thinkingBudget: "unmeasured",
+		coldCeilingTokens: "unmeasured",
+		cacheMode: "unmeasured",
+		billingClass: "decision",
+		parallelToolCalls: "unmeasured",
+		structuredOutput: "unmeasured",
+		sources: {
+			toolCalling: "issue-139",
+			maxTokensSemantics: "none",
+			thinkingBudget: "none",
+			coldCeilingTokens: "none",
+			cacheMode: "none",
+			billingClass: "issue-139",
+			parallelToolCalls: "none",
+			structuredOutput: "none",
+		},
+	},
 	// The four /v1/responses twins (issue #110). Every carried cell comes from
 	// the twin's generated catalog entry — the same values as its base, because
 	// generation copies them (D-110-03) — so their provenance id is `catalog`

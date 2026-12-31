@@ -38,9 +38,11 @@ import {
 	createHttpAttemptFileSink,
 	createResponseRayFileSink,
 	createServedSetComposer,
+	DECIDER_API,
 	resolveOpenAICompletionsApi,
 	resolveOpenAIResponsesApi,
 	resolveReasoningBreakerThreshold,
+	resolveTypesafeSystemOneApi,
 	REASONING_ONLY_BREAKER_THRESHOLD,
 	withAdmissionLayer,
 	withCacheAnomalyCapture,
@@ -51,13 +53,14 @@ import {
 	type NanCompatibleProviderOptions,
 	type OpenAICompatibleProviderConfig,
 } from "pi-provider-core";
-import type { ProviderStreams } from "@earendil-works/pi-ai";
+import type { ProviderClassifier, ProviderStreams } from "@earendil-works/pi-ai";
 import { createProvider, envApiKeyAuth, type Provider } from "@earendil-works/pi-ai";
 import { isObject } from "pi-provider-core";
 import { ensureNanCoreInstalled } from "./core-connection.ts";
 import { withMidConvoSystemGuard } from "./mid-convo-system.ts";
 import { NAN_IMAGE_API, nanBaselineImageModels, createProviderImagesApi } from "./images.ts";
 import {
+	nanBaselineClassifierModels,
 	nanBaselineModels,
 	nanBuildOverlayMap,
 	DEFAULT_MODELS_TIMEOUT_MS,
@@ -120,6 +123,22 @@ export async function createNanCompatibleProvider(
 
 	const imageModels = nanBaselineImageModels(source);
 	const overlayMap = nanBuildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
+	// Issue #139: the classifier rows are converted by pi-provider-core's
+	// classifier catalog contract (`baselineClassifierModels`, DECIDER_API =
+	// "typesafe-system-one", compat imageInput images) and wired through the
+	// same classifier map the core factory uses. The resolver is the core's
+	// soft host-anchored loader; a build without the classifier factory keeps
+	// the models listed and simply has no classify implementation.
+	const classifierModels = nanBaselineClassifierModels(source);
+	let classifierApi: ProviderClassifier | undefined;
+	if (classifierModels.length > 0) {
+		try {
+			const factory = await resolveTypesafeSystemOneApi();
+			classifierApi = factory?.() as ProviderClassifier | undefined;
+		} catch {
+			classifierApi = undefined;
+		}
+	}
 
 	// Last successful live /models result, shared between fetchModels (writes)
 	// and filterModels (reads). When set it is authoritative for what your key
@@ -142,7 +161,8 @@ export async function createNanCompatibleProvider(
 		name: config.name,
 		baseUrl: config.baseUrl,
 		auth: { apiKey: envApiKeyAuth(`${config.name} API key`, [...config.envVars]) },
-		models: [...nanBaselineModels(source), ...imageModels],
+		models: [...nanBaselineModels(source), ...classifierModels, ...imageModels],
+		...(classifierApi ? { classifiers: { [DECIDER_API]: classifierApi } } : {}),
 		images: {
 			[NAN_IMAGE_API]: createProviderImagesApi({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }),
 		},

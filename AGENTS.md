@@ -48,8 +48,10 @@ clone. Code goes where the tool that runs it lives:
 
 `bench/` is the home of every harness: `bench/issue-69-sanitizer-single-pass/bench.ts`
 is the sanitizer before/after bench, `bench/issue-64-per-turn-serialization/bench.ts`
-the per-turn wrapper bench, and the `diff-probe.ts` / `probe.ts` files are the
-equivalence and loader receipts. They are ordinary TypeScript, so they typecheck
+the per-turn wrapper bench, the issue-#139 contract probe
+`bun bench/issue-139-decider-classifier/probe.ts` re-derives the classifier
+split contract from the shipped catalog (issue #143's standalone checkpoint), and
+the `diff-probe.ts` / `probe.ts` files are the equivalence and loader receipts. They are ordinary TypeScript, so they typecheck
 with the rest of the tree and cannot drift into a compile error nobody sees; they
 are not in `package.json` `files`, so nothing reaches a user's install. A unit
 doc may cite a harness path; the path must exist in the clone.
@@ -311,6 +313,7 @@ not guarantees — see `docs/api-facts/model-catalog-authority.md`).
 | Catalog authority order, live `/v1/models` capability rows, model roster/"larger models", `thinkingLevelMap`, cost=0, non-chat ids | [`model-catalog-authority.md`](docs/api-facts/model-catalog-authority.md)   |
 | GPT trio `/v1/responses` twins, tools-effort policy, reasoning `status` strip (#110/#112)                                          | [`gpt-responses-tools.md`](docs/api-facts/gpt-responses-tools.md)           |
 | `NAN_MODEL_FACTS` public surface                                                                                                   | [`model-facts-surface.md`](docs/api-facts/model-facts-surface.md)           |
+| NaN decision classifier `qwen4-35b-a3b-decide`, core classifier contract, `pi-nan-config.json`                                     | [`decision-classifier.md`](docs/api-facts/decision-classifier.md)           |
 | Sanitizer tool-call repair, minted-id collisions, measured perf (issues #52/#69/#89)                                               | [`sanitizer-history-repair.md`](docs/api-facts/sanitizer-history-repair.md) |
 | Native media tools #85/#88/#107 (TTS/STT/embed/rerank)                                                                             | [`media-tools.md`](docs/api-facts/media-tools.md)                           |
 | Reasoning-only stream limit, circuit breakers, responses terminal-event breaker                                                    | [`streaming-guards.md`](docs/api-facts/streaming-guards.md)                 |

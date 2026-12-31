@@ -29,11 +29,14 @@ import { ADMISSION_MODES, DEFAULT_ADMISSION_MODE, stateFile, type AdmissionMode 
 // Stable NaN env name (profile envPrefix "NAN"); literal so module load needs no profile.
 const NAN_ADMISSION_MODE_ENV = "NAN_ADMISSION_MODE";
 import {
+	configFileName,
 	FEEDBACK_MODEL_INHERIT,
+	loadQdiv0Config,
 	readAdmissionModeSetting,
 	readFeedbackModelSetting,
 	readGpuShellBlocked,
 	readState,
+	resolveRouterConfig,
 	writeAdmissionModeSetting,
 	writeGpuShellBlocked,
 	writeFeedbackModelSetting,
@@ -159,22 +162,43 @@ async function effectiveAdmissionMode(): Promise<{ mode: string; source: "env" |
 	return { mode: DEFAULT_ADMISSION_MODE, source: "default" };
 }
 
-async function settingsStatusMessage(): Promise<string> {
+export interface NanSettingsCommandOptions {
+	/** Workspace the core config search starts from; defaults to the process cwd. */
+	workspaceRoot?: string;
+	/** Injectable pi agent dir (tests); defaults to the host's agent dir. */
+	agentDir?: string;
+}
+
+async function settingsStatusMessage(options: NanSettingsCommandOptions): Promise<string> {
 	const value = await readFeedbackModelSetting();
 	const persisted = (await readState()).feedbackModel;
 	const source = typeof persisted === "string" && persisted.trim() !== "" ? "persisted" : "default";
 	const admission = await effectiveAdmissionMode();
 	const shellBlocked = await readGpuShellBlocked();
+	const agentDir = options.agentDir ?? getAgentDir();
+	// The core owns `pi-nan-config.json` (issue #139): its loader resolves the
+	// effective decider provider/model, router policy and `defaultModel` so the
+	// settings surface reports the same vocabulary the docs describe.
+	const loadedConfig = loadQdiv0Config(options.workspaceRoot ?? process.cwd(), agentDir);
+	const router = resolveRouterConfig(loadedConfig.config);
+	const defaultModel = loadedConfig.config?.defaultModel ?? "auto";
+	const decider = router.deciderModel
+		? `${router.deciderProvider}/${router.deciderModel}`
+		: router.deciderProvider === "auto"
+			? "auto (any available classifier, NaN's when configured)"
+			: router.deciderProvider;
+	const configSource = loadedConfig.path ?? `${configFileName()} (defaults; file not found)`;
 	return [
 		"NaN provider settings:",
 		`  feedbackModel: ${value} (${source})${value === FEEDBACK_MODEL_INHERIT ? " — uses the session model" : ""}`,
 		`  admission: ${admission.mode} (${admission.source}) — off | shadow | enforce`,
 		`  nanGpuShell: ${shellBlocked === true ? "blocked" : "allowed"} (${shellBlocked === undefined ? "default" : "persisted"}) — block | allow`,
+		`  decider: ${decider} (router policy ${router.policy}, defaultModel ${defaultModel}) — config file ${configSource}`,
 		`  ${SETTINGS_USAGE}`,
 	].join("\n");
 }
 
-export function registerNanSettingsCommand(pi: ExtensionAPI): void {
+export function registerNanSettingsCommand(pi: ExtensionAPI, options: NanSettingsCommandOptions = {}): void {
 	pi.registerCommand("nan-settings", {
 		description: "NaN provider settings persisted in nan-provider.json (feedbackModel, admission, nanGpuShell)",
 		getArgumentCompletions: (argumentPrefix: string) => {
@@ -213,12 +237,12 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
 			const tokens = args.trim().split(/\s+/).filter(Boolean);
 			if (tokens.length === 0 || tokens[0] === "status" || tokens[0] === "show" || tokens[0] === "help") {
-				ctx.ui.notify(await settingsStatusMessage(), "info");
+				ctx.ui.notify(await settingsStatusMessage(options), "info");
 				return;
 			}
 			if (tokens[0] === "admission") {
 				if (tokens.length === 1) {
-					ctx.ui.notify(await settingsStatusMessage(), "info");
+					ctx.ui.notify(await settingsStatusMessage(options), "info");
 					return;
 				}
 				if (tokens.length > 2) {
@@ -242,7 +266,7 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 			}
 			if (tokens[0] === "nanGpuShell") {
 				if (tokens.length === 1 || (tokens.length === 2 && tokens[1]!.toLowerCase() === "status")) {
-					ctx.ui.notify(await settingsStatusMessage(), "info");
+					ctx.ui.notify(await settingsStatusMessage(options), "info");
 					return;
 				}
 				if (tokens.length > 2) {
@@ -273,7 +297,7 @@ export function registerNanSettingsCommand(pi: ExtensionAPI): void {
 				return;
 			}
 			if (tokens.length === 1) {
-				ctx.ui.notify(await settingsStatusMessage(), "info");
+				ctx.ui.notify(await settingsStatusMessage(options), "info");
 				return;
 			}
 			if (tokens.length > 2) {

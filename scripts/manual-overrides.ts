@@ -29,6 +29,10 @@
  */
 
 export interface ManualModelOverride {
+	/** Catalog model type. Omitted/`"chat"` is an ordinary chat model; `"classifier"` is a decision model excluded from every chat surface and converted by pi-provider-core's `baselineClassifierModels`. */
+	type?: "chat" | "classifier";
+	/** Provider input limits forwarded verbatim to the generated entry (pi-ai classifier contract). */
+	inputLimits?: { images?: { maxPerRequest?: number } };
 	/** Display name. */
 	name?: string;
 	/** Whether the model reasons (pi shows thinking levels). */
@@ -738,8 +742,33 @@ export const MODEL_DETAIL_NOTES: Record<string, string> = {
  * - gpt-6.1-sol, gpt-6-astra: cannot stop reasoning (`none` is applied as
  *   `low`), same `max` → `xhigh` application.
  */
+/**
+ * NaN's structured decision model (issue #139): registered through
+ * pi-provider-core's classifier catalog contract, never as a chat model.
+ * Every value below traces to the issue's 2026-12-29 verification of
+ * https://nan.builders/openapi.json and the live GET /v1/models row
+ * (`mode: "decision"`, owned_by nan); docs https://nan.builders/docs/api
+ * checked 2026-12-29.
+ */
+const QWEN4_35B_A3B_DECIDE: ManualModelOverride = {
+	type: "classifier",
+	name: "Qwen4 35B A3B Decide",
+	input: ["text", "image"],
+	reasoning: false,
+	cost: { input: 12, output: 0, cacheRead: 1.2, cacheWrite: 0 },
+	contextWindow: 262_144,
+	maxTokens: 0,
+	inputLimits: { images: { maxPerRequest: 8 } },
+	note:
+		"qwen4-35b-a3b-decide is NaN's structured decision model, not a chat model: the live GET https://api.nan.builders/v1/models row publishes mode 'decision', owned_by 'nan' (checked 2026-12-29), and https://nan.builders/openapi.json defines DecisionRequest/SystemOneRequest (checked 2026-12-29; docs https://nan.builders/docs/api checked 2026-12-29); issue #139. " +
+		'Endpoints: POST /v1/decisions (OpenAI-Decisions-compatible { model, input, questions }, text-only input, 12 credits/M uncached input, 1.2 credits/M cached input, output 0, reports usage.input_tokens_details.cached_tokens) and POST /v1/systemone (Clef-compatible { model, state, questions }, model mandatory, up to 8 inline base64 images as images: ["data:image/...;base64,..."]); /v1/systemone usage has no input_tokens_details so all input tokens bill at 12 credits/M. ' +
+		"contextWindow 262,144 tokens (262K context); output_tokens is always 0, so maxTokens is 0 and output cost is 0. inputLimits.images.maxPerRequest is 8 (the /v1/systemone image cap). " +
+		"Registered through pi-provider-core@1.12.2's classifier catalog contract (GeneratedModelEntry type 'classifier' -> api typesafe-system-one against /v1/systemone with compat imageInput 'images' and inputLimits.images.maxPerRequest 8); never a chat model (NON_CHAT_MODEL_IDS row cites https://nan.builders/docs/api, checked 2026-12-29).",
+};
+
 export const MANUAL_OVERRIDES: Record<string, ManualModelOverride> = {
 	"qwen4-35b-a3b": QWEN4_35B_A3B,
+	"qwen4-35b-a3b-decide": QWEN4_35B_A3B_DECIDE,
 	...SEVEN_NEW_MODELS,
 	...RESPONSES_TWINS,
 	...LARGER_MODELS,

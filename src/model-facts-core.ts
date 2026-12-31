@@ -77,9 +77,14 @@ export const NAN_THINKING_BUDGET_VALUES: readonly NanThinkingBudget[] = ["honour
 export type NanCacheMode = "automatic" | "opt-in" | "unsupported" | "unmeasured";
 export const NAN_CACHE_MODE_VALUES: readonly NanCacheMode[] = ["automatic", "opt-in", "unsupported", "unmeasured"];
 
-/** How NaN bills the model: credits standard, credits faster (larger), or quota. */
-export type NanBillingClass = "quota-only" | "credit-standard" | "credit-larger";
-export const NAN_BILLING_CLASS_VALUES: readonly NanBillingClass[] = ["quota-only", "credit-standard", "credit-larger"];
+/** How NaN bills the model: credits standard, credits faster (larger), quota, or the decision endpoint's per-input-token rate. */
+export type NanBillingClass = "quota-only" | "credit-standard" | "credit-larger" | "decision";
+export const NAN_BILLING_CLASS_VALUES: readonly NanBillingClass[] = [
+	"quota-only",
+	"credit-standard",
+	"credit-larger",
+	"decision",
+];
 
 /** A tri-state capability fact: measured true, measured false, or not measured. */
 export type NanTriState = boolean | "unmeasured";
@@ -117,6 +122,8 @@ export const NAN_FACT_SOURCES = Object.freeze({
 		"issue #73 comment 2026-12-14, NaN support's answers relayed by the maintainer: null in supports_* means unmeasured, never unsupported; max_tokens_semantics visible_answer bounds only the visible answer, but qwen3.8-max's value was not measured by NaN themselves, so they direct treating it as total (the classic max_tokens field) — which our own 32/32 probe of 2026-12-11 supports",
 	"issue-110":
 		"issue #110 (socramreysa, 2026-12-15) and its comment 7746331303: live probes at api.nan.builders showing gpt-6.1-terra accepts function tools on /v1/chat/completions exactly at reasoning_effort none (200 with finish_reason tool_calls, streaming included) and 400 at low/medium/high/xhigh ('supports function tools on /v1/chat/completions only with reasoning_effort none'), gpt-6.1-sol / gpt-6-astra answering 400 to function tools on that route always; a local models.json provider riding pi-ai's openai-responses api against the same base URL and NAN_API_KEY then ran real pi sessions with tools + active reasoning on all four models (terra high, sol medium, astra medium, glm5.4 medium)",
+	"issue-139":
+		'issue #139 (2026-12-29): qwen4-35b-a3b-decide verified against https://nan.builders/openapi.json (DecisionRequest/SystemOneRequest schemas) and the live GET https://api.nan.builders/v1/models row { id: "qwen4-35b-a3b-decide", mode: "decision", owned_by: "nan" } — POST /v1/decisions (OpenAI-Decisions-compatible, text only, 12 credits/M uncached + 1.2 credits/M cached input, output 0) and POST /v1/systemone (Clef-compatible, model mandatory, up to 8 inline base64 images, all input at 12 credits/M), 262,144-token context, output_tokens always 0; docs https://nan.builders/docs/api checked 2026-12-29',
 	none: 'no source: the cell is the "unmeasured" sentinel or a field the catalog does not declare; the entry\'s notes explain why',
 } as const);
 

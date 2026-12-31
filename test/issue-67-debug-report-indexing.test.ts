@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #67
  * The `/nan-debug` cold path stops paying per-turn / per-row scans:
@@ -25,13 +26,12 @@ import {
 	findTerminalAttempt,
 	summarizeAttempts,
 } from "pi-provider-core";
-const CACHE_ANOMALY_FILE = cacheAnomalyFile();
 import { type HttpAttemptRecord, type HttpResponseRecord } from "pi-provider-core";
-const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
 
+const CACHE_ANOMALY_FILE = cacheAnomalyFile();
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 /**
  * The structural half of C1–C3 reads the source instead of timing it: the
  * issue's rule is "no per-turn `.find`, no per-row `.filter`", and a wall-clock

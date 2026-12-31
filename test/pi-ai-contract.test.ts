@@ -27,6 +27,9 @@ import { normalizeContext } from "@earendil-works/pi-ai";
 import { nanBaselineModels } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE = { providerId: "nan", baseUrl: NAN_PROVIDER.baseUrl } as const;
 

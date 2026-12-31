@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #73 (2026-12-17 addendum + scope correction)
  * "configurable reasoning-only circuit breaker threshold" and
@@ -22,7 +23,6 @@ import type {
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
 import { reasoningBreakerThresholdEnv, resolveReasoningBreakerThreshold, writeState } from "pi-provider-core";
-const NAN_REASONING_BREAKER_THRESHOLD_ENV = reasoningBreakerThresholdEnv();
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import {
@@ -30,10 +30,10 @@ import {
 	resetReasoningOnlyStreamBreaker,
 	withReasoningOnlyStreamGuard,
 } from "pi-provider-core";
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
 
+const NAN_REASONING_BREAKER_THRESHOLD_ENV = reasoningBreakerThresholdEnv();
 const MODEL_A = "mimo-v2.6-flash";
 const MODEL_B = "qwen3.6";
 const THRESHOLD_ENV = "NAN_REASONING_BREAKER_THRESHOLD";

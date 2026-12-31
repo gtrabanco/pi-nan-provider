@@ -82,9 +82,9 @@ describe("issue #32 — stale store non-chat ids are not registered as chat mode
 		expect(models.find((m) => m.id === "qwen3.6")).toBeDefined();
 	});
 
-	test("none of the seven NON_CHAT_MODEL_IDS survive a stale-store restore as chat models", async () => {
+	test("none of the eight NON_CHAT_MODEL_IDS survive a stale-store restore as chat models", async () => {
 		const nonChatIds = Object.keys(NON_CHAT_MODEL_IDS);
-		expect(nonChatIds.length).toBe(7);
+		expect(nonChatIds.length).toBe(8);
 
 		const provider = await createNanCompatibleProvider(NAN_PROVIDER);
 

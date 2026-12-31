@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #49, part B
  * The report side of the HTTP attempt tap: `turns.jsonl` gains the gateway
@@ -27,16 +28,16 @@ import {
 	writeDebugZip,
 } from "../src/debug-report.ts";
 import { type HttpAttemptRecord, type HttpResponseRecord, httpAttemptsFile } from "pi-provider-core";
-const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
+
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+const HOME_DIR = homedir();
 
 const NOW = new Date("2026-11-24T12:00:00.000Z");
 // The home-scrub contract keys on the running user's home directory, so the
 // fixture must derive its embedded path from it — a literal like
 // /home/agent only scrubs on machines whose home actually is /home/agent.
-const HOME_DIR = homedir();
 const HOME_EMBEDDED_PATH = join(HOME_DIR, "projects", "x");
 const CWD_SECRET = "/home/agent/projects/client-acme";
 const PROMPT_LITERAL = "PROMPT-SECRET-LITERAL";

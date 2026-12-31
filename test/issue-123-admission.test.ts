@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #123
  * In-process admission layer: exact sliding window per API-key fingerprint,
@@ -40,7 +41,6 @@ import {
 	httpAttemptsFile,
 	stateFile,
 } from "pi-provider-core";
-const ADMISSION_SHADOW_FILE = admissionShadowFile();
 import {
 	createAdmissionShadowFileSink,
 	createHttpAttemptFileSink,
@@ -48,17 +48,18 @@ import {
 	withHttpAttemptCapture,
 	type HttpAttemptRecord,
 } from "pi-provider-core";
-const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import { readAdmissionModeSetting } from "pi-provider-core";
-const NAN_STATE_FILE = stateFile();
 import { registerNanSettingsCommand } from "../src/feedback-command.ts";
 import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+const MODEL = { id: "deepseek-v4-flash", provider: "nan", api: "openai-completions" };
 
 ensureNanCoreInstalled();
 
-const MODEL = { id: "deepseek-v4-flash", provider: "nan", api: "openai-completions" };
+const ADMISSION_SHADOW_FILE = admissionShadowFile();
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+const NAN_STATE_FILE = stateFile();
 const NOW = new Date("2026-12-20T12:00:00.000Z");
 
 let scratchDirs: string[] = [];

@@ -177,9 +177,11 @@ function fail(message: string): never {
  * missing value is a build failure rather than a guess.
  */
 function buildEntry(modelId: string, override: ManualModelOverride): GeneratedModelEntry {
-	const missing = (["name", "reasoning", "input", "contextWindow", "maxTokens"] as const).filter(
-		(key) => override[key] === undefined,
-	);
+	const isClassifier = override.type === "classifier";
+	const required = (
+		isClassifier ? ["name", "input", "contextWindow"] : ["name", "reasoning", "input", "contextWindow", "maxTokens"]
+	) as readonly (keyof ManualModelOverride)[];
+	const missing = required.filter((key) => override[key] === undefined);
 	if (missing.length > 0) {
 		fail(
 			`MANUAL_OVERRIDES["${modelId}"] is missing ${missing.join(", ")} — the catalog has no other source, ` +
@@ -189,8 +191,11 @@ function buildEntry(modelId: string, override: ManualModelOverride): GeneratedMo
 	if (!override.note || override.note.trim().length === 0) {
 		fail(`MANUAL_OVERRIDES["${modelId}"] has no provenance note`);
 	}
-	if ((override.contextWindow ?? 0) <= 0 || (override.maxTokens ?? 0) <= 0) {
-		fail(`MANUAL_OVERRIDES["${modelId}"] declares a non-positive contextWindow/maxTokens`);
+	if ((override.contextWindow ?? 0) <= 0) {
+		fail(`MANUAL_OVERRIDES["${modelId}"] declares a non-positive contextWindow`);
+	}
+	if (!isClassifier && (override.maxTokens ?? 0) <= 0) {
+		fail(`MANUAL_OVERRIDES["${modelId}"] declares a non-positive maxTokens`);
 	}
 	const declaredInput = override.input ?? [];
 	if (declaredInput.length === 0 || !declaredInput.includes("text")) {
@@ -198,14 +203,19 @@ function buildEntry(modelId: string, override: ManualModelOverride): GeneratedMo
 	}
 
 	const detail = MODEL_DETAIL_NOTES[modelId];
+	const sharedNotes = isClassifier ? [] : [NAN_COMPAT_NOTE, NAN_COST_NOTE];
 	return {
 		id: modelId,
+		...(isClassifier ? { type: "classifier" as const } : {}),
 		name: override.name!,
-		reasoning: override.reasoning!,
+		reasoning: override.reasoning ?? false,
 		input: [...(override.input ?? ["text"])],
 		cost: override.cost ?? { ...NAN_CATALOG_COST },
 		contextWindow: override.contextWindow!,
-		maxTokens: override.maxTokens!,
+		maxTokens: override.maxTokens ?? 0,
+		...(override.inputLimits?.images !== undefined
+			? { inputLimits: { images: { ...override.inputLimits.images } } }
+			: {}),
 		...(override.reasoningEffortValues !== undefined
 			? { reasoningEffortValues: [...override.reasoningEffortValues] }
 			: {}),
@@ -217,8 +227,8 @@ function buildEntry(modelId: string, override: ManualModelOverride): GeneratedMo
 			: {}),
 		...(override.toolsNeverOnChat !== undefined ? { toolsNeverOnChat: override.toolsNeverOnChat } : {}),
 		...(override.twinBaseId !== undefined ? { twinBaseId: override.twinBaseId } : {}),
-		compat: buildCompat(override),
-		notes: [NAN_COMPAT_NOTE, NAN_COST_NOTE, ...(detail ? [`detail: "${modelId}" — ${detail}`] : []), override.note],
+		...(isClassifier ? {} : { compat: buildCompat(override) }),
+		notes: [...sharedNotes, ...(detail ? [`detail: "${modelId}" — ${detail}`] : []), override.note],
 	};
 }
 
@@ -233,7 +243,7 @@ async function main(): Promise<void> {
 			continue;
 		}
 		const nonChatReason = NON_CHAT_MODEL_IDS[modelId];
-		if (nonChatReason) {
+		if (nonChatReason && override.type !== "classifier") {
 			fail(
 				`MANUAL_OVERRIDES["${modelId}"] is classified as non-chat (${nonChatReason}) — a chat catalog entry cannot be an image/video/audio endpoint`,
 			);
@@ -253,6 +263,8 @@ async function main(): Promise<void> {
 	}
 
 	entries.sort((a, b) => a.id.localeCompare(b.id));
+	const chatEntries = entries.filter((entry) => entry.type !== "classifier");
+	const classifierEntries = entries.filter((entry) => entry.type === "classifier");
 
 	const entryIds = new Set(entries.map((entry) => entry.id));
 	const missingRequired = REQUIRED_MODEL_IDS.filter((id) => !entryIds.has(id));
@@ -310,7 +322,9 @@ async function main(): Promise<void> {
 
 import type { GeneratedModelEntry } from "../src/fetch-models.ts";
 
-export const NAN_GENERATED_MODELS: readonly GeneratedModelEntry[] = ${JSON.stringify(entries, null, "\t")};
+export const NAN_GENERATED_MODELS: readonly GeneratedModelEntry[] = ${JSON.stringify(chatEntries, null, "\t")};
+
+export const NAN_CLASSIFIER_MODELS: readonly GeneratedModelEntry[] = ${JSON.stringify(classifierEntries, null, "\t")};
 
 export const GENERATED_CATALOG_META = {
 	source: "${CATALOG_SOURCE}",
@@ -340,7 +354,9 @@ export const GENERATED_CATALOG_META = {
 	} else {
 		await Bun.write(outputPath, formatted);
 	}
-	console.log(`Wrote ${outputPath} (${entries.length} models: ${entries.map((e) => e.id).join(", ")})`);
+	console.log(
+		`Wrote ${outputPath} (${entries.length} models: ${chatEntries.length} chat, ${classifierEntries.length} classifier: ${entries.map((e) => e.id).join(", ")})`,
+	);
 	if (allNotes.length > 0) {
 		console.log("Notes recorded in the generated file:");
 		for (const note of allNotes) console.log(`  - ${note}`);

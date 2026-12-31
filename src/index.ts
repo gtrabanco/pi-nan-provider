@@ -44,7 +44,7 @@ import { nanRegisterDebugCommand } from "./debug-command.ts";
 import { registerNanFeedbackCommand, registerNanSettingsCommand } from "./feedback-command.ts";
 import { nanBaselineModels } from "./fetch-models.ts";
 import { PROVIDERS } from "./providers.ts";
-import { mediaToolsEnabled } from "pi-provider-core";
+import { mediaToolsEnabled, registerDeciderHooks } from "pi-provider-core";
 
 // The NaN env name is stable through the profile (`envPrefix: "NAN"`):
 // kept as a literal so a module that loads before the profile install still reads it.
@@ -167,6 +167,10 @@ export default async function nanProviderExtension(pi: ExtensionAPI): Promise<vo
 	await registerNativeMediaTools(pi);
 	await registerNativeGpuTools(pi);
 	registerFeedbackTool(pi);
+	// Core decider hooks (issue #139): tool_call prefilter + session_before_compact
+	// decision, resolved from the catalog classifier (`nan/qwen4-35b-a3b-decide`)
+	// and honouring the core `router.decider` / `router.policy` / `defaultModel` config.
+	registerDeciderHooks(pi);
 	registerNanGpuShellGuard(pi);
 	if (typeof pi.registerCommand === "function") {
 		registerNanMcpCommand(pi);

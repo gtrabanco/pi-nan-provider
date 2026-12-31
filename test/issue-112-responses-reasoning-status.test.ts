@@ -21,6 +21,9 @@
 import { describe, expect, test } from "bun:test";
 import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { wrapApiForStrictSanitization } from "../src/provider-factory.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 type Json = Record<string, unknown>;
 

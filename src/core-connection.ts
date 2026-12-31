@@ -22,7 +22,7 @@ import {
 	setImageModels,
 	type CoreProfile,
 } from "pi-provider-core";
-import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
+import { GENERATED_CATALOG_META, NAN_CLASSIFIER_MODELS, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { NAN_ASPECT_RATIO_SIZES, NAN_IMAGE_MODELS, NAN_IMAGE_SIZE_RULE } from "./images.ts";
 // The catalog access carries THIS package's own policy — the core's exports of
 // the same names are the wrappers that delegate back into the catalog access, so
@@ -79,7 +79,10 @@ export function installNanCore(): void {
 	activateProfile(NAN_PROFILE);
 
 	setCatalogAccess({
-		generatedModels: NAN_GENERATED_MODELS,
+		// The core reads one installed catalog: chat rows in `baselineModels` /
+		// `mergeLiveWithGenerated` / overlays, classifier rows (`type: "classifier"`)
+		// in `baselineClassifierModels` (issue #139).
+		generatedModels: [...NAN_GENERATED_MODELS, ...NAN_CLASSIFIER_MODELS],
 		nonChatModelIds: () => NON_CHAT_MODEL_IDS,
 		isDedicatedModelId,
 		responsesTwinBaseId,

@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #35, part A
  * "Persist cf-ray on cache-anomaly detection so a prompt-cache recurrence
@@ -28,10 +29,10 @@ import {
 	cacheAnomalyFile,
 } from "pi-provider-core";
 import { createCacheAnomalyFileSink, defaultCacheAnomalyPath } from "pi-provider-core";
-const CACHE_ANOMALY_FILE = cacheAnomalyFile();
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
+
+const CACHE_ANOMALY_FILE = cacheAnomalyFile();
 
 const NOW = new Date("2026-11-11T10:00:00.000Z");
 
