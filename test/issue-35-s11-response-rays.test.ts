@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #35 S11 (owner order 2026-11-18)
  * cf-ray of EVERY response: persistent sidecar + `turns.jsonl` join.
@@ -25,12 +26,11 @@ import {
 import { createCacheAnomalyFileSink } from "pi-provider-core";
 import { readResponseRays, type ResponseRayRecord, type ResponseRaySink } from "pi-provider-core";
 import { RESPONSE_RAYS_MAX_LINES, createResponseRayFileSink } from "pi-provider-core";
-const RESPONSE_RAYS_FILE = responseRaysFile();
 import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
 
+const RESPONSE_RAYS_FILE = responseRaysFile();
 const NOW = new Date("2026-11-11T10:00:00.000Z");
 
 let scratchDirs: string[] = [];

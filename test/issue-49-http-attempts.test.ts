@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #49, part A
  * Provider-level HTTP attempt tap: every attempt (including pi-ai's retries and
@@ -30,10 +31,10 @@ import {
 	httpAttemptsFile,
 } from "pi-provider-core";
 import { HTTP_ATTEMPTS_MAX_LINES, createHttpAttemptFileSink } from "pi-provider-core";
-const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
+
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 
 const NOW = new Date("2026-11-24T12:00:00.000Z");
 

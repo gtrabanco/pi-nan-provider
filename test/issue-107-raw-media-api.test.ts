@@ -38,6 +38,9 @@ import {
 	type NanRerankRawResponse,
 } from "../src/nan-tools.ts";
 import { nanEmbedRaw as rootEmbedRaw, nanRerankRaw as rootRerankRaw } from "../src/index.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 // ── infra ──────────────────────────────────────────────────────────────────
 

@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #103
  * `/nan-debug --report <turn-id|last>`: compose a content-free feedback report
@@ -23,7 +24,6 @@ import {
 	type HttpResponseRecord,
 	httpAttemptsFile,
 } from "pi-provider-core";
-const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import { nanRegisterDebugCommand } from "../src/debug-command.ts";
 import {
 	NAN_FEEDBACK_FILE,
@@ -34,10 +34,10 @@ import {
 	readFeedbackSends,
 	sendFeedback,
 } from "../src/nan-feedback.ts";
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
 
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 const NOW = new Date("2026-12-11T12:00:00.000Z");
 const PROMPT_LITERAL = "PROMPT-SECRET-LITERAL";
 const CWD_SECRET = "/home/agent/projects/client-acme";

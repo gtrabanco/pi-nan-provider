@@ -7,10 +7,11 @@ import type { Provider } from "@earendil-works/pi-ai";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import extension, { NAN_PROVIDER, PROVIDERS } from "../src/index.ts";
 import { stateFile, writeState } from "pi-provider-core";
-const NAN_STATE_FILE = stateFile();
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
+
+const NAN_STATE_FILE = stateFile();
 
 interface FakePiOptions {
 	rejectNativeProvider?: boolean;

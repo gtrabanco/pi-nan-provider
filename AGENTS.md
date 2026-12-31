@@ -48,8 +48,10 @@ clone. Code goes where the tool that runs it lives:
 
 `bench/` is the home of every harness: `bench/issue-69-sanitizer-single-pass/bench.ts`
 is the sanitizer before/after bench, `bench/issue-64-per-turn-serialization/bench.ts`
-the per-turn wrapper bench, and the `diff-probe.ts` / `probe.ts` files are the
-equivalence and loader receipts. They are ordinary TypeScript, so they typecheck
+the per-turn wrapper bench, the issue-#139 contract probe
+`bun bench/issue-139-decider-classifier/probe.ts` re-derives the classifier
+split contract from the shipped catalog (issue #143's standalone checkpoint), and
+the `diff-probe.ts` / `probe.ts` files are the equivalence and loader receipts. They are ordinary TypeScript, so they typecheck
 with the rest of the tree and cannot drift into a compile error nobody sees; they
 are not in `package.json` `files`, so nothing reaches a user's install. A unit
 doc may cite a harness path; the path must exist in the clone.

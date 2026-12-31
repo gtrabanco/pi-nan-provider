@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #119
  * `/nan-feedback`: deterministic flow over `POST /v1/feedback` (burst + 503
@@ -26,7 +27,6 @@ import {
 } from "../src/nan-feedback.ts";
 import { nanBuildDebugReport, type DebugTurn } from "../src/debug-report.ts";
 import { type HttpAttemptRecord, type HttpResponseRecord, httpAttemptsFile } from "pi-provider-core";
-const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
 import {
 	DEFAULT_FEEDBACK_MODEL,
 	FEEDBACK_MODEL_INHERIT,
@@ -44,12 +44,12 @@ import {
 import { registerNanFeedbackCommand, registerNanSettingsCommand } from "../src/feedback-command.ts";
 import { nanFeedbackTool } from "../src/nan-tool-defs.ts";
 import { readFeedbackModelSetting, readState, stateFile, writeFeedbackModelSetting } from "pi-provider-core";
-const NAN_STATE_FILE = stateFile();
 import { nanMediaTools } from "../src/nan-tool-defs.ts";
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
 
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+const NAN_STATE_FILE = stateFile();
 const NOW = new Date("2026-12-18T12:00:00.000Z");
 const PROMPT_LITERAL = "PROMPT-SECRET-119";
 const RESPONSE_LITERAL = "COMPLETION-SECRET-119";

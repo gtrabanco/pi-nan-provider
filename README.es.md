@@ -690,9 +690,9 @@ NAN_MODEL_FACTS_META.sources["docs"]; // URL + fecha de comprobación
 - **Fila del clasificador de decisiones.** `NAN_MODEL_FACTS["qwen4-35b-a3b-decide"]`
   (issue [#139](https://github.com/gtrabanco/pi-nan-provider/issues/139)) es la
   única fila no-chat: `billingClass: "decision"`, coste 12/0/1,2/0, contexto
-  262.144, entrada texto+imagen, y su nota de procedencia nombra `/v1/decisions`
-  - `/v1/systemone` y la comprobación del 2026-12-29. Las otras 25 entradas son
-    los modelos de chat facturados de arriba.
+  262.144, entrada texto+imagen, y su nota de procedencia nombra `/v1/decisions` +
+  `/v1/systemone` y la comprobación del 2026-12-29. Las otras 25 entradas son
+  los modelos de chat facturados de arriba.
 - **Techo de prompt frío.** `coldCeilingTokens` es `"unmeasured"` en todas las
   entradas: la única medición es de extremo a extremo, así que viaja aparte como
   `NAN_ENDPOINT_FACTS.coldCacheCeilingTokens` (200.000 tokens, medido el

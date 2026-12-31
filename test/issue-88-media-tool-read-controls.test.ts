@@ -37,6 +37,9 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { nanRequest, nanStt, nanTts } from "../src/nan-tools.ts";
 import { nanMediaTools } from "../src/nan-tool-defs.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 // ── infra ──────────────────────────────────────────────────────────────────
 

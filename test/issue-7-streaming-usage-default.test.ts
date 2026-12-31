@@ -36,6 +36,9 @@ import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.
 import { nanBaselineModels, nanMergeLiveWithGenerated } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 type Json = Record<string, unknown>;
 

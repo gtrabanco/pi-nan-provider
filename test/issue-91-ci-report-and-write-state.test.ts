@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * Issue #91 — CI registry-report transport + atomic state writes.
  *
@@ -16,10 +17,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readState, stateFile, writeState } from "pi-provider-core";
-const NAN_STATE_FILE = stateFile();
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
+
+const NAN_STATE_FILE = stateFile();
 
 let agentDir: string;
 let previousAgentDir: string | undefined;

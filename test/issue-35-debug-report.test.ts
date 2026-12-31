@@ -1,3 +1,4 @@
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 /**
  * ACCEPTANCE TESTS — issue #35, part B
  * The deterministic `/nan-debug` collector: redacted report shapes, window
@@ -22,10 +23,10 @@ import {
 	writeDebugZip,
 } from "../src/debug-report.ts";
 import { CACHE_ANOMALY_KIND, type CacheAnomalyRecord, cacheAnomalyFile } from "pi-provider-core";
-const CACHE_ANOMALY_FILE = cacheAnomalyFile();
-import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
 ensureNanCoreInstalled();
+
+const CACHE_ANOMALY_FILE = cacheAnomalyFile();
 
 const NOW = new Date("2026-11-11T12:00:00.000Z");
 let scratchDirs: string[] = [];
