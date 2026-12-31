@@ -41,7 +41,7 @@
  * aliases subpaths and the whole extension fails to load.
  */
 
-import type { ImageModel, Model } from "@earendil-works/pi-ai";
+import type { ClassifierApi, ClassifierModel, ImageModel, Model } from "@earendil-works/pi-ai";
 import {
 	DEDICATED_MODEL_PREFIX,
 	DEFAULT_MODELS_TIMEOUT_MS,
@@ -50,6 +50,7 @@ import {
 	UNKNOWN_MODEL_LIMITS,
 	applyLiveCapabilities,
 	applyOverlay,
+	baselineClassifierModels as coreBaselineClassifierModels,
 	baselineModels as coreBaselineModels,
 	buildGeneratedCatalogMap,
 	buildOverlayMap as coreBuildOverlayMap,
@@ -78,7 +79,7 @@ import {
 	type OverlayEntry,
 	type ResolvedCatalog,
 } from "pi-provider-core";
-import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
+import { NAN_CLASSIFIER_MODELS, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { ensureNanCoreInstalled } from "./core-connection.ts";
 import {
 	PROVIDER_ATTRIBUTION_HEADER,
@@ -86,7 +87,7 @@ import {
 	providerAttributionHeaderValue,
 } from "./nan-attribution.ts";
 
-export { NAN_GENERATED_MODELS };
+export { NAN_CLASSIFIER_MODELS, NAN_GENERATED_MODELS };
 export {
 	DEDICATED_MODEL_PREFIX,
 	DEFAULT_MODELS_TIMEOUT_MS,
@@ -145,6 +146,8 @@ export const NON_CHAT_MODEL_IDS: Readonly<Record<string, string>> = {
 		"image-generation model (text→image; output modality image) documented in https://nan.builders/docs/models and https://nan.builders/openapi.json (checked 2026-09-29) — not a chat model, out of the static chat catalog (models.dev reports limit.output 0)",
 	"minimax-h3":
 		'video-generation model (output modality video): listed by the live GET https://api.nan.builders/v1/models with owned_by "nan" (checked 2026-11-10) next to flux-2-klein and qwen-image-2.1, and models.dev (vercel/minimax/minimax-h3, "MiniMax H3", https://models.dev/api.json, checked 2026-11-10) reports output video — not a chat model',
+	"qwen4-35b-a3b-decide":
+		'decision model: live GET https://api.nan.builders/v1/models row { id: "qwen4-35b-a3b-decide", mode: "decision", owned_by: "nan" } (checked 2026-12-29) and https://nan.builders/docs/api (checked 2026-12-29) — structured decisions via /v1/decisions and /v1/systemone, never a chat model (issue #139)',
 } as const;
 
 /**
@@ -277,6 +280,22 @@ export function nanToModel(entry: GeneratedModelEntry, source: CatalogSource): M
 export function nanBaselineModels(source: CatalogSource): Model<"openai-completions">[] {
 	ensureNanCoreInstalled();
 	return coreBaselineModels(source).map((model) => withVendorAttribution(model));
+}
+
+/**
+ * The generated classifier rows as pi-ai ClassifierModels through the core's
+ * classifier catalog contract (issue #139): `baselineClassifierModels` owns
+ * the generated entry -> ClassifierModel conversion (api `typesafe-system-one`,
+ * `compat: { imageInput: "images", sendImageOptInHeader: false }`, inputLimits
+ * forwarded) and this vendor wrapper re-applies the published attribution
+ * header after the core builds each model.
+ */
+export function nanBaselineClassifierModels(
+	source: CatalogSource,
+	generated?: readonly GeneratedModelEntry[],
+): ClassifierModel<ClassifierApi>[] {
+	ensureNanCoreInstalled();
+	return coreBaselineClassifierModels(source, generated).map((model) => withVendorAttribution(model));
 }
 
 export function nanMergeLiveWithGenerated(

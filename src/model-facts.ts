@@ -18,7 +18,7 @@
  * not per-model by measurement, so it ships as `NAN_ENDPOINT_FACTS` instead.
  */
 
-import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
+import { GENERATED_CATALOG_META, NAN_CLASSIFIER_MODELS, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
 import { MODEL_FACTS } from "../scripts/model-facts.ts";
 import {
@@ -50,7 +50,12 @@ const BUILD_META: ModelFactsBuildMeta = {
  * ```
  */
 export const NAN_MODEL_FACTS: Readonly<Record<string, NanModelFacts>> = freezeModelFacts(
-	buildModelFacts(NAN_GENERATED_MODELS, MODEL_FACTS, overrideFieldKeys(MANUAL_OVERRIDES), BUILD_META),
+	buildModelFacts(
+		[...NAN_GENERATED_MODELS, ...NAN_CLASSIFIER_MODELS],
+		MODEL_FACTS,
+		overrideFieldKeys(MANUAL_OVERRIDES),
+		BUILD_META,
+	),
 );
 
 /**

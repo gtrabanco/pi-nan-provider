@@ -40,7 +40,7 @@ describe("NON_CHAT_MODEL_IDS export", () => {
 		}
 	});
 
-	test("NON_CHAT_MODEL_IDS contains exactly the seven non-chat ids", () => {
+	test("NON_CHAT_MODEL_IDS contains exactly the eight non-chat ids", () => {
 		const expected = new Set([
 			"qwen3-embedding",
 			"rerank",
@@ -49,10 +49,11 @@ describe("NON_CHAT_MODEL_IDS export", () => {
 			"flux-2-klein",
 			"qwen-image-2.1",
 			"minimax-h3",
+			"qwen4-35b-a3b-decide",
 		]);
 		const actual = new Set(Object.keys(NON_CHAT_MODEL_IDS));
 		expect(actual).toEqual(expected);
-		expect(Object.keys(NON_CHAT_MODEL_IDS).length).toBe(7);
+		expect(Object.keys(NON_CHAT_MODEL_IDS).length).toBe(8);
 	});
 });
 
@@ -77,6 +78,7 @@ describe("nanMergeLiveWithGenerated — non-chat ids", () => {
 			"flux-2-klein",
 			"qwen-image-2.1",
 			"minimax-h3",
+			"qwen4-35b-a3b-decide",
 			"brand-new-model",
 		];
 		const merged = nanMergeLiveWithGenerated(liveIds, SOURCE);
@@ -85,7 +87,7 @@ describe("nanMergeLiveWithGenerated — non-chat ids", () => {
 		expect(merged.matched).toEqual(["qwen3.6"]);
 		// Non-catalogued chat ids go to unknown.
 		expect(merged.unknown).toEqual(["brand-new-model"]);
-		// nonChat gets the seven non-chat ids in live order.
+		// nonChat gets the eight non-chat ids in live order.
 		expect(merged.nonChat).toEqual([
 			"kokoro",
 			"whisper",
@@ -94,6 +96,7 @@ describe("nanMergeLiveWithGenerated — non-chat ids", () => {
 			"flux-2-klein",
 			"qwen-image-2.1",
 			"minimax-h3",
+			"qwen4-35b-a3b-decide",
 		]);
 		// models: only the chat models.
 		const modelIds = merged.models.map((m) => m.id);
@@ -124,6 +127,7 @@ describe("nanResolveCatalog — non-chat ids", () => {
 				{ id: "flux-2-klein" },
 				{ id: "qwen-image-2.1" },
 				{ id: "minimax-h3" },
+				{ id: "qwen4-35b-a3b-decide" },
 				{ id: "brand-new-model" },
 			],
 		};
@@ -138,7 +142,7 @@ describe("nanResolveCatalog — non-chat ids", () => {
 		expect(modelIds).toContain("qwen3.6");
 		expect(modelIds).toContain("brand-new-model");
 
-		// nonChatIds must be the seven non-chat ids.
+		// nonChatIds must be the eight non-chat ids.
 		expect(catalog.nonChatIds).toEqual([
 			"kokoro",
 			"whisper",
@@ -147,6 +151,7 @@ describe("nanResolveCatalog — non-chat ids", () => {
 			"flux-2-klein",
 			"qwen-image-2.1",
 			"minimax-h3",
+			"qwen4-35b-a3b-decide",
 		]);
 
 		// liveIds is the FULL live set, including non-chat ids (authoritative list).

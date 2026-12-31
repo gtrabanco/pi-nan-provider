@@ -13,9 +13,10 @@
 
 import { describe, expect, test } from "bun:test";
 import { DETAILED_MODELS, MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
-import { GENERATED_CATALOG_META, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
+import { GENERATED_CATALOG_META, NAN_CLASSIFIER_MODELS, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
+const allById = new Map([...NAN_GENERATED_MODELS, ...NAN_CLASSIFIER_MODELS].map((entry) => [entry.id, entry]));
 
 describe("manual overrides in the generated catalog", () => {
 	test("catalog matches the served NaN chat models (docs/models 2026-11-17 + 2026-12-04 + 2026-12-11)", () => {
@@ -296,7 +297,7 @@ describe("manual overrides in the generated catalog", () => {
 
 	test("every declared override lands on the generated entry and carries its provenance note", () => {
 		for (const [modelId, override] of Object.entries(MANUAL_OVERRIDES)) {
-			const entry = byId.get(modelId);
+			const entry = allById.get(modelId);
 			expect(entry, `generated catalog is missing overridden model "${modelId}"`).toBeDefined();
 			const { note, ...fields } = override;
 			for (const [field, value] of Object.entries(fields)) {

@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
+import { NAN_CLASSIFIER_MODELS, NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
 import { MODEL_FACTS } from "../scripts/model-facts.ts";
 import { NAN_ENDPOINT_FACTS, NAN_FACT_SOURCES, NAN_MODEL_FACTS, NAN_MODEL_FACTS_META } from "../src/model-facts.ts";
@@ -42,8 +42,11 @@ const ENTRY_KEYS = [
 	"toolCalling",
 ].sort();
 
-/** Model ids the catalog ships, and only those, are facts. */
+/** Chat model ids the catalog ships, and only those, are chat facts. */
 const CATALOG_IDS = NAN_GENERATED_MODELS.map((entry) => entry.id).sort();
+/** Issue #139 adds the one classifier fact row beside the chat catalog. */
+const CLASSIFIER_IDS = NAN_CLASSIFIER_MODELS.map((entry) => entry.id).sort();
+const ALL_FACT_IDS = [...CATALOG_IDS, ...CLASSIFIER_IDS].sort();
 
 interface ExpectedFacts {
 	toolCalling: NanModelFacts["toolCalling"];
@@ -179,6 +182,14 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 		billingClass: "credit-standard",
 		structuredOutput: true,
 	},
+	"qwen4-35b-a3b-decide": {
+		toolCalling: "none",
+		maxTokensSemantics: "unmeasured",
+		thinkingBudget: "unmeasured",
+		cacheMode: "unmeasured",
+		billingClass: "decision",
+		structuredOutput: "unmeasured",
+	},
 	"qwen4-max": {
 		toolCalling: "openai-tools",
 		maxTokensSemantics: "bounds-total",
@@ -286,7 +297,7 @@ const EXPECTED: Readonly<Record<string, ExpectedFacts>> = {
 };
 
 const factsById = NAN_MODEL_FACTS as Readonly<Record<string, NanModelFacts>>;
-const catalogById = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
+const catalogById = new Map([...NAN_GENERATED_MODELS, ...NAN_CLASSIFIER_MODELS].map((entry) => [entry.id, entry]));
 
 /** Run a mutation attempt, tolerating both strict-mode throws and silent no-ops. */
 function attempt(mutation: () => void): void {
@@ -305,20 +316,26 @@ describe("public export (S19, S20)", () => {
 		expect(entry.NAN_ENDPOINT_FACTS).toBe(NAN_ENDPOINT_FACTS);
 	});
 
-	test("one entry per billed chat model, keyed by id, no non-chat id", () => {
-		expect(Object.keys(NAN_MODEL_FACTS).sort()).toEqual(CATALOG_IDS);
+	test("one entry per billed chat model plus the classifier row, keyed by id", () => {
+		expect(Object.keys(NAN_MODEL_FACTS).sort()).toEqual(ALL_FACT_IDS);
 		expect(CATALOG_IDS).toHaveLength(25); // 21 chat models + the four issue-#110 responses twins
+		expect(CLASSIFIER_IDS).toEqual(["qwen4-35b-a3b-decide"]);
 		for (const id of CATALOG_IDS) {
 			expect(NON_CHAT_MODEL_IDS[id], `${id} must stay out of the chat facts`).toBeUndefined();
 			expect(factsById[id]!.id).toBe(id);
 		}
+		for (const id of CLASSIFIER_IDS) {
+			expect(NON_CHAT_MODEL_IDS[id], `${id} is a non-chat classifier`).toBeDefined();
+			expect(factsById[id]!.id).toBe(id);
+		}
 		for (const id of Object.keys(NON_CHAT_MODEL_IDS)) {
+			if (CLASSIFIER_IDS.includes(id)) continue;
 			expect(factsById[id], `${id} is a non-chat endpoint`).toBeUndefined();
 		}
 	});
 
 	test("the entry key set is pinned: facts only, no policy and no pi Model plumbing", () => {
-		for (const id of CATALOG_IDS) {
+		for (const id of ALL_FACT_IDS) {
 			expect(Object.keys(factsById[id]!).sort(), `${id} key set`).toEqual(ENTRY_KEYS);
 			for (const forbidden of ["api", "baseUrl", "provider", "type", "rateLimit", "concurrency", "price"]) {
 				expect(Object.hasOwn(factsById[id]!, forbidden), `${id} must not carry ${forbidden}`).toBe(false);
@@ -327,14 +344,14 @@ describe("public export (S19, S20)", () => {
 	});
 
 	test("the catalog is serializable exactly as read (no undefined cells)", () => {
-		for (const id of CATALOG_IDS) {
+		for (const id of ALL_FACT_IDS) {
 			expect(JSON.parse(JSON.stringify(factsById[id]!))).toEqual(factsById[id]);
 		}
 	});
 });
 
 describe("carried cells mirror the generated catalog (S7, S8, S9)", () => {
-	for (const id of CATALOG_IDS) {
+	for (const id of ALL_FACT_IDS) {
 		test(`${id} carries the catalog's own capability values`, () => {
 			const entry = catalogById.get(id)!;
 			const facts = factsById[id]!;
@@ -345,7 +362,7 @@ describe("carried cells mirror the generated catalog (S7, S8, S9)", () => {
 			expect(facts.reasoning).toBe(entry.reasoning);
 			expect(facts.reasoningEffortValues).toEqual(entry.reasoningEffortValues ?? []);
 			expect(facts.thinkingLevelMap).toEqual(entry.thinkingLevelMap ?? {});
-			expect(facts.compat).toEqual(entry.compat!);
+			expect(facts.compat).toEqual(entry.compat ?? {});
 			expect(facts.name).toBe(entry.name);
 		});
 	}
@@ -432,7 +449,7 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 		}
 	});
 
-	test("billingClass covers exactly the twelve larger models the docs label", () => {
+	test("billingClass covers exactly the larger models the docs label and the decision classifier", () => {
 		const larger = CATALOG_IDS.filter((id) => factsById[id]!.billingClass === "credit-larger");
 		expect(larger).toEqual(
 			[
@@ -455,12 +472,13 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 			].sort(),
 		);
 		expect(CATALOG_IDS.filter((id) => factsById[id]!.billingClass === "quota-only")).toEqual([]);
+		expect(ALL_FACT_IDS.filter((id) => factsById[id]!.billingClass === "decision")).toEqual(["qwen4-35b-a3b-decide"]);
 	});
 });
 
 describe("cold-prompt ceiling (S13, S22, owner option A)", () => {
 	test("no model claims a per-model cold ceiling", () => {
-		for (const id of CATALOG_IDS) {
+		for (const id of ALL_FACT_IDS) {
 			expect(factsById[id]!.coldCeilingTokens, `${id} coldCeilingTokens`).toBe("unmeasured");
 		}
 	});
@@ -476,7 +494,7 @@ describe("cold-prompt ceiling (S13, S22, owner option A)", () => {
 
 describe("provenance per cell (S5)", () => {
 	test("every cell carries a source id from the closed set, and only cells do", () => {
-		for (const id of CATALOG_IDS) {
+		for (const id of ALL_FACT_IDS) {
 			const provenance = factsById[id]!.provenance;
 			expect(Object.keys(provenance).sort(), `${id} provenance keys`).toEqual([...FACT_CELLS].sort());
 			for (const cell of FACT_CELLS) {
@@ -503,7 +521,7 @@ describe("provenance per cell (S5)", () => {
 	});
 
 	test('an unmeasured new-fact cell is sourced as "none", never as a document', () => {
-		for (const id of CATALOG_IDS) {
+		for (const id of ALL_FACT_IDS) {
 			const facts = factsById[id]!;
 			for (const cell of FACT_CELLS) {
 				const value = facts[cell];
@@ -552,7 +570,7 @@ describe("provenance per cell (S5)", () => {
 	test("the meta exposes the citation table a consumer needs to resolve a cell", () => {
 		expect(NAN_MODEL_FACTS_META.sources).toBe(NAN_FACT_SOURCES);
 		expect(NAN_MODEL_FACTS_META.source).toBe("scripts/manual-overrides.ts");
-		expect(NAN_MODEL_FACTS_META.modelCount).toBe(CATALOG_IDS.length);
+		expect(NAN_MODEL_FACTS_META.modelCount).toBe(ALL_FACT_IDS.length);
 		expect(NAN_MODEL_FACTS_META.fetchedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 	});
 
@@ -566,7 +584,7 @@ describe("one frozen record (S20)", () => {
 	test("the record, every entry and every nested cell are frozen", () => {
 		expect(Object.isFrozen(NAN_MODEL_FACTS)).toBe(true);
 		expect(Object.isFrozen(NAN_MODEL_FACTS_META)).toBe(true);
-		for (const id of CATALOG_IDS) {
+		for (const id of ALL_FACT_IDS) {
 			const facts = factsById[id]!;
 			expect(Object.isFrozen(facts), `${id} entry`).toBe(true);
 			for (const nested of [
@@ -711,12 +729,12 @@ describe("build-time guards: no cell without provenance (S5)", () => {
 
 describe("the manual facts layer and the shipped catalog agree (S6)", () => {
 	test("every catalog id is declared, and nothing else is", () => {
-		expect(Object.keys(MODEL_FACTS).sort()).toEqual(CATALOG_IDS);
+		expect(Object.keys(MODEL_FACTS).sort()).toEqual(ALL_FACT_IDS);
 	});
 
 	test("rebuilding from the shipped catalog is deterministic and needs no fetch", () => {
 		const rebuilt = buildModelFacts(
-			NAN_GENERATED_MODELS,
+			[...NAN_GENERATED_MODELS, ...NAN_CLASSIFIER_MODELS],
 			MODEL_FACTS,
 			overrideFieldKeys(MANUAL_OVERRIDES),
 			NAN_MODEL_FACTS_META,
