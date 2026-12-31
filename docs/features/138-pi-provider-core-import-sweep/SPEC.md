@@ -225,12 +225,8 @@ Note (execution reading, not an edit of the block): the `Tiers:` line is the cat
 
 ## Findings
 
-| id  | S# / file:line                                                   | axis          | severity | impact   | class  | route |
-| --- | ---------------------------------------------------------------- | ------------- | -------- | -------- | ------ | ----- |
-| F1  | bench/issue-69-sanitizer-single-pass/bench.ts:48                 | review-code   | WARNING  | blocking | source | fold  |
-| F2  | bench/issue-68-shared-helpers/diff-probe.ts:29                   | review-code   | WARNING  | blocking | source | fold  |
-| F3  | bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs:143 | review-code   | WARNING  | blocking | source | fold  |
-| F4  | bench/issue-64-per-turn-serialization/bench.ts:133               | review-verify | WARNING  | blocking | source | fold  |
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
 
 ## Log
 
@@ -335,6 +331,13 @@ REVIEW-VERDICT: FAIL
 - **Report-note N2** (report-only, proposal): extend `test/repo-layout.test.ts` (or the sweep suite) to execute the guidance-cited `bench/` harnesses — or at least statically assert their imports resolve — so a future `src/` retirement cannot leave `bench/` un-re-pointed again (this review's gap class). Trigger: the next deletion touching a module a harness reads.
 - **Refuted R2-1** (`dependency-advisory-pass` ws CRITICAL / minimatch WARNING): neither package is added or updated by this diff — `bun.lock` moves only `pi-provider-core` 1.12.1 → 1.12.2 (+ its `marked` dep tree). Pre-existing baseline advisories, report-only per the baseline-advisory rule.
 - **Refuted R2-2** (isolated verify candidate "gate receipt contradicts the SPEC's tooling absence"): the flagged `.agentic-workflow/gate/gate-receipt.json` was produced by this review leg's own probe (2026-12-30T19:17Z) against a `scripts/local-gate.ts` that exists at neither base nor head; it is untracked toolstate, not a change artifact.
+
+**R1 fold (leg 11, 2026-12-31, commit `7283795`) — the four bench findings are closed; the fix-now rows left `## Findings` for these F-lines.**
+
+- **F1** — bench/issue-69-sanitizer-single-pass · fold `7283795` in `bench/issue-69-sanitizer-single-pass/bench.ts` — the shipped-side default stopped pointing at the retired `src/` sanitizer: it now reads `pi-provider-core`'s `sanitizeOpenAICompatPayload` through the installed dist-bun barrel; `diff-probe.ts` re-verified byte-identical across 4152 cases (38 curated × 4 option sets + 4000 fuzz) and `bench.ts` re-ran green with its real-work self-checks passing (`bun bench/issue-69-sanitizer-single-pass/bench.ts --rounds 4` exit 0).
+- **F2** — bench/issue-68-shared-helpers/diff-probe.ts · fold `7283795` in `bench/issue-68-shared-helpers/diff-probe.ts` — imports re-pointed core-first (`pi-provider-core` barrel for the sinks, the sanitizer, the attribution wrappers and the factory wrap; `src/usage.ts` and the vendor debug-report/mid-convo seams retained) and the NaN core install runs at setup before any profile read; the probe runs green (`bun bench/issue-68-shared-helpers/diff-probe.ts` exit 0, 18,109-byte JSON blob, readers awaited for the core's async `readHttpAttempts`).
+- **F3** — bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs · fold `7283795` in `bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs` — the change side reads the core guard under the NaN profile (`installNanCore()` then `pi-provider-core/core`); the base archive keeps the pre-sweep local guard, so the differential stays base=local vs change=core; `diff-guard.mjs` + `diff-guard-compare.mjs` both exit 0 (0 structural differences), and the wording matrix `wording-probe.mjs` stays green.
+- **F4** — bench/issue-64-per-turn-serialization/bench.ts · fold `7283795` in `bench/issue-64-per-turn-serialization/bench.ts` — `installNanCore()` now runs at bench setup (D-138-02's rule, mirrored from the migrated suites) so the wrapped chain resolves the profile-backed constants and the bench reproduces the full chain green (`bun bench/issue-64-per-turn-serialization/bench.ts` exit 0 — `562k-token turn` and `200k-token turn` both print).
 
 ## References
 
