@@ -5168,3 +5168,8 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Summary:** Continuation of the parked Relay 138 context in this session — verified the landed state: branch `feat/138-*...branch-origin [ahead 2]` (machine ledger rows `ba98f1e3`/`88de5142` + this log commit), PR #141 still OPEN awaiting the human merge (forge-verified), issues #138/#140 open with `Closes` wiring pending the merge, and the relay packet at `.agentic-workflow/relays/138-…` in `State: Complete`. No code was touched here; this session only reconciled logs and confirmed forge state (gh pr view 141 → OPEN, mergedAt null; ahead-by-2 = log-only commits).
 - **Decisions:** Kept the log append-only (the entries 04:02:52/04:03:52/04:04 already committed as `384da42` were left intact, not touched), because log-immutability and the two-doors flow own the record — this entry only adds the current-state row rather than restating anything.
 - **→ Next:** Human merges PR #141 (closes #138 + #140); after merge run `bun run release` to consume the two pending fragments and stamp PATCH 1.11.1 — the publish workflow mirrors it on main.
+
+## 2026-12-31T04:06:11Z — feat/138-pi-provider-core-import-sweep — narrative
+
+- **Commits:** 4 (`ba98f1e3…01169b6f`)
+- **Files:** docs/LOGS.md
