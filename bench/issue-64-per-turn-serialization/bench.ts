@@ -17,6 +17,14 @@ import { withHttpAttemptCapture, withCacheAnomalyCapture } from "pi-provider-cor
 import { withContextOverflowClassification } from "pi-provider-core";
 import { withMidConvoSystemGuard } from "../../src/mid-convo-system.ts";
 import { withReasoningOnlyStreamGuard } from "pi-provider-core";
+import { installNanCore } from "../../src/core-connection.ts";
+
+// D-138-02 (R1 finding F4): the wrappers below read the active provider
+// profile — the core classifier, mid-convo slot and admission lookups key on
+// its env family and catalog. Install the NaN seams at bench setup the way
+// the migrated suites do, or the first turn throws `no provider profile
+// active`.
+installNanCore();
 
 /** The only two entry points the wrapped chain is driven through. */
 type StreamLike = {

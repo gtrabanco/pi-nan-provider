@@ -2,8 +2,10 @@
  * Issue #69 — the before/after micro-benchmark.
  *
  * Times the same 488k-token / 1200-message payloads through two sanitizer
- * modules: the shipped two-pass module in `src/` and the fused candidate this
- * unit kept (`single-pass-candidate.ts`).
+ * modules: the shipped two-pass module and the fused candidate this unit kept
+ * (`single-pass-candidate.ts`). Since the #138 sweep the shipped module is
+ * `pi-provider-core`'s `sanitizeOpenAICompatPayload` (its dist-bun barrel);
+ * the local `src/` copy is retired.
  *
  *   sanitize            `sanitizeOpenAICompatPayload(payload)` — the step the
  *                       change would rewrite, i.e. what the issue's "~9.2 ms per
@@ -45,7 +47,13 @@ import { pathToFileURL } from "node:url";
 
 const HERE = import.meta.dir;
 const ROOT = resolve(HERE, "..", "..");
-const DEFAULT_SHIPPED = join(ROOT, "src", "nan-sanitizer.ts");
+// Issue #138: `src/openai-compat-sanitizer.ts` (and the P2 helper
+// `src/nan-sanitizer.ts`) is retired — the shipped sanitizer lives in
+// `pi-provider-core`, read straight through the installed dist-bun barrel so
+// the harness keeps its shipped-vs-candidate shape without importing a
+// deleted path (an archived-tree re-run resolves the same barrel through the
+// archive's `node_modules` symlink).
+const DEFAULT_SHIPPED = join(ROOT, "node_modules", "pi-provider-core", "dist-bun", "index.js");
 const DEFAULT_CANDIDATE = join(HERE, "single-pass-candidate.ts");
 
 type Json = Record<string, unknown>;

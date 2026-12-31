@@ -4,6 +4,13 @@
 //     bun bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs
 // Writes /tmp/nan63-{base,change}.json; bench/issue-63-reasoning-only-circuit-breaker/diff-guard-compare.mjs
 // diffs them in the two views (structural shape vs retryability classification).
+//
+// Since the #138 sweep the change tree's guard no longer lives at
+// `src/reasoning-only-stream-guard.ts` — `pi-provider-core` owns it. The base
+// archive (a776e1f, pre-#138) still carries the local file in `src/`, so the
+// tree delta below is deliberate: BASE reads the archived local guard, CHANGE
+// reads the core seam under the NaN profile (the sweep's r11 answer, referred
+// to here as the differential subject).
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -140,7 +147,22 @@ const SCENARIOS = {
 
 const results = {};
 for (const [tree, dir] of Object.entries(TREES)) {
-	const guard = await import(`${dir}/src/reasoning-only-stream-guard.ts`);
+	// Issue #138 (F3 of the R1 review): the change tree's guard moved to
+	// `pi-provider-core` (read through the NaN-side profile install, `/core`
+	// barrel); the base archive keeps `src/reasoning-only-stream-guard.ts`. A
+	// guard object ({ withReasoningOnlyStreamGuard, resetReasoningOnlyStreamBreaker })
+	// is assembled from either source so the scenario drive below stays unchanged.
+	const guard = await (async () => {
+		if (tree === "change") {
+			// The core resolves the breaker threshold from the active profile/env;
+			// install the NaN seams the way the provider's load path does so the
+			// 13-marker terminal scenario keys off the real profile value.
+			const { installNanCore } = await import(`${dir}/src/core-connection.ts`);
+			installNanCore();
+			return await import("pi-provider-core/core");
+		}
+		return await import(`${dir}/src/reasoning-only-stream-guard.ts`);
+	})();
 	const a = harness(guard);
 	results[tree] = {};
 	for (const [name, run] of Object.entries(SCENARIOS)) {

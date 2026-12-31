@@ -7,6 +7,12 @@
  * scratch agent dir for the debug report, injected fetch where a wire payload is
  * needed.
  *
+ * Since the #138 sweep the modules live in `pi-provider-core` 1.12.2 and the
+ * NaN vendor seams; the local engine copies are retired, so the probe installs
+ * the NaN core seams at setup (`installNanCore()`) before any core call and
+ * imports each module through the barrel/vendor seam that now owns it, in the
+ * same call order the old `imp("src/<file>.ts")` list kept.
+ *
  * Usage, from the repository root — `TREE` defaults to this tree:
  *   TREE=/tmp/nan68-base bun bench/issue-68-shared-helpers/diff-probe.ts > base.json
  *   bun bench/issue-68-shared-helpers/diff-probe.ts > change.json
@@ -23,16 +29,24 @@ const TREE = process.env.TREE ?? resolve(import.meta.dir, "..", "..");
 const { pathToFileURL } = await import("node:url");
 const imp = (rel: string) => import(pathToFileURL(join(TREE, rel)).href);
 
+// Issue #138: every core call below reads the active profile/env (sinks,
+// sanitizer model policy, debug report engine), so install the NaN seams the
+// same way the provider's load path does — before any module import that
+// resolves them.
+const { installNanCore } = (await imp("src/core-connection.ts")) as any;
+installNanCore();
+
+const core = await import("pi-provider-core");
 const { formatCount } = (await imp("src/usage.ts")) as any;
-const { buildDebugReport, renderDebugReport } = (await imp("src/debug-report.ts")) as any;
-const { gatewayPairFromChunk, fingerprintPayload, createCacheAnomalyFileSink } = (await imp(
-	"src/cache-anomaly.ts",
-)) as any;
-const { sanitizeOpenAICompatPayload } = (await imp("src/nan-sanitizer.ts")) as any;
-const { createResponseRayFileSink } = (await imp("src/response-rays.ts")) as any;
-const { createHttpAttemptFileSink, readHttpAttempts } = (await imp("src/http-attempts.ts")) as any;
+const debug = (await imp("src/debug-report.ts")) as any;
+const nanBuildDebugReport = debug.nanBuildDebugReport;
+const nanRenderDebugReport = debug.nanRenderDebugReport;
+const { gatewayPairFromChunk, fingerprintPayload, createCacheAnomalyFileSink } = core;
+const { sanitizeOpenAICompatPayload } = core;
+const { createResponseRayFileSink } = core;
+const { createHttpAttemptFileSink, readHttpAttempts } = core;
 const { createMidConvoCollapseFileSink } = (await imp("src/mid-convo-system.ts")) as any;
-const { wrapApiForStrictSanitization } = (await imp("src/provider-factory.ts")) as any;
+const { wrapApiForStrictSanitization } = core;
 
 const out: Record<string, unknown> = {};
 
@@ -108,12 +122,12 @@ writeFileSync(
 		"",
 	].join("\n"),
 );
-const report = await buildDebugReport({
+const report = await nanBuildDebugReport({
 	agentDir: process.env.PI_CODING_AGENT_DIR!,
 	now: new Date("2026-11-24T12:00:00.000Z"),
 	windowDays: 1,
 });
-const rendered = renderDebugReport(report);
+const rendered = nanRenderDebugReport(report);
 out.debugReport = Object.fromEntries(
 	Object.entries(rendered.files)
 		.sort(([a], [b]) => a.localeCompare(b))
@@ -197,7 +211,8 @@ out.sinkBytes = Object.fromEntries(
 		.map(([name, { path }]) => [name, readFileSync(path, "utf8")]),
 );
 out.sinkReaders = {
-	attempts: readHttpAttempts(sinkFiles.httpAttempts.path).length,
+	// Core reader: async since the sweep (the retired local reader was sync).
+	attempts: (await readHttpAttempts(sinkFiles.httpAttempts.path)).length,
 	midConvo: readFileSync(sinkFiles.midConvo.path, "utf8")
 		.split("\n")
 		.filter((line) => line.length > 0).length,
