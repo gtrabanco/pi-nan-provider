@@ -1,0 +1,267 @@
+---
+type: fix
+scope: large
+roadmap_summary: Test-suite volume & hygiene — retire contract duplicates, collapse per-model fan-outs, verify hygiene landed, measure coverage (#143)
+---
+
+# fix/143-test-suite-volume-hygiene
+
+> One-line: cut the test suite's duplicated volume — retire the versioned-contract byte-duplicates and superseded floors, collapse the per-model fan-outs with the assertion surface intact, verify #142 already landed the hygiene block, and take the first measured coverage baseline — with every #77 guard intact.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261230.1
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261230.1
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi coding agent (write/edit + resolved CLI)","model":{"name":"GLM 5.3 Flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#143` — tracked issue in the project's forge: "Suite de tests: menos volumen (tests ≤15% del LOC entregable, superficie ≥80%), higiene de activación y outliers de tiempo (<20 s)". The PR must close it via `Closes #143` in the body.
+
+## Specs
+
+**S1 — Retire the duplicated volume: one live floor, no byte-duplicates across the versioned contract files.**
+
+> Queda UN fichero de **floor vivo**: `pi-ai-1-12-0-contract.test.ts` (el baseline actual) + `pi-ai-contract.test.ts` como contrato atemporal (`transformMessages`, thinking-audio). Los invariantes re-pinneados en 1.11.0/1.12.0 (...) viven SOLO en el fichero más reciente; los releases anteriores conservan su diff-record en `docs/api-facts/pi-ai-releases.md`. Superficie preservada: cada invariante sigue asserteándose exactamente una vez con el mismo `expect()`.
+
+**S2 — Collapse the per-model fan-outs; the assertion surface stays intact.**
+
+> `test(`${id} exposes off…max…`)` × 21 → 1 test con bucle `for (const entry …)` + `expect(..., \`${id}\`)`por id: **el mismo número de aserciones**, el conteo baja de 21 a 1. Misma técnica para:`supportsFinishReason`/`supportsUsageInStreaming`por modelo (#2), ladders por id (#99/#101),`supportsDeveloperRole` (1.7.0), campos de límite por id (1.6.0). Esto NO pierde señal (...) y preserva la superficie; solo pierde granularidad per-test.
+
+**S3 — Hygiene: standalone-90/90 + no guidance orphan.**
+
+> Fix del orden de activación: cada test que necesite el profile llama `ensureNanCoreInstalled()` en `beforeAll` (o mueve `stateFile()` dentro del test en `compat`). Objetivo verificable: TODOS los 90 ficheros pasan en standalone. Cerrar el rojo de `repo-layout`: citar `bench/issue-139-decider-classifier/probe.ts` en la guidance que corresponda.
+
+**S4 — Outliers of time (conditional-last): only if the margin after S1–S3 needs it.**
+
+> #77 child-process test: el fixture inline en el mismo proceso si el preload de `PI_CODING_AGENT_DIR` permite assertear la garantía sin `spawnSync`. #66: generar el corpus 2 MiB una vez por `describe`. Estas piezas bajan el user CPU hacia ~2.6-3 s tras el recorte de conteo.
+
+**S5 — Verify, minimize and report: the ACs measured, the guards intact.**
+
+> Verificación: conteo (`rg -c`), ratio LOC, superficie ≥80%, tiempo `<20 s` wall + presupuesto AGENTS.md sin excepción, 0 rojos, standalone. Qué NO se toca: corpora congelados (retirada solo con registro en `test/decisions.md`), pins del catálogo, contratos #139/#120/#121/#103/#119/#65/#52/#69/#123 reorganizan-se-no-reduceins, corpus wire y fixtures compartidos reutilizan-se.
+
+**S6 — The completion-target decision (this unit's one owner-visible gap).**
+
+> The issue fixes AC1 (`≤ ~950` tests) and AC2 (`test LOC ≤ 15 %` of deliverable ≈ 1,685 LOC) as coexisting targets. Measured at `main` `8f1db6f`, blocks S1–S2 alone land count ≈1,151 / ratio ≈209%, and the two targets cannot coexist with S1's own invariants: every collapse keeps the same `expect()` count (AC3), and 9,068 expects need ≥~15–20 k test-LOC to stay behavior-identical — no measured plan reaches 1,685 LOC without deleting assertion bodies, which is what AC3 forbids. The owner's execution route decides the completion set: apply the trivial-retirement lever on top (AC1 → ~≤900, ratio ~150–210%, with real protected-floor churn risk), vs the measured floor (blocks S1–S3, AC1 re-cut to the landed number, ratio re-cut as floor — what AC2 measure can reach once the collapse surface keeps its expects). AC3–AC6 hold verbatim under every route.
+
+## Impact
+
+- The `## Triaged steps` contract owns execution order: blocks follow the issue's own order (S1 duplicates → S2 fan-outs → S3 hygiene-verify (already landed) → S4 outliers **only if** the margin needs it), each block its own commit.
+- Consumers of the deletions: nothing in `src/` or shipped `scripts/` consumes any `test/` file; the deletion surface is test-only + `docs/`.
+- `docs/api-facts/pi-ai-releases.md` is the diff-record the retired floors' history lives on — the file keeps its receipts unedited; the retired suites point to it instead of re-pinning.
+- `AGENTS.md` test-budget section stays untouched (its rules are this unit's guards, not its subject); the suite-budget section cites the ≤5 s wall budget which stays valid without exception.
+- Frozen RED corpora (the issue's "Qué NO se toca" list: #77 files, sanitizer #52/#69, served-set #65, admission #123, feedback #103/#119, GPU #120/#121, the #139 contract pair, the wire corpus) are reorganized, never reduced; any file retirement among them needs a `test/decisions.md` justification record in the same commit.
+
+## Surfaces
+
+- pi-ai-contract-suite
+- catalog-fanout-suites
+- repo-guard-suites
+- test-decisions-record
+
+## Integration surfaces
+
+The surfaces this unit's deliverables must reach — test-infra wiring, no runtime or shipped-code wiring at all.
+
+| Surface or consumer                                                                 | Wiring this unit delivers                                                                                      | Status |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------ |
+| `test/pi-ai-1-12-0-contract.test.ts`                                                | inherits every invariant the 1.5.1–1.11.0 feuilles carried (same `expect()`, new owner file declares it)       | P1     |
+| `test/pi-ai-contract.test.ts`                                                       | stays the timeless contract (`transformMessages`, thinking-audio, the #10926 order) — untouched semantics      | P1     |
+| `docs/api-facts/pi-ai-releases.md`                                                  | the retired suites' release-diff narrative references point here (history has a home; the pins do not)         | P1     |
+| `bun test --coverage` baseline (first measured record for the GMI ≥ 80 % objective) | the coverage measurement S5's AC3 needs to be honest; recorded in Evidence, then in the changelog's guard note | P4     |
+| removed-inline consumer list                                                        | `rg -c '<deleted name>' test/ src/ scripts/` → 0 for every retired suite, asserted in P1's guard               | P1, P2 |
+
+## Non-functional requirements
+
+| Requirement      | Applies to                                                                                                                                       | Status      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
+| error states     | every retired assertion keeps its inheriting `expect()` identical or the block is a `test/decisions.md`-recorded retirement, never a silent drop | P1, P2      |
+| observability    | the standalone loop and the coverage command are declared, runnable validators anyone can re-run                                                 | P3, P4      |
+| repo conventions | `rg` before `grep`, `bun` before `node`, `--parallel` still forbidden without a fresh measurement                                                | every phase |
+| performance      | wall-time guard <20 s; budget ≤5 s wall intact at every phase                                                                                    | P1–P4       |
+
+## Retirements
+
+Every row is a test surface this unit retires, with its inheritor and the evidence that no other consumer breaks. Cut at plan time; the executor asserts the inheritor before the original leaves.
+
+| Surface                                                                                                                           | What it is                                                                                                               | Inheritor                                                                                                                                                                                                                                                                                         | Evidence the retirement is recorded                                                                                            |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `test/pi-ai-1-5-1-contract.test.ts`                                                                                               | 26-test file: the 1.5.1-era tools-history wire pin + the compat opt-outs guard + the wire-ranking fan-outs per model     | `pi-ai-contract.test.ts` keeps the 1.5.1's timeless wire-invariant pair (tools, compat opt-outs) once, as a catalog-loop; the per-model wire fan-outs collapse to one looped test                                                                                                                 | P1: new guard asserts the 1.5.1 pair asserts once; `rg -l pi-ai-1-5-1` → referenced only by history docs                       |
+| `test/pi-ai-1-6-0-contract.test.ts`                                                                                               | 12-test file: the 1.6.0 behaviors (developer-role pin, reasoning_tokens, strict-schema, mid-stream retryable)            | its 1.6.0-specific pins surface in `pi-ai-contract.test.ts` under the same `expect()`; the 1.5.1-era + already-1.12.0-carried rows retire (dupes measured: 6-byte-name overlap with the floor)                                                                                                    | P1: new guard asserts the same assertion pair post-move; `rg -l pi-ai-1-6-0` → history only                                    |
+| `test/pi-ai-1-7-0-contract.test.ts`                                                                                               | 8-test file: the 1.7.0 realign pins (onResponse per-attempt, thinking-signature legacy replay, developer-role carry)     | stays until every pin's atemporal form is in the timeless file; then the file retires by the same rule (only if the timeless form covers it byte-for-byte on the same intents)                                                                                                                    | P1 verdict recorded in the retirement table; retirement fires only on full coverage of every pin                               |
+| `test/pi-ai-1-8-0-contract.test.ts`                                                                                               | 11-test file: the 1.8.0 gateway-drop/ladder/mid-convo floor (the career form declares runtime ≥1.9.0, superseded by #84) | `pi-ai-1-12-0-contract.test.ts` inherits every still-alive case (dupes measured: `throttling` pair, `deterministic 400`, `truncated-stream`, `supportsMidConvo` pair + the COLLAPSE test) and the 1.8.0 baseline's lived-time stays its own historical note in `docs/api-facts/pi-ai-releases.md` | P1: post-move, its `expect()` total is covered by the inheritor + timeless file; `rg -c "1.8.0 contract"` → only the facts doc |
+| `test/pi-ai-1-9-0-contract.test.ts`                                                                                               | 11-test file: the 1.9.0 floor (Google-AI-Ultra pattern pins + retry invariants + classifier-unchanged)                   | `pi-ai-1-12-0-contract.test.ts` inherits the still-alive rows; the Google-pattern and "not capture" pairs stay pinned once in the timeless contract (not the floor file's job)                                                                                                                    | P1: same verify rule as 1-8-0                                                                                                  |
+| `test/pi-ai-1-10-0-contract.test.ts`                                                                                              | 7-test file: the 1.10.0 three-pins floor (issue #105), all byte-duplicated in the later floors measured                  | whole-file retirement: re-pin the same 3 floor assertions once in `pi-ai-1-12-0-contract` (already there byte-identically), the 1.10.0 baseline's lived-time is the facts doc's record                                                                                                            | P1: floor-guard asserts the 1.12.0 floor still carries all three 1.10.0 assertions once                                        |
+| per-model fan-outs (larger-models 11, issue-99 21, generated-catalog 15, issue-47 ≈56, catalog-refresh-12-28 25, others to sweep) | per-model `test(\`${id} …\`)` rows whose bodies run one loop over the same assertions                                    | one looped test per family, every expect carrying its id (`expect(x, \`${id}\`)`) — the same assertion count, one test row                                                                                                                                                                        | P2: guard asserts the collapsed family's `expect()` count ≥ the pre-collapse count, and greps-0 the per-family template call   |
+| total                                                                                                                             | count 1,361 → target set per S6's route; test-LOC toward the reachable floor                                             | recorded in Evidence after each block                                                                                                                                                                                                                                                             | per-block Evidence rows                                                                                                        |
+
+## Non-goals
+
+- No new model entry, no catalog data change, no `src/` or shipped-`scripts/` change (test + docs only; changeset fragments follow the lightweight policy for the touched released surface).
+- No relaxing or weakening of any pinned assertion — AC3's whole point. A matched-pair rewrite that makes an assertion weaker is CRITICAL.
+- #77's frozen RED corpora never retire silently: any retirement among them carries its `test/decisions.md` row in the same commit (the "retire = protected change" rule).
+- No `--parallel` adoption, no per-file parallelism experiments, no runner swap — the anti-parallel rule is a measured guard (#99 + the triage session).
+- No README EN/ES content edit from this unit (the suite shape is not a shipped feature worth a mirror row; the changeset fragment covers the suite-guard note only if the release surface is touched, which this unit avoids by construction except through P4's guard-note row).
+- Outliers (S4) run only if blocks S1–S3 leave the wall/CPU margin short of the issue's target — else they land as the S6 decision's recorded `open` row, not as scope.
+
+## Risk tier
+
+Computed, never chosen: `runner ceremony tier classify` read this branch's diff the plan froze (test + docs paths) and answers `standard` (no inert path set proves the change passive; no high-tier signal fires either).
+
+- **Tier** — `standard` · **Task Size** — understood / contained / resumable-from-diff
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- **open** (2026-12-31) — AC2's residual gap after the honest routes: if the owner later wants the test-LOC ratio below the collapse-floor (~209%) and keeps AC3, the remaining lever is restructuring suites (not assertions) that the collapse family does not own (GPU/feedback/admission), which churns protected paths under the frozen-corpus rule and was deliberately left as a separate future unit rather than folded into this one.
+- **open** (2026-12-31) — S4's child-process inline-fixture route and the #66 once-per-describe corpus build: unspent this unit if the margin is sufficient, kept as the recorded lever the next suite-shape unit considers.
+- **open** (2026-12-31) — coverage-history automation: if the first baseline lands and the owner wants it in CI, a `bun test --coverage` step in the publish workflow is a separate scoped unit (workflow file = released surface per the lightweight policy), not a free ride here.
+
+## Future cost
+
+- Every future pi coverage/GMI-target change must re-read this unit's coverage baseline before touching the ratio or the retired-suite guards (the baseline file is the one artifact future suite work compares against — owner: future suite-shape units re-cut its row before editing the import block).
+- New per-model suite rows must open as loop-emitted or catalog-table rows: a future per-model fan-out import beyond the collapsed families re-opens this unit's guard (`rg -c 'test\(`'`over`test/*.test.ts` is now a policy boundary, not a style note). Owner: every future catalog/snapshot unit.
+- The versioned-contract floor file (`pi-ai-1-12-0-contract.test.ts`) stays the ONLY place a pi-side retry/overflow invariant is asserted once per version wave — future re-verification units write their floor rows there, never a new versioned sibling. Owner: `pi-sdk-reverify` skill users.
+
+## Applicable tests
+
+- `test/pi-ai-1-12-0-contract.test.ts` + `test/pi-ai-contract.test.ts` (the post-S1 pin bearers)
+- `test/repo-layout.test.ts` + `test/repo-layout-sweep.test.ts` (the no-orphan / no-layout regression guard compound — the orphan-harness row of AGENTS.md is enforced here)
+- the collapsed fan-out families' suites themselves, post-collapse (`larger-models`, `issue-99`, `generated-catalog`, `issue-47-model-facts`, `catalog-refresh-2026-12-28`)
+- `test/decisions.md` justification records for every protected-file retirement (P1, P2)
+- `bun test --coverage test/` — the GMI-precedent coverage baseline P4 records (open enrollment; number recorded in Evidence, not asserted as a floor this unit)
+
+## Known pre-existing issues
+
+- **Gap reached the AC targets — explicit:** at `main` `8f1db6f`, blocks S1–S2 measured alone land count ≈1,151 / test-LOC ≈23.5 k (ratio ≈209%). AC1 (≤~950) needs the trivial-retirement lever; AC2 (≤1,685 LOC) is unreachable without violating AC3 by every measured route (9,068 expects need ≥~15–20 k test-LOC at the best measured density floor; the same floor's arithmetic appears in S6). **Affects:** the completion-target decision (S6). This is the one question the unit owes the owner before P2 runs at full width.
+- **`test/issue-139-decider-classifier.test.ts` standalone hygiene (3 sub-classes)** — the profile-activation order class already repaired by Tyson's `9362a6e` fold (ER1). The 90/90 standalone loop re-verified green this session. Does-not-affect this unit beyond being S3's baseline to verify.
+- **Census-vs-served count class** (the 25 chat ids vs live `/v1/models` counting drift) — the guarded floor `pi-ai-1-12-0-contract.test.ts`'s census-pair rows already pin the served-vs-count discrepancies as its own subject. Does-not-affect this unit.
+- The "(pass line)" census-seat split: `bun test` counts a per-cat `test(\`${id} …\`)`row as 1 when grep's byte pattern counts it as 0 (the`\``vs`"`-quoted byte difference). Measured: `rg -c 'test\(`'` undercounts grep's `test\(` by 24 rows repo-wide (the collapse family alone owns 21). **Affects:** AC1's verifying command grammar — the landed guard asserts on the `bun test` printed count, byte-exact, never on a `rg -c` recon.
+
+## Tasks
+
+- P1 — Retire the versioned-contract duplicates: collapse `pi-ai-1-{5-1,6-0,7-0,8-0,9-0}-contract.test.ts` content into the 1-12-0 floor + the timeless contract file; every surviving invariant keeps its same `expect()` in the inheritor, and the versioned-sibling files leave the tree; `docs/api-facts/pi-ai-releases.md` keeps their lived-time rows (validator: `bun test test/pi-ai-1-12-0-contract.test.ts test/pi-ai-contract.test.ts` exits 0 with ≥ the merged expect-count floor — declared in the phase's own guard; full suite <20 s at every gate)
+  (Implements: S1)
+  - Relevant files: test/pi-ai-1-12-0-contract.test.ts, test/pi-ai-contract.test.ts, test/pi-ai-1-5-1-contract.test.ts, test/pi-ai-1-6-0-contract.test.ts, test/pi-ai-1-7-0-contract.test.ts, test/pi-ai-1-8-0-contract.test.ts, test/pi-ai-1-9-0-contract.test.ts, test/pi-ai-1-10-0-contract.test.ts, test/pi-ai-1-11-0-contract.test.ts, docs/api-facts/pi-ai-releases.md
+- P2 — Collapse every named per-model fan-out family to looped rows with `expect(msg, id)`: same assertion count, one test row per family (larger-models 11, issue-99 21, generated-catalog 15, issue-47 ≈56, catalog-refresh 25, 1-5-1/[vector-responses-reasoning-status]-named loops swept in the same family list) (validator: `bun test test/` collapses to the S6 landed count; `rg -c 'test\(`'` over the touched files drops to the collapsed per-family count exactly)
+  (Implements: S2)
+  - Relevant files: test/larger-models-2026-11-17.test.ts, test/issue-99-seven-new-models.test.ts, test/generated-catalog.test.ts, test/issue-47-model-facts.test.ts, test/catalog-refresh-2026-12-28.test.ts, test/pi-ai-1-5-1-contract.test.ts, test/issue-101-live-capability-rows.test.ts
+- P3 — Verify the S3 hygiene landed state (no code change expected): standalone loop green 90/90 (the #142 fold already repaired the class), floor guards green, `repo-layout` green, and the "approaching trivial surfaces" sweep retirement recorded in `test/decisions.md` per the S6 decision's gate route (validator: the standalone loop, 0 red of 90 files; `rg -c 'ensureNanCoreInstalled\(\)' test/compat.test.ts` counts the install-before-read order)
+  (Implements: S3, S5)
+  - Relevant files: test/decisions.md, test/pi-ai-1-12-0-contract.test.ts, test/repo-layout.test.ts, AGENTS.md
+- P4 — Coverage + wall-time measurement record: run `bun test --coverage test/` and `time bun test`; record the GMI floor and the wall/CPU figures in this unit's `## Log` Evidence rows as the S6 completion set's receipt (validator: `bun test --coverage test/` exits 0 with the summary row recorded)
+  (Implements: S5, S4-gate)
+  - Relevant files: docs/fix/143-test-suite-volume-hygiene/SPEC.md (Evidence rows), docs/LOGS.md (session entry)
+- P5 — Docs + changeset: sync the unit's `## Retirements`/`## Log`, and — only if the released surface is in the diff (P4's note or the unit's own docs row naming the suite shape in the guard note) — one changeset fragment for whatever reached the tarball; zero fragments when the diff is test/docs-only per the lightweight policy (validator: `bun run changeset list --type <route>` reports the landed set; `bun run release --check` refuses a zero-fragment PATCH whenever any code path is in the diff, and no code path ever is)
+  (Implements: S1, S2, S5)
+  - Relevant files: docs/fix/143-test-suite-volume-hygiene/SPEC.md, .changesets/, test/decisions.md
+
+### Planning evidence
+
+| id     | authority-kind     | claim                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | source                                                                        | freshness  | affected |
+| ------ | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- | ---------- | -------- |
+| PE-001 | measurement        | The nine contract-family files execute 96 tests (`bun test` real counts 26+12+8+12+11+7+8+8+4) with 344 `expect()` total; the static name census found 57 emitted instances over 36 distinct names, of which 21 are byte-duplicates across ≥2 files (`deterministic 400` ×6, `truncated-stream` ×6, `opaque 400` ×5, `classifier unchanged` ×4, `SSE-drop` ×4, `pi-coding-agent ≥1.9.0` ×2). The 1-10-0 file's 7 tests are all three-pins/floor assertions the 1-12-0 file already carries byte-identically. | this session's `bun test` per-file runs + `rg` census at `main` `8f1db6f`     | 2026-12-31 | S1, O1   |
+| PE-002 | measurement        | The fan-out collapse families measure: larger-models 11 emitted families / 64 tests, issue-99 21 / 41, generated-catalog 15 / 23, issue-47 ≈56 / 79, catalog-refresh-12-28 25 / 26, plus the 1-5-1 looped family (25/26 inside the file's 96-test family total) — collapse lands count −182 and the 1-5-1 file's loop family −24 on top of PE-001's retire path. Loop template census (`rg -c 'test\(`'`) = 24 rows repo-wide; the emitted families above are the real count source.                         | this session's `bun test` per-file runs + template census at `main` `8f1db6f` | 2026-12-31 | S2, O2   |
+| PE-003 | measurement        | The suite executes 1,361 pass / 90 files / 9,068 expect in 4.26 s wall / 4.73 s user at `main` `8f1db6f` (issue baseline 3.92–4.03 s); deliverable LOC 11,234 (src 8,969 + shipped scripts minus generated 2,265) vs test 30,393 = 268.6–270%; every one of the 90 files passes standalone post-#142 (`9362a6e`'s 21-file hygiene batch, re-verified this session with the same loop).                                                                                                                       | this session's `bun test`/loop runs at `main` `8f1db6f`                       | 2026-12-31 | S5, O6   |
+| PE-004 | discovery          | `pi-provider-core@1.12.2`'s `tests` (dist `pi-ai-1-8-0`-class career floor) is gone — the 1.8.0 file pins `≥1.9.0` because #84 superseded it, and the 1-12-0 floor file already re-states every 1.8.0 career row byte-identically except the by-design `career floor` naming. The 1.9.0 Google-Ultra triplets and the "not capture" block are the floor files' career row that made the older files byte-duplicative in the first place.                                                                     | `rg` census + the pin files' headers, main `8f1db6f`                          | 2026-12-31 | S1, O3   |
+| PE-005 | documented (issue) | AC3's inheritor rule scopes every retire: each retired invariant is asserted exactly once in the inheriting file before the original leaves — never a count drop past preservation. This is the plan's own anti-drop ceiling; S6's arithmetic (9,068 expects ⇒ ≥~15–20 k test-LOC) follows from it.                                                                                                                                                                                                          | issue #143, the AC3 row                                                       | 2026-12-31 | S6, O5   |
+
+### Obligations
+
+| obligation-id | authority | affected-use-case-or-invariant                                                                                                                                                         | phase  | task   | implementation-owner | validator                                                                                                                                                                                              | required-evidence                | status  |
+| ------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- | ------- |
+| O1            | S1        | Every retired contract invariant is asserted exactly once in its inheritor before the original file leaves the tree (AC3 byte-preservation)                                            | P1     | P1     | execute-phase        | measured merged-expect floor ≥ the 9-file pre-merge total minus the by-design career duplicates, recorded in the phase's guard                                                                         | P1 Evidence row                  | planned |
+| O2            | S2        | Every collapsed fan-out keeps its same total assertion count (AC3 + AC6: the family's subject-way signal preserved in one loop)                                                        | P2     | P2     | execute-phase        | per-family collapsed-row count + the family's `expect()` count unchanged in Evidence                                                                                                                   | P2 Evidence row                  | planned |
+| O3            | S1        | The career floors' supersedence (1.8.0's ≥1.9.0 row, 1.5.1–1.11.0's re-pinned invariants) is recorded as history in `docs/api-facts/pi-ai-releases.md`, never lost from the record     | P1     | P1     | execute-phase        | `rg -c 'pi-ai-1-(5-1\|6-0\|7-0\|8-0\|9-0\|10-0\|11-0)' docs/api-facts/pi-ai-releases.md` ≥ the pre-change count; the retired inverse (the deleted files) appear only as the unit's own retirement rows | P1 Evidence row                  | planned |
+| O4            | S5        | #77's frozen-corpus boundary holds: any `test/` deletion outside the S1/S2 rendered (unprotected) files carries a `test/decisions.md` record in the same commit                        | P1, P2 | P1, P2 | execute-phase        | the record diff is present whenever a protected file is retired                                                                                                                                        | P1/P2 Evidence rows              | planned |
+| O5            | S6        | The completion-target decision (S6) is answered by the owner before P2's full-width run; the AC1/AC2 landed values are written from the landed tree, never from the projected estimate | P2→P4  | P2–P4  | execute-phase        | the S6 Evidence rows carry the final measured figure; the gap-record (this doc's `## Known pre-existing issues` row 1) closes                                                                          | S6 evidence row + AC re-cut line | planned |
+| O6            | S5        | #77's 5 s wall / ≤20 s hold stays intact at every gate; the unit never needs the budget's exception                                                                                    | every  | every  | execute-phase        | `time bun test` at every gate green with budget usable                                                                                                                                                 | per-phase gate Evidence          | planned |
+
+## Triaged steps
+
+> Verbatim paste of `runner unit-route --triage 143-test-suite-volume-hygiene` (2026-12-31). This block is the machine's authoritative step list; the lane never re-derives, reorders or invents steps.
+
+```text
+TRIAGE — 143-test-suite-volume-hygiene (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/143-test-suite-volume-hygiene
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/143-test-suite-volume-hygiene/ (charter → docs/fix/143-test-suite-volume-hygiene/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 143-test-suite-volume-hygiene P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/143-test-suite-volume-hygiene/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/143-test-suite-volume-hygiene", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay check 143-test-suite-volume-hygiene` to PASS before writing `State: Complete`
+```
+
+Note (execution reading, not an edit of the block): research/design are skipped by the catalog for a **fix-type** unit — the block's `trivial scope` reason text is the crate's coarse wording (the skip driver is `type: fix`; scope is `large` as the frontmatter carries); plan/implement/tests/evidence/review/docs apply. The blocks map onto the steps: S1+S2 are implement/tests phases P1/P2, S3+S5 verify/record in P3/P4, docs step is P5. The `relay-seam: ask` addendum owns the hand-off question below.
+
+## Findings
+
+| id  | S# / file:line | axis | severity | impact | class | route |
+| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+
+## Log
+
+- **L1** — 2026-12-31, the request (issue #143, verbatim opener of the owner-routed invocation `--from-issue 143`):
+  ```
+  (elided: the issue's full body — carried row-by-row in `## Specs`/`## Retirements`/`## Tasks` below, the same migration-map cut the #138 unit used for its tracked issue)
+  ```
+- **E1** — 2026-12-31, `memory probe` · degraded (session-ambiguity finding) — recorded once, work proceeds (tooling note only).
+- **E2** — 2026-12-31, `runner ceremony tier classify` at `main` `8f1db6f` · exit 0 · tier `standard`.
+- **E3** — 2026-12-31, the measurement sweep grounding this spec (PE-001…PE-005): `bun test` 1361/0/90 files in 4.26 s; contract families 96 tests / 344 expects / 21 byte-dupes real-counted; fan-out census real-counted per file; deliverable-LOC ratio 268.6%; standalone 90/90 green; #66 + #77 + #65 outliers re-timed at the printed in-suite elapsed values.
+- **E4** — 2026-12-31, `docs/pre-spec/2026-12-31-143-test-suite-volume-hygiene.md` authored; the one open question (S6's completion-target set) routed to the design/plan-stage decision (never a default).
+- **E5** — 2026-12-31, `runner unit-route --triage 143-test-suite-volume-hygiene` · exit 0 · block pasted verbatim above. Steps plan/implement/tests/evidence/review/docs apply (research/design skipped: fix-type unit; release: not a feature). Relay seam `ask` — the hand-off question stays open for the owner.
+
+## Next
+
+Run `runner unit-route --triage 143-test-suite-volume-hygiene`, paste the block hence, and resolve S6's single question with the owner (batched form-turn) — never a default set.
+
+## References
+
+- Issue #143 (the tracked fix — the PR closes it via `Closes #143`).
+- The prior session's triage (2026-12-31) in `docs/LOGS.md`: blocks, measured census, guard list.
+- `#Verify 630 / 77` guard list re-confirmed this session (test-budget, corpora, `--parallel` ban).
+- The #142 fold (`9362a6e`) closed the S3 hygiene block on `main` — verified green this session.
+- `docs/api-facts/pi-ai-releases.md` — the retired floors' history home.
+
+## Branch
+
+`fix/143-test-suite-volume-hygiene`
+
+## Depends on
+
+none (consumes #142's merged state at `main` `8f1db6f`).
+
+## Regression scope
+
+- The whole suite stays green at every gate: `bun test` ≤20 s wall, 0 fail; budget ≤5 s wall never needs its exception.
+- The standalone loop: 90/90 green post-merge (`bun test test/<file>` individually, as the #143 issue's AC4 demands).
+- The pin bearers post-S1: `bun test test/pi-ai-1-12-0-contract.test.ts test/pi-ai-contract.test.ts` green with the merged expect-count floor recorded in P1's Evidence row.
+- The fan-out families post-P2: green with the collapsed per-family counts; AC6's frozen corpora never re-pinned lower.
+- `test/repo-layout.test.ts` + `test/repo-layout-sweep.test.ts` green (the layout/skills/orphan guards never touched).
