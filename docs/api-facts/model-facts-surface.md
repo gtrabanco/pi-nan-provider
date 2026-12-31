@@ -21,6 +21,12 @@
   2026-10-01, scope "not a model capability"). Importing the record performs no
   network read and never feeds provider registration: the #19 read-time overlay
   stays the only thing that shapes the models a session sees.
+  Issue #139 extends the record with the one non-chat row,
+  `qwen4-35b-a3b-decide`: `billingClass: "decision"`, cost `12/0/1.2/0`
+  credits/M (input/output/cacheRead/cacheWrite), context 262,144, input
+  text+image, and a provenance note naming `/v1/decisions` + `/v1/systemone`
+  (2026-12-29 check); see `decision-classifier.md`. The 25 chat entries keep
+  their values unchanged.
   Regression test: `test/issue-47-model-facts.test.ts`.
 - A NaN request that still exceeds the destination model's context window (the
   cross-model thinking guard is disabled with `NAN_THINKING_GUARD=0`, the

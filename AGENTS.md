@@ -311,6 +311,7 @@ not guarantees — see `docs/api-facts/model-catalog-authority.md`).
 | Catalog authority order, live `/v1/models` capability rows, model roster/"larger models", `thinkingLevelMap`, cost=0, non-chat ids | [`model-catalog-authority.md`](docs/api-facts/model-catalog-authority.md)   |
 | GPT trio `/v1/responses` twins, tools-effort policy, reasoning `status` strip (#110/#112)                                          | [`gpt-responses-tools.md`](docs/api-facts/gpt-responses-tools.md)           |
 | `NAN_MODEL_FACTS` public surface                                                                                                   | [`model-facts-surface.md`](docs/api-facts/model-facts-surface.md)           |
+| NaN decision classifier `qwen4-35b-a3b-decide`, core classifier contract, `pi-nan-config.json`                                     | [`decision-classifier.md`](docs/api-facts/decision-classifier.md)           |
 | Sanitizer tool-call repair, minted-id collisions, measured perf (issues #52/#69/#89)                                               | [`sanitizer-history-repair.md`](docs/api-facts/sanitizer-history-repair.md) |
 | Native media tools #85/#88/#107 (TTS/STT/embed/rerank)                                                                             | [`media-tools.md`](docs/api-facts/media-tools.md)                           |
 | Reasoning-only stream limit, circuit breakers, responses terminal-event breaker                                                    | [`streaming-guards.md`](docs/api-facts/streaming-guards.md)                 |
