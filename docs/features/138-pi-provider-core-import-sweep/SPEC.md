@@ -225,8 +225,12 @@ Note (execution reading, not an edit of the block): the `Tiers:` line is the cat
 
 ## Findings
 
-| id  | S# / file:line | axis | severity | impact | class | route |
-| --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+| id  | S# / file:line                                                   | axis          | severity | impact   | class  | route |
+| --- | ---------------------------------------------------------------- | ------------- | -------- | -------- | ------ | ----- |
+| F1  | bench/issue-69-sanitizer-single-pass/bench.ts:48                 | review-code   | WARNING  | blocking | source | fold  |
+| F2  | bench/issue-68-shared-helpers/diff-probe.ts:29                   | review-code   | WARNING  | blocking | source | fold  |
+| F3  | bench/issue-63-reasoning-only-circuit-breaker/diff-guard.mjs:143 | review-code   | WARNING  | blocking | source | fold  |
+| F4  | bench/issue-64-per-turn-serialization/bench.ts:133               | review-verify | WARNING  | blocking | source | fold  |
 
 ## Log
 
@@ -288,6 +292,9 @@ Note (execution reading, not an edit of the block): the `Tiers:` line is the cat
 - **#140 close** — the PR body must carry both `Closes #138` and `Closes #140` (owner instruction, 2026-12-30).
 - **P6** — 2026-12-30 — **README EN/ES sync + the changeset fragment landed** (commit `8e74354`). Both mirrors gain the engine-sweep note in the `Provider core engine` / `Motor del proveedor` row (#138 finished the retirement #136 left open; what stays here is the NaN vendor layer only — catalog + measured pins, image table, quota table, the attribution-version wrappers and the NaN-only policy), and the last two prose references to deleted files are gone: the admission row no longer names `src/admission.ts`, the strict-sanitizer paragraph no longer names `src/openai-compat-sanitizer.ts` (both credit the engine and cite #138). The rest of both READMEs already read correctly after P3/P5. One fragment under `.changesets/` (`2026-12-30-refactor-d2e20243.md`, type `refactor`, issue 138) records the sweep and the pi-provider-core 1.12.2 improvements this provider gains — mentioned ONCE each per D-138-12: the dedicated-route sanitizer pass after the strict pass, the `NAN_NO_ATTRIBUTION` opt-out, the synchronous evidence sidecars (#77 row-on-disk), the `nanGpuShellBlocked` settings key, the pure served-set composer with its same-array fast path, the mid-convo guard `result()`, and the 19 declared `fetch-models` exports reaching the published barrel. `package.json` version untouched (`1.11.0`) — `bun run release` stamps.
 - **E39** — 2026-12-30, P6 checks: `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` exit 0 (identical heading levels); `bun test test/issue-72-readme-heading-parity.test.ts test/repo-layout.test.ts` **8 pass / 0 fail**; full `bun test` **1348 pass / 0 fail / 89 files** (10.90 s wall under host contention, CPU user 5.5 s — host-limited, CI budget 5 s); `bun run typecheck` clean (136 files); `bun run fmt` exit 0 (3 files formatted, 326 unchanged); `wc -l src/*.ts` **5,018** (AC1 re-cut, unchanged by P6); `.changesets/` holds exactly ONE #138 fragment (`2026-12-30-refactor-d2e20243.md`) beside the pre-existing #136 one.
+- **R1** — 2026-12-30, `/review-change` R1 coherence review at head `4ba1dd0` (relay leg 10, cycle 1) — **exit 1 · REVIEW-FAIL**: 4 fix-now (F1–F4, `## Findings`), 0 blockers, 2 report-notes, 2 refuted; full record in `## Review`. F1–F4 reproduce with `bun <harness>` at the head (`Cannot find module …/src/<deleted>.ts`; F4 base-pass/head-fail via `differential-baseline`). Fold required before the PR.
+- **G1** — 2026-12-30, the review's gate run (declared gate, run directly; `gate-receipt@1` recorded as declared absence — the installed crate cannot carry this repo's gate, `scripts/local-gate.ts` absent at base and head, probe receipt removed unconsumed) at head `4ba1dd0`: `bun test` **1348 pass / 0 fail** (4.16 s clean, CPU user 4.5 s; ≤ 5 s budget), `bun run typecheck` exit 0 (136 files), `bun run fmt` exit 0 (0 formatted, 329 unchanged); plus `bun test test/repo-layout-sweep.test.ts` 19/0, README parity diff exit 0, `differential-baseline` PASS (parity+attribution validator pair, base `ddbdf35` vs head `4ba1dd0`).
+- **V1** — 2026-12-30, finding verification (isolated context, reviewer `GLM 5.3 Flash`, head `4ba1dd0`): F1/F2/F3 confirmed by direct failing runs (`bun bench/issue-69-sanitizer-single-pass/bench.ts`, `…/diff-probe.ts`, `bun bench/issue-68-shared-helpers/diff-probe.ts` → `Cannot find module`); F4 confirmed by the differential pair (base `ddbdf35` bench completes its turns; head `4ba1dd0` throws `no provider profile active`); refuted candidates R2-1/R2-2 with counter-evidence in `## Review`.
 
 ## Acceptance criteria
 
@@ -301,7 +308,33 @@ Cut from the issue's `## Criterio de done` (S5), one AC per observable outcome:
 
 ## Next
 
-P6 is complete (README EN/ES sync + the changeset fragment + the recorded size check; commit `8e74354`). Every phase P1–P6 is landed and every retirement row r1–r19 is green. The remaining duty is the **coherence-review leg**: push the branch, open the PR with `Closes #138` and `Closes #140`, post the `/review-change` receipt at the PR head, run `runner relay check 138-pi-provider-core-import-sweep` to PASS, then write `State: Complete`.
+P6 is complete (README EN/ES sync + the changeset fragment + the recorded size check; commit `8e74354`). Every phase P1–P6 is landed and every retirement row r1–r19 is green. The coherence-review leg ran (R1, cycle 1) and returned **REVIEW-FAIL** — four fix-now findings F1–F4 in `## Findings` (guidance-cited `bench/` harnesses left importing deleted `src/` modules, F4 additionally needs the core profile activated at bench setup). Next leg: fold F1–F4, re-run the gate, then the delta re-review (cycle 2 of the 3-attempt budget) before push/PR (`Closes #138` + `Closes #140`, Spanish AI sign-off), the SHA-bound `review-change:pass` receipt at the PR head, `runner relay check` to PASS, and `State: Complete`.
+
+## Review
+
+**R1 (fresh-context coherence review) — 2026-12-30, HEAD `4ba1dd0`, relay leg 10, cycle 1. Verdict: REVIEW-FAIL — 4 fix-now (F1–F4), 0 blockers, 2 report-notes, 2 refuted.**
+
+Scope: branch diff `ddbdf35..4ba1dd0` (116 files, +2,408/−9,297). Topology `review-topology@1`: tier `standard`, mode `fused-inline`, isolated axis `review-verify` (ran as an isolated background pass — first two attempts lost to runner/environment faults, third bounded attempt completed). Applicable axes run: review-code (21/21 items: 17 pass, 4 findings → F1–F3, tally closed), review-security (10/10 pass; `dependency-advisory-pass` run — see refuted R2-1), review-perf (9/9 pass: no N+1/sync-IO additions; the vendor attribution seams keep the #65 identity path — `isCatalogCurrent(nanToModel(...))` true measured in-process), review-verify (bounded 4-check pass: 3 pass, 1 refuted candidate). Skipped with reason: review-design / review-a11y / review-seo / review-brand — no UI/web surface (lib/SDK + pi-extension commands; zero UI text or visual change in the diff).
+
+- **(a) log/Progress ↔ diff**: the changed-path set is exactly the unit's declared surfaces (src deletions ×20 + re-pointed survivors, `package.json`/`bun.lock` 1.12.2, sweep suite + 65 migrated suites, benches, README ×2, changeset ×1 new, unit folder ×2, LOGS). Every P/E/D row names work the diff contains; no substantive change is unrecorded.
+- **(b) decisions ↔ plan ↔ ACs**: D-138-01…12 all carry measured evidence; obligations O1–O6 verified against live re-runs; the acceptance blob hash matches (`ceremony acceptance hash` → `8c5e0a0a…`). Coverage: AC1 met (5,018; re-cut recorded), AC2 met (sweep 19/0), AC3 met (gate re-run at head: `bun test` 1348/0 in 4.16 s clean / 9.04–10.9 s host-contended, CPU user ~4.5–5.5 s; typecheck 136 files clean; fmt 0 formatted), AC4 met (parity diff exit 0; one #138 fragment — see report-note N1), AC5 met (D-rows + #40/#41/#43).
+- **(c) evidence re-run at head**: gates above; plus seam probes (`mergeLiveWithGenerated`/`wrapApiForStrictSanitization` both `function`), attribution probe (`nanToModel(...).headers["X-Pi-Provider"]` = `gtrabanco/pi-nan-provider@1.11.0`), `differential-baseline` base-pass/head-fail pair for F4, `differential-baseline` PASS on the parity+attribution validator pair.
+- **(d) findings (the sweep's one missed surface)**: `bench/` was re-pointed in P2/P3 for the files those phases touched, but P3/P5 deletions left four guidance-cited harnesses broken at head (F1–F4 in `## Findings`, each with a reproducer: `Cannot find module …/src/<deleted>.ts`, and F4's base-runs/head-fails `no provider profile active`). Every deleted module had zero `src/` importers, so the sweep suite stays green — the gap is `bench/`, which no repo gate executes.
+- **(e) ceremony degradations recorded honestly**: `ceremony review cite` → `inventory-unreadable` (no `docs/workflow/GATE_INVENTORY.md` — gates are the unit-doc validators, re-run in (c)); `resolve-passes@1` inline floor for every pass (no route configured); `self-supervising-diff` verdict FAIL with stale-surface/empty-glob errors reproduced identically on the base commit (`ddbdf35` in a throwaway worktree) — every declared supervisory surface lives in the workflow's own monorepo, absent from this consuming repo; the touch list was checked directly — no supervisory-surface path in the range. `gate-receipt`: the installed crate (5.1.0-canary.20261230.1) cannot carry this repo's gate (`scripts/local-gate.ts` does not exist at base or head; the probe receipt was degraded/`unrecognized-gate-output` and was removed rather than consumed) — declared absence recorded per `gate-producer@1`, the declared gate runs directly in (c). `staged-verification`: no plan frozen; a plan was frozen this leg (7 commands from the unit-doc validators).
+
+Machine grammar (fenced literal — the formatter must keep the four lines adjacent for the crate's packet checker):
+
+```
+REVIEW-VERDICT: FAIL
+- Findings: 4 fix-now (F1 F2 F3 F4), 0 blockers, 2 report-notes, 2 refuted
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
+
+- **Report-note N1** (report-only): AC4's wording says "exactly one changeset fragment exists under `.changesets/`"; the tree holds two — this unit's `2026-12-30-refactor-d2e20243.md` plus the pre-existing pending `2026-12-28-feature-c38b4f30.md` (#136, present at base, consumed only at the next release). The delivered state matches the recorded intent (E39, baton): this unit owns exactly one fragment and must not delete the #136 one. Wording narrowed by execution, not a defect.
+- **Report-note N2** (report-only, proposal): extend `test/repo-layout.test.ts` (or the sweep suite) to execute the guidance-cited `bench/` harnesses — or at least statically assert their imports resolve — so a future `src/` retirement cannot leave `bench/` un-re-pointed again (this review's gap class). Trigger: the next deletion touching a module a harness reads.
+- **Refuted R2-1** (`dependency-advisory-pass` ws CRITICAL / minimatch WARNING): neither package is added or updated by this diff — `bun.lock` moves only `pi-provider-core` 1.12.1 → 1.12.2 (+ its `marked` dep tree). Pre-existing baseline advisories, report-only per the baseline-advisory rule.
+- **Refuted R2-2** (isolated verify candidate "gate receipt contradicts the SPEC's tooling absence"): the flagged `.agentic-workflow/gate/gate-receipt.json` was produced by this review leg's own probe (2026-12-30T19:17Z) against a `scripts/local-gate.ts` that exists at neither base nor head; it is untracked toolstate, not a change artifact.
 
 ## References
 
