@@ -66,11 +66,17 @@ import { nanGpuTools, NAN_GPU_TOOL_NAMES } from "../src/gpu/tools.ts";
 import { registerNanGpuCommand } from "../src/gpu/command.ts";
 import { gpuToolsEnabled, gpuToolsSource } from "../src/gpu/gate.ts";
 import { isNanGpuShellInvocation, registerNanGpuShellGuard } from "../src/gpu/shell-guard.ts";
-import { NAN_STATE_FILE, readNanGpuShellBlocked, writeNanGpuShellBlocked, writeBridgeState } from "../src/nan-state.ts";
+import { writeBridgeState } from "pi-provider-core";
 import { registerNanMcpCommand } from "../src/commands.ts";
+import { readGpuShellBlocked, writeGpuShellBlocked } from "pi-provider-core";
 import { registerNanSettingsCommand } from "../src/feedback-command.ts";
 import extension from "../src/index.ts";
 import { buildUsageMessage, fetchUsageReport, registerNanUsageCommand, type UsageReport } from "../src/usage.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+const NAN_STATE_FILE = "nan-provider.json";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-12-21T12:00:00.000Z");
 const FUTURE = "2026-12-21T13:00:00.000Z";
@@ -369,7 +375,7 @@ function buildTar(files: Array<{ name: string; content?: string | Buffer; type?:
 // ── policy: micros and consent ────────────────────────────────────────────
 
 describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
-	test("micros parse/format with at most six decimals and never round", () => {
+	test("micros parse/format with at most six decimals and never round", async () => {
 		expect(MICROS_PER_EUR).toBe(1_000_000);
 		expect(parseMaxEurToMicros("2.375")).toEqual({
 			ok: true,
@@ -391,7 +397,7 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
 		expect(() => formatMicrosAsEur(1.5)).toThrow();
 	});
 
-	test("compatibility x requires_consent x restricted consent matrix is strict", () => {
+	test("compatibility x requires_consent x restricted consent matrix is strict", async () => {
 		const cases = [
 			[
 				{
@@ -448,7 +454,7 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
 		}
 	});
 
-	test("quote validation requires integer max_cost_micros and valid expiry", () => {
+	test("quote validation requires integer max_cost_micros and valid expiry", async () => {
 		const quote = validateGpuQuote(quoteFixture());
 		expect(quote.max_cost_micros).toBe(2_375_000);
 		expect(isQuoteExpired(quote, NOW)).toBe(false);
@@ -459,7 +465,7 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
 		expect(() => validateGpuQuote(quoteFixture({ id: "" }))).toThrow(GpuPolicyError);
 	});
 
-	test("approval binds quote id, integer cap, expiry and exact consents; launch refuses missing, expired, increased or mismatched", () => {
+	test("approval binds quote id, integer cap, expiry and exact consents; launch refuses missing, expired, increased or mismatched", async () => {
 		const quote = validateGpuQuote(quoteFixture());
 		const record = buildGpuApprovalRecord({
 			quote,
@@ -586,7 +592,7 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
 // ── policy: capabilities, errors, resume, funding, publish, artifacts ─────
 
 describe("issue #120 — capabilities and custom workloads (S3, S12-C4)", () => {
-	test("capabilities must be version 1, managed available, requested kind present and selected mode true", () => {
+	test("capabilities must be version 1, managed available, requested kind present and selected mode true", async () => {
 		const managed = assertManagedCapabilities(CAPABILITIES, {
 			kind: "train",
 			spot: false,
@@ -636,7 +642,7 @@ describe("issue #120 — capabilities and custom workloads (S3, S12-C4)", () => 
 		expect(MANAGED_JOB_KINDS).toContain("tensor");
 	});
 
-	test("check-image validates local_only/profile/digest; prepare-python validates receipt shape", () => {
+	test("check-image validates local_only/profile/digest; prepare-python validates receipt shape", async () => {
 		expect(
 			validateCheckImageResult(
 				{
@@ -723,7 +729,7 @@ describe("issue #120 — capabilities and custom workloads (S3, S12-C4)", () => 
 });
 
 describe("issue #120 — errors, release, resume, funding, publish (S3, S10, S12-C3, C5)", () => {
-	test("uncertain outcomes verify state before retrying and never blind-retry", () => {
+	test("uncertain outcomes verify state before retrying and never blind-retry", async () => {
 		for (const code of [
 			"launch_outcome_unknown",
 			"key_outcome_unknown",
@@ -743,7 +749,7 @@ describe("issue #120 — errors, release, resume, funding, publish (S3, S10, S12
 		expect(classifyGpuError({ code: "training_checkpoint_too_large" }).guidance).toMatch(/64 GiB|LoRA/i);
 	});
 
-	test("release requires terminal rental status and billing_ended_at when billed", () => {
+	test("release requires terminal rental status and billing_ended_at when billed", async () => {
 		expect(isGpuRentalReleased({ status: "stopped", billing_ended_at: FUTURE })).toMatchObject({ released: true });
 		expect(isGpuRentalReleased({ status: "failed", billing_ended_at: FUTURE })).toMatchObject({ released: true });
 		expect(isGpuRentalReleased({ status: "stopping", billing_ended_at: FUTURE }).released).toBe(false);
@@ -764,7 +770,7 @@ describe("issue #120 — errors, release, resume, funding, publish (S3, S10, S12
 		).toBe(true);
 	});
 
-	test("dedicated chat error classifier: 503+Retry-After retries once, 409 paused resumes, 410 terminal", () => {
+	test("dedicated chat error classifier: 503+Retry-After retries once, 409 paused resumes, 410 terminal", async () => {
 		const loading = classifyDedicatedChatError({
 			status: 503,
 			code: "loading",
@@ -794,7 +800,7 @@ describe("issue #120 — errors, release, resume, funding, publish (S3, S10, S12
 		expect(classifyDedicatedChatError({ status: 429, retryAfterSeconds: 5 }).action).toBe("rate_limited");
 	});
 
-	test("resume policy: only train/finetune/simulation with checkpoint, terminal rental and >3h remaining", () => {
+	test("resume policy: only train/finetune/simulation with checkpoint, terminal rental and >3h remaining", async () => {
 		expect(RESUMABLE_JOB_KINDS).toEqual(["train", "finetune", "simulation"]);
 		expect(RESUME_MIN_REMAINING_MS).toBe(3 * 60 * 60 * 1000);
 		expect(canResumeGpuJob(JOB_RESUMABLE, NOW)).toMatchObject({
@@ -821,7 +827,7 @@ describe("issue #120 — errors, release, resume, funding, publish (S3, S10, S12
 		expect(canResumeGpuJob({ ...JOB_RESUMABLE, job_state: "done" }, NOW).allowed).toBe(false);
 	});
 
-	test("funding cutoff classifies negative/zero/positive available_micros", () => {
+	test("funding cutoff classifies negative/zero/positive available_micros", async () => {
 		const cutoff = classifyGpuFunding(-1);
 		expect(cutoff.state).toBe("cutoff");
 		expect(cutoff.canStartNewRental).toBe(false);
@@ -836,7 +842,7 @@ describe("issue #120 — errors, release, resume, funding, publish (S3, S10, S12
 		expect(() => classifyGpuFunding(1.5)).toThrow();
 	});
 
-	test("private publication preconditions: done job, positive artifact, private OWNER/NAME, confirm, HF token, --wait only when proven", () => {
+	test("private publication preconditions: done job, positive artifact, private OWNER/NAME, confirm, HF token, --wait only when proven", async () => {
 		const base = {
 			job: JOB_DONE,
 			privateRepo: "owner/new-model",
@@ -873,7 +879,7 @@ describe("issue #120 — errors, release, resume, funding, publish (S3, S10, S12
 });
 
 describe("issue #120 — safe artifact inspection without extraction (S3)", () => {
-	test("lists entries and reads bounded report.json from tar bytes", () => {
+	test("lists entries and reads bounded report.json from tar bytes", async () => {
 		const tar = buildTar([
 			{ name: "model.bin", content: "weights" },
 			{
@@ -902,14 +908,14 @@ describe("issue #120 — safe artifact inspection without extraction (S3)", () =
 		expect(bounded.report?.text?.length).toBeLessThanOrEqual(100);
 	});
 
-	test("rejects traversal, absolute paths, symlinks and special tar types", () => {
+	test("rejects traversal, absolute paths, symlinks and special tar types", async () => {
 		expect(() => inspectGpuArtifactBytes(buildTar([{ name: "../escape", content: "x" }]))).toThrow(GpuPolicyError);
 		expect(() => inspectGpuArtifactBytes(buildTar([{ name: "/abs", content: "x" }]))).toThrow(GpuPolicyError);
 		expect(() => inspectGpuArtifactBytes(buildTar([{ name: "link", type: "2" }]))).toThrow(GpuPolicyError);
 		expect(() => inspectGpuArtifactBytes(buildTar([{ name: "dev", type: "3" }]))).toThrow(GpuPolicyError);
 	});
 
-	test("inspectGpuArtifactFile never writes or extracts anything", () => {
+	test("inspectGpuArtifactFile never writes or extracts anything", async () => {
 		const dir = scratch();
 		const archive = join(dir, "result.tar");
 		const tar = buildTar([{ name: "report.json", content: JSON.stringify({ ok: true }) }]);
@@ -926,7 +932,7 @@ describe("issue #120 — safe artifact inspection without extraction (S3)", () =
 // ── CLI wrapper ───────────────────────────────────────────────────────────
 
 describe("issue #120 — nan CLI wrapper (S3, S12-C4)", () => {
-	test("version parsing and semver compare gate >= 0.2.14", () => {
+	test("version parsing and semver compare gate >= 0.2.14", async () => {
 		expect(NAN_GPU_MIN_CLI_VERSION).toBe("0.2.14");
 		expect(parseNanCliVersion("nan 0.2.14\n")).toBe("0.2.14");
 		expect(parseNanCliVersion("0.2.15")).toBe("0.2.15");
@@ -1212,7 +1218,7 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
 		return { agentDir, fake, deps, tools, command };
 	}
 
-	test("the twelve deferred tools register with namespace, schemas, annotations and outputSchema", () => {
+	test("the twelve deferred tools register with namespace, schemas, annotations and outputSchema", async () => {
 		const tools = nanGpuTools({ exec: fakeExec().exec });
 		expect(NAN_GPU_TOOL_NAMES).toEqual([
 			"nan_gpu_status",
@@ -1560,19 +1566,19 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 		return { pi, tools, commands, notifications };
 	}
 
-	test("gate uses NAN_GPU_TOOLS env > persisted gpuTools > default on", () => {
+	test("gate uses NAN_GPU_TOOLS env > persisted gpuTools > default on", async () => {
 		const dir = scratch();
 		setEnv("PI_CODING_AGENT_DIR", dir);
-		expect(gpuToolsEnabled()).toBe(true);
-		expect(gpuToolsSource()).toBe("default");
-		writeBridgeState("gpuTools", false);
-		expect(gpuToolsEnabled()).toBe(false);
-		expect(gpuToolsSource()).toBe("persisted");
+		expect(await gpuToolsEnabled()).toBe(true);
+		expect(await gpuToolsSource()).toBe("default");
+		await writeBridgeState("gpuTools", false);
+		expect(await gpuToolsEnabled()).toBe(false);
+		expect(await gpuToolsSource()).toBe("persisted");
 		setEnv("NAN_GPU_TOOLS", "1");
-		expect(gpuToolsEnabled()).toBe(true);
-		expect(gpuToolsSource()).toBe("env");
+		expect(await gpuToolsEnabled()).toBe(true);
+		expect(await gpuToolsSource()).toBe("env");
 		setEnv("NAN_GPU_TOOLS", "0");
-		expect(gpuToolsEnabled()).toBe(false);
+		expect(await gpuToolsEnabled()).toBe(false);
 	});
 
 	test("/nan-mcp gpu disable hides GPU tools on next extension load while keeping media tools and nan_feedback", async () => {
@@ -1601,7 +1607,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 		expect(notifications.at(-1)?.message).toMatch(/gpu tools/i);
 	});
 
-	test("shell invocation detector covers nan gpu invocations and not unrelated commands", () => {
+	test("shell invocation detector covers nan gpu invocations and not unrelated commands", async () => {
 		for (const command of [
 			"nan gpu status",
 			"nan gpu status --json",
@@ -1665,7 +1671,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 		const { ctx } = fakeCtx({ notifications });
 		await handler("nanGpuShell block", ctx);
 		expect(notifications.at(-1)?.level).toBe("info");
-		expect(readNanGpuShellBlocked()).toBe(true);
+		expect(await readGpuShellBlocked()).toBe(true);
 		expect(readFileSync(join(dir, NAN_STATE_FILE), "utf8")).toContain("nanGpuShellBlocked");
 
 		const hookPi = {
@@ -1718,7 +1724,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 		expect(nonShell).toBeUndefined();
 
 		await handler("nanGpuShell allow", ctx);
-		expect(readNanGpuShellBlocked()).toBe(false);
+		expect(await readGpuShellBlocked()).toBe(false);
 		const unblocked = await hooks[0]!(
 			{
 				type: "tool_call",
@@ -1812,7 +1818,7 @@ function usageReportFixture(): UsageReport {
 }
 
 describe("issue #120 — /nan-usage GPU section (S11, S12-C7)", () => {
-	test("dedicatedModelsUrl derives /dedicated/v1/models from the validated base URL", () => {
+	test("dedicatedModelsUrl derives /dedicated/v1/models from the validated base URL", async () => {
 		expect(dedicatedModelsUrl("https://api.nan.builders/v1")).toBe("https://api.nan.builders/dedicated/v1/models");
 		expect(dedicatedModelsUrl("https://proxy.example/v1")).toBe("https://proxy.example/dedicated/v1/models");
 	});
@@ -1977,7 +1983,7 @@ describe("issue #120 — /nan-usage GPU section (S11, S12-C7)", () => {
 // ── docs/release packaging ────────────────────────────────────────────────
 
 describe("issue #120 — docs and release metadata (S12-C7)", () => {
-	test("README EN/ES document the GPU feature and AGENTS records the facts", () => {
+	test("README EN/ES document the GPU feature and AGENTS records the facts", async () => {
 		const root = resolve(import.meta.dir, "..");
 		for (const file of ["README.md", "README.es.md"]) {
 			const text = readFileSync(join(root, file), "utf8");
@@ -1996,7 +2002,7 @@ describe("issue #120 — docs and release metadata (S12-C7)", () => {
 		expect(agents).toContain("nan-gpu");
 	});
 
-	test("one changeset fragment cites #120 and package.json version stays untouched", () => {
+	test("one changeset fragment cites #120 and package.json version stays untouched", async () => {
 		const root = resolve(import.meta.dir, "..");
 		const fragments = require("node:fs").readdirSync(join(root, ".changesets")) as string[];
 		const matching = fragments.filter(

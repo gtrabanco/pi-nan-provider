@@ -20,13 +20,17 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 
 import {
-	buildDebugReport,
+	nanBuildDebugReport,
 	debugReportDirName,
 	debugReportZipName,
-	renderDebugReport,
+	nanRenderDebugReport,
 	writeDebugZip,
 } from "../src/debug-report.ts";
-import { HTTP_ATTEMPTS_FILE, type HttpAttemptRecord, type HttpResponseRecord } from "../src/http-attempts.ts";
+import { type HttpAttemptRecord, type HttpResponseRecord, httpAttemptsFile } from "pi-provider-core";
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-11-24T12:00:00.000Z");
 // The home-scrub contract keys on the running user's home directory, so the
@@ -263,7 +267,7 @@ function fixtureAgentDir(): string {
 describe("issue #49 — turns join (O9, O7)", () => {
 	test("a successful turn carries created, status, attempt_n and the request parameters", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const turn = report.turns.find((row) => row.response_id === "chatcmpl-1")!;
 
 		expect(turn.created).toBe(1763990000);
@@ -276,7 +280,7 @@ describe("issue #49 — turns join (O9, O7)", () => {
 			stream: true,
 		});
 
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		const row = JSON.parse(rendered.files["turns.jsonl"]!.split("\n")[0]!);
 		expect(row.created).toBe(1763990000);
 		expect(row.status).toBe(200);
@@ -285,7 +289,7 @@ describe("issue #49 — turns join (O9, O7)", () => {
 
 	test("a turn with no attempt evidence keeps null instead of guessing", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const transportTurn = report.turns.find((row) => row.model === "gemma4")!;
 		expect(transportTurn.created).toBeNull();
 		expect(transportTurn.status).toBeNull();
@@ -297,7 +301,7 @@ describe("issue #49 — turns join (O9, O7)", () => {
 describe("issue #49 — errors join (O10, O20)", () => {
 	test("a gateway error carries status, cf_ray, attempt_n and the parsed OpenAI-style body", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const row = report.errors.find((entry) => entry.model === "glm5.3-flash")!;
 
 		expect(row.status).toBe(429);
@@ -309,7 +313,7 @@ describe("issue #49 — errors join (O10, O20)", () => {
 		expect(row.message_truncated).toBe("Rate limit reached. Please retry shortly.");
 		expect(row.message_hash).toBe(md5Short(RATE_LIMIT_BODY));
 
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		const serialized = JSON.parse(
 			rendered.files["errors.jsonl"]!.split("\n").find((line) => line.includes("glm5.3-flash"))!,
 		);
@@ -347,7 +351,7 @@ describe("issue #49 — errors join (O10, O20)", () => {
 				"",
 			].join("\n"),
 		);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const row = report.errors[0]!;
 		expect(row.error).toBe("rate_limited");
 		expect(row.error_type).toBe("rate_limit_error");
@@ -358,7 +362,7 @@ describe("issue #49 — errors join (O10, O20)", () => {
 
 	test("a transport error stores no message, hash, path or exception text", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const row = report.errors.find((entry) => entry.model === "gemma4")!;
 		expect(row.message_truncated).toBeNull();
 		expect(row.message_hash).toBeNull();
@@ -366,7 +370,7 @@ describe("issue #49 — errors join (O10, O20)", () => {
 		expect(row.attempt_n).toBeNull();
 		expect(row.cf_ray).toBeNull();
 
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["errors.jsonl"]).not.toContain(CWD_SECRET);
 		expect(rendered.files["errors.jsonl"]).not.toContain("stream failed at");
 	});
@@ -401,8 +405,8 @@ describe("issue #49 — errors join (O10, O20)", () => {
 				"",
 			].join("\n"),
 		);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["errors.jsonl"]).toContain("~/projects/x");
 		expect(rendered.files["errors.jsonl"]).not.toContain(HOME_DIR);
 	});
@@ -411,7 +415,7 @@ describe("issue #49 — errors join (O10, O20)", () => {
 describe("issue #49 — attempt summary (O11)", () => {
 	test("metadata carries status counts, per-model/hour 429 ratios and the longest streak", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		const summary = (report.metadata as Record<string, any>).attempt_summary;
 
 		expect(summary.total).toBe(5);
@@ -433,8 +437,8 @@ describe("issue #49 — attempt summary (O11)", () => {
 describe("issue #49 — default artifact has no content (O13, O14, O15)", () => {
 	test("the default file set has no sessions/, no prompt, no tool call and no tool output", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1, topic: "client-acme-migration" });
-		const rendered = renderDebugReport(report, join(agentDir, "sessions"));
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1, topic: "client-acme-migration" });
+		const rendered = nanRenderDebugReport(report, join(agentDir, "sessions"));
 
 		expect(Object.keys(rendered.files).sort()).toEqual([
 			"README.md",
@@ -456,8 +460,8 @@ describe("issue #49 — default artifact has no content (O13, O14, O15)", () => 
 	test("topic never appears in clear; a 16-char hash is carried", async () => {
 		const agentDir = fixtureAgentDir();
 		const topic = "client-acme-migration";
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1, topic });
-		const rendered = renderDebugReport(report, join(agentDir, "sessions"));
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1, topic });
+		const rendered = nanRenderDebugReport(report, join(agentDir, "sessions"));
 		const all = Object.values(rendered.files).join("\n");
 		expect(all).not.toContain(topic);
 		expect((report.metadata as Record<string, unknown>).topic_hash).toBe(md5Short(topic));
@@ -465,7 +469,7 @@ describe("issue #49 — default artifact has no content (O13, O14, O15)", () => 
 
 	test("session and worktree labels are 16-char MD5 truncations", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 		expect(report.rows).toHaveLength(3);
 		for (const row of report.rows) {
 			expect(row.session_id).toHaveLength(16);
@@ -477,8 +481,8 @@ describe("issue #49 — default artifact has no content (O13, O14, O15)", () => 
 describe("issue #49 — opt-in content flags (O13)", () => {
 	test("--include-prompts embeds the transcript with tool calls and tool results stripped", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const rendered = renderDebugReport(report, join(agentDir, "sessions"), { includePrompts: true });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const rendered = nanRenderDebugReport(report, join(agentDir, "sessions"), { includePrompts: true });
 
 		const sessionFiles = Object.entries(rendered.files).filter(([name]) => name.startsWith("sessions/"));
 		expect(sessionFiles).toHaveLength(1);
@@ -496,8 +500,8 @@ describe("issue #49 — opt-in content flags (O13)", () => {
 
 	test("--include-tools implies prompts and keeps tool calls/results", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const rendered = renderDebugReport(report, join(agentDir, "sessions"), { includeTools: true });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const rendered = nanRenderDebugReport(report, join(agentDir, "sessions"), { includeTools: true });
 		const transcript = Object.entries(rendered.files).find(([name]) => name.startsWith("sessions/"))![1];
 		expect(transcript).toContain(PROMPT_LITERAL);
 		expect(transcript).toContain(TOOL_ARG_SECRET);
@@ -506,8 +510,8 @@ describe("issue #49 — opt-in content flags (O13)", () => {
 
 	test("the artifact README scopes the never-collected claims around the opt-in transcripts", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const rendered = renderDebugReport(report, join(agentDir, "sessions"), { includePrompts: true });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const rendered = nanRenderDebugReport(report, join(agentDir, "sessions"), { includePrompts: true });
 		const transcript = Object.entries(rendered.files).find(([name]) => name.startsWith("sessions/"))![1];
 		const readme = rendered.files["README.md"]!;
 
@@ -528,8 +532,8 @@ describe("issue #49 — opt-in content flags (O13)", () => {
 				attempt({ started_at: "2026-10-01T10:00:00.000Z", ended_at: "2026-10-01T10:00:00.100Z", status: 500 }),
 			)}\n`,
 		);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const rendered = nanRenderDebugReport(report);
 		const rows = rendered.files["http_attempts.jsonl"]!.trim()
 			.split("\n")
 			.map((line) => JSON.parse(line));
@@ -548,8 +552,8 @@ describe("issue #49 — artifact naming and zip (O16, O21)", () => {
 
 	test("identical input produces byte-identical zips", async () => {
 		const agentDir = fixtureAgentDir();
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
-		const rendered = renderDebugReport(report);
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const rendered = nanRenderDebugReport(report);
 
 		const zipA = join(scratch(), "a.zip");
 		const zipB = join(scratch(), "b.zip");

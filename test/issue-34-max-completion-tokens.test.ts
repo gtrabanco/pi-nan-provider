@@ -27,12 +27,12 @@
 
 import { describe, expect, test } from "bun:test";
 import { normalizeContext, type Model } from "@earendil-works/pi-ai";
-import { toModel } from "../src/fetch-models.ts";
+import { nanToModel } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import { MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 
 type Json = Record<string, unknown>;
 
@@ -42,7 +42,7 @@ const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as 
 function modelFor(id: string): Model<"openai-completions"> {
 	const entry = NAN_GENERATED_MODELS.find((e) => e.id === id);
 	if (!entry) throw new Error(`generated catalog is missing model "${id}"`);
-	return toModel(entry, SOURCE);
+	return nanToModel(entry, SOURCE);
 }
 
 /**

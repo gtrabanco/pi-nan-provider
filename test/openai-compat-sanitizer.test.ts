@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { normalizeContext } from "@earendil-works/pi-ai";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { createNanCompatibleProvider, wrapApiForStrictSanitization } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 

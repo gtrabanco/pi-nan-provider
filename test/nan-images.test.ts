@@ -14,12 +14,18 @@ import type {
 import {
 	NAN_IMAGE_API,
 	NAN_IMAGE_MODELS,
-	baselineImageModels,
-	createNanImagesApi,
+	nanBaselineImageModels,
+	createProviderImagesApi,
 	nanImageSizeForAspectRatio,
 	resolveNanImageSize,
 	validateNanImageSize,
 } from "../src/images.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+// The core's image engine reads the installed profile (the size table and the
+// image-model definitions) — D-138-02, the same load-time install the other
+// migrated suites carry.
+ensureNanCoreInstalled();
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -161,13 +167,13 @@ describe("NAN_IMAGE_MODELS", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 2.  baselineImageModels
+// 2.  nanBaselineImageModels
 // ---------------------------------------------------------------------------
 
-describe("baselineImageModels", () => {
+describe("nanBaselineImageModels", () => {
 	test("maps provider, baseUrl, type and api correctly", () => {
 		const source = { providerId: "my-nan" as const, baseUrl: "https://example.com/v1" as const };
-		const models = baselineImageModels(source);
+		const models = nanBaselineImageModels(source);
 
 		expect(models.length).toBe(2);
 
@@ -184,8 +190,8 @@ describe("baselineImageModels", () => {
 	});
 
 	test("returns independent arrays on each call", () => {
-		const a = baselineImageModels({ providerId: "nan", baseUrl: "https://x.com/v1" });
-		const b = baselineImageModels({ providerId: "nan", baseUrl: "https://x.com/v1" });
+		const a = nanBaselineImageModels({ providerId: "nan", baseUrl: "https://x.com/v1" });
+		const b = nanBaselineImageModels({ providerId: "nan", baseUrl: "https://x.com/v1" });
 		expect(a).not.toBe(b);
 	});
 });
@@ -194,12 +200,12 @@ describe("baselineImageModels", () => {
 // 3.  text-to-image
 // ---------------------------------------------------------------------------
 
-describe("createNanImagesApi — text-to-image", () => {
+describe("createProviderImagesApi — text-to-image", () => {
 	test("sends correct request and decodes PNG output", async () => {
 		const gw = createJsonGateway({
 			data: [{ b64_json: PNG_B64 }],
 		});
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -237,7 +243,7 @@ describe("createNanImagesApi — text-to-image", () => {
 
 	test("correctly decodes JPEG output", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: JPEG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -256,7 +262,7 @@ describe("createNanImagesApi — text-to-image", () => {
 
 	test("correctly decodes WebP output", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: WEBP_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -281,7 +287,7 @@ describe("createNanImagesApi — text-to-image", () => {
 describe("MIME sniffing from decoded bytes", () => {
 	test("PNG magic bytes → image/png", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -295,7 +301,7 @@ describe("MIME sniffing from decoded bytes", () => {
 
 	test("JPEG magic bytes → image/jpeg", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: JPEG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -309,7 +315,7 @@ describe("MIME sniffing from decoded bytes", () => {
 
 	test("WebP RIFF/WEBP magic → image/webp", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: WEBP_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -329,7 +335,7 @@ describe("MIME sniffing from decoded bytes", () => {
 describe("missing API key", () => {
 	test("yields error result with provider mention", async () => {
 		const gw = createJsonGateway({});
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -352,7 +358,7 @@ describe("missing API key", () => {
 describe("HTTP 403 response", () => {
 	test("stopReason error with status in errorMessage", async () => {
 		const fetchImpl = (async () => new Response("forbidden", { status: 403 })) as unknown as typeof fetch;
-		const api = createNanImagesApi({ fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -377,7 +383,7 @@ describe("abort", () => {
 		const fetchImpl = (async () => {
 			throw new Error("should not reach network");
 		}) as unknown as typeof fetch;
-		const api = createNanImagesApi({ fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -403,7 +409,7 @@ describe("abort", () => {
 describe("image-to-image (edit endpoint)", () => {
 	test("POST to /images/edits with FormData when model supports image input", async () => {
 		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -439,7 +445,7 @@ describe("image-to-image (edit endpoint)", () => {
 
 	test("FormData body is instance of FormData", async () => {
 		const gw = createFormDataGateway({ data: [{ b64_json: JPEG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -463,7 +469,7 @@ describe("image-to-image (edit endpoint)", () => {
 describe("image input on text-only model", () => {
 	test("error result naming the model", async () => {
 		const gw = createJsonGateway({});
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "qwen-image-2.1",
@@ -489,7 +495,7 @@ describe("image input on text-only model", () => {
 describe("empty input", () => {
 	test("no text and no image → error result", async () => {
 		const gw = createJsonGateway({});
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -513,7 +519,7 @@ describe("empty input", () => {
 describe("200 response with no image data", () => {
 	test("data array empty → error result", async () => {
 		const gw = createJsonGateway({ data: [] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -532,12 +538,12 @@ describe("200 response with no image data", () => {
 // 12.  NEVER throws
 // ---------------------------------------------------------------------------
 
-describe("createNanImagesApi never throws", () => {
+describe("createProviderImagesApi never throws", () => {
 	test("even when fetchImpl throws", async () => {
 		const fetchImpl = (async () => {
 			throw new Error("network error");
 		}) as unknown as typeof fetch;
-		const api = createNanImagesApi({ fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -555,10 +561,10 @@ describe("createNanImagesApi never throws", () => {
 // 13.  Default options (undefined)
 // ---------------------------------------------------------------------------
 
-describe("createNanImagesApi with no options", () => {
+describe("createProviderImagesApi with no options", () => {
 	test("defaults to no timeout and the fetch polyfill", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 
 		const model = imageModelFixture({
 			id: "flux-2-klein",
@@ -567,14 +573,14 @@ describe("createNanImagesApi with no options", () => {
 			output: ["image"],
 		});
 		// undefined options should not throw
-		expect(() => createNanImagesApi()).not.toThrow();
+		expect(() => createProviderImagesApi()).not.toThrow();
 	});
 });
 // ---------------------------------------------------------------------------
 // 14.  pi 1.7 canonical image options: size / aspectRatio
 // ---------------------------------------------------------------------------
 
-describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
+describe("createProviderImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 	const flux = () =>
 		imageModelFixture({
 			id: "flux-2-klein",
@@ -587,7 +593,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("options.size in NaN's WxH form reaches the gateway", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "1536x1024",
@@ -610,7 +616,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 		];
 		for (const [aspectRatio, size] of cases) {
 			const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-			const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+			const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 			const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 				apiKey: "sk-test",
 				aspectRatio,
@@ -623,7 +629,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("an equivalent ratio (32:18) resolves like 16:9", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			aspectRatio: " 32 : 18 ",
@@ -633,7 +639,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("options.size wins over options.aspectRatio", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "768x768",
@@ -644,7 +650,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("canonical options.size wins over metadata.size", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "1536x1024",
@@ -655,7 +661,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("metadata.size still works for extension callers (no canonical size)", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			metadata: { size: "512x512" },
@@ -665,7 +671,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test('the documented "auto" is passed through', async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "auto",
@@ -677,7 +683,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 		const reference = { type: "image" as const, data: PNG_B64, mimeType: "image/png" };
 
 		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		await api.generateImages(flux(), buildContext(["make it blue"], [reference]), {
 			apiKey: "sk-test",
 			size: "768x1024",
@@ -688,7 +694,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("a non-WxH size fails locally before spending a quota request", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "2K",
@@ -701,7 +707,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 	test("a size outside NaN's grid fails locally and names the rule", async () => {
 		for (const size of ["1000x1000", "768x772", "1601x1024"]) {
 			const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-			const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+			const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 			const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 				apiKey: "sk-test",
 				size,
@@ -714,7 +720,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("a side off the 16 grid in range is rejected, a multiple of 16 is on it: 1024x1008 (63 × 16)", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "1024x1008",
@@ -725,7 +731,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("a side below 256 fails locally naming the range, not the grid", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "128x128",
@@ -738,7 +744,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("a side above 1536 fails locally naming the range, not the grid", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			size: "1600x1024",
@@ -751,7 +757,7 @@ describe("createNanImagesApi — pi 1.7 ImagesOptions size/aspectRatio", () => {
 
 	test("an unsupported aspectRatio fails locally and lists the supported ones", async () => {
 		const gw = createJsonGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const result = await api.generateImages(flux(), buildContext(["a red fox"]), {
 			apiKey: "sk-test",
 			aspectRatio: "16:10",
@@ -829,7 +835,7 @@ describe("issue #66 — edit-path reference images decode natively", () => {
 		expect(pngBytes.includes(0xff)).toBe(true);
 
 		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const model = imageModelFixture({
 			id: "flux-2-klein",
 			name: "FLUX 2 Klein",
@@ -863,7 +869,7 @@ describe("issue #66 — edit-path reference images decode natively", () => {
 		const base64 = Buffer.from(bytes).toString("base64");
 
 		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const model = imageModelFixture({
 			id: "flux-2-klein",
 			name: "FLUX 2 Klein",
@@ -912,16 +918,25 @@ describe("issue #66 — edit-path reference images decode natively", () => {
 		// head 0.012–0.067), so the regression this issue fixes is pinned
 		// on the source text — the same pair C2 checks with `rg`, which is
 		// red on f3b2d48 by construction.
-		const source = readFileSync(new URL("../src/images.ts", import.meta.url), "utf8");
-		expect(source).not.toContain("Uint8Array.from(atob");
-		expect(source).toContain('Buffer.from(image.data, "base64")');
+		//
+		// The engine now lives in pi-provider-core (issue #138 r16): the
+		// vendor seam owns no decode loop, and the core's published types
+		// declare the ProviderImages engine this suite exercises.
+		const vendorSource = readFileSync(new URL("../src/images.ts", import.meta.url), "utf8");
+		expect(vendorSource).not.toContain("Uint8Array.from(atob");
+		expect(vendorSource).not.toContain('Buffer.from(image.data, "base64")');
+		const coreTypes = readFileSync(
+			new URL("../node_modules/pi-provider-core/dist/core/images.d.ts", import.meta.url),
+			"utf8",
+		);
+		expect(coreTypes).toContain("createProviderImagesApi");
 	});
 });
 
 describe("issue #66 — invalid reference base64 still fails locally", () => {
 	test("a payload outside the base64 alphabet errors before any request (no quota spent)", async () => {
 		const gw = createFormDataGateway({ data: [{ b64_json: PNG_B64 }] });
-		const api = createNanImagesApi({ fetchImpl: gw.fetchImpl });
+		const api = createProviderImagesApi({ fetchImpl: gw.fetchImpl });
 		const model = imageModelFixture({
 			id: "flux-2-klein",
 			name: "FLUX 2 Klein",

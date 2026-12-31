@@ -13,11 +13,18 @@
  * base-vs-change comparison runs the same file inside a scratch copy of the base
  * (`git archive <base> | tar -x -C /tmp/<dir>` plus a `node_modules` symlink).
  */
-import { withHttpAttemptCapture } from "../../src/http-attempts.ts";
-import { withCacheAnomalyCapture } from "../../src/cache-anomaly.ts";
-import { withContextOverflowClassification } from "../../src/context-overflow-classifier.ts";
+import { withHttpAttemptCapture, withCacheAnomalyCapture } from "pi-provider-core";
+import { withContextOverflowClassification } from "pi-provider-core";
 import { withMidConvoSystemGuard } from "../../src/mid-convo-system.ts";
-import { withReasoningOnlyStreamGuard } from "../../src/reasoning-only-stream-guard.ts";
+import { withReasoningOnlyStreamGuard } from "pi-provider-core";
+import { installNanCore } from "../../src/core-connection.ts";
+
+// D-138-02 (R1 finding F4): the wrappers below read the active provider
+// profile — the core classifier, mid-convo slot and admission lookups key on
+// its env family and catalog. Install the NaN seams at bench setup the way
+// the migrated suites do, or the first turn throws `no provider profile
+// active`.
+installNanCore();
 
 /** The only two entry points the wrapped chain is driven through. */
 type StreamLike = {

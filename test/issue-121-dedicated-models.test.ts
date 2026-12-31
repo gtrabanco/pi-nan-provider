@@ -4,7 +4,7 @@
  * chat models.
  *
  * What fails before the change:
- *   1. `resolveCatalog` reads only `GET /v1/models`; a `dedicated/<uuid>` id
+ *   1. `nanResolveCatalog` reads only `GET /v1/models`; a `dedicated/<uuid>` id
  *      never reaches the registered model set.
  *   2. `sanitizeOpenAICompatPayload` has no dedicated mode: tools, reasoning
  *      controls and remote image URLs go out to a route whose published
@@ -23,14 +23,14 @@ import { join } from "node:path";
 import type { Model } from "@earendil-works/pi-ai";
 import {
 	isDedicatedModelId,
-	mergeLiveWithGenerated,
+	nanMergeLiveWithGenerated,
 	resetLiveCapabilities,
-	resolveCatalog,
+	nanResolveCatalog,
 	UNKNOWN_MODEL_LIMITS,
 	type CatalogSource,
 } from "../src/fetch-models.ts";
 import { fetchDedicatedEndpoints } from "../src/gpu/dedicated.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { createNanCompatibleProvider, modelToolDropOptions } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
@@ -91,8 +91,8 @@ function routingFetch(
 describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () => {
 	afterEach(() => resetLiveCapabilities());
 
-	test("RED resolveCatalog: a 200 dedicated list with one endpoint surfaces it as a chat model", async () => {
-		const resolved = await resolveCatalog(SOURCE, {
+	test("RED nanResolveCatalog: a 200 dedicated list with one endpoint surfaces it as a chat model", async () => {
+		const resolved = await nanResolveCatalog(SOURCE, {
 			apiKey: "sk-test",
 			fetchImpl: routingFetch({
 				shared: { object: "list", data: [{ id: "qwen3.6" }] },
@@ -107,8 +107,8 @@ describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () =
 		expect(dedicated!.input).toEqual(["text"]);
 	});
 
-	test("RED mergeLiveWithGenerated: dedicated entries ride the merged catalog with their own kind", async () => {
-		const merged = mergeLiveWithGenerated(
+	test("RED nanMergeLiveWithGenerated: dedicated entries ride the merged catalog with their own kind", async () => {
+		const merged = nanMergeLiveWithGenerated(
 			["qwen3.6"],
 			SOURCE,
 			[],
@@ -123,7 +123,7 @@ describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () =
 
 	test("RED degraded reads: 401, empty list and transport failure add nothing", async () => {
 		for (const variation of [{ dedicatedStatus: 401 }, { dedicated: { object: "list", data: [] } }]) {
-			const resolved = await resolveCatalog(SOURCE, {
+			const resolved = await nanResolveCatalog(SOURCE, {
 				apiKey: "sk-test",
 				fetchImpl: routingFetch({
 					shared: { object: "list", data: [{ id: "qwen3.6" }] },
@@ -137,7 +137,7 @@ describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () =
 
 	test("RED no key at all → no dedicated read, shared baseline intact", async () => {
 		let dedicatedRead = false;
-		const resolved = await resolveCatalog(SOURCE, {
+		const resolved = await nanResolveCatalog(SOURCE, {
 			fetchImpl: routingFetch({
 				shared: { object: "list", data: [{ id: "qwen3.6" }] },
 				dedicated: dedicatedBody([{ id: ENDPOINT_A }]),
@@ -154,7 +154,7 @@ describe("issue #121 — dedicated endpoints surface as chat models (AC1)", () =
 	});
 
 	test("RED conservative limits: no limits on the row → placeholder envelope, never invented", async () => {
-		const resolved = await resolveCatalog(SOURCE, {
+		const resolved = await nanResolveCatalog(SOURCE, {
 			apiKey: "sk-test",
 			fetchImpl: routingFetch({
 				shared: { data: [] },

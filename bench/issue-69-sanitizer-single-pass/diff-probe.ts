@@ -2,15 +2,17 @@
  * Issue #69 — the differential probe.
  *
  * Runs the SAME case matrix through two sanitizer modules and compares the
- * output byte for byte: the shipped two-pass module in `src/` and the fused
- * candidate this unit kept (`single-pass-candidate.ts`). Fusing the walks is
+ * output byte for byte: the shipped two-pass module and the fused candidate
+ * this unit kept (`single-pass-candidate.ts`). Since the #138 sweep the shipped
+ * module is `pi-provider-core`'s `sanitizeOpenAICompatPayload`; the local `src/`
+ * copy is retired.
  * only allowed to be faster; every byte of every payload has to be identical,
  * including the messages it drops and the object key order it emits.
  *
  * Usage (from the repository root, arguments optional):
  *   bun bench/issue-69-sanitizer-single-pass/diff-probe.ts [shipped-module.ts] [candidate-module.ts]
  *
- * The defaults are this tree's shipped module and the sibling
+ * The defaults are the shipped module and the sibling
  * `single-pass-candidate.ts`.
  *
  * Exit 0 prints `identical`; a mismatch prints the case name, both outputs and
@@ -23,7 +25,12 @@ import { pathToFileURL } from "node:url";
 
 const HERE = import.meta.dir;
 const ROOT = resolve(HERE, "..", "..");
-const DEFAULT_SHIPPED = join(ROOT, "src", "openai-compat-sanitizer.ts");
+// Issue #138: the shipped sanitizer is `pi-provider-core`'s
+// `sanitizeOpenAICompatPayload`, read through the installed dist-bun barrel —
+// the src copies (`src/openai-compat-sanitizer.ts`, then the P2 helper
+// `src/nan-sanitizer.ts`) are retired, so the default no longer points at a
+// src path a sweep can delete out from under this probe.
+const DEFAULT_SHIPPED = join(ROOT, "node_modules", "pi-provider-core", "dist-bun", "index.js");
 const DEFAULT_CANDIDATE = join(HERE, "single-pass-candidate.ts");
 
 type Json = Record<string, unknown>;

@@ -13,13 +13,18 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import {
+	createHttpAttemptFileSink,
+	createResponseRayFileSink,
+	formatThousands,
+	isObject,
+	sidecarCompactionPlan,
+} from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 import { formatCount } from "../src/usage.ts";
-import { formatThousands, isObject } from "../src/value-utils.ts";
-import { createResponseRayFileSink } from "../src/response-rays.ts";
-import { createHttpAttemptFileSink } from "../src/http-attempts.ts";
 import { createMidConvoCollapseFileSink } from "../src/mid-convo-system.ts";
 
 const SRC = new URL("../src/", import.meta.url);
@@ -36,16 +41,18 @@ const countAcross = (needle: string): Array<{ name: string; text: string; hits: 
 const SEPARATOR_PATTERN = "(?=(\\d{3})+(?!\\d))";
 
 describe("issue #68 — one bounded sink, three delegating creators", () => {
-	test("the bounded write machinery has exactly one definition", () => {
+	test("the bounded write machinery lives upstream in pi-provider-core", () => {
+		// #138 r18 (1.12.2): the core owns the whole bounded writer; no src/
+		// module declares it any more.
+		expect(existsSync(new URL("jsonl-sink.ts", SRC))).toBe(false);
 		const owners = countAcross("export function createBoundedJsonlSink");
-		expect(owners.map((o) => o.name)).toEqual(["jsonl-sink.ts"]);
-		expect(owners[0]?.hits).toBe(1);
+		expect(owners).toEqual([]);
+		expect(typeof sidecarCompactionPlan).toBe("function");
 	});
 
-	test("the three public creators delegate instead of carrying their own write loop", () => {
-		for (const name of ["mid-convo-system.ts", "response-rays.ts", "http-attempts.ts"]) {
+	test("the local creators carry no write loop of their own", () => {
+		for (const name of ["mid-convo-system.ts"]) {
 			const text = read(name);
-			expect({ name, delegates: countIn(text, "createBoundedJsonlSink({") }).toEqual({ name, delegates: 1 });
 			// A copy is the regression this rule exists to prevent (issue #68 §Goal).
 			expect({ name, append: countIn(text, "appendFileSync") }).toEqual({ name, append: 0 });
 			expect({ name, compact: countIn(text, "sidecarCompactionPlan") }).toEqual({ name, compact: 0 });
@@ -88,15 +95,24 @@ describe("issue #68 — one bounded sink, three delegating creators", () => {
 });
 
 describe("issue #68 — one isObject, unchanged verdicts", () => {
-	test("the predicate is declared once, in the shared leaf module", () => {
-		const owners = countAcross("function isObject(");
-		expect(owners.map((o) => o.name)).toEqual(["value-utils.ts"]);
+	test("the predicate is declared once, upstream in pi-provider-core", () => {
+		expect(existsSync(new URL("value-utils.ts", SRC))).toBe(false);
+		expect(countAcross("function isObject(")).toEqual([]);
 	});
 
-	test("the four former owners import it instead of redeclaring it", () => {
-		for (const name of ["cache-anomaly.ts", "http-attempts.ts", "debug-report.ts", "provider-factory.ts"]) {
-			expect({ name, imports: countIn(read(name), 'from "./value-utils.ts"') }).toEqual({ name, imports: 1 });
+	test("the former owners import the predicate from the core instead of declaring it", () => {
+		for (const name of ["debug-report.ts", "provider-factory.ts"]) {
+			expect({ name, declares: countIn(read(name), "function isObject(") }).toEqual({ name, declares: 0 });
 		}
+		// #138 r17: the debug-report body moved upstream, so the module no longer
+		// touches the predicate at all; the factory still imports the core's copy.
+		for (const name of ["provider-factory.ts"]) {
+			expect({ name, imports: countIn(read(name), "isObject") > 0 }).toEqual({ name, imports: true });
+		}
+		expect({ name: "debug-report.ts", imports: countIn(read("debug-report.ts"), "isObject") }).toEqual({
+			name: "debug-report.ts",
+			imports: 0,
+		});
 	});
 
 	test("verdicts match the copies it replaced", () => {
@@ -112,14 +128,16 @@ describe("issue #68 — one isObject, unchanged verdicts", () => {
 	});
 });
 
-describe("issue #68 — the sanitizer's stricter predicate stays its own function", () => {
-	test("the sanitizer names it isPlainObject and never calls the shared isObject", () => {
-		const text = read("openai-compat-sanitizer.ts");
-		// No declaration, no call site and no import of the shared helper.
-		expect(countIn(text, "isObject(")).toBe(0);
-		expect(countIn(text, 'from "./value-utils.ts"')).toBe(0);
-		expect(countIn(text, "function isPlainObject(")).toBe(1);
-		expect(text).toContain("!Array.isArray(value)");
+describe("issue #138 — the sanitizer now lives upstream in pi-provider-core", () => {
+	test("the local duplicate is retired and no src/ module carries a sanitizer body", () => {
+		// The structural pin of #68 is obsolete once the file moves upstream; what
+		// matters locally is that no copy survives and the core seam answers.
+		expect(existsSync(new URL("openai-compat-sanitizer.ts", SRC))).toBe(false);
+		// No src/ module re-declares the sanitizer body or imports the retired path.
+		const redeclarations = countAcross("function sanitizeOpenAICompatPayload(");
+		expect(redeclarations).toEqual([]);
+		const importers = countAcross('from "./openai-compat-sanitizer.ts"');
+		expect(importers).toEqual([]);
 	});
 
 	test("an array is still not a plain object on the sanitizer path", () => {
@@ -131,15 +149,15 @@ describe("issue #68 — the sanitizer's stricter predicate stays its own functio
 });
 
 describe("issue #68 — one separator pattern, each call site keeps its rounding", () => {
-	test("the pattern is written exactly once", () => {
-		const owners = countAcross(SEPARATOR_PATTERN);
-		expect(owners.map((o) => o.name)).toEqual(["value-utils.ts"]);
-		expect(owners[0]?.hits).toBe(1);
+	test("the pattern is written nowhere locally: the helper lives in pi-provider-core", () => {
+		expect(countAcross(SEPARATOR_PATTERN)).toEqual([]);
 	});
 
 	test("counts truncate and averages round, through the shared primitive", () => {
 		expect(countIn(read("usage.ts"), "formatThousands(Math.trunc(")).toBe(1);
-		expect(countIn(read("debug-report.ts"), "formatThousands(Math.round(")).toBe(1);
+		// #138 r17: the renderer's per-model average now lives in pi-provider-core;
+		// the local debug-report seam only re-applies the published vocabulary.
+		expect(countIn(read("debug-report.ts"), "formatThousands(Math.round(")).toBe(0);
 	});
 
 	test("formats the same numbers the way both call sites did", () => {
@@ -160,7 +178,8 @@ describe("issue #68 — one separator pattern, each call site keeps its rounding
 
 describe("issue #68 — the shared module is a leaf", () => {
 	test("it imports nothing from pi-ai, so it cannot drag a subpath into src/", () => {
-		expect(countIn(read("value-utils.ts"), "@earendil-works/pi-ai")).toBe(0);
+		// #138: the leaf is upstream now; the local guarantee that survives is that
+		// nothing in src/ pulls a pi-ai subpath.
 		expect(countAcross('from "@earendil-works/pi-ai/')).toEqual([]);
 	});
 });

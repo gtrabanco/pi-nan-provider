@@ -30,8 +30,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { normalizeContext, type Model } from "@earendil-works/pi-ai";
-import { baselineModels, mergeLiveWithGenerated } from "../src/fetch-models.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { nanBaselineModels, nanMergeLiveWithGenerated } from "../src/fetch-models.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
@@ -41,7 +41,7 @@ const SOURCE = { providerId: "nan", baseUrl: NAN_PROVIDER.baseUrl } as const;
 
 /** A catalog model, optionally with a user-style `compat` override applied. */
 function modelFor(id: string, compat?: Model<"openai-completions">["compat"]): Model<"openai-completions"> {
-	const model = baselineModels(SOURCE).find((candidate) => candidate.id === id);
+	const model = nanBaselineModels(SOURCE).find((candidate) => candidate.id === id);
 	if (!model) throw new Error(`catalog model not found: ${id}`);
 	return compat ? { ...model, compat: { ...model.compat, ...compat } } : model;
 }
@@ -142,7 +142,7 @@ describe("issue #4 — an opted-in model reports real token usage instead of zer
 	test("THE ISSUE (reported scenario): an uncatalogued live model with a models.json-style override also yields non-zero usage", async () => {
 		// The issue used exactly this: a model outside the catalog (then the
 		// premium live-only glm5.3) with a user override of the streaming-usage compat flag.
-		const placeholder = mergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
+		const placeholder = nanMergeLiveWithGenerated(["brand-new-model"], SOURCE).models[0]!;
 		const model: Model<"openai-completions"> = {
 			...placeholder,
 			compat: { ...placeholder.compat, supportsUsageInStreaming: true },

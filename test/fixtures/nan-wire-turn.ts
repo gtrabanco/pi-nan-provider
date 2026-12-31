@@ -16,10 +16,14 @@ import { join } from "node:path";
 import { normalizeContext } from "@earendil-works/pi-ai";
 import { createNanCompatibleProvider } from "../../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../../src/providers.ts";
-import { HTTP_ATTEMPTS_FILE } from "../../src/http-attempts.ts";
-import { RESPONSE_RAYS_FILE } from "../../src/response-rays.ts";
-import { toModel } from "../../src/fetch-models.ts";
+import { nanToModel } from "../../src/fetch-models.ts";
 import { NAN_GENERATED_MODELS } from "../../scripts/models.generated.ts";
+import { ensureNanCoreInstalled } from "../../src/core-connection.ts";
+import { httpAttemptsFile, responseRaysFile } from "pi-provider-core";
+
+ensureNanCoreInstalled();
+const HTTP_ATTEMPTS_FILE = httpAttemptsFile();
+const RESPONSE_RAYS_FILE = responseRaysFile();
 
 /**
  * The canary id announced by every streamed chunk. The isolation test scans the
@@ -55,7 +59,7 @@ const fetchImpl = (async () =>
 	)) as unknown as typeof fetch;
 
 const stream = provider.stream(
-	toModel(entry, { providerId: "nan", baseUrl: "https://api.nan.builders/v1" }),
+	nanToModel(entry, { providerId: "nan", baseUrl: "https://api.nan.builders/v1" }),
 	normalizeContext({ systemPrompt: "child probe", messages: [{ role: "user", content: "hi" }] as never, tools: [] }),
 	{ apiKey: "sk-test", fetch: fetchImpl },
 );

@@ -29,8 +29,8 @@ import {
 	NON_CHAT_MODES,
 	resetLiveCapabilities,
 	listLiveModels,
-	mergeLiveWithGenerated,
-	resolveCatalog,
+	nanMergeLiveWithGenerated,
+	nanResolveCatalog,
 	setLiveCapabilities,
 	type LiveModelCapabilities,
 } from "../src/fetch-models.ts";
@@ -126,7 +126,7 @@ describe("issue #101 — parseLiveRow reads the full capability row", () => {
 	});
 
 	test("the measured pin engages on the real wire row, not only on a synthetic caps object", async () => {
-		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
+		const resolved = await nanResolveCatalog(SOURCE, { fetchImpl: wireFetch() });
 		const mimo = resolved.models.find((model) => model.id === "mimo-v2.6-flash")!;
 		// The row advertises 1,050,000 through `context_window`; the measurement
 		// clamps at 2^20, so the served window is the measured one (S6).
@@ -256,7 +256,7 @@ function uncataloguedRow(overrides: Record<string, unknown> = {}): Record<string
 
 describe("issue #101 — an uncatalogued live id carries the wire's capabilities", () => {
 	test("reasoning, input, effort ladder and the derived off map come from the row", async () => {
-		const resolved = await resolveCatalog(SOURCE, {
+		const resolved = await nanResolveCatalog(SOURCE, {
 			fetchImpl: jsonFetch({ data: [uncataloguedRow()] }),
 		});
 		const model = resolved.models[0]!;
@@ -270,7 +270,7 @@ describe("issue #101 — an uncatalogued live id carries the wire's capabilities
 	});
 
 	test("a text-only model gets text input and stays swappable", async () => {
-		const merged = mergeLiveWithGenerated(["text-only-model"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["text-only-model"], SOURCE, NAN_GENERATED_MODELS, [
 			{
 				id: "text-only-model",
 				mode: "chat",
@@ -288,7 +288,7 @@ describe("issue #101 — an uncatalogued live id carries the wire's capabilities
 	});
 
 	test("a row that claims nothing keeps the conservative placeholder", () => {
-		const merged = mergeLiveWithGenerated(["bare-model"], SOURCE, NAN_GENERATED_MODELS, [{ id: "bare-model" }]);
+		const merged = nanMergeLiveWithGenerated(["bare-model"], SOURCE, NAN_GENERATED_MODELS, [{ id: "bare-model" }]);
 		const model = merged.models[0]!;
 		expect(model.reasoning).toBe(false);
 		expect(model.input).toEqual(["text"]);
@@ -301,7 +301,7 @@ describe("issue #101 — the thinkingLevelMap rule is the cited one", () => {
 	const levels = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 	function placeholderFor(caps: Partial<LiveModelCapabilities>): Model<"openai-completions"> {
-		const merged = mergeLiveWithGenerated(["probe-model"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["probe-model"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "probe-model", mode: "chat", reasoningEffortLevels: [...levels], supportsReasoning: true, ...caps },
 		]);
 		return merged.models[0]!;
@@ -330,7 +330,7 @@ describe("issue #101 — the thinkingLevelMap rule is the cited one", () => {
 	});
 
 	test("no effort ladder → no map, whatever the flags say", () => {
-		const merged = mergeLiveWithGenerated(["no-ladder"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["no-ladder"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "no-ladder", mode: "chat", supportsReasoning: true, supportsNoneReasoningEffort: true },
 		]);
 		expect(merged.models[0]!.thinkingLevelMap).toBeUndefined();
@@ -340,7 +340,7 @@ describe("issue #101 — the thinkingLevelMap rule is the cited one", () => {
 		// pi-ai lists `xhigh`/`max` only when the map names them, so a wire that
 		// declares them costs nothing to expose and a wire that does not must not
 		// invent them.
-		const merged = mergeLiveWithGenerated(["short-ladder"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["short-ladder"], SOURCE, NAN_GENERATED_MODELS, [
 			{
 				id: "short-ladder",
 				mode: "chat",
@@ -372,7 +372,7 @@ describe("issue #101 — NON_CHAT_MODES covers the six observed non-chat modes",
 	});
 
 	test("every non-chat row of the wire lands in nonChat, never in models", async () => {
-		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
+		const resolved = await nanResolveCatalog(SOURCE, { fetchImpl: wireFetch() });
 		expect(resolved.nonChatIds.sort()).toEqual(WIRE_NON_CHAT.map((row) => row.id).sort());
 		const served = new Set(resolved.models.map((model) => model.id));
 		for (const row of WIRE_NON_CHAT) expect(served.has(row.id), row.id).toBe(false);
@@ -381,7 +381,7 @@ describe("issue #101 — NON_CHAT_MODES covers the six observed non-chat modes",
 	test("a generation model with no NON_CHAT_MODEL_IDS entry cannot escape as chat", () => {
 		// The escape the issue names: `flux-2-klein` and `qwen-image-2.1` happen to
 		// be listed, so a NEW image model is the real test.
-		const merged = mergeLiveWithGenerated(
+		const merged = nanMergeLiveWithGenerated(
 			["future-image", "future-video", "future-voice"],
 			SOURCE,
 			NAN_GENERATED_MODELS,
@@ -409,7 +409,7 @@ describe("issue #101 — mimo-v2.6-flash keeps the measured 2^20 ceiling", () =>
 	});
 
 	test("the merge serves the measured window, not the wire's", () => {
-		const merged = mergeLiveWithGenerated(["mimo-v2.6-flash"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["mimo-v2.6-flash"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "mimo-v2.6-flash", mode: "chat", contextWindow: WIRE_CONTEXT, maxTokens: 131_072 },
 		]);
 		expect(merged.models[0]!.contextWindow).toBe(MEASURED);
@@ -429,14 +429,14 @@ describe("issue #101 — mimo-v2.6-flash keeps the measured 2^20 ceiling", () =>
 	});
 
 	test("a live refresh of the whole wire keeps the pin", async () => {
-		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
+		const resolved = await nanResolveCatalog(SOURCE, { fetchImpl: wireFetch() });
 		const mimo = resolved.models.find((model) => model.id === "mimo-v2.6-flash")!;
 		expect(mimo.contextWindow).toBe(MEASURED);
 	});
 
 	test("no other model is pinned", () => {
 		// The pin is a measurement, not a policy: every other row keeps the wire.
-		const merged = mergeLiveWithGenerated(["glm5.3-flash"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["glm5.3-flash"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "glm5.3-flash", mode: "chat", contextWindow: 1_048_576 },
 		]);
 		expect(merged.models[0]!.contextWindow).toBe(1_048_576);
@@ -476,7 +476,7 @@ describe("issue #101 — the snapshot records the wire's acceptance ladders", ()
 	});
 
 	test("every catalogued chat id keeps the wire's limits", async () => {
-		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
+		const resolved = await nanResolveCatalog(SOURCE, { fetchImpl: wireFetch() });
 		const served = new Map(resolved.models.map((model) => [model.id, model]));
 		for (const id of CATALOGUED_CHAT_IDS) {
 			// Issue #110: a `-responses` twin has no /models row of its own — the
@@ -497,7 +497,7 @@ describe("issue #101 — the snapshot records the wire's acceptance ladders", ()
 
 	test("a catalogued model keeps its catalog modalities over an absent flag", () => {
 		// gpt-6.1-terra's wire row claims nothing; the catalog's text+image stands.
-		const merged = mergeLiveWithGenerated(["gpt-6.1-terra"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["gpt-6.1-terra"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "gpt-6.1-terra", mode: "chat", contextWindow: 1_050_000, maxTokens: 128_000 },
 		]);
 		const model = merged.models[0]!;
@@ -509,7 +509,7 @@ describe("issue #101 — the snapshot records the wire's acceptance ladders", ()
 	});
 
 	test("a catalogued model takes the wire's assertion when it has one", () => {
-		const merged = mergeLiveWithGenerated(["deepseek-v4-pro"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["deepseek-v4-pro"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "deepseek-v4-pro", mode: "chat", supportsVision: false },
 		]);
 		// The catalog already says text-only; the wire agrees rather than flipping.
@@ -636,7 +636,7 @@ describe("issue #101 — the frozen out-of-scope surface did not move", () => {
 	});
 
 	test("the catalog still serves exactly its own ids plus the wire's chat rows", async () => {
-		const resolved = await resolveCatalog(SOURCE, { fetchImpl: wireFetch() });
+		const resolved = await nanResolveCatalog(SOURCE, { fetchImpl: wireFetch() });
 		const served = resolved.models.map((model) => model.id).sort();
 		expect(served).toEqual([...CATALOGUED_CHAT_IDS].sort());
 		expect(resolved.unknownIds).toEqual([]);
@@ -720,7 +720,7 @@ describe("issue #101 advisory 1 — the overlay applies each limit on its own", 
  */
 describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches the model", () => {
 	test("an uncatalogued row that asserts it gets the compat flag", () => {
-		const merged = mergeLiveWithGenerated(["future-mid-convo-model"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["future-mid-convo-model"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "future-mid-convo-model", mode: "chat", contextWindow: 200_000, supportsMidConversationSystem: true },
 		]);
 		const model = merged.models[0]!;
@@ -728,7 +728,7 @@ describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches th
 	});
 
 	test("a silent row claims nothing (unmeasured is not false, and not true)", () => {
-		const merged = mergeLiveWithGenerated(["future-silent-model"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["future-silent-model"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "future-silent-model", mode: "chat", contextWindow: 200_000 },
 		]);
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBeUndefined();
@@ -737,7 +737,7 @@ describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches th
 	test("a catalogue entry keeps its recorded value when the row says nothing", async () => {
 		// deepseek-v4-pro publishes no `supports_mid_conversation_system`; its recorded
 		// `false` (upstream #12658 collapses it on purpose) must survive the merge.
-		const merged = mergeLiveWithGenerated(["deepseek-v4-pro"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["deepseek-v4-pro"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "deepseek-v4-pro", mode: "chat", contextWindow: 1_048_576 },
 		]);
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(false);
@@ -746,7 +746,7 @@ describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches th
 	test("the wire's `true` reaches a catalogue entry through the merge", () => {
 		// The current wire asserts it for `qwen3.6`; the catalog agrees, so the value
 		// is unchanged — this pins the wiring, not a new claim.
-		const merged = mergeLiveWithGenerated(["qwen3.6"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["qwen3.6"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "qwen3.6", mode: "chat", contextWindow: 262_144, supportsMidConversationSystem: true },
 		]);
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(true);
@@ -756,14 +756,14 @@ describe("issue #101 advisory 3 — the wire's mid-conversation claim reaches th
 		// Superseded rule: advisory 3 kept the probe-backed value against a wire
 		// `false`. The owner's 2026-12-14 contract retires that exception — no
 		// manual pin survives a measured wire value — so the false is adopted.
-		const merged = mergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "qwen4-35b-a3b", mode: "chat", contextWindow: 262_144, supportsMidConversationSystem: false },
 		]);
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(false);
 	});
 
 	test("an absent mid-conversation cell still keeps the probe-backed `true`", () => {
-		const merged = mergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["qwen4-35b-a3b"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "qwen4-35b-a3b", mode: "chat", contextWindow: 262_144 },
 		]);
 		expect(merged.models[0]!.compat?.supportsMidConvoSystemMessages).toBe(true);

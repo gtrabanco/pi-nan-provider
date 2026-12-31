@@ -11,12 +11,15 @@ import type {
 import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
-import { buildDebugReport, classifyErrorMessage } from "../src/debug-report.ts";
+import { nanBuildDebugReport, classifyErrorMessage } from "../src/debug-report.ts";
 import {
 	REASONING_ONLY_BREAKER_THRESHOLD,
 	resetReasoningOnlyStreamBreaker,
 	withReasoningOnlyStreamGuard,
-} from "../src/reasoning-only-stream-guard.ts";
+} from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 
@@ -423,7 +426,7 @@ describe("external-verify correction: /nan-debug recognizes the breaker message 
 				].join("\n")}\n`,
 			);
 
-			const report = await buildDebugReport({
+			const report = await nanBuildDebugReport({
 				agentDir,
 				now: new Date("2026-12-08T12:00:00.000Z"),
 				windowDays: 2,
@@ -445,8 +448,13 @@ describe("external-verify correction: the comments state the conditional contrac
 	});
 
 	test("the guard header conditions the retryable rewrite instead of claiming it unconditioned", () => {
-		const source = readFileSync(new URL("../src/reasoning-only-stream-guard.ts", import.meta.url), "utf8");
+		// #138: the guard moved upstream; the conditional contract is documented by
+		// the core's own declaration, pinned here through the installed package.
+		const source = readFileSync(
+			new URL("../node_modules/pi-provider-core/dist/core/reasoning-only-stream-guard.d.ts", import.meta.url),
+			"utf8",
+		);
+		expect(source).toContain("retryable for the first");
 		expect(source).not.toContain("classifies as retryable.");
-		expect(source).toContain("classifies as retryable for the first");
 	});
 });

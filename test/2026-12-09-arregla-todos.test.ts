@@ -29,7 +29,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 
-import { memoizedRequestTokens, estimateRequestTokens } from "../src/context-overflow-classifier.ts";
+import { memoizedRequestTokens, estimateRequestTokens } from "pi-provider-core";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
 function failedAssistant(message: string): Parameters<typeof isRetryableAssistantError>[0] {

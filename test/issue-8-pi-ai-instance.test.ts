@@ -38,7 +38,12 @@ import {
 	type ModuleNamespace,
 	type OpenAICompletionsApiFactory,
 	type PiAiLoaderHost,
-} from "../src/pi-ai-loader.ts";
+} from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+// The core loader reads the active profile's log tag; install the NaN seams as
+// the extension entrypoint does so the loader contract is exercised for real.
+ensureNanCoreInstalled();
 
 /** Minimal fake api; the loader only needs the factory identity, not a real stream. */
 interface FixtureApi {

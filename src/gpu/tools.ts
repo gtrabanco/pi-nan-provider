@@ -8,7 +8,7 @@
 import { type Static, Type } from "typebox";
 import type { AgentToolResult, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { capText } from "../nan-tools.ts";
-import { resolveNanApiKeyFromRegistry } from "../api-key.ts";
+import { resolveProviderApiKeyFromRegistry as resolveNanApiKeyFromRegistry } from "pi-provider-core";
 import { NanGpuCli } from "./cli.ts";
 import {
 	checkGpu,

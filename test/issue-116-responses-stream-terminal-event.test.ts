@@ -28,11 +28,14 @@ import type {
 import { isContextOverflow } from "@earendil-works/pi-ai/utils/overflow";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai/utils/retry";
 
-import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
+import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
 import { composeFeedbackDraft } from "../src/nan-feedback.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
-import { resetReasoningOnlyStreamBreaker, withReasoningOnlyStreamGuard } from "../src/reasoning-only-stream-guard.ts";
+import { resetReasoningOnlyStreamBreaker, withReasoningOnlyStreamGuard } from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const MODEL_A = "gpt-6.1-sol-responses";
 const MODEL_B = "gpt-6.1-terra-responses";
@@ -495,7 +498,7 @@ describe("issue #116 — /nan-debug subtype (S4)", () => {
 	test("classifies both raw pi-ai and breaker messages as transport with the new subtype, keeping status 200 and metadata counts", async () => {
 		const breakerError = await breakerErrorFromGuard();
 		const agentDir = makeSessionFixture(breakerError);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 
 		const rawTurn = report.turns.find((turn) => turn.response_id === "resp_raw_116")!;
 		expect(rawTurn.error).toBe("transport");
@@ -529,7 +532,7 @@ describe("issue #116 — /nan-debug subtype (S4)", () => {
 			byClass: { overflow: 0, rate_limited: 0, invalid_request: 0, transport: 4, other: 0 },
 		});
 
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		const turnsJsonl = rendered.files["turns.jsonl"]!;
 		const errorsJsonl = rendered.files["errors.jsonl"]!;
 		expect(turnsJsonl).toContain('"error_subtype":"responses_stream_without_terminal_event"');
@@ -545,7 +548,7 @@ describe("issue #116 — feedback draft subtype (S4)", () => {
 	test("includes subtype when present and stays unchanged without one", async () => {
 		const breakerError = await breakerErrorFromGuard();
 		const agentDir = makeSessionFixture(breakerError);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 1 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 1 });
 
 		const rawTurn = report.turns.find((turn) => turn.response_id === "resp_raw_116")!;
 		const withSubtype = composeFeedbackDraft(rawTurn, { type: "bug", clientVersion: "1.10.6" });

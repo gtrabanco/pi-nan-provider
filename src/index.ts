@@ -38,14 +38,17 @@ import type { Provider } from "@earendil-works/pi-ai";
 import { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "./provider-factory.ts";
 import { registerNanUsageCommand } from "./usage.ts";
 import { installNanCore } from "./core-connection.ts";
-import { configureProviderAttribution, resolveProviderAttributionEnabled } from "./attribution.ts";
+import { configureProviderAttribution, resolveProviderAttributionEnabled } from "./nan-attribution.ts";
 import { registerNanMcpCommand } from "./commands.ts";
-import { registerNanDebugCommand } from "./debug-command.ts";
+import { nanRegisterDebugCommand } from "./debug-command.ts";
 import { registerNanFeedbackCommand, registerNanSettingsCommand } from "./feedback-command.ts";
-import { baselineModels } from "./fetch-models.ts";
+import { nanBaselineModels } from "./fetch-models.ts";
 import { PROVIDERS } from "./providers.ts";
-import { NAN_API_KEY_ENV } from "./api-key.ts";
-import { mediaToolsEnabled } from "./media-gate.ts";
+import { mediaToolsEnabled } from "pi-provider-core";
+
+// The NaN env name is stable through the profile (`envPrefix: "NAN"`):
+// kept as a literal so a module that loads before the profile install still reads it.
+const NAN_API_KEY_ENV = "NAN_API_KEY";
 import { nanFeedbackTool, nanMediaTools } from "./nan-tool-defs.ts";
 import { createNodeNanGpuExec } from "./gpu/cli.ts";
 import { registerNanGpuCommand } from "./gpu/command.ts";
@@ -77,7 +80,7 @@ async function registerProviderCompat(pi: ExtensionAPI, config: OpenAICompatible
 		// Legacy config syntax: one env-var reference; first configured var wins.
 		...(config.envVars.length > 0 ? { apiKey: `$${config.envVars[0]}` } : {}),
 		api: "openai-completions",
-		models: baselineModels({ providerId: config.id, baseUrl: config.baseUrl }).map((model) => ({
+		models: nanBaselineModels({ providerId: config.id, baseUrl: config.baseUrl }).map((model) => ({
 			id: model.id,
 			name: model.name,
 			reasoning: model.reasoning,
@@ -101,8 +104,8 @@ async function registerProviderCompat(pi: ExtensionAPI, config: OpenAICompatible
  * — the same contract nan-mcp-server 1.5.0 shipped. On hosts without
  * registerTool (older pi), a loud skip keeps the providers working.
  */
-function registerNativeMediaTools(pi: ExtensionAPI): number {
-	if (!mediaToolsEnabled()) return 0;
+async function registerNativeMediaTools(pi: ExtensionAPI): Promise<number> {
+	if (!(await mediaToolsEnabled())) return 0;
 	if (typeof pi.registerTool !== "function") {
 		console.warn(
 			"[pi-nan-provider] pi lacks registerTool — native media tools skipped; upgrade pi for nan_tts/nan_stt/nan_embed/nan_rerank/nan_voices.",
@@ -117,8 +120,8 @@ function registerNativeMediaTools(pi: ExtensionAPI): number {
 }
 
 /** Register the twelve deferred GPU tools when the GPU gate allows (issue #120). */
-function registerNativeGpuTools(pi: ExtensionAPI): number {
-	if (!gpuToolsEnabled()) return 0;
+async function registerNativeGpuTools(pi: ExtensionAPI): Promise<number> {
+	if (!(await gpuToolsEnabled())) return 0;
 	if (typeof pi.registerTool !== "function") {
 		console.warn("[pi-nan-provider] pi lacks registerTool — native GPU tools skipped; upgrade pi for nan_gpu_*.");
 		return 0;
@@ -161,14 +164,14 @@ export default async function nanProviderExtension(pi: ExtensionAPI): Promise<vo
 	for (const config of PROVIDERS) {
 		await registerProviderCompat(pi, config);
 	}
-	registerNativeMediaTools(pi);
-	registerNativeGpuTools(pi);
+	await registerNativeMediaTools(pi);
+	await registerNativeGpuTools(pi);
 	registerFeedbackTool(pi);
 	registerNanGpuShellGuard(pi);
 	if (typeof pi.registerCommand === "function") {
 		registerNanMcpCommand(pi);
 		registerNanUsageCommand(pi, { gpuExec: createNodeNanGpuExec() });
-		registerNanDebugCommand(pi);
+		nanRegisterDebugCommand(pi);
 		registerNanFeedbackCommand(pi);
 		registerNanSettingsCommand(pi);
 		registerNanGpuCommand(pi);

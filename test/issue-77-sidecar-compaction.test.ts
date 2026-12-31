@@ -20,10 +20,11 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sidecarCompactionPlan } from "../src/jsonl-sink.ts";
-import { createHttpAttemptFileSink } from "../src/http-attempts.ts";
-import { createResponseRayFileSink } from "../src/response-rays.ts";
+import { createHttpAttemptFileSink, createResponseRayFileSink, sidecarCompactionPlan } from "pi-provider-core";
 import { createMidConvoCollapseFileSink } from "../src/mid-convo-system.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 type Writer = { record(entry: unknown): void };
 

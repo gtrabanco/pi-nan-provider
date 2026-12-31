@@ -33,6 +33,11 @@
  */
 
 import {
+	createAdmissionShadowFileSink,
+	createCacheAnomalyFileSink,
+	createHttpAttemptFileSink,
+	createResponseRayFileSink,
+	createServedSetComposer,
 	resolveOpenAICompletionsApi,
 	resolveOpenAIResponsesApi,
 	resolveReasoningBreakerThreshold,
@@ -48,30 +53,24 @@ import {
 } from "pi-provider-core";
 import type { ProviderStreams } from "@earendil-works/pi-ai";
 import { createProvider, envApiKeyAuth, type Provider } from "@earendil-works/pi-ai";
+import { isObject } from "pi-provider-core";
 import { ensureNanCoreInstalled } from "./core-connection.ts";
 import { withMidConvoSystemGuard } from "./mid-convo-system.ts";
-import { NAN_IMAGE_API, baselineImageModels, createNanImagesApi } from "./images.ts";
+import { NAN_IMAGE_API, nanBaselineImageModels, createProviderImagesApi } from "./images.ts";
 import {
-	baselineModels,
-	buildOverlayMap,
+	nanBaselineModels,
+	nanBuildOverlayMap,
 	DEFAULT_MODELS_TIMEOUT_MS,
 	isDedicatedModelId,
 	NAN_GENERATED_MODELS,
-	resolveCatalog,
+	nanResolveCatalog,
 	type CatalogSource,
 } from "./fetch-models.ts";
-import { isObject } from "./value-utils.ts";
-import { createServedSetComposer, type ServedSetDeps } from "./served-set.ts";
-import { createAdmissionShadowFileSink } from "./admission.ts";
-import { createCacheAnomalyFileSink } from "./cache-anomaly.ts";
-import { createHttpAttemptFileSink } from "./http-attempts.ts";
 import { createMidConvoCollapseFileSink } from "./mid-convo-system.ts";
-import { createResponseRayFileSink } from "./response-rays.ts";
 
-export type { ServedSetDeps } from "./served-set.ts";
 export type { NanCompatibleProviderOptions, OpenAICompatibleProviderConfig } from "pi-provider-core";
 export { modelToolDropOptions, wrapApiForStrictSanitization } from "pi-provider-core";
-export { createServedSetComposer } from "./served-set.ts";
+export { createServedSetComposer, type ServedSetDeps } from "pi-provider-core";
 
 /** The streaming chain for one chat api: core layers, vendor mid-convo slot. */
 async function composeNanChain(
@@ -119,8 +118,8 @@ export async function createNanCompatibleProvider(
 	const completionsChain = await composeNanChain(resolveOpenAICompletionsApi, config, options);
 	const responsesChain = await composeNanChain(resolveOpenAIResponsesApi, config, options);
 
-	const imageModels = baselineImageModels(source);
-	const overlayMap = buildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
+	const imageModels = nanBaselineImageModels(source);
+	const overlayMap = nanBuildOverlayMap(source, NAN_GENERATED_MODELS, imageModels);
 
 	// Last successful live /models result, shared between fetchModels (writes)
 	// and filterModels (reads). When set it is authoritative for what your key
@@ -143,13 +142,13 @@ export async function createNanCompatibleProvider(
 		name: config.name,
 		baseUrl: config.baseUrl,
 		auth: { apiKey: envApiKeyAuth(`${config.name} API key`, [...config.envVars]) },
-		models: [...baselineModels(source), ...imageModels],
+		models: [...nanBaselineModels(source), ...imageModels],
 		images: {
-			[NAN_IMAGE_API]: createNanImagesApi({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }),
+			[NAN_IMAGE_API]: createProviderImagesApi({ fetchImpl: options.fetchImpl, timeoutMs: options.timeoutMs }),
 		},
 		fetchModels: async (context) => {
 			const credential = context.credential;
-			const resolved = await resolveCatalog(source, {
+			const resolved = await nanResolveCatalog(source, {
 				apiKey: credential?.type === "api_key" ? credential.key : undefined,
 				timeoutMs: options.timeoutMs ?? DEFAULT_MODELS_TIMEOUT_MS,
 				fetchImpl: options.fetchImpl,

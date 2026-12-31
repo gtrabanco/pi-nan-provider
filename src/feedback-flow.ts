@@ -16,7 +16,12 @@
  */
 
 import { join } from "node:path";
-import { buildDebugReport, DEBUG_FEEDBACK_TYPES, DEFAULT_DEBUG_WINDOW_DAYS, packageVersion } from "./debug-report.ts";
+import {
+	DEBUG_FEEDBACK_TYPES,
+	DEFAULT_DEBUG_WINDOW_DAYS,
+	nanBuildDebugReport,
+	packageVersion,
+} from "./debug-report.ts";
 import type { DebugFeedbackReporter, DebugFeedbackType, DebugTurn } from "./debug-report.ts";
 import {
 	FEEDBACK_CLIENT_NAME,
@@ -32,11 +37,11 @@ import {
 	recordFeedbackSend,
 	sendFeedback,
 } from "./nan-feedback.ts";
-import { FEEDBACK_MODEL_INHERIT, readFeedbackModelSetting, readState } from "./nan-state.ts";
+import { FEEDBACK_MODEL_INHERIT, readFeedbackModelSetting, readState } from "pi-provider-core";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
-import { resolveNanApiKeyFromRegistry } from "./api-key.ts";
+import { resolveProviderApiKeyFromRegistry as resolveNanApiKeyFromRegistry } from "pi-provider-core";
 
-export { DEFAULT_FEEDBACK_MODEL, FEEDBACK_MODEL_INHERIT } from "./nan-state.ts";
+export { DEFAULT_FEEDBACK_MODEL, FEEDBACK_MODEL_INHERIT } from "pi-provider-core";
 
 const MAX_FEEDBACK_MESSAGE_CHARS = 4_000;
 const MAX_MODEL_ID_CHARS = 128;
@@ -252,8 +257,8 @@ async function assertModelAuth(
 /** Resolve the drafting model from `/nan-settings` (default / catalog id / inherit). */
 export async function resolveFeedbackModel(options: ResolveFeedbackModelOptions = {}): Promise<ResolvedFeedbackModel> {
 	const explicit = options.setting !== undefined;
-	const setting = (options.setting ?? readFeedbackModelSetting()).trim();
-	const stored = readState().feedbackModel;
+	const setting = (options.setting ?? (await readFeedbackModelSetting())).trim();
+	const stored = (await readState()).feedbackModel;
 	const source: ResolvedFeedbackModel["source"] =
 		setting === FEEDBACK_MODEL_INHERIT
 			? "inherit"
@@ -369,7 +374,7 @@ export async function prepareFeedbackDraft(options: PrepareFeedbackDraftOptions)
 
 	let report;
 	try {
-		report = await buildDebugReport({
+		report = await nanBuildDebugReport({
 			agentDir: options.agentDir,
 			now,
 			windowDays: options.windowDays ?? DEFAULT_DEBUG_WINDOW_DAYS,

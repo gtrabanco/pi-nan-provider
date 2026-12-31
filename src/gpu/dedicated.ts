@@ -8,12 +8,8 @@
  * CLI wrapper.
  */
 
-import {
-	PROVIDER_ATTRIBUTION_HEADER,
-	providerAttributionEnabled,
-	providerAttributionHeaderValue,
-} from "../attribution.ts";
-import { resolveValidatedBaseUrl } from "../base-url.ts";
+import { providerAttributionEnabled, providerAttributionHeaderValue, resolveValidatedBaseUrl } from "pi-provider-core";
+import { PROVIDER_ATTRIBUTION_HEADER } from "../nan-attribution.ts";
 
 export const DEDICATED_MODELS_TIMEOUT_MS = 10_000;
 

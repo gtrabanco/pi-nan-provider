@@ -19,13 +19,13 @@ import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import {
 	applyLiveCapabilities,
 	applyOverlay,
-	baselineModels,
-	buildOverlayMap,
+	nanBaselineModels,
+	nanBuildOverlayMap,
 	listLiveModelIds,
 	listLiveModels,
-	mergeLiveWithGenerated,
+	nanMergeLiveWithGenerated,
 	resetLiveCapabilities,
-	resolveCatalog,
+	nanResolveCatalog,
 	setLiveCapabilities,
 	UNKNOWN_MODEL_LIMITS,
 } from "../src/fetch-models.ts";
@@ -106,9 +106,9 @@ describe("listLiveModels", () => {
 	});
 });
 
-describe("mergeLiveWithGenerated — live limits fill the gap", () => {
+describe("nanMergeLiveWithGenerated — live limits fill the gap", () => {
 	test("an unknown chat model gets the endpoint's real limits, never the placeholder", () => {
-		const merged = mergeLiveWithGenerated(["future-model"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["future-model"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "future-model", mode: "chat", contextWindow: 2_097_152, maxTokens: 262_144 },
 		]);
 		expect(merged.unknown).toEqual(["future-model"]);
@@ -121,7 +121,7 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 	});
 
 	test("a live model with no reported limits keeps the placeholder defaults", () => {
-		const merged = mergeLiveWithGenerated(["bare-model"], SOURCE, NAN_GENERATED_MODELS, [{ id: "bare-model" }]);
+		const merged = nanMergeLiveWithGenerated(["bare-model"], SOURCE, NAN_GENERATED_MODELS, [{ id: "bare-model" }]);
 		expect(merged.models[0]!.contextWindow).toBe(UNKNOWN_MODEL_LIMITS.contextWindow);
 		expect(merged.models[0]!.maxTokens).toBe(UNKNOWN_MODEL_LIMITS.maxTokens);
 	});
@@ -130,7 +130,7 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 		// hy4: the snapshot (docs, 2026-11-17) says 1,048,576 / 65,536; the
 		// endpoint answers 1,000,000 / 64,000. Both are "real", the endpoint's
 		// is the one the gateway enforces, and it is the smaller pair.
-		const merged = mergeLiveWithGenerated(["hy4"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["hy4"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "hy4", mode: "chat", contextWindow: 1_000_000, maxTokens: 64_000 },
 		]);
 		const model = merged.models[0]!;
@@ -147,7 +147,7 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 		// gateway 403'd above ~256k. Re-measured 2026-12-04, max_tokens 393,216
 		// answers HTTP 200, so the endpoint's number is the truth there (the only
 		// measured pin is mimo-v2.6-flash's 2^20 clamp, issue #101).
-		const merged = mergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "deepseek-v4-flash", mode: "chat", contextWindow: 1_048_576, maxTokens: 393_216 },
 		]);
 		const model = merged.models[0]!;
@@ -156,19 +156,24 @@ describe("mergeLiveWithGenerated — live limits fill the gap", () => {
 	});
 
 	test("a model the endpoint declares non-chat never becomes a chat model", () => {
-		const merged = mergeLiveWithGenerated(["qwen3-embedding", "kokoro", "future-tts"], SOURCE, NAN_GENERATED_MODELS, [
-			{ id: "qwen3-embedding", mode: "embedding" },
-			{ id: "kokoro", mode: "audio_speech" },
-			{ id: "future-tts", mode: "audio_speech", contextWindow: 8_192 },
-		]);
+		const merged = nanMergeLiveWithGenerated(
+			["qwen3-embedding", "kokoro", "future-tts"],
+			SOURCE,
+			NAN_GENERATED_MODELS,
+			[
+				{ id: "qwen3-embedding", mode: "embedding" },
+				{ id: "kokoro", mode: "audio_speech" },
+				{ id: "future-tts", mode: "audio_speech", contextWindow: 8_192 },
+			],
+		);
 		expect(merged.models).toEqual([]);
 		expect(merged.nonChat).toEqual(["qwen3-embedding", "kokoro", "future-tts"]);
 	});
 });
 
-describe("resolveCatalog wires the endpoint through", () => {
+describe("nanResolveCatalog wires the endpoint through", () => {
 	test("a brand-new chat model reaches the registry with real limits", async () => {
-		const resolved = await resolveCatalog(SOURCE, {
+		const resolved = await nanResolveCatalog(SOURCE, {
 			fetchImpl: jsonFetch({
 				data: [
 					{ id: "future-model", mode: "chat", max_input_tokens: 2_097_152, max_output_tokens: 262_144 },
@@ -183,7 +188,7 @@ describe("resolveCatalog wires the endpoint through", () => {
 	});
 
 	test("the discovered limits survive the read-time overlay (issue #19 intact)", async () => {
-		const resolved = await resolveCatalog(SOURCE, {
+		const resolved = await nanResolveCatalog(SOURCE, {
 			fetchImpl: jsonFetch({
 				data: [{ id: "hy4", mode: "chat", max_input_tokens: 1_000_000, max_output_tokens: 64_000 }],
 			}),
@@ -191,7 +196,7 @@ describe("resolveCatalog wires the endpoint through", () => {
 		// The overlay maps every id back to the committed catalog entry. Without
 		// the live-capability layer it would restore 1,048,576 / 65,536 and undo
 		// what the endpoint just said.
-		const overlay = buildOverlayMap(SOURCE);
+		const overlay = nanBuildOverlayMap(SOURCE);
 		const overlaid = applyOverlay(resolved.models[0]!, overlay);
 		expect(overlaid.contextWindow).toBe(1_000_000);
 		expect(overlaid.maxTokens).toBe(64_000);
@@ -199,20 +204,20 @@ describe("resolveCatalog wires the endpoint through", () => {
 	});
 
 	test("an unknown id survives the overlay with its discovered limits", async () => {
-		const resolved = await resolveCatalog(SOURCE, {
+		const resolved = await nanResolveCatalog(SOURCE, {
 			fetchImpl: jsonFetch({
 				data: [{ id: "future-model", mode: "chat", max_input_tokens: 2_097_152, max_output_tokens: 262_144 }],
 			}),
 		});
-		const overlaid = applyOverlay(resolved.models[0]!, buildOverlayMap(SOURCE));
+		const overlaid = applyOverlay(resolved.models[0]!, nanBuildOverlayMap(SOURCE));
 		expect(overlaid.contextWindow).toBe(2_097_152);
 		expect(overlaid.maxTokens).toBe(262_144);
 	});
 
 	test("a failed live fetch leaves the snapshot untouched", async () => {
-		const resolved = await resolveCatalog(SOURCE, { fetchImpl: jsonFetch({}, 503) });
+		const resolved = await nanResolveCatalog(SOURCE, { fetchImpl: jsonFetch({}, 503) });
 		expect(resolved.liveIds).toBeUndefined();
-		expect(resolved.models).toEqual(baselineModels(SOURCE));
+		expect(resolved.models).toEqual(nanBaselineModels(SOURCE));
 	});
 });
 

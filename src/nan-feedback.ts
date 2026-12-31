@@ -28,12 +28,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import {
-	PROVIDER_ATTRIBUTION_HEADER,
+	createBoundedJsonlSink,
 	providerAttributionEnabled,
 	providerAttributionHeaderValue,
-} from "./attribution.ts";
-import { resolveValidatedBaseUrl } from "./base-url.ts";
-import { createBoundedJsonlSink } from "./jsonl-sink.ts";
+	resolveValidatedBaseUrl,
+} from "pi-provider-core";
+import { PROVIDER_ATTRIBUTION_HEADER } from "./nan-attribution.ts";
 import type { DebugTurn, DebugFeedbackReporter, DebugFeedbackType } from "./debug-report.ts";
 
 /** Path on the inference base (`NAN_BASE_URL`, default `https://api.nan.builders/v1`). */

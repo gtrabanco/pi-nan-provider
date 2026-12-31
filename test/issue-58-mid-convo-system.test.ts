@@ -37,7 +37,7 @@ import {
 	type TranscriptContext,
 } from "@earendil-works/pi-ai";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
-import { toModel } from "../src/fetch-models.ts";
+import { nanToModel } from "../src/fetch-models.ts";
 import {
 	MID_CONVO_SYSTEM_ENV,
 	MID_CONVO_SYSTEM_LOG_FILE,
@@ -49,7 +49,7 @@ import {
 	type MidConvoCollapseSink,
 } from "../src/mid-convo-system.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
-import { withContextOverflowClassification } from "../src/context-overflow-classifier.ts";
+import { withContextOverflowClassification } from "pi-provider-core";
 import { NAN_PROVIDER } from "../src/providers.ts";
 
 type Json = Record<string, unknown>;
@@ -128,7 +128,7 @@ function entryFor(id: string) {
 }
 
 function modelFor(id: string): Model<"openai-completions"> {
-	return toModel(entryFor(id), SOURCE);
+	return nanToModel(entryFor(id), SOURCE);
 }
 
 function noopSinks() {

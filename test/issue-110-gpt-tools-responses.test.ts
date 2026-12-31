@@ -25,22 +25,25 @@ import {
 	NAN_COMPAT_API,
 	applyLiveCapabilities,
 	applyOverlay,
-	baselineModels,
-	buildOverlayMap,
+	nanBaselineModels,
+	nanBuildOverlayMap,
 } from "../src/fetch-models.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 import { wrapApiForStrictSanitization } from "../src/provider-factory.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 import {
 	chatCompletionsToolPolicyFor,
 	listLiveModels,
-	mergeLiveWithGenerated,
+	nanMergeLiveWithGenerated,
 	resetLiveCapabilities,
 	setLiveCapabilities,
 	type CatalogSource,
 } from "../src/fetch-models.ts";
 import { NAN_MODEL_FACTS } from "../src/model-facts.ts";
 import { NAN_TOOL_CALLING_VALUES } from "../src/model-facts-core.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE: CatalogSource = {
 	providerId: "nan",
@@ -336,13 +339,13 @@ describe("issue #110 — the four /v1/responses twins", () => {
 	});
 
 	test("baseline models materialise the twins as Model objects with the responses api", () => {
-		const models = baselineModels(SOURCE);
+		const models = nanBaselineModels(SOURCE);
 		for (const { twin } of TWINS) {
 			const model = models.find((m) => m.id === twin);
 			expect(model).toBeDefined();
 			// The runtime api field is the dispatch key (pi-ai reads it verbatim);
 			// the catalog layer's declared type stays the completions model (the
-			// seam documented on toModel).
+			// seam documented on nanToModel).
 			expect((model as unknown as { api: string }).api).toBe("openai-responses");
 			expect(model!.provider).toBe("nan");
 		}
@@ -356,14 +359,14 @@ describe("issue #110 — the four /v1/responses twins", () => {
 	test("the merge keeps a twin alive exactly while its base is a live id", async () => {
 		const caps = (await listLiveModels({ baseUrl: SOURCE.baseUrl, fetchImpl: jsonFetch(wireData()) }))!;
 		const rows = caps as unknown as { id: string }[];
-		const merged = mergeLiveWithGenerated(
+		const merged = nanMergeLiveWithGenerated(
 			rows.map((row) => row.id),
 			SOURCE,
 			NAN_GENERATED_MODELS,
 			rows as never,
 		);
 		for (const { twin } of TWINS) expect(merged.models.some((m) => m.id === twin)).toBe(true);
-		const withoutTerra = mergeLiveWithGenerated(
+		const withoutTerra = nanMergeLiveWithGenerated(
 			rows.map((row) => row.id).filter((id) => id !== "gpt-6.1-terra"),
 			SOURCE,
 			NAN_GENERATED_MODELS,
@@ -395,7 +398,7 @@ describe("issue #110 — the four /v1/responses twins", () => {
 	});
 
 	test("twins inherit the base row's live capabilities through the merge", () => {
-		const merged = mergeLiveWithGenerated(["gpt-6.1-terra"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["gpt-6.1-terra"], SOURCE, NAN_GENERATED_MODELS, [
 			{
 				id: "gpt-6.1-terra",
 				mode: "chat",
@@ -415,7 +418,7 @@ describe("issue #110 — the four /v1/responses twins", () => {
 	});
 
 	test("a stale persisted twin is overlaid from the generated catalog", () => {
-		const overlay = buildOverlayMap(SOURCE);
+		const overlay = nanBuildOverlayMap(SOURCE);
 		const staleTwin = {
 			id: "gpt-6.1-terra-responses",
 			name: "old",
@@ -442,7 +445,7 @@ describe("issue #110 — the four /v1/responses twins", () => {
 
 describe("issue #110 — the provider streams chat and responses apis through one wrapper chain", () => {
 	test("the openai-responses factory resolves from the same (dev) pi-ai instance as the chat one", async () => {
-		const { resolveOpenAIResponsesApi, resolveOpenAICompletionsApi } = await import("../src/pi-ai-loader.ts");
+		const { resolveOpenAIResponsesApi, resolveOpenAICompletionsApi } = await import("pi-provider-core");
 		const [responsesFactory, completionsFactory] = await Promise.all([
 			resolveOpenAIResponsesApi(),
 			resolveOpenAICompletionsApi(),
@@ -459,7 +462,7 @@ describe("issue #110 — the provider streams chat and responses apis through on
 	});
 
 	test("the wrapped responses api hands its payload to the sanitizer chain and rewrites the twin id to its base (issue #114)", async () => {
-		const { resolveOpenAIResponsesApi } = await import("../src/pi-ai-loader.ts");
+		const { resolveOpenAIResponsesApi } = await import("pi-provider-core");
 		const inner = await resolveOpenAIResponsesApi();
 		let seen: unknown;
 		const responsesPayload = {

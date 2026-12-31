@@ -17,20 +17,19 @@ import { join } from "node:path";
 import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
 
 import {
-	createCacheAnomalyFileSink,
 	withCacheAnomalyCapture,
 	type CacheAnomalyRecord,
 	type CacheAnomalySink,
-} from "../src/cache-anomaly.ts";
-import {
-	RESPONSE_RAYS_FILE,
-	RESPONSE_RAYS_MAX_LINES,
-	createResponseRayFileSink,
-	readResponseRays,
-	type ResponseRayRecord,
-	type ResponseRaySink,
-} from "../src/response-rays.ts";
-import { buildDebugReport, renderDebugReport } from "../src/debug-report.ts";
+	responseRaysFile,
+} from "pi-provider-core";
+import { createCacheAnomalyFileSink } from "pi-provider-core";
+import { readResponseRays, type ResponseRayRecord, type ResponseRaySink } from "pi-provider-core";
+import { RESPONSE_RAYS_MAX_LINES, createResponseRayFileSink } from "pi-provider-core";
+const RESPONSE_RAYS_FILE = responseRaysFile();
+import { nanBuildDebugReport, nanRenderDebugReport } from "../src/debug-report.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const NOW = new Date("2026-11-11T10:00:00.000Z");
 
@@ -269,7 +268,7 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 			].join("\n"),
 		);
 
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7 });
 		expect(report.turns).toHaveLength(2);
 		const withRay = report.turns.find((turn) => turn.response_id === "chatcmpl-1")!;
 		const withoutId = report.turns.find((turn) => turn.response_id === null)!;
@@ -277,7 +276,7 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 		expect(withRay.cf_ray).toBe("ray-newer");
 		expect(withoutId.cf_ray).toBeNull();
 
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["turns.jsonl"]).toContain('"cf_ray":"ray-newer"');
 		expect(rendered.files["turns.jsonl"]).toContain('"cf_ray":null');
 	});
@@ -285,18 +284,18 @@ describe("issue #35 S11 — frozen failures: report join (C17)", () => {
 	test("a missing sidecar leaves every row null and the report otherwise intact", async () => {
 		const agentDir = scratch();
 		writeTurnSession(agentDir, ["chatcmpl-1"]);
-		const report = await buildDebugReport({ agentDir, now: NOW, windowDays: 7 });
+		const report = await nanBuildDebugReport({ agentDir, now: NOW, windowDays: 7 });
 		expect(report.turns).toHaveLength(1);
 		expect(report.turns[0]!.cf_ray).toBeNull();
-		const rendered = renderDebugReport(report);
+		const rendered = nanRenderDebugReport(report);
 		expect(rendered.files["turns.jsonl"]).toContain('"cf_ray":null');
 		expect(Object.keys(rendered.files)).toContain("anomalies.jsonl");
 	});
 
-	test("the reader maps by response id and tolerates a missing file", () => {
-		expect(readResponseRays(join(scratch(), "absent.jsonl")).size).toBe(0);
+	test("the reader maps by response id and tolerates a missing file", async () => {
+		expect((await readResponseRays(join(scratch(), "absent.jsonl"))).size).toBe(0);
 		const path = join(scratch(), RESPONSE_RAYS_FILE);
 		writeFileSync(path, "");
-		expect(readResponseRays(path).size).toBe(0);
+		expect((await readResponseRays(path)).size).toBe(0);
 	});
 });

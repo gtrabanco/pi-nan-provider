@@ -3,17 +3,21 @@ import { readFileSync } from "node:fs";
 import {
 	configureProviderAttribution,
 	PROVIDER_ATTRIBUTION_HEADER,
-	providerAttributionEnabled,
 	PROVIDER_ATTRIBUTION_OPTOUT_ENV,
+	providerAttributionEnabled,
+	providerAttributionOptedOut,
 	providerAttributionHeaderValue,
 	resolveProviderAttributionEnabled,
 	stripProviderAttribution,
 	withProviderAttribution,
-} from "../src/attribution.ts";
-import { baselineModels, mergeLiveWithGenerated, buildOverlayMap } from "../src/fetch-models.ts";
-import { baselineImageModels } from "../src/images.ts";
+} from "../src/nan-attribution.ts";
+import { nanBaselineModels, nanMergeLiveWithGenerated, nanBuildOverlayMap } from "../src/fetch-models.ts";
+import { nanBaselineImageModels } from "../src/images.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
+
+ensureNanCoreInstalled();
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" };
 
@@ -54,17 +58,17 @@ describe("provider attribution header", () => {
 	});
 
 	test("every baseline chat model carries the header", () => {
-		for (const model of baselineModels(SOURCE)) {
+		for (const model of nanBaselineModels(SOURCE)) {
 			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 		}
 	});
 
 	test("every merged live model carries the header (matched and unknown)", async () => {
-		const generated = baselineModels(SOURCE).map((m) => m.id);
+		const generated = nanBaselineModels(SOURCE).map((m) => m.id);
 		const firstCatalogId = generated[0];
 		if (!firstCatalogId) throw new Error("generated catalog is empty");
 		const liveIds = [firstCatalogId, "glm5.3", "brand-new-model"];
-		const merged = mergeLiveWithGenerated(liveIds, SOURCE);
+		const merged = nanMergeLiveWithGenerated(liveIds, SOURCE);
 		expect(merged.matched).toContain(firstCatalogId);
 		expect(merged.unknown).toContain("brand-new-model");
 		for (const model of merged.models) {
@@ -73,7 +77,7 @@ describe("provider attribution header", () => {
 	});
 
 	test("every overlay entry carries the header (stale-catalog correction path)", () => {
-		const overlay = buildOverlayMap(SOURCE, undefined, baselineImageModels(SOURCE));
+		const overlay = nanBuildOverlayMap(SOURCE, undefined, nanBaselineImageModels(SOURCE));
 		expect(overlay.size).toBeGreaterThan(0);
 		for (const entry of overlay.values()) {
 			const headers = entry.chat?.headers ?? entry.image?.headers;
@@ -82,7 +86,7 @@ describe("provider attribution header", () => {
 	});
 
 	test("baseline image models carry the header and the image request path merges it", () => {
-		for (const model of baselineImageModels(SOURCE)) {
+		for (const model of nanBaselineImageModels(SOURCE)) {
 			expect(model.headers?.[PROVIDER_ATTRIBUTION_HEADER]).toBe(providerAttributionHeaderValue());
 		}
 	});

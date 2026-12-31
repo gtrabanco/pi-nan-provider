@@ -6,7 +6,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { resolveNanApiKeyFromRegistry } from "../api-key.ts";
+import { resolveProviderApiKeyFromRegistry as resolveNanApiKeyFromRegistry } from "pi-provider-core";
 import { gpuGateBlockReason } from "./gate.ts";
 import { formatMicrosAsEur, formatMicrosSpanish } from "./policy.ts";
 import { NanGpuCli } from "./cli.ts";
@@ -212,7 +212,7 @@ export function registerNanGpuCommand(pi: ExtensionAPI, deps: NanGpuCommandDeps 
 			// The GPU plane runs on the personal key (2026-12-21 correction, NaN
 			// support): the only gate is the #120 tools toggle, reported with the
 			// honest reason when the caller disabled it.
-			const gateReason = gpuGateBlockReason();
+			const gateReason = await gpuGateBlockReason();
 			if (gateReason) {
 				ctx.ui.notify(`/nan-gpu unavailable: ${gateReason}`, "warning");
 				return;

@@ -38,7 +38,7 @@ import {
 	type GpuQuote,
 	type GpuQuoteKind,
 } from "./policy.ts";
-import { resolveNanApiKeyFromRegistry } from "../api-key.ts";
+import { resolveProviderApiKeyFromRegistry as resolveNanApiKeyFromRegistry } from "pi-provider-core";
 
 export interface GpuOperationDeps {
 	exec?: NanGpuExec;

@@ -26,7 +26,7 @@
 import { describe, expect, test } from "bun:test";
 import { MANUAL_OVERRIDES } from "../scripts/manual-overrides.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
-import { baselineModels, mergeLiveWithGenerated, toModel } from "../src/fetch-models.ts";
+import { nanBaselineModels, nanMergeLiveWithGenerated, nanToModel } from "../src/fetch-models.ts";
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 
@@ -48,7 +48,7 @@ describe("issue #20 — deepseek-v4-flash max output ceiling", () => {
 	});
 
 	test("a live 393,216 overrides the snapshot instead of being refused", () => {
-		const merged = mergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE, NAN_GENERATED_MODELS, [
+		const merged = nanMergeLiveWithGenerated(["deepseek-v4-flash"], SOURCE, NAN_GENERATED_MODELS, [
 			{ id: "deepseek-v4-flash", mode: "chat", contextWindow: 1_048_576, maxTokens: 393_216 },
 		]);
 		const model = merged.models[0]!;
@@ -56,10 +56,10 @@ describe("issue #20 — deepseek-v4-flash max output ceiling", () => {
 		expect(model.contextWindow).toBe(1_048_576);
 	});
 
-	test("baseline and toModel expose the same ceiling", () => {
-		const model = baselineModels(SOURCE).find((m) => m.id === "deepseek-v4-flash");
+	test("baseline and nanToModel expose the same ceiling", () => {
+		const model = nanBaselineModels(SOURCE).find((m) => m.id === "deepseek-v4-flash");
 		expect(model!.maxTokens).toBe(393_216);
-		expect(toModel(byId.get("deepseek-v4-flash")!, SOURCE).maxTokens).toBe(393_216);
+		expect(nanToModel(byId.get("deepseek-v4-flash")!, SOURCE).maxTokens).toBe(393_216);
 	});
 
 	test("the provenance note keeps both measurements", () => {

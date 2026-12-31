@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { sanitizeOpenAICompatPayload } from "../src/openai-compat-sanitizer.ts";
+import { sanitizeOpenAICompatPayload } from "pi-provider-core";
 
 /** #52's wire invariant, mirrored here so the collision transcript satisfies it too. */
 function assertNoEmptyToolIds(messages: unknown[]): void {

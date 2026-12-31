@@ -26,7 +26,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { getSupportedThinkingLevels, normalizeContext } from "@earendil-works/pi-ai";
-import { toModel } from "../src/fetch-models.ts";
+import { nanToModel } from "../src/fetch-models.ts";
 import { createNanCompatibleProvider } from "../src/provider-factory.ts";
 import { NAN_PROVIDER } from "../src/providers.ts";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
@@ -43,7 +43,7 @@ function entryFor(id: string) {
 }
 
 function modelFor(id: string) {
-	return toModel(entryFor(id), SOURCE);
+	return nanToModel(entryFor(id), SOURCE);
 }
 
 function capturingGateway() {
@@ -150,7 +150,7 @@ describe("issue #101 follow-up — the pre-existing `minimal` gap folds on this 
 	test("no reasoning model loses a selectable level", () => {
 		for (const entry of NAN_GENERATED_MODELS) {
 			if (!entry.reasoning) continue;
-			expect(getSupportedThinkingLevels(toModel(entry, SOURCE)), entry.id).toContain("minimal");
+			expect(getSupportedThinkingLevels(nanToModel(entry, SOURCE)), entry.id).toContain("minimal");
 		}
 	});
 });

@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { debugReportDirName, debugReportZipName, parseDebugArgs } from "../src/debug-report.ts";
-import { registerNanDebugCommand } from "../src/debug-command.ts";
+import { nanRegisterDebugCommand } from "../src/debug-command.ts";
 
 const NOW = new Date("2026-11-19T13:45:02.000Z");
 
@@ -132,7 +132,7 @@ describe("issue #49 — emission-timestamped defaults (O16)", () => {
 	test("the default run writes the timestamped directory", async () => {
 		const agentDir = fixtureAgentDir();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx } = fakeCtx();
 
 		await commands[0]!.handler("--window 2", ctx);
@@ -145,7 +145,7 @@ describe("issue #49 — emission-timestamped defaults (O16)", () => {
 	test("--emit writes the timestamped portable zip", async () => {
 		const agentDir = fixtureAgentDir();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler("--window 2 --emit", ctx);
@@ -160,7 +160,7 @@ describe("issue #49 — emission-timestamped defaults (O16)", () => {
 		const agentDir = fixtureAgentDir();
 		const out = join(scratch(), "evidence");
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx } = fakeCtx();
 
 		await commands[0]!.handler(`--window 2 --out ${out} --emit`, ctx);
@@ -174,7 +174,7 @@ describe("issue #49 — sharing preview and content flags (O13, O17, O18)", () =
 	test("the preview states what is shared and what needs a flag", async () => {
 		const agentDir = fixtureAgentDir();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx, notifications } = fakeCtx();
 
 		await commands[0]!.handler("--window 2", ctx);
@@ -189,7 +189,7 @@ describe("issue #49 — sharing preview and content flags (O13, O17, O18)", () =
 	test("the default written artifact has no transcripts; --include-prompts adds them", async () => {
 		const agentDir = fixtureAgentDir();
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, { agentDir, now: () => NOW });
+		nanRegisterDebugCommand(pi, { agentDir, now: () => NOW });
 		const { ctx } = fakeCtx();
 
 		await commands[0]!.handler("--window 2", ctx);
@@ -207,7 +207,7 @@ describe("issue #49 — sharing preview and content flags (O13, O17, O18)", () =
 		const agentDir = fixtureAgentDir();
 		const out = join(scratch(), "full");
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, {
+		nanRegisterDebugCommand(pi, {
 			agentDir,
 			now: () => NOW,
 			fetchUsage: async () => ({ object: "usage.report", credits: { allowance: 100 } }),
@@ -227,7 +227,7 @@ describe("issue #49 — sharing preview and content flags (O13, O17, O18)", () =
 		const agentDir = fixtureAgentDir();
 		const out = join(scratch(), "windowed");
 		const { pi, commands } = fakePi();
-		registerNanDebugCommand(pi, {
+		nanRegisterDebugCommand(pi, {
 			agentDir,
 			now: () => NOW,
 			fetchUsage: async () => ({ object: "usage.report", credits: { allowance: 100 } }),

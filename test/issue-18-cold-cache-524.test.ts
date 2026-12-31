@@ -29,13 +29,17 @@ import { isContextOverflow, normalizeContext } from "@earendil-works/pi-ai";
 import {
 	classifyContextOverflowError,
 	classifyStreamContextOverflow,
+	coldCacheCeilingTokens,
 	estimateRequestTokens,
 	ESTIMATED_BYTES_PER_TOKEN,
 	isGenericNanBadRequest,
-	NAN_COLD_CACHE_CEILING_TOKENS,
 	withContextOverflowClassification,
-} from "../src/context-overflow-classifier.ts";
+} from "pi-provider-core";
+import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 import type { AssistantMessage, AssistantMessageEventStream, ProviderStreams } from "@earendil-works/pi-ai";
+
+ensureNanCoreInstalled();
+const COLD_CACHE_CEILING_TOKENS = coldCacheCeilingTokens();
 
 /**
  * A Cloudflare 524 origin_response_timeout body as pi-ai's provider error
@@ -86,10 +90,10 @@ function errorMessage(overrides: Partial<AssistantMessage> = {}): AssistantMessa
 const WINDOW = 262_144; // qwen3.6 context window
 
 describe("issue #18 — COLD-cache 524 classifier", () => {
-	test("NAN_COLD_CACHE_CEILING_TOKENS is a documented constant", () => {
-		expect(NAN_COLD_CACHE_CEILING_TOKENS).toBe(200_000);
-		// Must be exported as a plain number, not a function.
-		expect(typeof NAN_COLD_CACHE_CEILING_TOKENS).toBe("number");
+	test("the measured cold-cache ceiling comes from the NaN profile", () => {
+		expect(COLD_CACHE_CEILING_TOKENS).toBe(200_000);
+		// A measured signal is a plain number, not a function.
+		expect(typeof COLD_CACHE_CEILING_TOKENS).toBe("number");
 	});
 
 	test("a 524 origin_response_timeout on an over-ceiling request is reclassified as overflow", () => {
