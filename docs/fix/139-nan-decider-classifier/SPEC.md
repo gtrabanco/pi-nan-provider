@@ -234,15 +234,25 @@ none (upstream virtual-router wiring remains in pi-provider-core#42, not deferre
   #139 use pi-provider-core for classifier
   ```
 - **D1** — 2026-12-31, owner issue #139 + re-verification directive (2026-12-29 comment): the classifier is registered through `pi-provider-core@1.12.2`'s classifier catalog contract (`type: "classifier"` row, `baselineClassifierModels`, `DECIDER_API = "typesafe-system-one"`, `resolveTypesafeSystemOneApi`), superseding the `openai-decisions` api cell of the original done criterion because the core owns the classifier contract and NaN `/v1/systemone` covers text and image questions.
-- **P1** — 2026-12-31, RED corpus + ledgers written (pending commit).
-- **P2** — 2026-12-31, catalog/generator/facts classifier row (pending commit).
-- **P3** — 2026-12-31, factory/core classifier wiring + decider hooks (pending commit).
-- **P4** — 2026-12-31, settings/docs/changeset (pending commit).
-- **P5** — 2026-12-31, gates/evidence (pending).
+- **P1** — 2026-12-31, RED corpus + ledgers written: `bun test test/issue-139-nan-decider-classifier.test.ts` failed on base `e561e01` with `Export named 'NAN_CLASSIFIER_MODELS' not found` before implementation; unit ledgers frozen and validated. Commit `2820f52`.
+- **P2** — 2026-12-31, catalog/generator/facts classifier row landed: `NAN_CLASSIFIER_MODELS` split, `NON_CHAT_MODEL_IDS` row, `NAN_MODEL_FACTS` decision row, tests extended with path-protection records. Commit `2820f52`.
+- **P3** — 2026-12-31, factory/core classifier wiring + decider hooks landed: `nanBaselineClassifierModels`, `classifiers: { [DECIDER_API] }`, combined catalog access, `registerDeciderHooks(pi)`. Commit `c766eff`.
+- **P4** — 2026-12-31, `/nan-settings` decider status, `docs/api-facts/decision-classifier.md`, AGENTS row, README EN/ES classifier + `pi-nan-config.json` section, feature changeset. Commit `c766eff`.
+- **P5** — 2026-12-31, gates/evidence: full suite green, typecheck/fmt clean, differential base-vs-head 42/0 both sides, obligations flipped to verified in this receipt commit.
+- **E1** — 2026-12-31, `bun test test/issue-139-nan-decider-classifier.test.ts` · exit 0 · 10 pass/0 fail (classifier resolution, `/systemone` wire, 8-image cap, non-chat exclusion, core decider/config, hooks, `/nan-settings`, facts/docs/changeset).
+- **E2** — 2026-12-31, `bun run generate-models` · exit 0 · `Wrote .../scripts/models.generated.ts (26 models: 25 chat, 1 classifier)`; timestamp-ignored diff empty after regeneration.
+- **E3** — 2026-12-31, `bun test test/issue-139-nan-decider-classifier.test.ts test/fetch-models.test.ts test/issue-15-non-chat-live-ids.test.ts test/issue-32-stale-nonchat-overlay.test.ts` (and full suite) · exit 0 · non-chat exclusion across live/snapshot/overlay green; eight `NON_CHAT_MODEL_IDS` rows pinned.
+- **E4** — 2026-12-31, `bun test test/issue-139-nan-decider-classifier.test.ts` · exit 0 · unique classifier under provider `nan`; extension registers `tool_call` + `session_before_compact` core hooks.
+- **E5** — 2026-12-31, `bun test test/issue-139-nan-decider-classifier.test.ts test/issue-72-readme-heading-parity.test.ts test/issue-120-nan-gpu.test.ts` · exit 0; `diff <(rg -o "^#{2,4} " README.md) <(rg -o "^#{2,4} " README.es.md)` · exit 0 (parity-ok).
+- **E6** — 2026-12-31, `bun test test/issue-47-model-facts.test.ts test/issue-139-nan-decider-classifier.test.ts` · exit 0 · classifier facts row `billingClass: "decision"`, cost 12/0/1.2/0, endpoints note; topic doc linked from AGENTS.md.
+- **E7** — 2026-12-31, base `e561e01` RED check · `bun test test/issue-139-nan-decider-classifier.test.ts` exit 1 (`NAN_CLASSIFIER_MODELS` missing; no classifier registration); after change same command exit 0; `test/decisions.md` + unit path-protection records updated.
+- **E8** — 2026-12-31, changeset `.changesets/2026-12-31-feature-61bc17ab.md` (type feature, issue 139); `git diff e561e01 -- package.json` empty; AI-stamp scan over src/scripts/test/skills empty; `bun test test/repo-layout.test.ts test/repo-layout-sweep.test.ts test/issue-70-repo-skills.test.ts test/issue-94-typebox-declaration.test.ts` exit 0 (part of full run).
+- **E9** — 2026-12-31, full `bun test` · exit 0 · 1361 pass / 0 fail / 9068 expect / 90 files (8.45 s and 10.34 s wall on this loaded host; baseline was 1348/0 in 8.71 s); `bun run typecheck` · exit 0 (137 files); `bun run fmt --check` · exit 0; base-vs-change differential on provider-factory/fetch-models/tier-detection/issue-72 held 42 pass/0 fail both sides, generate-models diff only the classifier additions + timestamp.
+- **E10** — 2026-12-31, `rg -n "registerQdiv0AutoRouter|decision-router" src/` · exit 1 / no matches · no virtual router wiring added; the three core gaps stay out of scope per issue #139.
 
 ## Next
 
-Run P1: add the RED suite and confirm it fails on the base tree, then implement P2–P4 and verify P5.
+Stop and hand the diff, ledger state and verification receipt to the owner as external verifier (aw-apply §8).
 
 ## References
 
