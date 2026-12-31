@@ -326,7 +326,7 @@ Machine grammar (fenced literal — the formatter must keep the four lines adjac
 
 ```
 REVIEW-VERDICT: FAIL
-- Findings: 4 fix-now (F1 F2 F3 F4), 0 blockers, 2 report-notes, 2 refuted
+- Findings: 4 material, 2 report-notes
 - Evidence reproduced: yes
 - AC integrity: unchanged from triage
 ```
