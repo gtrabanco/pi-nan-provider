@@ -398,59 +398,47 @@ describe("issue #120 — micros and consent policy (S3, S12-C1, C2)", () => {
 	});
 
 	test("compatibility x requires_consent x restricted consent matrix is strict", async () => {
-		const cases = [
+		const cases: Array<
+			[label: string, quote: Record<string, unknown>, flags: { acceptUnverified: boolean; acceptRestricted: boolean }]
+		> = [
 			[
-				{
-					compatibility: "verified",
-					requires_consent: false,
-					restricted: false,
-				},
+				"verified / no-consent / open",
+				{ compatibility: "verified", requires_consent: false, restricted: false },
 				{ acceptUnverified: false, acceptRestricted: false },
 			],
 			[
-				{
-					compatibility: "verified",
-					requires_consent: false,
-					restricted: true,
-				},
+				"verified / no-consent / restricted",
+				{ compatibility: "verified", requires_consent: false, restricted: true },
 				{ acceptUnverified: false, acceptRestricted: true },
 			],
 			[
-				{
-					compatibility: "unverified",
-					requires_consent: true,
-					restricted: false,
-				},
+				"unverified / consent / open",
+				{ compatibility: "unverified", requires_consent: true, restricted: false },
 				{ acceptUnverified: true, acceptRestricted: false },
 			],
 			[
-				{
-					compatibility: "unverified",
-					requires_consent: true,
-					restricted: true,
-				},
+				"unverified / consent / restricted",
+				{ compatibility: "unverified", requires_consent: true, restricted: true },
 				{ acceptUnverified: true, acceptRestricted: true },
 			],
 			[
+				"restricted omitted",
 				{ compatibility: "verified", requires_consent: false },
 				{ acceptUnverified: false, acceptRestricted: false },
 			],
-		] as const;
-		for (const [quote, flags] of cases) {
-			expect(quoteConsentFlags(quote as never)).toEqual(flags);
+		];
+		for (const [label, quote, flags] of cases) {
+			expect(quoteConsentFlags(quote as never), label).toEqual(flags);
 		}
-		for (const bad of [
-			{ compatibility: "verified", restricted: false },
-			{ compatibility: "unknown", requires_consent: false, restricted: false },
-			{ compatibility: "verified", requires_consent: true, restricted: false },
-			{
-				compatibility: "unverified",
-				requires_consent: false,
-				restricted: false,
-			},
-			{ compatibility: "verified", requires_consent: false, restricted: "no" },
-		]) {
-			expect(() => quoteConsentFlags(bad as never)).toThrow(GpuPolicyError);
+		const badCases: Array<[label: string, bad: Record<string, unknown>]> = [
+			["requires_consent missing", { compatibility: "verified", restricted: false }],
+			["compatibility unknown", { compatibility: "unknown", requires_consent: false, restricted: false }],
+			["verified but consent required", { compatibility: "verified", requires_consent: true, restricted: false }],
+			["unverified without consent", { compatibility: "unverified", requires_consent: false, restricted: false }],
+			["restricted not boolean", { compatibility: "verified", requires_consent: false, restricted: "no" }],
+		];
+		for (const [label, bad] of badCases) {
+			expect(() => quoteConsentFlags(bad as never), label).toThrow(GpuPolicyError);
 		}
 	});
 
@@ -599,27 +587,18 @@ describe("issue #120 — capabilities and custom workloads (S3, S12-C4)", () => 
 		});
 		expect(managed.version).toBe(1);
 		expect(assertManagedCapabilities(CAPABILITIES, { kind: "tensor", spot: true }).version).toBe(1);
-		for (const bad of [
-			{ ...CAPABILITIES, version: 2 },
-			{ ...CAPABILITIES, managed: undefined },
-			{
-				...CAPABILITIES,
-				managed: { ...CAPABILITIES.managed, available: false },
-			},
-			{
-				...CAPABILITIES,
-				managed: { ...CAPABILITIES.managed, available: "true" },
-			},
-			{
-				...CAPABILITIES,
-				managed: { ...CAPABILITIES.managed, kinds: ["simulation"] },
-			},
-			{
-				...CAPABILITIES,
-				managed: { ...CAPABILITIES.managed, on_demand: false },
-			},
-		]) {
-			expect(() => assertManagedCapabilities(bad as never, { kind: "train", spot: false })).toThrow(GpuPolicyError);
+		const badCapabilities: Array<[label: string, bad: Record<string, unknown>]> = [
+			["version 2", { ...CAPABILITIES, version: 2 }],
+			["managed missing", { ...CAPABILITIES, managed: undefined }],
+			["available false", { ...CAPABILITIES, managed: { ...CAPABILITIES.managed, available: false } }],
+			["available not boolean", { ...CAPABILITIES, managed: { ...CAPABILITIES.managed, available: "true" } }],
+			["requested kind absent", { ...CAPABILITIES, managed: { ...CAPABILITIES.managed, kinds: ["simulation"] } }],
+			["on_demand false", { ...CAPABILITIES, managed: { ...CAPABILITIES.managed, on_demand: false } }],
+		];
+		for (const [label, bad] of badCapabilities) {
+			expect(() => assertManagedCapabilities(bad as never, { kind: "train", spot: false }), label).toThrow(
+				GpuPolicyError,
+			);
 		}
 		expect(() =>
 			assertManagedCapabilities(CAPABILITIES as never, {
@@ -637,7 +616,7 @@ describe("issue #120 — capabilities and custom workloads (S3, S12-C4)", () => 
 			),
 		).toThrow(GpuPolicyError);
 		for (const custom of CUSTOM_WORKLOAD_KINDS) {
-			expect(() => refuseCustomWorkload(custom as never)).toThrow(/custom|Python|Docker|isolated/i);
+			expect(() => refuseCustomWorkload(custom as never), custom).toThrow(/custom|Python|Docker|isolated/i);
 		}
 		expect(MANAGED_JOB_KINDS).toContain("tensor");
 	});
@@ -1236,14 +1215,14 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
 		]);
 		expect(tools.map((tool) => tool.name)).toEqual([...NAN_GPU_TOOL_NAMES]);
 		for (const tool of tools) {
-			expect(tool.exposure).toBe("deferred");
-			expect(tool.namespace?.name).toBe("nan_gpu");
-			expect(tool.parameters).toBeDefined();
-			expect(tool.outputSchema).toBeDefined();
-			expect(typeof tool.execute).toBe("function");
+			expect(tool.exposure, tool.name).toBe("deferred");
+			expect(tool.namespace?.name, tool.name).toBe("nan_gpu");
+			expect(tool.parameters, tool.name).toBeDefined();
+			expect(tool.outputSchema, tool.name).toBeDefined();
+			expect(typeof tool.execute, tool.name).toBe("function");
 		}
 		const byName = new Map(tools.map((tool) => [tool.name, tool]));
-		for (const name of [
+		const readOnlyNames = [
 			"nan_gpu_status",
 			"nan_gpu_check",
 			"nan_gpu_check_image",
@@ -1251,11 +1230,14 @@ describe("issue #120 — quote cache, approval and launch flow (S4, S5, S12-C1)"
 			"nan_gpu_quote",
 			"nan_gpu_show",
 			"nan_gpu_jobs",
-		]) {
-			expect(byName.get(name)?.annotations?.readOnlyHint).toBe(true);
-		}
-		for (const name of ["nan_gpu_launch", "nan_gpu_stop", "nan_gpu_publish"]) {
-			expect(byName.get(name)?.annotations?.destructiveHint).toBe(true);
+		];
+		const destructiveNames = ["nan_gpu_launch", "nan_gpu_stop", "nan_gpu_publish"];
+		const annotationCases: Array<[name: string, annotation: "readOnlyHint" | "destructiveHint", expected: boolean]> = [
+			...readOnlyNames.map((name): [string, "readOnlyHint", boolean] => [name, "readOnlyHint", true]),
+			...destructiveNames.map((name): [string, "destructiveHint", boolean] => [name, "destructiveHint", true]),
+		];
+		for (const [name, annotation, expected] of annotationCases) {
+			expect(byName.get(name)?.annotations?.[annotation], `${name}.${annotation}`).toBe(expected);
 		}
 	});
 
@@ -1635,7 +1617,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 			"! nan gpu status",
 			"nan gpu jobs launch q-1 --max-eur 2.375 --json",
 		]) {
-			expect(isNanGpuShellInvocation(command)).toBe(true);
+			expect(isNanGpuShellInvocation(command), command).toBe(true);
 		}
 		for (const command of [
 			"nan --version",
@@ -1645,7 +1627,7 @@ describe("issue #120 — /nan-mcp GPU gate, /nan-settings shell block, /nan-gpu 
 			"ls -la",
 			"git status",
 		]) {
-			expect(isNanGpuShellInvocation(command)).toBe(false);
+			expect(isNanGpuShellInvocation(command), command).toBe(false);
 		}
 	});
 
@@ -1891,8 +1873,8 @@ describe("issue #120 — /nan-usage GPU section (S11, S12-C7)", () => {
 					});
 				}) as unknown as typeof fetch,
 			});
-			expect(second.ok).toBe(true);
-			if (second.ok) expect(second.dedicated).toBeUndefined();
+			expect(second.ok, `second GET status ${status}`).toBe(true);
+			if (second.ok) expect(second.dedicated, `second GET status ${status}`).toBeUndefined();
 		}
 	});
 
@@ -1987,14 +1969,14 @@ describe("issue #120 — docs and release metadata (S12-C7)", () => {
 		const root = resolve(import.meta.dir, "..");
 		for (const file of ["README.md", "README.es.md"]) {
 			const text = readFileSync(join(root, file), "utf8");
-			expect(text).toContain("nan_gpu_status");
-			expect(text).toContain("nan_gpu_launch");
-			expect(text).toContain("/nan-gpu");
-			expect(text).toContain("/nan-mcp");
-			expect(text).toContain("nanGpuShell");
-			expect(text).toContain("NAN_GPU_TOOLS");
-			expect(text).toMatch(/approval|aprobaci/i);
-			expect(text).toContain("/dedicated/v1/models");
+			expect(text, file).toContain("nan_gpu_status");
+			expect(text, file).toContain("nan_gpu_launch");
+			expect(text, file).toContain("/nan-gpu");
+			expect(text, file).toContain("/nan-mcp");
+			expect(text, file).toContain("nanGpuShell");
+			expect(text, file).toContain("NAN_GPU_TOOLS");
+			expect(text, file).toMatch(/approval|aprobaci/i);
+			expect(text, file).toContain("/dedicated/v1/models");
 		}
 		const agents = readFileSync(join(root, "AGENTS.md"), "utf8");
 		expect(agents).toContain("#120");

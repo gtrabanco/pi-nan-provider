@@ -379,8 +379,8 @@ describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
 		for (let count = 0; count < 5; count += 1) {
 			const records = Array.from({ length: count }, () => record(NOW));
 			const limit = feedbackRateLimit(records, "agent", NOW);
-			expect(limit.allowed).toBe(true);
-			expect(limit.burstWaitMs).toBe(0);
+			expect(limit.allowed, `${count} sends`).toBe(true);
+			expect(limit.burstWaitMs, `${count} sends`).toBe(0);
 		}
 		const five = Array.from({ length: 5 }, () => record(NOW));
 		const sixth = feedbackRateLimit(five, "agent", NOW);
@@ -483,16 +483,36 @@ describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
 		expect(twice.calls).toHaveLength(2);
 
 		for (const noRetry of [
-			{ status: 403, body: { error: { code: "entitlement_required", message: "no plan" } } },
-			{ status: 429, body: { error: { code: "rate_limited", message: "slow" } }, headers: { "retry-after": "10" } },
 			{
-				status: 503,
-				body: { error: { code: "attachments_unavailable", message: "no attachments" } },
-				headers: { "retry-after": "5" },
+				label: "403 entitlement_required",
+				response: { status: 403, body: { error: { code: "entitlement_required", message: "no plan" } } },
 			},
-			{ status: 503, body: { error: { code: "server_error", message: "not busy" } }, headers: { "retry-after": "5" } },
+			{
+				label: "429 rate_limited",
+				response: {
+					status: 429,
+					body: { error: { code: "rate_limited", message: "slow" } },
+					headers: { "retry-after": "10" },
+				},
+			},
+			{
+				label: "503 attachments_unavailable",
+				response: {
+					status: 503,
+					body: { error: { code: "attachments_unavailable", message: "no attachments" } },
+					headers: { "retry-after": "5" },
+				},
+			},
+			{
+				label: "503 server_error",
+				response: {
+					status: 503,
+					body: { error: { code: "server_error", message: "not busy" } },
+					headers: { "retry-after": "5" },
+				},
+			},
 		]) {
-			const sequenceOne = fetchSequence([noRetry]);
+			const sequenceOne = fetchSequence([noRetry.response]);
 			const sleepsOne: number[] = [];
 			const result = await sendFeedback({
 				apiKey: "sk-test",
@@ -502,9 +522,9 @@ describe("issue #119 — shared feedback contract (S3, S9-C3)", () => {
 					sleepsOne.push(ms);
 				},
 			});
-			expect(result.ok).toBe(false);
-			expect(sequenceOne.calls).toHaveLength(1);
-			expect(sleepsOne).toEqual([]);
+			expect(result.ok, noRetry.label).toBe(false);
+			expect(sequenceOne.calls, noRetry.label).toHaveLength(1);
+			expect(sleepsOne, noRetry.label).toEqual([]);
 		}
 
 		const forbidden = fetchSequence([
@@ -631,8 +651,9 @@ describe("issue #119 — deterministic core (S4, S8, S9-C2)", () => {
 				modelRegistry: registry,
 				complete: llmCompleteReturning(item.payload, item.overrides),
 			});
-			expect(result.ok).toBe(false);
-			if (!result.ok) expect(result.message.toLowerCase()).toContain(item.expected);
+			const label = JSON.stringify(item.payload);
+			expect(result.ok, label).toBe(false);
+			if (!result.ok) expect(result.message.toLowerCase(), label).toContain(item.expected);
 		}
 
 		const errored = await prepareFeedbackDraft({
@@ -667,7 +688,7 @@ describe("issue #119 — deterministic core (S4, S8, S9-C2)", () => {
 		const index = buildFeedbackTurnIndex(turns);
 		expect(index).toHaveLength(turns.length);
 		for (const entry of index) {
-			expect(Object.keys(entry).sort()).toEqual([
+			expect(Object.keys(entry).sort(), entry.turn_id).toEqual([
 				"error",
 				"error_subtype",
 				"finish_reason",
@@ -676,8 +697,8 @@ describe("issue #119 — deterministic core (S4, S8, S9-C2)", () => {
 				"timestamp",
 				"turn_id",
 			]);
-			expect(JSON.stringify(entry)).not.toContain(PROMPT_LITERAL);
-			expect(JSON.stringify(entry)).not.toContain(RESPONSE_LITERAL);
+			expect(JSON.stringify(entry), entry.turn_id).not.toContain(PROMPT_LITERAL);
+			expect(JSON.stringify(entry), entry.turn_id).not.toContain(RESPONSE_LITERAL);
 		}
 	});
 });
@@ -1003,7 +1024,7 @@ describe("issue #119 — nan_feedback tool + published skill (S6, S9-C5)", () =>
 		expect(pkg.pi?.skills).toBeDefined();
 		expect(pkg.pi!.skills!.length).toBeGreaterThan(0);
 		for (const declared of pkg.pi!.skills!) {
-			expect(existsSync(resolve(root, declared))).toBe(true);
+			expect(existsSync(resolve(root, declared)), declared).toBe(true);
 		}
 		expect(existsSync(join(root, "skills", "nan-feedback", "SKILL.md"))).toBe(true);
 		const skill = readFileSync(join(root, "skills", "nan-feedback", "SKILL.md"), "utf8");
