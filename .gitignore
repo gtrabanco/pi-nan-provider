@@ -47,7 +47,7 @@ docs/*
 !docs/LOGS.md
 !docs/fix/
 !docs/features/
-!docs/passive/
+!docs/pre-spec/
 !docs/passive/
 
 # Anything a session leaves in untracked scratch inside docs/fix stays visible
