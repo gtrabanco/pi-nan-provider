@@ -18,7 +18,7 @@
  * tests: `stream_options.include_usage` (test/issue-7-streaming-usage-default.test.ts),
  * `thinkingLevelMap.off` → `reasoning_effort` (test/issue-16-thinking-level-map.test.ts),
  * and the pi-ai 1.5.1 no-empty-tools/compat-defaults behavior for NaN
- * (test/pi-ai-1-5-1-contract.test.ts).
+ * (the pi-side floor file, test/pi-ai-1-12-0-contract.test.ts).
  */
 
 import { describe, expect, test } from "bun:test";

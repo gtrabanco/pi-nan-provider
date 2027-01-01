@@ -5,8 +5,8 @@
  *  C1 — issue-84 advisory 1 residue: the unit ledgers now live in git, so their
  *       evidence rows must match the repo's other tracked ledgers' hygiene
  *       (no duplicated "folded" prose beyond the one row, validator reproducible).
- *  C2 — issue-84 advisory 2: the Google-allowance pattern guard in
- *       test/pi-ai-1-9-0-contract.test.ts only covered the NaN 400 wording; the
+ *  C2 — issue-84 advisory 2: the Google-allowance pattern guard only
+ *       covered the NaN 400 wording; the
  *       contract's real guarantee spans every NaN invariant message shape, so
  *       the guard must cover near-miss limit wording and the transient 520/524
  *       family the gateway actually uses.
