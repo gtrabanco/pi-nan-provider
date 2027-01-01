@@ -75,18 +75,18 @@ const RATES_2026_12_28: Record<string, { cacheRead: number; cacheWrite: number }
 };
 
 describe("credit-rate refresh 2026-12-28 (issue #136 S4)", () => {
-	for (const [id, rates] of Object.entries(RATES_2026_12_28)) {
-		test(`${id} carries the 2026-12-28 dashboard credit rates`, () => {
+	test("every catalog id carries the 2026-12-28 dashboard credit rates", () => {
+		for (const [id, rates] of Object.entries(RATES_2026_12_28)) {
 			const entry = byId.get(id);
 			expect(entry, `${id} present in the catalog`).toBeDefined();
-			expect(entry?.cost).toEqual({
+			expect(entry?.cost, id).toEqual({
 				input: 0,
 				output: 0,
 				cacheRead: rates.cacheRead,
 				cacheWrite: rates.cacheWrite,
 			});
-		});
-	}
+		}
+	});
 
 	test("the roster is unchanged by the refresh", () => {
 		expect(NAN_GENERATED_MODELS.map((m) => m.id)).toEqual(ROSTER);

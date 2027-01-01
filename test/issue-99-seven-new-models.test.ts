@@ -187,38 +187,42 @@ describe("issue #99 — the seven ids reach the catalog with their documented va
 		},
 	] as const;
 
-	for (const expected of EXPECTED) {
-		test(`${expected.id} ships its documented capabilities`, () => {
+	test("each of the seven ships its documented capabilities", () => {
+		for (const expected of EXPECTED) {
 			const entry = entryFor(expected.id);
-			expect(entry.name).toBe(expected.name);
-			expect(entry.contextWindow).toBe(expected.contextWindow);
-			expect(entry.maxTokens).toBe(expected.maxTokens);
-			expect(entry.input).toEqual([...expected.input]);
-			expect(entry.reasoning).toBe(true);
-			expect(entry.reasoningEffortValues).toEqual([...expected.efforts]);
-			expect(entry.thinkingLevelMap?.off).toBe(expected.off);
+			expect(entry.name, expected.id).toBe(expected.name);
+			expect(entry.contextWindow, expected.id).toBe(expected.contextWindow);
+			expect(entry.maxTokens, expected.id).toBe(expected.maxTokens);
+			expect(entry.input, expected.id).toEqual([...expected.input]);
+			expect(entry.reasoning, expected.id).toBe(true);
+			expect(entry.reasoningEffortValues, expected.id).toEqual([...expected.efforts]);
+			expect(entry.thinkingLevelMap?.off, expected.id).toBe(expected.off);
 			// Every model keeps the classic max_tokens field: only qwen3.8-flash /
 			// qwen3.8-max send max_completion_tokens (S12, the issue's cross notes).
-			expect(entry.compat?.maxTokensField).toBe("max_tokens");
-			expect(entry.compat?.supportsReasoningEffort).toBe(true);
-		});
+			expect(entry.compat?.maxTokensField, expected.id).toBe("max_tokens");
+			expect(entry.compat?.supportsReasoningEffort, expected.id).toBe(true);
+		}
+	});
 
-		test(`${expected.id} carries docs + live-endpoint provenance (2026-12-11)`, () => {
+	test("each of the seven carries docs + live-endpoint provenance (2026-12-11)", () => {
+		for (const expected of EXPECTED) {
 			const note = (entryFor(expected.id).notes ?? []).join(" ");
-			expect(note).toContain("https://nan.builders/docs/models");
-			expect(note).toContain("2026-12-11");
-			expect(note).toContain(expected.id);
-			expect(note).toContain("https://api.nan.builders/v1/models");
-			expect(note).toContain(expected.desc);
-		});
+			expect(note, expected.id).toContain("https://nan.builders/docs/models");
+			expect(note, expected.id).toContain("2026-12-11");
+			expect(note, expected.id).toContain(expected.id);
+			expect(note, expected.id).toContain("https://api.nan.builders/v1/models");
+			expect(note, expected.id).toContain(expected.desc);
+		}
+	});
 
-		test(`${expected.id} carries the probed mid-conversation flag (issue #59, 2026-12-11)`, () => {
-			// Issue #59 closed the "unmeasured" state on 2026-12-11: every one of the seven
-			// accepted the IN-PLACE shape, so the flag is a measurement now, not a default.
-			expect(entryFor(expected.id).compat?.supportsMidConvoSystemMessages).toBe(true);
-			expect((entryFor(expected.id).notes ?? []).join(" ")).toMatch(/not probed|never probed|unmeasured/i);
-		});
-	}
+	test("each of the seven carries the probed mid-conversation flag (issue #59, 2026-12-11)", () => {
+		// Issue #59 closed the "unmeasured" state on 2026-12-11: every one of the seven
+		// accepted the IN-PLACE shape, so the flag is a measurement now, not a default.
+		for (const expected of EXPECTED) {
+			expect(entryFor(expected.id).compat?.supportsMidConvoSystemMessages, expected.id).toBe(true);
+			expect((entryFor(expected.id).notes ?? []).join(" "), expected.id).toMatch(/not probed|never probed|unmeasured/i);
+		}
+	});
 
 	test("no entry declares supportsMidConvoToolAdditions (not adopted, issue #58 S3)", () => {
 		for (const id of NEW_MODEL_IDS) {

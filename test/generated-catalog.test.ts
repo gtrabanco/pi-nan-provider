@@ -116,28 +116,28 @@ describe("manual overrides in the generated catalog", () => {
 			off: "none",
 		},
 	] as const;
-	for (const expected of LARGER_MODELS) {
-		test(`${expected.id} ships its documented capabilities with provenance (2026-11-17)`, () => {
+	test("each catalog model ships its documented capabilities with provenance (2026-11-17)", () => {
+		for (const expected of LARGER_MODELS) {
 			const entry = byId.get(expected.id);
-			expect(entry).toBeDefined();
-			expect(entry!.contextWindow).toBe(expected.contextWindow);
-			expect(entry!.maxTokens).toBe(expected.maxTokens);
-			expect(entry!.input).toEqual([...expected.input]);
-			expect(entry!.reasoning).toBe(true);
+			expect(entry, `${expected.id} must be in the generated catalog`).toBeDefined();
+			expect(entry!.contextWindow, expected.id).toBe(expected.contextWindow);
+			expect(entry!.maxTokens, expected.id).toBe(expected.maxTokens);
+			expect(entry!.input, expected.id).toEqual([...expected.input]);
+			expect(entry!.reasoning, expected.id).toBe(true);
 			// The credit rates (maintainer dashboard 2026-12-22) fill
 			// cacheRead/cacheWrite for the credit-billed models; input/output
 			// stay 0 under the credit-pool policy.
-			expect(entry!.cost.input).toBe(0);
-			expect(entry!.cost.output).toBe(0);
-			expect(entry!.reasoningEffortValues).toEqual([...expected.efforts]);
-			expect(entry!.thinkingLevelMap?.off).toBe(expected.off);
-			expect(entry!.compat?.supportsFinishReason).toBe(true);
-			expect(entry!.compat?.supportsUsageInStreaming).toBe(true);
+			expect(entry!.cost.input, expected.id).toBe(0);
+			expect(entry!.cost.output, expected.id).toBe(0);
+			expect(entry!.reasoningEffortValues, expected.id).toEqual([...expected.efforts]);
+			expect(entry!.thinkingLevelMap?.off, expected.id).toBe(expected.off);
+			expect(entry!.compat?.supportsFinishReason, expected.id).toBe(true);
+			expect(entry!.compat?.supportsUsageInStreaming, expected.id).toBe(true);
 			const provenance =
 				entry!.notes?.filter((n) => n.includes("https://nan.builders/docs/models") && n.includes("2026-11-17")) ?? [];
 			expect(provenance.length, `${expected.id} provenance note`).toBeGreaterThan(0);
-		});
-	}
+		}
+	});
 
 	test("qwen4-35b-a3b ships its documented limits and off switch (docs 2026-12-04)", () => {
 		// The December 2026 Qwen 4 small MoE. models.dev provider nan does not list
@@ -359,17 +359,17 @@ describe("manual overrides in the generated catalog", () => {
 
 	// Issue #16 gap: qwen3.6 and gemma4 reason by default (16,384-token budget)
 	// when no reasoning_effort is sent, so `thinking: off` must map to `none`.
-	for (const modelId of ["qwen3.6", "gemma4"]) {
-		test(`${modelId} has thinkingLevelMap.off='none' (issue #16, NaN docs 2026-10-01)`, () => {
+	test("qwen3.6 and gemma4 have thinkingLevelMap.off='none' (issue #16, NaN docs 2026-10-01)", () => {
+		for (const modelId of ["qwen3.6", "gemma4"]) {
 			const entry = byId.get(modelId);
-			expect(entry).toBeDefined();
-			expect(entry!.thinkingLevelMap?.off).toBe("none");
+			expect(entry, modelId).toBeDefined();
+			expect(entry!.thinkingLevelMap?.off, modelId).toBe("none");
 			expect(
 				entry!.notes?.some((n) => n.includes("issue #16") || n.includes("#16")),
 				`${modelId} note must cite issue #16`,
 			).toBe(true);
-		});
-	}
+		}
+	});
 
 	test("every generated entry treats a missing finish_reason as a retryable error (issue #2)", () => {
 		// The NaN LiteLLM gateway intermittently closes SSE streams before
