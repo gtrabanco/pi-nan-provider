@@ -5262,7 +5262,13 @@ Second run: correction batch per owner instruction “fix 1, 2, 3 y 4” (the no
 - **Decisions:** Loop shape keeps the same expect() count and semantics (one row per family, every expect carries its id so failures still name the model; per-family expects identical pre/post: 296/321/629/1,590/51). Executed bun-test count is the receipt per D-143-05 — rg -c 'test(' is only the source census (stable pre/post). P3–P7 and the coherence review were carried by the later relay legs dispatched from the same packet, so this entry records this turn's own slice plus where the branch now stands.
 - **Next:** Human merges PR #144 (https://github.com/gtrabanco/pi-nan-provider/pull/144, forge-verified OPEN, head a4194b5, review-change receipt current at 33c3a4f) — it closes #143; open Future rows (AC2 residue, S4 outliers, optional coverage-CI) ride the unit doc for a later scoped unit.
 
-## 2027-01-01T02:47:42Z — fix/143-test-suite-volume-hygiene — manual
+## 2027-01-01T02:48:07Z — fix/143-test-suite-volume-hygiene — manual
+
+- **Commits:** 0 of this session's own (`a5456058…a5456058` was the mechanical-fact span); concurrent relay sessions moved HEAD to `152721a` (leg-7 + relay-close journal entries) while this render turn ran — facts re-read from git at write time, forge re-checked
+- **Files:** docs/LOGS.md (this entry only)
+- **Summary:** Follow-up log-session render after the leg-2 handoff: this session produced no new commits — leg 2's own entry is already in `docs/LOGS.md` (commit `a545605`) and the relay has since completed end-to-end in successor sessions (leg 7 entry at `152721a`, relay-close entry at `9d3ae54`). Forge re-verified this turn: PR #144 **OPEN, mergedAt null, HEAD `e6badb7`** — the branch tip the PR carries still predates those journal commits, so the record stays: PR open, awaiting the human merge; `Closes #143` rides the PR body.
+- **Decisions:** Session boundaries re-read from git at entry-write time instead of trusting the invocation-time span — the relay's successor sessions share this working tree and commit journal entries concurrently, so entry facts must reflect the HEAD at write time, not at invocation.
+- **Next:** No new work from this session. Resume at the PR: human merges PR #144 (forge-verified OPEN, HEAD `e6badb7`); after merge `bun run release` consumes the pending fragments; the open Future rows (AC2 residue ~265%, S4 outliers, optional coverage-CI) ride the unit doc for a later scoped unit.
 
 - **Commits:** 1 (`a5456058…a5456058`)
 - **Files:** docs/LOGS.md
