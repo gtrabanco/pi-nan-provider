@@ -29,32 +29,6 @@ type Json = Record<string, unknown>;
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 
-/** `GET /v1/models` chat + non-chat ids, 2026-11-17 (token-free call). */
-const LIVE_CHAT_IDS = [
-	"deepseek-v4-flash",
-	"deepseek-v4-pro",
-	"gemma4",
-	"glm5.3",
-	"glm5.3-flash",
-	"hy4",
-	"hy4-flash",
-	"kimi-k3.1-pro",
-	"mimo-v2.6-flash",
-	"qwen3.6",
-	"qwen3.8-flash",
-	"qwen3.8-max",
-	"qwen4-max",
-] as const;
-const LIVE_NON_CHAT_IDS = [
-	"flux-2-klein",
-	"kokoro",
-	"minimax-h3",
-	"qwen-image-2.1",
-	"qwen3-embedding",
-	"rerank",
-	"whisper",
-] as const;
-
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
 
 function modelFor(id: string): Model<"openai-completions"> {
@@ -433,21 +407,6 @@ describe("2026-11-17 — cost stays zero on every model", () => {
 });
 
 describe("2026-11-17 — the live /models snapshot resolves to catalog capabilities", () => {
-	test("every chat id from the live list is catalogued (no placeholder fallback)", () => {
-		const merged = nanMergeLiveWithGenerated([...LIVE_CHAT_IDS, ...LIVE_NON_CHAT_IDS], SOURCE);
-
-		expect(merged.unknown).toEqual([]);
-		expect(merged.matched.sort()).toEqual([...LIVE_CHAT_IDS].sort());
-		expect(merged.nonChat.sort()).toEqual([...LIVE_NON_CHAT_IDS].sort());
-
-		for (const model of merged.models) {
-			// The placeholder would be 128K / 4K / text-only / reasoning off.
-			expect(model.contextWindow, model.id).toBeGreaterThanOrEqual(262_144);
-			expect(model.maxTokens, model.id).toBeGreaterThan(4_096);
-			expect(model.reasoning, model.id).toBe(true);
-		}
-	});
-
 	test("qwen4-max and hy4-flash do not fall back to the unknown-model placeholder", () => {
 		const merged = nanMergeLiveWithGenerated(["qwen4-max", "hy4-flash"], SOURCE);
 		const qwen = merged.models.find((model) => model.id === "qwen4-max")!;

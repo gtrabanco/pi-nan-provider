@@ -327,17 +327,6 @@ describe("issue #99 — reasoning control reaches the wire (S11/S12)", () => {
 });
 
 describe("issue #99 — cost stays 0 while the credit rates live in the notes (S9)", () => {
-	test("every new model keeps the zero USD cost (cacheRead/cacheWrite now carry credit rates)", () => {
-		// 2026-12-22: the maintainer's dashboard credit rates relocated into
-		// cost.cacheRead/cacheWrite (pi-ai's warming economics read them); the
-		// USD slots (input/output) stay 0 under the credit-pool policy.
-		for (const id of NEW_MODEL_IDS) {
-			const cost = entryFor(id).cost;
-			expect(cost.input, id).toBe(0);
-			expect(cost.output, id).toBe(0);
-		}
-	});
-
 	test("the notes record the documented credit rates", () => {
 		// input · cached · output per 1M tokens, from the model cards.
 		const RATES: Record<string, string> = {

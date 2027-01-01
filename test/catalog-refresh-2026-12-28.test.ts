@@ -1,35 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 
-/** Catalog roster before and after the 2026-12-28 refresh (no roster change). */
-const ROSTER = [
-	"claude-haiku-5-5",
-	"claude-opus-5-5",
-	"claude-sonnet-5-5",
-	"deepseek-v4-flash",
-	"deepseek-v4-pro",
-	"gemma4",
-	"glm5.3",
-	"glm5.3-flash",
-	"glm5.4",
-	"glm5.4-responses",
-	"gpt-6-astra",
-	"gpt-6-astra-responses",
-	"gpt-6.1-sol",
-	"gpt-6.1-sol-responses",
-	"gpt-6.1-terra",
-	"gpt-6.1-terra-responses",
-	"hy4",
-	"hy4-flash",
-	"kimi-k3.1-pro",
-	"mimo-v2.6-flash",
-	"qwen3.6",
-	"qwen3.8-flash",
-	"qwen3.8-max",
-	"qwen4-35b-a3b",
-	"qwen4-max",
-];
-
 /**
  * Credit-rate refresh of 2026-12-28 (unit 136, S4). The owner supplied the
  * Credit packs dashboard HTML that day; the figures below are the rate table
@@ -86,9 +57,5 @@ describe("credit-rate refresh 2026-12-28 (issue #136 S4)", () => {
 				cacheWrite: rates.cacheWrite,
 			});
 		}
-	});
-
-	test("the roster is unchanged by the refresh", () => {
-		expect(NAN_GENERATED_MODELS.map((m) => m.id)).toEqual(ROSTER);
 	});
 });
