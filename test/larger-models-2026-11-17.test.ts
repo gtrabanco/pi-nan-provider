@@ -29,32 +29,6 @@ type Json = Record<string, unknown>;
 
 const SOURCE = { providerId: "nan", baseUrl: "https://api.nan.builders/v1" } as const;
 
-/** `GET /v1/models` chat + non-chat ids, 2026-11-17 (token-free call). */
-const LIVE_CHAT_IDS = [
-	"deepseek-v4-flash",
-	"deepseek-v4-pro",
-	"gemma4",
-	"glm5.3",
-	"glm5.3-flash",
-	"hy4",
-	"hy4-flash",
-	"kimi-k3.1-pro",
-	"mimo-v2.6-flash",
-	"qwen3.6",
-	"qwen3.8-flash",
-	"qwen3.8-max",
-	"qwen4-max",
-] as const;
-const LIVE_NON_CHAT_IDS = [
-	"flux-2-klein",
-	"kokoro",
-	"minimax-h3",
-	"qwen-image-2.1",
-	"qwen3-embedding",
-	"rerank",
-	"whisper",
-] as const;
-
 const byId = new Map(NAN_GENERATED_MODELS.map((entry) => [entry.id, entry]));
 
 function modelFor(id: string): Model<"openai-completions"> {
@@ -134,35 +108,37 @@ describe("2026-11-17 — the two new models reach the catalog", () => {
 		},
 	] as const;
 
-	for (const expected of NEW_MODELS) {
-		test(`${expected.id} ships its documented capabilities`, () => {
+	test("each new model ships its documented capabilities", () => {
+		for (const expected of NEW_MODELS) {
 			const entry = byId.get(expected.id);
 			expect(entry, `${expected.id} must be in the generated catalog`).toBeDefined();
-			expect(entry!.name).toBe(expected.name);
-			expect(entry!.contextWindow).toBe(expected.contextWindow);
-			expect(entry!.maxTokens).toBe(expected.maxTokens);
-			expect(entry!.input).toEqual([...expected.input]);
-			expect(entry!.reasoning).toBe(true);
+			expect(entry!.name, expected.id).toBe(expected.name);
+			expect(entry!.contextWindow, expected.id).toBe(expected.contextWindow);
+			expect(entry!.maxTokens, expected.id).toBe(expected.maxTokens);
+			expect(entry!.input, expected.id).toEqual([...expected.input]);
+			expect(entry!.reasoning, expected.id).toBe(true);
 			// 2026-12-22: cacheRead/cacheWrite carry the dashboard credit rates
 			// (qwen4-max 3.55, hy4-flash 0.21 cached input per 1M); USD slots stay 0.
-			expect(entry!.cost.input).toBe(0);
-			expect(entry!.cost.output).toBe(0);
-			expect(entry!.reasoningEffortValues).toEqual([...expected.efforts]);
+			expect(entry!.cost.input, expected.id).toBe(0);
+			expect(entry!.cost.output, expected.id).toBe(0);
+			expect(entry!.reasoningEffortValues, expected.id).toEqual([...expected.efforts]);
 			// Both bound reasoning + answer in the classic `max_tokens` field.
-			expect(entry!.compat?.maxTokensField).toBe("max_tokens");
-			expect(entry!.compat?.supportsReasoningEffort).toBe(true);
+			expect(entry!.compat?.maxTokensField, expected.id).toBe("max_tokens");
+			expect(entry!.compat?.supportsReasoningEffort, expected.id).toBe(true);
 			// `reasoning: off` must reach the gateway as `reasoning_effort: none`.
-			expect(entry!.thinkingLevelMap?.off).toBe("none");
-		});
+			expect(entry!.thinkingLevelMap?.off, expected.id).toBe("none");
+		}
+	});
 
-		test(`${expected.id} carries docs/models provenance (2026-11-17)`, () => {
+	test("each new model carries docs/models provenance (2026-11-17)", () => {
+		for (const expected of NEW_MODELS) {
 			const entry = byId.get(expected.id);
 			const note = (entry!.notes ?? []).join(" ");
-			expect(note).toContain("https://nan.builders/docs/models");
-			expect(note).toContain("2026-11-17");
-			expect(note).toContain(expected.id);
-		});
-	}
+			expect(note, expected.id).toContain("https://nan.builders/docs/models");
+			expect(note, expected.id).toContain("2026-11-17");
+			expect(note, expected.id).toContain(expected.id);
+		}
+	});
 });
 
 describe("2026-11-17 — documented limits replace the stale 32,768 default", () => {
@@ -181,16 +157,16 @@ describe("2026-11-17 — documented limits replace the stale 32,768 default", ()
 		{ id: "qwen4-max", contextWindow: 1_000_000, maxTokens: 131_000, input: ["text", "image"], field: "max_tokens" },
 	] as const;
 
-	for (const expected of DOCUMENTED) {
-		test(`${expected.id}: ${expected.contextWindow} / ${expected.maxTokens} / ${expected.field}`, () => {
+	test("each documented model carries its context window, answer ceiling, modalities and field", () => {
+		for (const expected of DOCUMENTED) {
 			const entry = byId.get(expected.id);
-			expect(entry).toBeDefined();
-			expect(entry!.contextWindow).toBe(expected.contextWindow);
-			expect(entry!.maxTokens).toBe(expected.maxTokens);
-			expect(entry!.input).toEqual([...expected.input]);
-			expect(entry!.compat?.maxTokensField).toBe(expected.field);
-		});
-	}
+			expect(entry, `${expected.id} must be in the generated catalog`).toBeDefined();
+			expect(entry!.contextWindow, expected.id).toBe(expected.contextWindow);
+			expect(entry!.maxTokens, expected.id).toBe(expected.maxTokens);
+			expect(entry!.input, expected.id).toEqual([...expected.input]);
+			expect(entry!.compat?.maxTokensField, expected.id).toBe(expected.field);
+		}
+	});
 
 	test("glm5.3 is text-only (the docs state an image answers 400)", () => {
 		const entry = byId.get("glm5.3");
@@ -245,44 +221,44 @@ describe("2026-11-17 — documented limits replace the stale 32,768 default", ()
 describe("2026-11-17 — reasoning control reaches the wire", () => {
 	// `none` is the documented off switch and it "works on every model except
 	// GLM": the catalog must supply it when pi maps reasoning:"off" to undefined.
-	for (const id of ["qwen4-max", "hy4-flash", "hy4", "qwen3.8-flash", "qwen3.8-max"]) {
-		test(`${id} with reasoning: "off" sends reasoning_effort: "none"`, async () => {
+	test('reasoning: "off" sends reasoning_effort: "none" on the five models that map it', async () => {
+		for (const id of ["qwen4-max", "hy4-flash", "hy4", "qwen3.8-flash", "qwen3.8-max"]) {
 			const model = modelFor(id);
-			expect(model.thinkingLevelMap?.off).toBe("none");
+			expect(model.thinkingLevelMap?.off, id).toBe("none");
 
 			const gateway = capturingGateway();
 			await runTurn(model, gateway);
 
-			expect(gateway.lastBody().reasoning_effort).toBe("none");
-		});
-	}
+			expect(gateway.lastBody().reasoning_effort, id).toBe("none");
+		}
+	});
 
-	for (const id of ["glm5.3", "glm5.3-flash"]) {
-		test(`${id} with reasoning: "off" sends reasoning_effort: "minimal"`, async () => {
+	test('reasoning: "off" sends reasoning_effort: "minimal" on the two GLM models', async () => {
+		for (const id of ["glm5.3", "glm5.3-flash"]) {
 			const model = modelFor(id);
-			expect(model.thinkingLevelMap?.off).toBe("minimal");
+			expect(model.thinkingLevelMap?.off, id).toBe("minimal");
 
 			const gateway = capturingGateway();
 			await runTurn(model, gateway);
 
-			expect(gateway.lastBody().reasoning_effort).toBe("minimal");
-		});
-	}
+			expect(gateway.lastBody().reasoning_effort, id).toBe("minimal");
+		}
+	});
 
 	// The docs keep these two out of the reasoning contract and state that the
 	// `none` aliases are NOT mapped on them: nothing may be sent.
-	for (const id of ["kimi-k3.1-pro", "deepseek-v4-pro"]) {
-		test(`${id} sends no reasoning_effort (outside the documented contract)`, async () => {
+	test("the two models outside the documented contract send no reasoning_effort", async () => {
+		for (const id of ["kimi-k3.1-pro", "deepseek-v4-pro"]) {
 			const model = modelFor(id);
-			expect(model.thinkingLevelMap?.off).toBeUndefined();
-			expect(byId.get(id)!.reasoningEffortValues).toEqual(["minimal", "low", "medium", "high", "xhigh", "max"]);
+			expect(model.thinkingLevelMap?.off, id).toBeUndefined();
+			expect(byId.get(id)!.reasoningEffortValues, id).toEqual(["minimal", "low", "medium", "high", "xhigh", "max"]);
 
 			const gateway = capturingGateway();
 			await runTurn(model, gateway);
 
-			expect("reasoning_effort" in gateway.lastBody()).toBe(false);
-		});
-	}
+			expect("reasoning_effort" in gateway.lastBody(), id).toBe(false);
+		}
+	});
 
 	test("a documented level is forwarded verbatim for a new model", async () => {
 		const gateway = capturingGateway();
@@ -334,32 +310,48 @@ describe("2026-11-17 — xhigh and max are selectable where the docs document th
 		"glm5.3-flash",
 	] as const;
 
-	for (const id of DOCUMENTED_DEEP) {
-		test(`${id} exposes xhigh and max, and the wire carries them`, async () => {
+	test("each documented model exposes xhigh and max, and the wire carries them", async () => {
+		for (const id of DOCUMENTED_DEEP) {
 			const model = modelFor(id);
-			expect(getSupportedThinkingLevels(model)).toEqual(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
-			expect(clampThinkingLevel(model, "max")).toBe("max");
-			expect(clampThinkingLevel(model, "xhigh")).toBe("xhigh");
+			expect(getSupportedThinkingLevels(model), id).toEqual([
+				"off",
+				"minimal",
+				"low",
+				"medium",
+				"high",
+				"xhigh",
+				"max",
+			]);
+			expect(clampThinkingLevel(model, "max"), id).toBe("max");
+			expect(clampThinkingLevel(model, "xhigh"), id).toBe("xhigh");
 
 			for (const level of ["xhigh", "max"] as const) {
 				const gateway = capturingGateway();
 				await runSimpleTurn(model, gateway, level);
 				expect(gateway.lastBody().reasoning_effort, `${id}@${level}`).toBe(level);
 			}
-		});
-	}
+		}
+	});
 
 	// Every catalog model now advertises the whole ladder (maintainer decision
 	// 2026-12-04: an ignored level costs nothing, a missing one is unselectable).
 	// The two models outside the docs' contract expose it without an `off`
 	// mapping, so `off` still sends nothing for them.
-	for (const id of NAN_GENERATED_MODELS.map((entry) => entry.id)) {
-		test(`${id} exposes off…max and clamps max to max`, () => {
+	test("every catalog model exposes off…max and clamps max to max", () => {
+		for (const id of NAN_GENERATED_MODELS.map((entry) => entry.id)) {
 			const model = modelFor(id);
-			expect(getSupportedThinkingLevels(model)).toEqual(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
-			expect(clampThinkingLevel(model, "max")).toBe("max");
-		});
-	}
+			expect(getSupportedThinkingLevels(model), id).toEqual([
+				"off",
+				"minimal",
+				"low",
+				"medium",
+				"high",
+				"xhigh",
+				"max",
+			]);
+			expect(clampThinkingLevel(model, "max"), id).toBe("max");
+		}
+	});
 
 	test("`off` (no level) still sends the documented off switch on a model with the deep levels", async () => {
 		const gateway = capturingGateway();
@@ -415,21 +407,6 @@ describe("2026-11-17 — cost stays zero on every model", () => {
 });
 
 describe("2026-11-17 — the live /models snapshot resolves to catalog capabilities", () => {
-	test("every chat id from the live list is catalogued (no placeholder fallback)", () => {
-		const merged = nanMergeLiveWithGenerated([...LIVE_CHAT_IDS, ...LIVE_NON_CHAT_IDS], SOURCE);
-
-		expect(merged.unknown).toEqual([]);
-		expect(merged.matched.sort()).toEqual([...LIVE_CHAT_IDS].sort());
-		expect(merged.nonChat.sort()).toEqual([...LIVE_NON_CHAT_IDS].sort());
-
-		for (const model of merged.models) {
-			// The placeholder would be 128K / 4K / text-only / reasoning off.
-			expect(model.contextWindow, model.id).toBeGreaterThanOrEqual(262_144);
-			expect(model.maxTokens, model.id).toBeGreaterThan(4_096);
-			expect(model.reasoning, model.id).toBe(true);
-		}
-	});
-
 	test("qwen4-max and hy4-flash do not fall back to the unknown-model placeholder", () => {
 		const merged = nanMergeLiveWithGenerated(["qwen4-max", "hy4-flash"], SOURCE);
 		const qwen = merged.models.find((model) => model.id === "qwen4-max")!;

@@ -351,26 +351,26 @@ describe("public export (S19, S20)", () => {
 });
 
 describe("carried cells mirror the generated catalog (S7, S8, S9)", () => {
-	for (const id of ALL_FACT_IDS) {
-		test(`${id} carries the catalog's own capability values`, () => {
+	test("every fact id carries the catalog's own capability values", () => {
+		for (const id of ALL_FACT_IDS) {
 			const entry = catalogById.get(id)!;
 			const facts = factsById[id]!;
-			expect(facts.contextWindow).toBe(entry.contextWindow);
-			expect(facts.maxTokens).toBe(entry.maxTokens);
-			expect(facts.cost).toEqual(entry.cost);
-			expect(facts.input).toEqual(entry.input);
-			expect(facts.reasoning).toBe(entry.reasoning);
-			expect(facts.reasoningEffortValues).toEqual(entry.reasoningEffortValues ?? []);
-			expect(facts.thinkingLevelMap).toEqual(entry.thinkingLevelMap ?? {});
-			expect(facts.compat).toEqual(entry.compat ?? {});
-			expect(facts.name).toBe(entry.name);
-		});
-	}
+			expect(facts.contextWindow, id).toBe(entry.contextWindow);
+			expect(facts.maxTokens, id).toBe(entry.maxTokens);
+			expect(facts.cost, id).toEqual(entry.cost);
+			expect(facts.input, id).toEqual(entry.input);
+			expect(facts.reasoning, id).toBe(entry.reasoning);
+			expect(facts.reasoningEffortValues, id).toEqual(entry.reasoningEffortValues ?? []);
+			expect(facts.thinkingLevelMap, id).toEqual(entry.thinkingLevelMap ?? {});
+			expect(facts.compat, id).toEqual(entry.compat ?? {});
+			expect(facts.name, id).toBe(entry.name);
+		}
+	});
 });
 
 describe("documented capability matrix (S10-S17, S21)", () => {
-	for (const [id, expected] of Object.entries(EXPECTED)) {
-		test(`${id} matches the documented facts`, () => {
+	test("each documented model matches the documented facts", () => {
+		for (const [id, expected] of Object.entries(EXPECTED)) {
 			const facts = factsById[id]!;
 			expect(facts.toolCalling, `${id} toolCalling`).toBe(expected.toolCalling);
 			expect(facts.maxTokensSemantics, `${id} maxTokensSemantics`).toBe(expected.maxTokensSemantics);
@@ -378,8 +378,8 @@ describe("documented capability matrix (S10-S17, S21)", () => {
 			expect(facts.cacheMode, `${id} cacheMode`).toBe(expected.cacheMode);
 			expect(facts.billingClass, `${id} billingClass`).toBe(expected.billingClass);
 			expect(facts.structuredOutput, `${id} structuredOutput`).toBe(expected.structuredOutput);
-		});
-	}
+		}
+	});
 
 	test("every model ships a documented tool protocol (no unmeasured cell)", () => {
 		// Issue #99 added the restricted values: a model whose function tools only

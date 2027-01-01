@@ -285,8 +285,8 @@ describe("issue #103 — arguments (C1, C7)", () => {
 	test("--report cannot be combined with the artifact-writing flags", () => {
 		for (const flags of ["--emit", "--out ~/x", "--include-prompts", "--include-tools", "--all"]) {
 			const parsed = parseDebugArgs(`--report last ${flags}`);
-			expect(parsed.ok).toBe(false);
-			if (!parsed.ok) expect(parsed.error).toContain("--report");
+			expect(parsed.ok, flags).toBe(false);
+			if (!parsed.ok) expect(parsed.error, flags).toContain("--report");
 		}
 	});
 });

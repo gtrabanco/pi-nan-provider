@@ -115,7 +115,7 @@ moonshotai/kimi-coding):
    ON requires either upstream adoption for that backend or a clean probe.
 5. **Integrate like the others.** Once a model qualifies (upstream `true` or clean probe),
    adopt through `MANUAL_OVERRIDES` with provenance AND keep the
-   `test/pi-ai-1-8-0-contract.test.ts` declaration pin honest for that id — an ON id must be
+   `test/pi-ai-1-12-0-contract.test.ts` declaration pin honest for that id — an ON id must be
    absent from its OFF set (the per-id contract lives in
    `test/issue-58-mid-convo-system.test.ts`: ON list, OFF list, provenance in the entry notes).
 
