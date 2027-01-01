@@ -263,7 +263,7 @@ Note (execution reading, not an edit of the block): research/design are skipped 
 
 ## Next
 
-P7 landed (the docs sync + the one changeset fragment, E12/E13/P7). The unit's work is done — what remains is the **final leg (leg 8)**: the fresh-context coherence review of the whole relay result plus the receipt boundary the triage block names (push the branch, open the PR with `Closes #143` and this doc as the verification record, `/review-change` receipt at the PR head, `relay check 143-test-suite-volume-hygiene` PASS, then `State: Complete`). Review budget: 3 attempts total, this is the initial one — the reviewer corrects nothing in place, substantive corrections go to another leg.
+P7 landed; **R1 (leg 8) = REVIEW-PASS** (0 material / 1 report-note, attempt 1 of 3, verdict block in `## Review`). What remains is the **receipt boundary**: push the branch, open the PR with `Closes #143` and this doc as the verification record, post the SHA-bound `/review-change` receipt at the PR head (`review-receipt emit --pr <N> --head <sha> --scope-base main`), record `Review: receipt current at <40-hex>[ · pr <url>]`, `relay check` PASS, then `State: Complete`.
 
 ## References
 
@@ -288,3 +288,24 @@ none (consumes #142's merged state at `main` `8f1db6f`).
 - The pin bearers post-S1: `bun test test/pi-ai-1-12-0-contract.test.ts test/pi-ai-contract.test.ts` green with the merged expect-count floor recorded in P1's Evidence row.
 - The fan-out families post-P2: green with the collapsed per-family counts; AC6's frozen corpora never re-pinned lower.
 - `test/repo-layout.test.ts` + `test/repo-layout-sweep.test.ts` green (the layout/skills/orphan guards never touched).
+
+## Review
+
+- **R1** — 2027-01-01, the leg-8 fresh-context coherence review (attempt 1 of 3, reviewing context wrote none of the diff; P1–P7 were legs 1–7). Verdict: **REVIEW-PASS — 0 material blockers / 1 report-note N1**.
+- **Re-ran and green at HEAD `3b38528`:** `bun test` **1,153 pass / 0 fail / 83 files / 8,957 expects / 4.45 s wall** (≤5 s budget intact); `bun run typecheck` exit 0; `bun run fmt` 0 changed; `unit-doc validate` `{"ok":true,"violations":[]}`; `phase-lint` on the plan path PASS (all seven phases × 6/6); `relevant-files` exit 0; `relay check` PASS (`9ef9fa5d3a4a5478`). Pin bearers 55/0/363 across 4 files; P2 fan-out families re-measured per file (larger-models 20 pass / 254 expects, issue-99 22 / 307, generated-catalog 17 / 629, issue-47 29 / 1,590, catalog-refresh 1 / 50) — every per-family figure reconciles as the SPEC landed count minus its P3 retired row, and the expect deltas (−42 / −14 / −1) match the O7 records byte-for-byte.
+- **Straight verified:** the seven retired slab files absent (`ls test/pi-ai-1-*.test.ts` → only the 1-12-0 floor); surviving citations only `test/decisions.md` + `CHANGELOG.md`; O3 facts census → 14 unedited; O7 pinned-guard proofs reproduced (`rg -c` merged.unknown 6, qwen4-max 1, USD-loop 1, roster-map 1, byId.keys 1); O8 protected-families runtime counts byte-identical at HEAD (GPU 429, feedback-flow 191, report-feedback 96, admission 86, corrections 7); install-before-read order holds (`ensureNanCoreInstalled()` at line 12 before `stateFile()` line 14); the P1 AC-code re-point present in `36d9bce`'s diff; the changeset fragment parses through `bun run release --dry-run` (exit 0, the docs row listed, `v1.11.0 -> v1.11.1`, nothing written); the path-protection block (1 approval + 15 justification rows) intact; no AI stamp in code or commit authorship; the diff touches only test/docs/changesets/AGENTS.md paths (23 files, test+docs+one shipped-file re-point) — no `src/` or shipped-`scripts/` code change, matching the unit's construction and the lightweight-changesets policy (the AGENTS.md re-point is the one released-surface edit, covered by the fragment).
+- **AC reconciliation recomputed from the tree:** AC1 1,153 (gap +203 named, per D-143-08); AC2 265 % (29,780 test LOC re-measured exactly; deliverable 11,234); AC3 −111 = P1 union de-dupe −54 + P3 −57 (recorded rows +57 runtime = −42 zero-USD + −14 roster −1 live-list), never a silent drop; AC4 standalone 83/83 (P5); AC5 4.45 s ≤ budget, 23 % of the 20 s guard; AC6 the five protected runtime counts intact (429/191/96/86/7).
+- **N1 (report-note, non-blocking, SCALE/record):** the unit's `decisions.md` P2 row for `generated-catalog.test.ts` reads "23 tests → 19" while every other surface (SPEC `## Retirements` Landed column, the `165773b` commit message, the pre/post loop census, `bun test` = 17) says **17**; the repo-level P2 arithmetic (1,297 → 1,156, −141; and −6 for this family) reconciles only with 17, so the landed fact is correct and the standalone ledger copy carries a typo'd pre/post figure. Disposition: keep-as-is this unit — the O7/O8 gates read SPEC + the protection records, the typo lives in one narrative column, and this reviewer's lane (findings-only) does not edit; recording it here is the repair route. No file is wrong where it gates anything.
+- Known/accepted ceremony notes carried from earlier legs (not re-raised): the `diff-guard` vs-base breach (2,926 lines / 23 files) is the leg-1-recorded O1-union exception — the union floor cannot split; `bunx` texture quotes inside the doc strings; S4 stays the recorded `open` Future row (margin 4.1–4.45 s vs 4.15 s baseline, wall-neutral).
+
+```text
+review-verdict@1
+result: REVIEW-PASS
+attempts_used: 1 of 3
+head: 3b3852820bf1fcc331550450057e02e2fd3b1584
+base: 8f1db6f
+material: 0
+report_notes: 1 (N1 — decisions.md generated-catalog 23→19 vs every other surface 17; landed fact correct, record typo, keep-as-is)
+budget: relay final-review (3 total)
+receipt: pending at the PR head (posted after push, this commit is the reviewed head)
+```
