@@ -41,10 +41,14 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # directory pattern makes every plain `git add docs/LOGS.md` exit 1 even for the
 # tracked log. The per-unit force-add escape hatch (issue-35, issue-77
 # precedent) is retired — negations cover existing and new unit dirs alike.
+# track the passive-unit readback record too (unit-lane 1a passive tier),
+# so a fresh clone can audit the readback verdict without re-running it
 docs/*
 !docs/LOGS.md
 !docs/fix/
 !docs/features/
+!docs/passive/
+!docs/passive/
 
 # Anything a session leaves in untracked scratch inside docs/fix stays visible
 # as untracked noise rather than silently ignored — Claude-free hygiene: the
