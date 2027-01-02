@@ -191,8 +191,8 @@ closeout 148-pi-provider-core-1-12-3` exit 0)
 | ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- | -------------------- | ----------------------------------------------------------------------------------------------- | ----------------- | -------- |
 | O1            | S1, PE-001 | the wave's consumed surface is untouched at the opening head; the gate is green with `src/` unmodified                          | P1    | the checklist run   | lane session         | `bun test` exit 0 + typecheck exit 0 + `rg -n 'pi-provider-core' src/ -l` unchanged census      | E1, E2, E5        | verified |
 | O2            | S2, PE-002 | no new consumed symbol needs adoption; the pin decision is declared (D-148-2), never silent                                     | P1    | the checklist run   | lane session         | `rg -n "pi-provider-core/pi" src/` → 0; `bun run typecheck` exit 0 against the installed 1.12.3 | E2, E3, E4        | verified |
-| O3            | S3, PE-003 | #147 closes as the byte-identical duplicate with the measurement in the comment                                                 | P2    | the duplicate close | lane session         | the close-check + the measured md5 in the dated comment                                         | E-run 3           | planned  |
-| O4            | S1         | the passive record exists at `docs/passive/<id>.md` in `passive-record@1` shape, written by `ceremony passive add` (never echo) | P1    | the passive write   | lane session         | the file's shape + its `runner relay check`-cited verdict                                       | E-run 4           | planned  |
+| O3            | S3, PE-003 | #147 closes as the byte-identical duplicate with the measurement in the comment                                                 | P2    | the duplicate close | lane session         | the close-check + the measured md5 in the dated comment                                         | E7, E8            | verified |
+| O4            | S1         | the passive record exists at `docs/passive/<id>.md` in `passive-record@1` shape, written by `ceremony passive add` (never echo) | P1    | the passive write   | lane session         | the file's shape + its `runner relay check`-cited verdict                                       | E6                | verified |
 
 ## Triaged steps
 
@@ -212,6 +212,82 @@ relay-next: create .agentic-workflow/relays/148-pi-provider-core-1-12-3/ (charte
 
 | id  | S# / file:line | axis | severity | impact | class | route |
 | --- | -------------- | ---- | -------- | ------ | ----- | ----- |
+
+## Review
+
+- **R2** — 2027-01-02, the leg-2 fresh-context coherence review of the
+  re-scoped result (attempt 1 of 3 at this result; R1 at the pre-re-scope head
+  `42a778b` reviewed a result the migration replaced, so it stands as history
+  and does not count against this budget). Reviewing context wrote none of the
+  diff: the migration is P2/`b16d5a3`, the P3 record is leg 1/`0518e23`.
+  Verdict: **REVIEW-PASS — 0 material blockers / 2 report-notes**.
+- **Independently re-measured at `0518e23`:** `npm pack` 1.12.2 + 1.12.3 side
+  by side (`diff -rq` 59 entries), barrel `Object.keys` census **456 → 469**
+  (13 added, 0 removed: `OPENAI_COMPAT_API`, `PROFILE_CONFIG_FILE`,
+  `createOpenAICompatibleProvider`, `fetchOpenAICompatibleModels`,
+  `isGenericBadRequest`, `loadProfileConfig`, `parseCliVersion`,
+  `parseProfileConfig`, `registerProfileAutoRouter`,
+  `registerQdiv0AutoRouter`, `resolveProviderImageSize`,
+  `validateProviderImageSize`, `withProfilePlatformFeatures`); the installed
+  core's 18 `@deprecated` markers across nine `dist/core/*.d.ts`, 0 in
+  `dist/index.d.ts`; all twelve alias/canonical pairs identity-true (`===`) at
+  runtime, each canonical member defined.
+- **S1bis/S4 satisfied, checked from the tree rather than from the record:**
+  pin `package.json` `1.12.3` and `node_modules/pi-provider-core` `1.12.3`; a
+  full extraction over `src/` against the 17 deprecated alias names in the
+  guard's own `DEPRECATED_NAMES` returns **zero core-module bindings** (the
+  `rg` hits are this package's own helpers — `src/gpu/cli.ts:128` local regex
+  parser, `src/provider-factory.ts:113` composition wrapper, and the
+  `resolveProviderApiKeyFromRegistry as resolveNanApiKeyFromRegistry` local
+  aliases, which bind the canonical name); the guard
+  `test/issue-148-no-deprecated-core-aliases.test.ts` passes standalone (1
+  pass / 1 expect); 133 runtime-bound core names resolve on the installed
+  barrel and 0 are missing.
+- **Gates re-run at this head:** `bun test` **1,154 pass / 0 fail / 8,958
+  expect / 84 files / 4.96 s wall** (≤ 5 s budget intact); `bun run typecheck`
+  exit 0 (`bun check --incremental`, 132 files); `bun run fmt --check` clean
+  (349 files); `unit-doc validate` `{"ok":true,"violations":[]}`; `relay
+check` PASS.
+- **Record coherence:** the changeset fragment parses through `bun run release
+--dry-run` (6 fragments, `v1.11.0 -> v1.11.1`, the #148 `fix` row listed,
+  nothing written); `package.json` version untouched at `1.11.0`; no AI stamp
+  in code, docs or commit authorship; the diff touches 20 paths (5 `src/`, 7
+  `test/` incl. the new guard, `package.json` + `bun.lock`, `.changesets/`,
+  the unit doc + decisions, `docs/fix/README.md`, the passive record, the
+  pre-spec) — every path inside the unit's declared carrier set; the P3
+  upstream report is real (gtrabanco/pi-provider-core#58, OPEN, its body
+  carrying the 18-alias census and the three asks); #147 is CLOSED, #148
+  stays OPEN by construction (it closes on the PR merge via `Closes #148`).
+- **N1 (report-note, non-blocking, record):** the P2/P3 log rows name the
+  migration's deprecation set as "ten deprecated aliases" while enumerating
+  twelve consumed names/aliases (E9's census is 18 total on the core). The
+  landed fact — zero deprecated bindings — is measured and correct; only the
+  prose count in two narrative rows is loose. Disposition: keep-as-is this
+  unit (the findings-only lane does not edit narrative rows, and no gate reads
+  that count).
+- **N2 (report-note, non-blocking, record):** `docs/features/138-…/SPEC.md`
+  and its `decisions.md` still name the pre-migration export
+  `nanFetchNanCompatibleModels`, which this unit renamed to
+  `nanFetchOpenAICompatibleModels` (`src/fetch-models.ts:322`; the module is
+  imported directly and is not re-exported from `src/index.ts`, and no README
+  names it). Historical unit docs are not retro-edited; recorded so the next
+  reader is not misled.
+- **Obligations:** O3/O4 were the P2-era rows whose evidence ids were renamed
+  when the log was re-cut; both closes exist (E7/E8 for #147, E6 for the
+  passive record) and the rows now cite them. `relay obligations` → **PASS
+  (4 verified / 0 open)**.
+
+```text
+review-verdict@1
+result: REVIEW-PASS
+attempts_used: 1 of 3
+head: 0518e233ee3ba23224ad0234d4d7ff01db29c789
+base: 1ae19d019735f5d1802e6c3ae3ba5b3d1cafc9de
+material: 0
+report_notes: 2 (N1 — log prose "ten" vs twelve enumerated migrated aliases, record only, keep-as-is; N2 — docs/features/138 still names the pre-rename nanFetchNanCompatibleModels, historical unit doc, keep-as-is)
+budget: relay final-review (3 total)
+receipt: pending at the PR head (posted after this commit)
+```
 
 ## Log
 
