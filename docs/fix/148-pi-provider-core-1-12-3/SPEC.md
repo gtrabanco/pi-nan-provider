@@ -13,6 +13,12 @@ scope: trivial
 > at the measured floor the release reaches on this repo's consumed surface —
 > the passive readback when the checklist finds nothing to adopt — and close
 > the byte-identical duplicate re-post #147 in the same pass.
+>
+> **Re-scoped 2027-01-02 (owner, S1bis/S4, D-148-8):** the wave's floor is
+> the migration — pin 1.12.3 with zero deprecated-alias consumption, the
+> package catalog-only, every capability gap the migration exposes reported
+> upstream at gtrabanco/pi-provider-core (#58). The docs-only verdict below
+> (S1/S2, P1) stays quoted as history.
 
 ```text
 doc-provenance@1
@@ -40,6 +46,14 @@ decisions.md | kept
 
 > "- [ ] re-run the verification block … - [ ] bump `pi-provider-core` to 1.12.3 in devDependencies … - [ ] `bun install` then the repo's gate (`bun test` + typecheck) with `src/` untouched … - [ ] measured probes only with approved quota budget (default: none) … - [ ] changeset fragment for the released surface" (the notice's checklist, verbatim) — every item decided by the tarball delta + the barrel census + the repo's import surface: the bump ships only when a consumed symbol requires it (AC1's measured floor), the verification block the poster leaves missing is exactly the poster-side gap the #145 record named, and the changeset fragment ships only if the released surface changed (measured: none).
 
+**S1bis — Re-scope (owner 2027-01-02, supersedes S1/S2's pin verdict as the wave's current truth): migrate the pin to 1.12.3 with zero deprecated-alias consumption, and report to the core what is missing.**
+
+> "Me da igual que el alias no caduque, hay que actualizar, la idea era eliminarlo pero en la implementación decidió dejarlo pi-provider-core, ha sido un error. La migración es la única vía y hay que reportar aquellas funcionalidades que falten en el core. Relanza la nueva implementación usando unit-lane y usa relay legs para aplicar la migración." (owner, 2027-01-02, chat). The core's decision to keep the vendor-named aliases as identity-true deprecated exports is re-read as an error by the owner; this unit's floor is `src/` binding zero deprecated core aliases while pinned to 1.12.3, the package staying catalog-only, and every capability gap the migration exposes reported upstream at gtrabanco/pi-provider-core.
+
+**S4 — Own the re-scope's carrier record: the executed migration write-up, the core-gap report, and the PR boundary.**
+
+The migration itself landed on branch `fix/148-pi-provider-core-1-12-3-remigration` (pin `package.json` → 1.12.3; canonical names in `src/fetch-models.ts`, `src/images.ts`, `src/provider-factory.ts`, `src/index.ts`, `src/feedback-command.ts`; seven test files migrated; regression guard `test/issue-148-no-deprecated-core-aliases.test.ts`; decisions D-148-8; gate green: bun test 1154/0 at 84 files ≈ 4.3 s, typecheck 132 clean, fmt clean). PR #150 opened with Closes #148. The lane owns: the unit doc's Log re-cut (the migration's E rows), the core-gap issue at `gtrabanco/pi-provider-core` (deprecated-alias retirement + the pairing generator recommendation), and the relay legs that take the close-out to the merged PR.
+
 **S3 — Close the duplicate re-post #147 in the same pass.**
 
 > #147's body is byte-identical (md5 `159624674be5cbb12ac8ac16d468f692`) to closed #145's body (the 1.12.2 notice, closed no-op at 20:24:20Z; PR #146 merged 20:40:47Z) — the poster's dedup reads only OPEN parity-monitor issues (`parity-notice.ts` @v1.12.2 + @main, D-145-3's recorded mechanism), so a closed #145 is invisible to it. #147 closes as the duplicate carrying #145's evidence chain, measured before the close is written.
@@ -53,7 +67,9 @@ decisions.md | kept
     barrels grow 456 → 469 export names with zero removals, the 13 new names
     are live on 1.12.3, and every legacy name this repo imports stays exported
     and identity-true (`===`) to its canonical twin. No consumed symbol
-    requires the bump, so no `src/` line moves.
+    requires the bump, so no `src/` line moves. **Superseded 2027-01-02 by the
+    owner re-scope (S1bis, D-148-8):** the migration is the only route, so the
+    carrier set now includes `src/`, `test/` and the changeset (P2's receipt).
 - The core-side surfaces this wave names (the `./pi` clean-install entry, the
   `CoreProfile.packageVersion` field, the profile-config canonical names) own
   their consumers on `pi-provider-core`, not here: this repo imports the
@@ -61,7 +77,9 @@ decisions.md | kept
   consumer of `CoreProfile.packageVersion`, `registerHostPackages` or the
   profile-config file (`rg` census in the Log's E-run).
 - The dependency pin (D-148-2, `dependencies.pi-provider-core` stays
-  `1.12.2`) is the one repo-state decision this wave carries; the fix index
+  `1.12.2`) is the one repo-state decision this wave carries — **superseded
+  2027-01-02 by D-148-8**: the pin moved to `1.12.3` and the consumed
+  deprecated aliases migrated to their canonical twins (P2); the fix index
   row for #148 is the one index write; `docs/units.md` regenerates on
   `runner docs-generate` after the unit closes.
 
@@ -71,7 +89,10 @@ decisions.md | kept
   surface names real executable drift (measured: 456 → 469 exports, 13 live
   additions, zero removals, every consumed legacy name still exported and
   identity-true to its canonical twin — nothing this repo imports requires
-  the bump).
+  the bump). **Superseded 2027-01-02 by the owner re-scope (S1bis, D-148-8):**
+  the migration to the canonical twins is the route, and the package stays
+  catalog-only — nothing is implemented here that belongs on the core (the
+  gap report is gtrabanco/pi-provider-core#58).
 - No live NaN probe, no model catalog edit, no README EN/ES change — the
   wave's surfaces live on the core, not on this repo's published contracts.
 - Findings discovered during implementation never widen the unit; they ride
@@ -101,8 +122,10 @@ chain), exactly as `docs/fix/145-pi-provider-core-1-12-2/` did.
 ## Applicable tests
 
 - `bun test` (full suite) — the repo gate, green at the closing head (the
-  #143 floor: no red, wall budget intact, coverage floor intact); `src/` is
-  expected untouched, so the gate is the passivity's own proof.
+  #143 floor: no red, wall budget intact, coverage floor intact). Under the
+  re-scope (S1bis) the migration moved `src/`, `test/` and the changeset, so
+  the gate also proves the migration: the `#148` guard,
+  `test/issue-148-no-deprecated-core-aliases.test.ts`, is in the suite.
 - `runner unit-doc validate` on this unit doc — the shape check (the
   spec-by-reference list) once sections are complete.
 
@@ -143,6 +166,15 @@ check 148-pi-provider-core-1-12-3` exit 0 · verdict PASS)
   (validator: `gh issue view 147 --json state` → `CLOSED`; `runner relay
 closeout 148-pi-provider-core-1-12-3` exit 0)
   (Implements: S3)
+- P3 — the re-scope's carrier record: the unit doc's Log re-cut for the
+  migration (S1bis/S4), the core-gap issue filed at
+  `gtrabanco/pi-provider-core` (deprecated-alias retirement surface this
+  package consumed + the pairing-generator recommendation), and the relay
+  legs that carry the fresh-context coherence review and the PR #150 receipt
+  boundary (Closes #148).
+  (validator: the core-gap issue url recorded in `## References`; `bun test`
+  exit 0; `runner relay check 148-pi-provider-core-1-12-3` exit 0 · verdict PASS)
+  (Implements: S1bis, S4)
 
 ### Planning evidence
 
@@ -242,14 +274,85 @@ relay-next: create .agentic-workflow/relays/148-pi-provider-core-1-12-3/ (charte
   alias/identity census (E3) is the substitute proof that the bump would not
   break the import surface; (4) measured probes: none run, no quota spent;
   (5) changeset fragment: **none**, the released surface did not change (no
-  `src/` edit).
+  `src/` edit). Historical record — **superseded 2027-01-02** by the owner
+  re-scope (S1bis): the aliases stay on the core's surface and the pin module
+  1.12.3 no longer says anything new, so the consume base moves to the
+  canonical twins (P2 below) instead of reading the "no consumed symbol
+  requires it" verdict as a stopping rule.
+- **P2** — 2027-01-02, the re-scope migration (S1bis/S4, owner request; executed on
+  branch `fix/148-pi-provider-core-1-12-3-remigration` @ `b16d5a3`, PR #150):
+  pin `package.json` 1.12.2 → 1.12.3; all ten deprecated aliases this package
+  consumed migrated to their canonical twins (`OpenAICompatibleProviderOptions`,
+  `OPENAI_COMPAT_API`, `fetchOpenAICompatibleModels`, `OpenAIChatApi`,
+  `resolveProviderImageSize`/`validateProviderImageSize`,
+  `CreateProviderImagesApiOptions`, `isGenericBadRequest`,
+  `parseProfileConfig`/`loadProfileConfig`, `PROFILE_CONFIG_FILE`, and the
+  `src/index.ts` re-export of `createOpenAICompatibleProvider`); repo-local
+  same-name helpers kept (`parseNanCliVersion` at `src/gpu/cli.ts`, the
+  `createNanCompatibleProvider` composition wrapper at
+  `src/provider-factory.ts`) — this package's own code, never core imports.
+  Gate: `bun test` 1154 pass / 0 fail (84 files, ≈4.3 s) · `bun run typecheck`
+  exit 0 (132 files) · `bun run fmt` clean. Changeset
+  `2027-01-02-fix-ec7be23b.md` (fix) pending for the next release wave.
+  Next: P3 (the core-gap report + the coherence-review leg + the PR #150
+  receipt boundary).
+- **E9** — 2027-01-02, the deprecated-alias census on the installed
+  `pi-provider-core@1.12.3` (`node_modules/pi-provider-core/dist/core/*.d.ts`
+  after `bun install`): `rg -c "@deprecated"` → 18 markers across nine
+  declarations, every one an identity-true alias of a canonical twin
+  (`parseNanCliVersion`→`parseCliVersion`, `isGenericNanBadRequest`→
+  `isGenericBadRequest`, `validateNanImageSize`/`resolveNanImageSize`→
+  `validateProviderImageSize`/`resolveProviderImageSize`,
+  `CreateNanImagesApiOptions`→`CreateProviderImagesApiOptions`,
+  `Qdiv0ParanoidMode`→`GatewayParanoidMode`,
+  `withQdiv0PlatformFeatures`→`withProfilePlatformFeatures`,
+  `NanCompatibleProviderOptions`→`OpenAICompatibleProviderOptions`,
+  `createNanCompatibleProvider`→`createOpenAICompatibleProvider`,
+  `registerQdiv0AutoRouter`→`registerProfileAutoRouter`,
+  `QDIV0_CONFIG_FILE`→`configFileName` (same `configFileName()` value),
+  `Qdiv0Config`→`ProfileConfig`, `parseQdiv0Config`→`parseProfileConfig`,
+  `loadQdiv0Config`→`loadProfileConfig`, `NAN_COMPAT_API`→`OPENAI_COMPAT_API`,
+  `NanChatApi`→`OpenAIChatApi`, `fetchNanCompatibleModels`→
+  `fetchOpenAICompatibleModels`, `resolveNanApiKey`→`resolveProviderApiKey`).
+  `dist/index.d.ts` carries 0 deprecated markers (the root barrel re-exports
+  the core's set).
+- **E10** — 2027-01-02, the repo's consumption side after the migration
+  (`b16d5a3`): `rg -n "NAN_COMPAT_API|createNanCompatibleProvider|
+fetchNanCompatibleModels|resolveNanImageSize|validateNanImageSize|
+isGenericNanBadRequest|registerQdiv0AutoRouter|withQdiv0PlatformFeatures|
+parseNanCliVersion" src/` → only `src/index.ts:38/68` (this package's own
+  composition wrapper, a local module import), `src/gpu/cli.ts:128/330` (the
+  local regex parser) and `src/provider-factory.ts:29/113` (the wrapper's own
+  definition/doc) — zero bindings from `pi-provider-core` itself. The guard
+  `test/issue-148-no-deprecated-core-aliases.test.ts` pins that set: it scans
+  every `src/**.ts` core-module binding and fails on any of the 17 names, and
+  it passes at the branch head. `package.json` `pi-provider-core` → `1.12.3`
+  and `node_modules/pi-provider-core/package.json` `version` → `1.12.3`.
+- **P3** — 2027-01-02, the core-gap report (S1bis/S4): filed
+  **gtrabanco/pi-provider-core#58** — “1.12.3 deprecated vendor-named alias
+  surface: dated removal plan + a single pairing producer (18 identity-true
+  aliases, no expiry)” (`enhancement`, the issue's own measure table = E9).
+  The three asks: (1) a dated removal plan (or a frozen-forever decision) for
+  the 18 `@deprecated` aliases, since a consumer cannot price a pin bump while
+  the expiry is worded per-consumed-symbol; (2) derive the alias set from one
+  `profileToLegacyAlias()` producer so the pairing is machine-readable and a
+  guard can import the table instead of hard-coding 18 names; (3) confirm the
+  12 canonical names this package now consumes are the intended stable
+  contract (`registerProfileAutoRouter` rides pi's ExtensionAPI and the 1.12.3
+  soft loader already resolves it — no capability gap known).
 
 ## Next
 
-P1 is landed and the passive record is written (E6). Remaining gaps: P2 — close
-#147 as the byte-identical duplicate of #145 (measured md5 in the comment),
-close #148 with the wave verdict, the fix index row status, then the branch
-push + PR boundary and the relay close-out ladder (the closing leg owns it).
+P1 landed (E1–E6); P2 landed via the closing relay legs (the #147/#148 closes,
+PR #149 open — superseded as the carrier by PR #150). The re-scope (S1bis/S4,
+owner 2027-01-02) is the wave's current truth: the migration landed on branch
+`fix/148-pi-provider-core-1-12-3-remigration` @ b16d5a3, PR
+https://github.com/gtrabanco/pi-nan-provider/pull/150 (Closes #148, D-148-8).
+P3 landed: the core-gap issue gtrabanco/pi-provider-core#58 filed (E9/E10/P3);
+the unit doc's log now carries the migration's E/P rows. Remaining: the
+fresh-context coherence review (R2 — the re-scoped result replaces R1's
+reviewed head, so a fresh review is required before the receipt boundary) and
+the PR #150 receipt boundary the closing leg owns.
 
 ## References
 
@@ -263,3 +366,8 @@ push + PR boundary and the relay close-out ladder (the closing leg owns it).
 - Issues: #148 (tracked wave), #147 (byte-identical re-post), #145 (closed
   no-op), #140 (the first closed identical notice), #138 (the sweep), #142
   (the decider).
+- Core gap (P3, upstream): https://github.com/gtrabanco/pi-provider-core/issues/58
+  — the 18 deprecated vendor-named aliases (dated removal plan + one
+  `profileToLegacyAlias()` producer) and the 12 canonical names this package
+  now consumes (measured 2027-01-02, E9/E10).
+- PR: https://github.com/gtrabanco/pi-nan-provider/pull/150 (Closes #148).
