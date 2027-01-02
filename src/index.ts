@@ -212,7 +212,7 @@ export {
 } from "./model-facts.ts";
 
 /** Exposed for advanced consumers that want the typed provider factory directly. */
-export { createNanCompatibleProvider, type OpenAICompatibleProviderConfig } from "pi-provider-core";
+export { createOpenAICompatibleProvider, type OpenAICompatibleProviderConfig } from "pi-provider-core";
 export { PROVIDERS, NAN_PROVIDER } from "./providers.ts";
 
 /**

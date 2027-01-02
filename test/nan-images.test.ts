@@ -17,8 +17,8 @@ import {
 	nanBaselineImageModels,
 	createProviderImagesApi,
 	nanImageSizeForAspectRatio,
-	resolveNanImageSize,
-	validateNanImageSize,
+	resolveProviderImageSize,
+	validateProviderImageSize,
 } from "../src/images.ts";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
 
@@ -774,12 +774,12 @@ describe("exported image size validators name the rule a non-string broke", () =
 	// outside codemode's value checks): a non-string must fail with the rule
 	// message, never with a TypeError from `.trim()`.
 
-	test("validateNanImageSize treats a number as an unusable value, naming the rule", () => {
-		expect(() => validateNanImageSize(2048 as never)).toThrow(/NaN image models expect size WIDTHxHEIGHT/);
+	test("validateProviderImageSize treats a number as an unusable value, naming the rule", () => {
+		expect(() => validateProviderImageSize(2048 as never)).toThrow(/NaN image models expect size WIDTHxHEIGHT/);
 	});
 
-	test("validateNanImageSize treats null the same way", () => {
-		expect(() => validateNanImageSize(null as never)).toThrow(/NaN image models expect size/);
+	test("validateProviderImageSize treats null the same way", () => {
+		expect(() => validateProviderImageSize(null as never)).toThrow(/NaN image models expect size/);
 	});
 
 	test("nanImageSizeForAspectRatio treats a number as an unusable value, listing the ratios", () => {
@@ -795,9 +795,9 @@ describe("exported image size validators name the rule a non-string broke", () =
 	});
 
 	test("the resolver still degrades non-string canonical options absent (precedence tiers untouched)", () => {
-		expect(resolveNanImageSize({ size: 2048 })).toBeUndefined();
-		expect(resolveNanImageSize({ aspectRatio: 1.5 })).toBeUndefined();
-		expect(resolveNanImageSize({ metadata: { size: 2048 } })).toBeUndefined();
+		expect(resolveProviderImageSize({ size: 2048 })).toBeUndefined();
+		expect(resolveProviderImageSize({ aspectRatio: 1.5 })).toBeUndefined();
+		expect(resolveProviderImageSize({ metadata: { size: 2048 } })).toBeUndefined();
 	});
 });
 

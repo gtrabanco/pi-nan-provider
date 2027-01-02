@@ -21,7 +21,7 @@
  * The engine — live `/models` fetch and capability parsing, the
  * live-capability overlay (`setLiveCapabilities` / `resetLiveCapabilities` /
  * `applyLiveCapabilities`), `toModel`, `baselineModels`,
- * `mergeLiveWithGenerated`, `resolveCatalog`, `fetchNanCompatibleModels`, the
+ * `mergeLiveWithGenerated`, `resolveCatalog`, `fetchOpenAICompatibleModels`, the
  * stale-catalog overlay (`buildOverlayMap`, `applyOverlay`,
  * `overlayGeneratedCapabilities`, `buildGeneratedCatalogMap`,
  * `generatedCatalogMap`) — is `pi-provider-core@1.12.2`'s (issue #140; the
@@ -45,7 +45,7 @@ import type { ClassifierApi, ClassifierModel, ImageModel, Model } from "@earendi
 import {
 	DEDICATED_MODEL_PREFIX,
 	DEFAULT_MODELS_TIMEOUT_MS,
-	NAN_COMPAT_API,
+	OPENAI_COMPAT_API,
 	NON_CHAT_MODES,
 	UNKNOWN_MODEL_LIMITS,
 	applyLiveCapabilities,
@@ -55,7 +55,7 @@ import {
 	buildGeneratedCatalogMap,
 	buildOverlayMap as coreBuildOverlayMap,
 	chatCompletionsToolsFor,
-	fetchNanCompatibleModels as coreFetchNanCompatibleModels,
+	fetchOpenAICompatibleModels as coreFetchOpenAICompatibleModels,
 	generatedCatalogMap,
 	generatedCatalogMeta,
 	isCatalogCurrent,
@@ -75,7 +75,7 @@ import {
 	type LiveModelCapabilities,
 	type LiveModelListOptions,
 	type MergedCatalog,
-	type NanChatApi,
+	type OpenAIChatApi,
 	type OverlayEntry,
 	type ResolvedCatalog,
 } from "pi-provider-core";
@@ -91,7 +91,7 @@ export { NAN_CLASSIFIER_MODELS, NAN_GENERATED_MODELS };
 export {
 	DEDICATED_MODEL_PREFIX,
 	DEFAULT_MODELS_TIMEOUT_MS,
-	NAN_COMPAT_API,
+	OPENAI_COMPAT_API,
 	NON_CHAT_MODES,
 	UNKNOWN_MODEL_LIMITS,
 	applyLiveCapabilities,
@@ -116,7 +116,7 @@ export type {
 	LiveModelCapabilities,
 	LiveModelListOptions,
 	MergedCatalog,
-	NanChatApi,
+	OpenAIChatApi,
 	OverlayEntry,
 	ResolvedCatalog,
 };
@@ -319,12 +319,12 @@ export async function nanResolveCatalog(
 	return { ...resolved, models: resolved.models.map((model) => withVendorAttribution(model)) };
 }
 
-export async function nanFetchNanCompatibleModels(
+export async function nanFetchOpenAICompatibleModels(
 	source: CatalogSource,
 	options: FetchModelsOptions = {},
 ): Promise<readonly Model<"openai-completions">[]> {
 	ensureNanCoreInstalled();
-	return (await coreFetchNanCompatibleModels(source, options)).map((model) => withVendorAttribution(model));
+	return (await coreFetchOpenAICompatibleModels(source, options)).map((model) => withVendorAttribution(model));
 }
 
 export function nanOverlayGeneratedCapabilities(

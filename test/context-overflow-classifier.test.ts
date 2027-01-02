@@ -6,7 +6,7 @@ import {
 	estimateRequestTokens,
 	ESTIMATED_BYTES_PER_TOKEN,
 	genericBadRequest,
-	isGenericNanBadRequest,
+	isGenericBadRequest,
 	withContextOverflowClassification,
 } from "pi-provider-core";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";
@@ -102,16 +102,16 @@ describe("estimateRequestTokens", () => {
 	});
 });
 
-describe("isGenericNanBadRequest", () => {
+describe("isGenericBadRequest", () => {
 	test("matches NaN's generic 400 with or without pi-ai's status wrapper", () => {
-		expect(isGenericNanBadRequest({ errorMessage: GENERIC_BAD_REQUEST })).toBe(true);
-		expect(isGenericNanBadRequest({ errorMessage: GENERIC_400_WRAPPED })).toBe(true);
+		expect(isGenericBadRequest({ errorMessage: GENERIC_BAD_REQUEST })).toBe(true);
+		expect(isGenericBadRequest({ errorMessage: GENERIC_400_WRAPPED })).toBe(true);
 	});
 
 	test("does not match unrelated errors or a missing message", () => {
-		expect(isGenericNanBadRequest({ errorMessage: "Stream ended without finish_reason" })).toBe(false);
-		expect(isGenericNanBadRequest({ errorMessage: "" })).toBe(false);
-		expect(isGenericNanBadRequest(undefined)).toBe(false);
+		expect(isGenericBadRequest({ errorMessage: "Stream ended without finish_reason" })).toBe(false);
+		expect(isGenericBadRequest({ errorMessage: "" })).toBe(false);
+		expect(isGenericBadRequest(undefined)).toBe(false);
 	});
 });
 

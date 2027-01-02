@@ -50,7 +50,7 @@ import {
 	withHttpAttemptCapture,
 	withReasoningOnlyStreamGuard,
 	wrapApiForStrictSanitization,
-	type NanCompatibleProviderOptions,
+	type OpenAICompatibleProviderOptions,
 	type OpenAICompatibleProviderConfig,
 } from "pi-provider-core";
 import type { ProviderClassifier, ProviderStreams } from "@earendil-works/pi-ai";
@@ -71,7 +71,7 @@ import {
 } from "./fetch-models.ts";
 import { createMidConvoCollapseFileSink } from "./mid-convo-system.ts";
 
-export type { NanCompatibleProviderOptions, OpenAICompatibleProviderConfig } from "pi-provider-core";
+export type { OpenAICompatibleProviderOptions, OpenAICompatibleProviderConfig } from "pi-provider-core";
 export { modelToolDropOptions, wrapApiForStrictSanitization } from "pi-provider-core";
 export { createServedSetComposer, type ServedSetDeps } from "pi-provider-core";
 
@@ -79,13 +79,13 @@ export { createServedSetComposer, type ServedSetDeps } from "pi-provider-core";
 async function composeNanChain(
 	loadApi: () => Promise<() => ProviderStreams>,
 	config: OpenAICompatibleProviderConfig,
-	options: NanCompatibleProviderOptions | undefined,
+	options: OpenAICompatibleProviderOptions | undefined,
 ) {
 	const apiFactory = await loadApi();
 	// A non-object options value means "no options" — the sink lookups below
 	// then fall back to the profile's agent-dir sidecars.
-	const opts = isObject(options) ? (options satisfies NanCompatibleProviderOptions) : undefined;
-	const sinks = (opts ?? {}) as Partial<NanCompatibleProviderOptions>;
+	const opts = isObject(options) ? (options satisfies OpenAICompatibleProviderOptions) : undefined;
+	const sinks = (opts ?? {}) as Partial<OpenAICompatibleProviderOptions>;
 	const sanitized = wrapApiForStrictSanitization(apiFactory());
 	// Issue #73: resolve the breaker threshold once per provider build
 	// (env → persisted → default) and scope the guard to this provider id.
@@ -112,7 +112,7 @@ async function composeNanChain(
 /** Build the NaN provider: the core engine with the NaN catalog seams installed. */
 export async function createNanCompatibleProvider(
 	config: OpenAICompatibleProviderConfig,
-	options: NanCompatibleProviderOptions = {},
+	options: OpenAICompatibleProviderOptions = {},
 ): Promise<Provider<"openai-completions">> {
 	ensureNanCoreInstalled();
 
