@@ -49,10 +49,11 @@ decisions.md | kept
 - The unit's carrier set is docs-only (`docs/fix/148…/`, the passive readback
   - the pointer docs, `docs/fix/README.md`, the pre-spec, the entry log);
     `src/`, `test/`, shipped `scripts/` never move unless the checklist names
-    real executable drift — the measured canvas shows none (the two consumed
-    barrels keep exactly 456 export names, zero same-name file modifications,
-    and the new declared names are all `undefined` at runtime on the packed
-    1.12.3).
+    real executable drift — measured 2027-01-02 (Log E1–E5): the two consumed
+    barrels grow 456 → 469 export names with zero removals, the 13 new names
+    are live on 1.12.3, and every legacy name this repo imports stays exported
+    and identity-true (`===`) to its canonical twin. No consumed symbol
+    requires the bump, so no `src/` line moves.
 - The core-side surfaces this wave names (the `./pi` clean-install entry, the
   `CoreProfile.packageVersion` field, the profile-config canonical names) own
   their consumers on `pi-provider-core`, not here: this repo imports the
@@ -67,8 +68,10 @@ decisions.md | kept
 ## Non-goals
 
 - No `src/`, `test/` or shipped-`scripts/` change unless a measured consumed
-  surface names real executable drift (measured: 456 = 456 barrels, zero
-  same-name file modification, new declared names unresolved at runtime).
+  surface names real executable drift (measured: 456 → 469 exports, 13 live
+  additions, zero removals, every consumed legacy name still exported and
+  identity-true to its canonical twin — nothing this repo imports requires
+  the bump).
 - No live NaN probe, no model catalog edit, no README EN/ES change — the
   wave's surfaces live on the core, not on this repo's published contracts.
 - Findings discovered during implementation never widen the unit; they ride
@@ -89,11 +92,11 @@ chain), exactly as `docs/fix/145-pi-provider-core-1-12-2/` did.
 
 ## Future cost
 
-- The core's own version-stamp quirk (the published 1.12.3 tarball's
-  `package.json` still reads `1.12.2`) is invisible to this repo (this
-  package never reads the core's manifest; its attribution seam reads its
-  own `package.json`), so no standing obligation lands here. If the core
-  fixes its publish stamp, D-148-2's pin note flips free before that.
+- ~~The core's own version-stamp quirk~~ — **superseded 2027-01-02** (D-148-7):
+  the registry `1.12.3` tarball stamps `version: "1.12.3"` correctly (Log E1),
+  so there is no core-side publish-stamp note to carry. No standing obligation
+  lands here either way — this package reads its own `package.json` for
+  attribution.
 
 ## Applicable tests
 
@@ -113,8 +116,9 @@ chain), exactly as `docs/fix/145-pi-provider-core-1-12-2/` did.
   affect: non-blocking, the dispatch itself resolves.
 - **The notice's `check-latest --report` placeholder** — the poster-side gap
   (#145's D-145-3, unchanged); does-not-affect.
-- **The core's publish-stamp quirk** (the 1.12.3 tarball's `package.json`
-  reads `1.12.2`) — a core-side tooling note; does-not-affect.
+- ~~**The core's publish-stamp quirk** (the 1.12.3 tarball's `package.json`
+  reads `1.12.2`)~~ — **superseded 2027-01-02** (D-148-7): the registry tarball
+  stamps `1.12.3`; does-not-affect.
 
 ## Retirements
 
@@ -142,21 +146,21 @@ closeout 148-pi-provider-core-1-12-3` exit 0)
 
 ### Planning evidence
 
-| id     | authority | claim                                                                                    | phase | provenance                                                         |
-| ------ | --------- | ---------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------ |
-| PE-001 | S1        | the 1.12.3 delta is barrel-unchanged (456 = 456; declaration-only new d.ts)              | P1    | `npm pack` 1.12.2+1.12.3 + byte-compare + runtime canary (Log E1)  |
-| PE-002 | S2        | the consumed surface imports the core root barrel only; zero `pi-provider-core/pi` paths | P1    | `rg -n "pi-provider-core/pi" src/` → none (Log E2)                 |
-| PE-003 | S3        | #147's body byte-identical to #145's (one md5)                                           | P2    | `gh issue view` body dumps → md5 (Log E3)                          |
-| PE-004 | S2        | the attribution floor keeps the vendor version (the core reads its own manifest)         | P1    | `src/nan-attribution.ts` + `test/attribution.test.ts:124` (Log E4) |
+| id     | authority | claim                                                                                                                                           | phase | provenance                                                                            |
+| ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------- |
+| PE-001 | S1        | the 1.12.3 delta grows both consumed barrels 456 → 469 exports (13 live additions, zero removals); legacy names stay exported and identity-true | P1    | `npm pack` 1.12.2+1.12.3 + byte-compare + runtime canary + alias identity (Log E1–E3) |
+| PE-002 | S2        | the consumed surface imports the core root barrel only; zero `pi-provider-core/pi` paths                                                        | P1    | `rg -n "pi-provider-core/pi" src/` → none (Log E2)                                    |
+| PE-003 | S3        | #147's body byte-identical to #145's (one md5)                                                                                                  | P2    | `gh issue view` body dumps → md5 (Log E3)                                             |
+| PE-004 | S2        | the attribution floor keeps the vendor version (the core reads its own manifest)                                                                | P1    | `src/nan-attribution.ts` + `test/attribution.test.ts:124` (Log E4)                    |
 
 ### Obligations
 
-| obligation-id | authority  | affected-use-case-or-invariant                                                                                                  | phase | task                | implementation-owner | validator                                                                                       | required-evidence | status  |
-| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- | -------------------- | ----------------------------------------------------------------------------------------------- | ----------------- | ------- |
-| O1            | S1, PE-001 | the wave's consumed surface is untouched at the opening head; the gate is green with `src/` unmodified                          | P1    | the checklist run   | lane session         | `bun test` exit 0 + typecheck exit 0 + `rg -n 'pi-provider-core' src/ -l` unchanged census      | E-run 1           | planned |
-| O2            | S2, PE-002 | no new consumed symbol needs adoption; the pin decision is declared (D-148-2), never silent                                     | P1    | the checklist run   | lane session         | `rg -n "pi-provider-core/pi" src/` → 0; `bun run typecheck` exit 0 against the installed 1.12.3 | E-run 2           | planned |
-| O3            | S3, PE-003 | #147 closes as the byte-identical duplicate with the measurement in the comment                                                 | P2    | the duplicate close | lane session         | the close-check + the measured md5 in the dated comment                                         | E-run 3           | planned |
-| O4            | S1         | the passive record exists at `docs/passive/<id>.md` in `passive-record@1` shape, written by `ceremony passive add` (never echo) | P1    | the passive write   | lane session         | the file's shape + its `runner relay check`-cited verdict                                       | E-run 4           | planned |
+| obligation-id | authority  | affected-use-case-or-invariant                                                                                                  | phase | task                | implementation-owner | validator                                                                                       | required-evidence | status   |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- | -------------------- | ----------------------------------------------------------------------------------------------- | ----------------- | -------- |
+| O1            | S1, PE-001 | the wave's consumed surface is untouched at the opening head; the gate is green with `src/` unmodified                          | P1    | the checklist run   | lane session         | `bun test` exit 0 + typecheck exit 0 + `rg -n 'pi-provider-core' src/ -l` unchanged census      | E1, E2, E5        | verified |
+| O2            | S2, PE-002 | no new consumed symbol needs adoption; the pin decision is declared (D-148-2), never silent                                     | P1    | the checklist run   | lane session         | `rg -n "pi-provider-core/pi" src/` → 0; `bun run typecheck` exit 0 against the installed 1.12.3 | E2, E3, E4        | verified |
+| O3            | S3, PE-003 | #147 closes as the byte-identical duplicate with the measurement in the comment                                                 | P2    | the duplicate close | lane session         | the close-check + the measured md5 in the dated comment                                         | E-run 3           | planned  |
+| O4            | S1         | the passive record exists at `docs/passive/<id>.md` in `passive-record@1` shape, written by `ceremony passive add` (never echo) | P1    | the passive write   | lane session         | the file's shape + its `runner relay check`-cited verdict                                       | E-run 4           | planned  |
 
 ## Triaged steps
 
@@ -183,10 +187,69 @@ relay-next: create .agentic-workflow/relays/148-pi-provider-core-1-12-3/ (charte
   ```
   --from-issue #148, read also #147 because maybe we have missed any feature from 1.12.2, use relay legs
   ```
+- **E1** — 2027-01-02, `npm pack pi-provider-core@1.12.2 pi-provider-core@1.12.3` into a `/tmp` scratch,
+  unpacked side by side, `diff -rq` · 59 differing entries. **The pre-spec's
+  "zero same-name file modifications / 456 = 456 barrels" reading is WRONG** and is
+  superseded here: `dist/core/index.js`, `dist/index.js`, `dist/pi/index.js`,
+  `dist/pi-roam/index.js` and their four `dist-bun/` twins are modified in place,
+  `dist/core/qdiv0-config.d.ts` is replaced by `profile-config.d.ts`, and three
+  declarations are added (`host-loader-registration`, `package-version`,
+  `profile-config`). `exports` map, `files` list and every peer/dependency floor
+  are byte-identical; `package.json` differs in `version` (`1.12.2` → `1.12.3`,
+  so the pre-spec's "publish-stamp quirk" does NOT reproduce on the registry
+  tarball) plus one new devDependency line (`jiti 2.7.0`).
+- **E2** — 2027-01-02, runtime barrel census over both unpacked tarballs
+  (`bun` dynamic import, `Object.keys` of `dist/index.js` and
+  `dist/core/index.js`) · **456 → 469** export names, zero removed, 13 added:
+  `OPENAI_COMPAT_API`, `PROFILE_CONFIG_FILE`,
+  `createOpenAICompatibleProvider`, `fetchOpenAICompatibleModels`,
+  `isGenericBadRequest`, `loadProfileConfig`, `parseCliVersion`,
+  `parseProfileConfig`, `registerProfileAutoRouter`,
+  `registerQdiv0AutoRouter`, `resolveProviderImageSize`,
+  `validateProviderImageSize`, `withProfilePlatformFeatures`. Runtime canary:
+  all 13 are `undefined` on 1.12.2 and defined on 1.12.3 (1 string, 12
+  functions) — the core's "provider-agnostic canonical names" bullet landed as
+  live exports, not declarations-only.
+- **E3** — 2027-01-02, alias identity canary on the 1.12.3 barrel · every legacy
+  name the repo still imports is exported AND identity-true (`===`) to its
+  canonical twin: `NAN_COMPAT_API`/`OPENAI_COMPAT_API`,
+  `createNanCompatibleProvider`, `fetchNanCompatibleModels`,
+  `resolveNanImageSize`, `validateNanImageSize`, `parseNanCliVersion`,
+  `isGenericNanBadRequest`, `withQdiv0PlatformFeatures`,
+  `registerQdiv0AutoRouter`. `rg -n "pi-provider-core/pi" src/` → 0 matches;
+  every `src/` import is the root barrel (57 references across 20 files).
+- **E4** — 2027-01-02, `src/` consumption census · 161 names imported from
+  `pi-provider-core`; six of the legacy aliases are actually consumed
+  (`resolveNanImageSize`, `validateNanImageSize`, `NAN_COMPAT_API`,
+  `createNanCompatibleProvider`, `fetchNanCompatibleModels`,
+  `parseNanCliVersion` — the last is also a local wrapper in `src/gpu/cli.ts:128`).
+  The canonical twins are consumed zero times.
+- **E5** — 2027-01-02, gate at the opening head `1ae19d0` with `src/` untouched ·
+  `bun test` exit 0 (1153 pass / 0 fail / 8957 expect / 83 files, 4.10 s) and
+  `bun run typecheck` exit 0 (`bun check --incremental` · 131 files, 18 ms).
+  The installed core inside `node_modules` is still `1.12.2`.
+- **E6** — 2027-01-02, `agentic-workflow ceremony passive add --id
+2027-01-02-148-core-1-12-3-delta-measured` · exit 0 · wrote
+  `docs/passive/2027-01-02-148-core-1-12-3-delta-measured.md` in
+  `passive-record@1` shape; `ceremony passive list` accepts it (`invalid: []`).
+- **P1** — 2027-01-02, the adoption checklist verdict (S1, S2): every item
+  decided from measurement — (1) verification block: the poster's placeholder,
+  nothing here to re-run; (2) bump `pi-provider-core` to 1.12.3: **declined**,
+  no consumed symbol requires it (`src/` imports 161 names, all still exported,
+  all legacy aliases identity-true); (3) `bun install` + gate with `src/`
+  untouched: ran against the installed 1.12.2, green (E5) — the 1.12.3 tarball
+  cannot be installed without the bump this same checklist declines, and the
+  alias/identity census (E3) is the substitute proof that the bump would not
+  break the import surface; (4) measured probes: none run, no quota spent;
+  (5) changeset fragment: **none**, the released surface did not change (no
+  `src/` edit).
 
 ## Next
 
-The seed leg-1 dispatch (packet `.agentic-workflow/relays/148-pi-provider-core-1-12-3/`, P1); the closing leg owns the PR boundary and both closes.
+P1 is landed and the passive record is written (E6). Remaining gaps: P2 — close
+#147 as the byte-identical duplicate of #145 (measured md5 in the comment),
+close #148 with the wave verdict, the fix index row status, then the branch
+push + PR boundary and the relay close-out ladder (the closing leg owns it).
 
 ## References
 
