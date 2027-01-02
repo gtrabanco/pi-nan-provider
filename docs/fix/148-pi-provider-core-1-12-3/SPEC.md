@@ -419,16 +419,21 @@ parseNanCliVersion" src/` → only `src/index.ts:38/68` (this package's own
 
 ## Next
 
-P1 landed (E1–E6); P2 landed via the closing relay legs (the #147/#148 closes,
-PR #149 open — superseded as the carrier by PR #150). The re-scope (S1bis/S4,
-owner 2027-01-02) is the wave's current truth: the migration landed on branch
-`fix/148-pi-provider-core-1-12-3-remigration` @ b16d5a3, PR
-https://github.com/gtrabanco/pi-nan-provider/pull/150 (Closes #148, D-148-8).
-P3 landed: the core-gap issue gtrabanco/pi-provider-core#58 filed (E9/E10/P3);
-the unit doc's log now carries the migration's E/P rows. Remaining: the
-fresh-context coherence review (R2 — the re-scoped result replaces R1's
-reviewed head, so a fresh review is required before the receipt boundary) and
-the PR #150 receipt boundary the closing leg owns.
+Complete. P1 landed (E1–E6); P2 landed (the re-scope migration on branch
+`fix/148-pi-provider-core-1-12-3-remigration` @ `b16d5a3`, PR
+https://github.com/gtrabanco/pi-nan-provider/pull/150, Closes #148, D-148-8);
+P3 landed in leg 1 (`0518e23`: the core-gap issue
+gtrabanco/pi-provider-core#58, the migration's E/P rows, the re-scope
+supersede notes); leg 2 closed the record: **R2** fresh-context coherence
+review REVIEW-PASS (0 material / 2 report-notes), obligations O3/O4 pointed at
+their real evidence rows (`relay obligations` PASS, 4 verified / 0 open), and
+the PR #150 receipt boundary — `review-change:pass` receipt current at
+`ce2a0ffc062fa895a0b8af0dc29d658145ebc73b`.
+
+Remaining: nothing on the relay side. PR #150 awaits the human merge (it
+carries `Closes #148`); the 13 canonical names the guest core added in 1.12.3
+stay recorded adoption surface for the next core-touching unit, and the 18
+deprecated aliases' disposal rides the upstream report #58.
 
 ## References
 
@@ -446,4 +451,5 @@ the PR #150 receipt boundary the closing leg owns.
   — the 18 deprecated vendor-named aliases (dated removal plan + one
   `profileToLegacyAlias()` producer) and the 12 canonical names this package
   now consumes (measured 2027-01-02, E9/E10).
-- PR: https://github.com/gtrabanco/pi-nan-provider/pull/150 (Closes #148).
+- **PR:** https://github.com/gtrabanco/pi-nan-provider/pull/150 (Closes #148) —
+  receipt current at `ce2a0ffc062fa895a0b8af0dc29d658145ebc73b`.
