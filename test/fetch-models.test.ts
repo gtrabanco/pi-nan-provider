@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { NAN_GENERATED_MODELS } from "../scripts/models.generated.ts";
 import {
 	nanBaselineModels,
-	nanFetchNanCompatibleModels,
+	nanFetchOpenAICompatibleModels,
 	listLiveModelIds,
 	nanMergeLiveWithGenerated,
 	UNKNOWN_MODEL_LIMITS,
@@ -272,9 +272,9 @@ describe("nanBaselineModels", () => {
 	});
 });
 
-describe("nanFetchNanCompatibleModels", () => {
+describe("nanFetchOpenAICompatibleModels", () => {
 	test("success merges live ids with generated capabilities (partial catalog)", async () => {
-		const models = await nanFetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchOpenAICompatibleModels(SOURCE, {
 			fetchImpl: jsonFetch({ data: [{ id: "qwen3.6" }, { id: "glm5.3" }] }),
 		});
 		expect(models.length).toBe(2);
@@ -287,7 +287,7 @@ describe("nanFetchNanCompatibleModels", () => {
 	});
 
 	test("timeout falls back entirely to the generated catalog", async () => {
-		const models = await nanFetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchOpenAICompatibleModels(SOURCE, {
 			timeoutMs: 25,
 			fetchImpl: hangingFetch(),
 		});
@@ -295,14 +295,14 @@ describe("nanFetchNanCompatibleModels", () => {
 	});
 
 	test("auth error (401) falls back to the generated catalog", async () => {
-		const models = await nanFetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchOpenAICompatibleModels(SOURCE, {
 			fetchImpl: jsonFetch({ error: { message: "Authentication Error" } }, 401),
 		});
 		expect(models.length).toBe(NAN_GENERATED_MODELS.length);
 	});
 
 	test("empty live catalog falls back to the generated catalog", async () => {
-		const models = await nanFetchNanCompatibleModels(SOURCE, {
+		const models = await nanFetchOpenAICompatibleModels(SOURCE, {
 			fetchImpl: jsonFetch({ data: [] }),
 		});
 		expect(models.length).toBe(NAN_GENERATED_MODELS.length);

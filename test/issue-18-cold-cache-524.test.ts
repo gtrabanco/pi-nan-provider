@@ -32,7 +32,7 @@ import {
 	coldCacheCeilingTokens,
 	estimateRequestTokens,
 	ESTIMATED_BYTES_PER_TOKEN,
-	isGenericNanBadRequest,
+	isGenericBadRequest,
 	withContextOverflowClassification,
 } from "pi-provider-core";
 import { ensureNanCoreInstalled } from "../src/core-connection.ts";

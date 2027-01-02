@@ -18,7 +18,7 @@ import { createModels } from "@earendil-works/pi-ai";
 import {
 	clearDeciderCache,
 	DECIDER_API,
-	parseQdiv0Config,
+	parseProfileConfig,
 	resolveDecider,
 	resolveRouterConfig,
 } from "pi-provider-core";
@@ -290,7 +290,7 @@ describe("issue #139 — NaN classifier through pi-provider-core", () => {
 		});
 		expect(foreign).toBeUndefined();
 
-		const enabled = parseQdiv0Config(
+		const enabled = parseProfileConfig(
 			JSON.stringify({
 				defaultModel: "auto",
 				router: { policy: "default", decider: { provider: "nan", model: DECIDE_ID } },
@@ -300,7 +300,7 @@ describe("issue #139 — NaN classifier through pi-provider-core", () => {
 		expect(resolveRouterConfig(enabled).deciderModel).toBe(DECIDE_ID);
 		expect(resolveRouterConfig(enabled).policy).toBe("default");
 
-		const off = parseQdiv0Config(JSON.stringify({ defaultModel: "off", router: { policy: "never" } }));
+		const off = parseProfileConfig(JSON.stringify({ defaultModel: "off", router: { policy: "never" } }));
 		expect(off?.defaultModel).toBe("off");
 		expect(resolveRouterConfig(off).policy).toBe("never");
 	});
