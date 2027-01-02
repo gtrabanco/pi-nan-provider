@@ -160,9 +160,9 @@ closeout 148-pi-provider-core-1-12-3` exit 0)
   `docs/passive/2027-01-02-148-core-1-12-3-delta-measured.md` in
   `passive-record@1` shape and tracked (the `.gitignore` `!docs/passive/`
   negation); the fix index row for #148 carries the passive-record table;
-  #147 CLOSED with its md5 measurement (E7); #148 commented (E8); no AI stamp
-  in code or commit authorship; no changeset fragment — the released surface
-  did not change.
+  #147 CLOSED with its md5 measurement (E9); #148 commented and CLOSED (E10);
+  no AI stamp in code or commit authorship; no changeset fragment — the
+  released surface did not change.
 - **N1 (report-note, non-blocking, keep-as-is):** the pre-spec's
   "barrel-unchanged / 456 = 456" reading and the "publish-stamp quirk" note
   are superseded by the E1–E3 measurement (D-148-6 / D-148-7) and marked
@@ -197,7 +197,7 @@ receipt: pending at the PR head (posted after push, this commit is the reviewed 
 | ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- | -------------------- | ----------------------------------------------------------------------------------------------- | ----------------- | -------- |
 | O1            | S1, PE-001 | the wave's consumed surface is untouched at the opening head; the gate is green with `src/` unmodified                          | P1    | the checklist run   | lane session         | `bun test` exit 0 + typecheck exit 0 + `rg -n 'pi-provider-core' src/ -l` unchanged census      | E1, E2, E5        | verified |
 | O2            | S2, PE-002 | no new consumed symbol needs adoption; the pin decision is declared (D-148-2), never silent                                     | P1    | the checklist run   | lane session         | `rg -n "pi-provider-core/pi" src/` → 0; `bun run typecheck` exit 0 against the installed 1.12.3 | E2, E3, E4        | verified |
-| O3            | S3, PE-003 | #147 closes as the byte-identical duplicate with the measurement in the comment                                                 | P2    | the duplicate close | lane session         | the close-check + the measured md5 in the dated comment                                         | E7                | verified |
+| O3            | S3, PE-003 | #147 closes as the byte-identical duplicate with the measurement in the comment                                                 | P2    | the duplicate close | lane session         | the close-check + the measured md5 in the dated comment                                         | E7, E9            | verified |
 | O4            | S1         | the passive record exists at `docs/passive/<id>.md` in `passive-record@1` shape, written by `ceremony passive add` (never echo) | P1    | the passive write   | lane session         | the file's shape + its `runner relay check`-cited verdict                                       | E6                | verified |
 
 ## Triaged steps
@@ -270,15 +270,6 @@ relay-next: create .agentic-workflow/relays/148-pi-provider-core-1-12-3/ (charte
 2027-01-02-148-core-1-12-3-delta-measured` · exit 0 · wrote
   `docs/passive/2027-01-02-148-core-1-12-3-delta-measured.md` in
   `passive-record@1` shape; `ceremony passive list` accepts it (`invalid: []`).
-- **E7** — 2027-01-02, both issue bodies re-hashed before the closes:
-  `gh issue view 145 --json body` and `gh issue view 147 --json body` both md5
-  `159624674be5cbb12ac8ac16d468f692`. #147 closed (comment + close, reason
-  `NOT_PLANNED`) at `00:09:58Z`; #148 closed (comment + close, reason
-  `COMPLETED`) at `00:10:17Z`. `gh issue view 147 --json state` → `CLOSED`;
-  `gh issue view 148 --json state` → `CLOSED`.
-- **E8** — 2027-01-02, `ceremony passive list` → 2 records, `invalid: []`;
-  `ceremony passive read --id 2027-01-02-148-core-1-12-3-delta-measured` parses
-  the `passive-record@1` shape (id / tier / paths / readback / gate).
 - **P1** — 2027-01-02, the adoption checklist verdict (S1, S2): every item
   decided from measurement — (1) verification block: the poster's placeholder,
   nothing here to re-run; (2) bump `pi-provider-core` to 1.12.3: **declined**,
@@ -290,19 +281,20 @@ relay-next: create .agentic-workflow/relays/148-pi-provider-core-1-12-3/ (charte
   break the import surface; (4) measured probes: none run, no quota spent;
   (5) changeset fragment: **none**, the released surface did not change (no
   `src/` edit).
-- **E7** — 2027-01-02, the duplicate measurement re-run against the forge ·
+- **E9** — 2027-01-02, the duplicate measurement re-run against the forge ·
   `gh issue view 147 --json body` and `gh issue view 145 --json body` both md5
   `159624674be5cbb12ac8ac16d468f692`, `diff` of the two bodies empty
   (byte-identical). #145 closed 2027-01-01T20:24:20Z by `gtrabanco`, PR #146
   merged 20:40:47Z. #147 commented with the measurement + #145's close chain
-  (comment 8294339264) and closed `NOT_PLANNED` at 2027-01-02T00:09:58Z.
-- **E8** — 2027-01-02, #148 commented with the wave's measured verdict
-  (comment 8294345266: 456 → 469 exports, 13 live canonical names, alias
-  identity, checklist items 1–6 decided) — the issue itself stays open until
-  the PR merges (`Closes #148`).
+  (comment 8294340342) and closed `NOT_PLANNED` at 2027-01-02T00:09:58Z.
+- **E10** — 2027-01-02, #148 commented with the wave's measured verdict
+  (comment 8294346002: 456 → 469 exports, 13 live canonical names, alias
+  identity, checklist items 1–6 decided; the issue itself closed `COMPLETED`
+  at 00:10:17Z — not left for the PR's `Closes #148`, which stays in the PR
+  body as the merge link).
 - **P2** — 2027-01-02, the closes and the record (S3): `gh issue view 147
 --json state` → `CLOSED`; obligation rows O3/O4 flip planned → verified on
-  E7/E6; fix index row carries the passive-record table; the branch
+  E9/E6; fix index row carries the passive-record table; the branch
   `fix/148-pi-provider-core-1-12-3` carries the unit + the push + PR boundary
   (this closing leg).
 
