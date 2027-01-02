@@ -1,0 +1,49 @@
+# 148-pi-provider-core-1-12-3 — decisions (append-only)
+
+- **D-148-1 · 2027-01-01 · the wave's tracked carrier is the `docs/fix/` unit; the tier is read on the path set, never on the issue number.**
+  The bare-scope `ceremony tier classify` (empty paths) fails closed upward to
+  `standard`; the classifier's verdict on the real carrier set — the docs
+  fabric, the fix index and the passive record — is `passive`
+  (`reason_kind: no-executable-effect`, measured 23:58Z). The #145 precedent
+  carries the identical shape, and the unit doc's `## Risk tier` pastes both.
+- **D-148-2 · 2027-01-01 · the `pi-provider-core` dependency pin stays `1.12.2` (the notice's bump bullet is decided, not silently skipped).**
+  The measured delta says the 1.12.3 wave's runtime barrels are unchanged
+  (456 = 456 export names in both consumed barrels, zero same-name file
+  modifications) and the three new `dist/core/*.d.ts` files are
+  declaration-only surfaces this repo neither imports nor reads
+  (`rg -n "pi-provider-core/pi" src/` → 0; no `CoreProfile.packageVersion`
+  consumer; no `registerHostPackages` usage; no profile-config file reader).
+  The pin follows AC2's rule: adopted the minute a consumed symbol requires
+  it, never preemptively-costed. The next core release that touches the
+  consumed surface re-opens the pin decision.
+- **D-148-3 · 2027-01-01 · #147 closes as the byte-identical duplicate, not as a new unit.**
+  Measured 2027-01-01T23:40Z: `gh issue view 145 --json body` md5
+  `159624674be5cbb12ac8ac16d468f692` = `gh issue view 147 --json body` md5
+  `159624674be5cbb12ac8ac16d468f692` — byte-for-byte the same body as the
+  closed no-op notice #145, at the same `1.12.2` dedup marker. The poster's
+  dedup reads only OPEN parity-monitor issues, so a closed #145 is invisible
+  to it — the same mechanism D-145-3 recorded. The closer comment carries the
+  measurement and points to #145's close chain.
+- **D-148-4 · 2027-01-01 · the pause-and-report contract stays on the core's shoulders.**
+  The notice's `Fixed` bullets map one-to-one onto the core's own delivered
+  fragments (`.changesets/delivered/1.12.3/{2026-12-31-fix-51, 2026-12-31-fix-905778b0,
+2027-01-01-fix-eac37a08}.md` = core issues #51/#49/#52, measured via
+  `gh api repos/gtrabanco/pi-provider-core/contents/.changesets/delivered/1.12.3`
+  23:52Z): the vendor attribution floor stays the vendor seam — the core
+  still reads its own manifest's version for the header value, so this
+  package's `packageVersion` floor (test/attribution.test.ts:124) continues
+  to use `src/nan-attribution.ts`'s vendor value. Nothing in the wave moves
+  the header contract.
+- **D-148-5 · 2027-01-01 · the banner rows ride the #145 passive-record route with a 2-leg relay, served by `relay.seam: relays`.**
+  The triage relayed at `bootstrap-needed` (`legs: 2 = 1 phases + 1 coherence
+review`, seam `relays` — the recorded default that dispatches without a
+  question). Execute tier resolved `qdiv0/subscription:deepseek/deepseek-v4.1-flash-1214/off`,
+  coherence tier `qdiv0/unlimited:z.ai/glm-5.3-flash/high`, resolved from
+  `commands.execute-phase` / `commands.review-change` in
+  `/home/agent/.pi/agent/pi-agentic-workflow.json`
+  (source lines recorded in `relay tiers` output). The bare-runner check
+  (`relay tiers` without `--global`) refuses with
+  `$.commands.execute-phase: the cheap tier's route is not configured` — the
+  project repo carries no `.pi/agentic-workflow.json`; the pi-web bridge is
+  what fills the routes at dispatch time. Pre-existing for every prior unit
+  (132/136/138 relays recorded the same refusal); non-blocking.

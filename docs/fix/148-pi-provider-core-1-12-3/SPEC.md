@@ -1,384 +1,202 @@
 ---
-# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
-# (type) and to the requirement count (scope).
-# type: feature | fix | docs | chore
-# scope: trivial | xs | small | standard | medium | large | xlarge
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
-# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+# fix unit 148 — pi-provider-core 1.12.3 parity (the wave's tracked issue #148).
+# The triage reads type `fix` from the folder tree, scope from the requirement
+# count; the passive tier rides the classifier's verdict on the real carrier
+# set (docs-only), pasted in Evidence (tier block below).
+type: fix
+scope: trivial
 ---
 
-# fix/<issue-number>-<topic>
+# fix/148-pi-provider-core-1-12-3
 
-> Fix specification — one single unit document. Copy this folder to
-> `docs/fix/<issue-number>-<topic>/`, fill every section, register the
-> entry in the `## Fixes` table of `docs/ROADMAP.md`. This is the same closed unit doc
-> `runner unit-route --triage` reads for a feature, in the re-cut
-> `spec-by-reference` shape; the fix template keeps four extra sections
-> (`Issue`, `Branch`, `Depends on`, `Regression scope`) on top. A unit opened
-> before the re-cut keeps the legacy 14-section shape — both are accepted, and a
-> legacy doc is never rewritten to migrate it.
-
-<!-- The fenced block below is the document provenance stamp. Its optional line
-     after `grammars:` is the thinking-provenance placeholder: the lane replaces
-     it with the host's own stamp when the unit doc is drafted (omit any key the
-     host did not report — an absent key degrades like an unset frontmatter
-     key). The field set and its shape are owned by
-     `packages/agentic-workflow-schema/src/doc-provenance.ts` (`doc-provenance@1`);
-     cite that owner, never restate the shape here. -->
+> One-line: close the pi-provider-core 1.12.3 parity wave (tracked issue #148)
+> at the measured floor the release reaches on this repo's consumed surface —
+> the passive readback when the checklist finds nothing to adopt — and close
+> the byte-identical duplicate re-post #147 in the same pass.
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.3
-schema: @gtrabanco/agentic-workflow-schema@5.0.3
+written_by: agentic-workflow@5.1.0-canary.20261230.1
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261230.1
 format: unit-doc@2
 grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
-created_by: {"tool":"<host tool>","model":{"name":"<model name>","version":"<model version>"},"reasoning_effort":"<reasoning effort>"}
+created_by: {"tool":"pi coding agent (write/edit + resolved CLI)","model":{"name":"GLM 5.3 Flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"high"}
 ```
 
 ```text
 retention-declaration@1
 path | disposition
-TASKS.md | trimmable · legacy carrier
-PLAN.md | trimmable
-progress.md | trimmable · legacy carrier
-ACCEPTANCE.md | trimmable · legacy carrier
-testing.md | trimmable
-CHECKLIST.md | trimmable
-BRIEF.md | trimmable
-pr-body.md | trimmable
-external-verify.md | trimmable
-review-findings.md | trimmable
-planning-findings.md | trimmable
 SPEC.md | kept
 decisions.md | kept
-known-issues.md | kept
-planning-obligations.md | kept
-planning-evidence.md | kept
-architecture-notes.md | kept
-sources.md | kept
-research.md | kept
 ```
-
-## Issue
-
-`#<n>` — tracked issue in the project's forge. Required. The PR must close it
-via `Closes #<n>` in the body (or the forge's equivalent auto-close
-convention).
 
 ## Specs
 
-Requirements, each numbered `S#` and quoting the requester's own words verbatim
-between the quote markers. Cut one requirement per distinct ask, in the order the
-issue states them. **A later correction is appended under its own id**
-(`S1a`, `S2a`, …) and never rewrites the id it corrects.
+**S1 — Verify the 1.12.3 release wave at the measured floor it reaches.**
 
-**S1 — <short title in your own words>.**
+> "--from-issue #148, read also #147 because maybe we have missed any feature from 1.12.2, use relay legs" (the request, 2027-01-01). The wave's tracked issue #148 carries the notice for `pi-provider-core@1.12.3` (published 2027-01-01T23:25:56Z, `dist-tags.latest`); its three `Fixed` bullets are the core's delivered fragments `delivered/1.12.3/{2026-12-31-fix-51, 2026-12-31-fix-905778b0, 2027-01-01-fix-eac37a08}.md` (core issues #51/#49/#52, `gh api` measured 23:52Z), and the notice's adoption checklist is the lane's to run — measured, never quoted.
 
-> <the issue's words, verbatim and unedited>
+**S2 — The adoption checklist decides from measurement, not the notice's text.**
 
-**S2 — <short title>.**
+> "- [ ] re-run the verification block … - [ ] bump `pi-provider-core` to 1.12.3 in devDependencies … - [ ] `bun install` then the repo's gate (`bun test` + typecheck) with `src/` untouched … - [ ] measured probes only with approved quota budget (default: none) … - [ ] changeset fragment for the released surface" (the notice's checklist, verbatim) — every item decided by the tarball delta + the barrel census + the repo's import surface: the bump ships only when a consumed symbol requires it (AC1's measured floor), the verification block the poster leaves missing is exactly the poster-side gap the #145 record named, and the changeset fragment ships only if the released surface changed (measured: none).
 
-> <the issue's words, verbatim and unedited>
+**S3 — Close the duplicate re-post #147 in the same pass.**
 
-The grammar the machine reads (`spec-requirement@1`): one `**S# — title.**` line
-per requirement, followed by a `>` blockquote carrying the requester's words. A
-correction is its own line with its own id (`S1a`) — never a rewrite of the line
-it corrects.
-
-```text
-spec-requirement@1
-kind | shape | what it orders
-requirement | **S<n>[a-z]? — <title>.** | one requirement; the id is what a task links and a finding cites
-quote | > <the requester's words, verbatim> | the requirement's own text, unedited apart from a marked elision
-correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
-```
+> #147's body is byte-identical (md5 `159624674be5cbb12ac8ac16d468f692`) to closed #145's body (the 1.12.2 notice, closed no-op at 20:24:20Z; PR #146 merged 20:40:47Z) — the poster's dedup reads only OPEN parity-monitor issues (`parity-notice.ts` @v1.12.2 + @main, D-145-3's recorded mechanism), so a closed #145 is invisible to it. #147 closes as the duplicate carrying #145's evidence chain, measured before the close is written.
 
 ## Impact
 
-What the fix touches beyond its own lines: the callers of what changes, the
-consumers of what it delivers, the mentions that stop being true when it lands
-(comments, docs, declared validators, narrations), and what to ask before
-touching something live on the other side. Cut at plan time; the fix sweeps
-this surface, it is not rediscovered at review.
-
-## Surfaces
-
-The surface keys this unit occupies — the lane vocabulary the project's batch
-plan reports, where one key names one area two units cannot safely change at the
-same time — one per line. Write `surface-unknown` when the unit cannot name
-them: an honest unknown is a legal answer, and the plan reports it. Advisory
-only: no reader requires this section, and an absent one falls back to the issue
-body and then to this document's `Relevant files:` lines.
-
-- <the project's lane key>
-
-## Integration surfaces
-
-One row per surface, endpoint or data consumer this fix must deliver — what
-the change has to make real, distinct from what `## Impact` names (the callers
-and consumers it mixes with). The wiring verb varies per domain — linked,
-routed, enabled, imported, registered — and the project names the verbs its
-own surfaces use; no vocabulary is imposed here. Cut at plan time; every row
-is resolved at review to a delivery or an explicit `n/a`, which is a
-first-class answer: the unit owes nothing on that row. **Enforcement — human
-review:** the unit's review pass reads each row's resolution — the same
-census discipline the `## Surfaces` section applies to lane collision,
-applied to wiring — so a row resolved to neither a delivery nor an `n/a` is
-the review's finding; no sensor parses this section, and none is required.
-
-| Surface or consumer                        | Wiring this unit delivers                                           | Status                       |
-| ------------------------------------------ | ------------------------------------------------------------------- | ---------------------------- |
-| `<the surface, endpoint or data consumer>` | `<how this unit links / routes / enables / imports / registers it>` | `<where it landed>` or `n/a` |
-
-A unit with nothing to wire is valid, and an empty table without the stated
-reason is a gap, never the honest default: one `n/a` row with its reason in a
-line answers the section the way an empty `## Retirements` answer must state
-why nothing can be removed.
-
-## Non-functional requirements
-
-The quality ladder this fix's surfaces must satisfy as they ship, inherited
-from the project's standing requirements: the charter's `Standing
-requirements` slot (the project guide's `## Project charter` section), cited
-here by reference and never copied into the unit. The charter owns the list —
-what applies to every unit without exception — and this section states how
-the fix answers it per surface: a11y, security-by-default, error states,
-observability and i18n-and-copy are the common shapes, a firmware- or
-device-class project names its platform-native equivalents instead (watchdogs,
-timing budgets, power states), and the project owns its list; no vocabulary is
-imposed here. Every row is `n/a`-able — a requirement neither the charter nor
-the project declared applies to nothing here, and `n/a` is a first-class
-answer. **Enforcement — human review:** the unit's review pass reads each
-row's answer — the same resolution discipline `## Integration surfaces`
-applies to wiring, applied to quality — so a row resolved to neither a
-delivery nor an `n/a` is the review's finding; no sensor parses this section,
-and none is required.
-
-| Requirement                                                                                                              | Applies to                                            | Status                           |
-| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- | -------------------------------- |
-| `<a11y, security-by-default, error states, observability, i18n-and-copy — or the project's platform-native equivalents>` | `<every surface>` or `<the named surface / endpoint>` | `<covered where / how>` or `n/a` |
-
-When the project's charter carries no `Standing requirements` list (the slot
-answers `slot absent` or `none`), the section degrades to one recorded
-`manual:` review obligation: a row records that the charter names no standing
-list, and each remaining row is answered from the request alone or `n/a`.
-
-## Retirements
-
-What this unit makes obsolete: every surface, token, pane, helper, contract or
-narrative it **retires**, each with its replacement or its no-consumer evidence
-(`rg -c '<the removed name>' <scope>` → 0; `grep -c` is the fallback when rg is
-absent). A **strictly additive** unit answers with its computed surface
-inventory instead — `runner residual-classify --inventory --base <rev>`
-prints one row per added surface (manifest, diff-derived) with the state the
-plan decides for it, and that table is the anti-divergence receipt. A
-retirement is legitimate only in the `orphan` state: `andamio` binds it behind
-the recorded planned-consumer promise and `half-built` routes to resume, so a
-retire records the classifier's receipt plus the dated decision row and a later
-unit reclaims the name with that evidence. A surface that lands with no
-consumer yet records its **named planned consumer** — the only thing that
-turns `orphan` into `andamio` at the next sweep — in the unit folder's
-`decisions.md`, in the declared block `residual-promise@1` (`surface |
-consumer | date | owner`); a promise the classifier cannot resolve refuses as
-`ambiguous` instead of guessing. An empty answer states _why nothing can be removed_,
-so the omission is a reason rather than a gap. Cut at plan
-time — a retirement is a planned task with its negative-capability pin, never a
-review-time discovery.
+- The unit's carrier set is docs-only (`docs/fix/148…/`, the passive readback
+  - the pointer docs, `docs/fix/README.md`, the pre-spec, the entry log);
+    `src/`, `test/`, shipped `scripts/` never move unless the checklist names
+    real executable drift — the measured canvas shows none (the two consumed
+    barrels keep exactly 456 export names, zero same-name file modifications,
+    and the new declared names are all `undefined` at runtime on the packed
+    1.12.3).
+- The core-side surfaces this wave names (the `./pi` clean-install entry, the
+  `CoreProfile.packageVersion` field, the profile-config canonical names) own
+  their consumers on `pi-provider-core`, not here: this repo imports the
+  core's root barrel only, has zero `pi-provider-core/pi` imports, and no
+  consumer of `CoreProfile.packageVersion`, `registerHostPackages` or the
+  profile-config file (`rg` census in the Log's E-run).
+- The dependency pin (D-148-2, `dependencies.pi-provider-core` stays
+  `1.12.2`) is the one repo-state decision this wave carries; the fix index
+  row for #148 is the one index write; `docs/units.md` regenerates on
+  `runner docs-generate` after the unit closes.
 
 ## Non-goals
 
-What this fix is NOT. Regression scope is declared below; findings discovered
-during implementation never expand scope beyond the declared regression boundary.
+- No `src/`, `test/` or shipped-`scripts/` change unless a measured consumed
+  surface names real executable drift (measured: 456 = 456 barrels, zero
+  same-name file modification, new declared names unresolved at runtime).
+- No live NaN probe, no model catalog edit, no README EN/ES change — the
+  wave's surfaces live on the core, not on this repo's published contracts.
+- Findings discovered during implementation never widen the unit; they ride
+  the Log's advisories.
 
 ## Risk tier
 
-The unit's ceremony is proportional to risk, and the tier is **computed, never
-chosen**: `runner ceremony tier classify` reads the change's paths and
-contents and emits `passive | standard | high` (owner:
-`skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
-Copy the verdict below verbatim; a tier written from memory is not a tier.
-
-- **`passive`** — documentation, images, comments, prose with no executable
-  effect. This unit doc is **not created at all**: the readback lives in
-  `docs/passive/<id>.md` (block `passive-record@1`: id, tier, paths, readback,
-  gate), and the project's deterministic gate is the whole verification.
-- **`standard`** — the ceremony this document describes.
-- **`high`** — this document **plus** the named high-risk item from the
-  verdict's `signals[]`, quoted in `## Impact`, plus the full review pass.
-
-**Task Size = Understood + Contained risk + Resumable-from-diff.** File counts
-never decide.
-
-- **Tier** — `<passive | standard | high>` · **Task Size** — `<verdict.task_size>`
-- **Named high-risk item** — `<signals[0] or "none — not a high-tier unit">`
-
-## Future
-
-Ideas the user deferred ("down the road I'd like…"), captured verbatim with a
-date and a status: `open`, `planned`, or `discarded <YYYY-MM-DD>`. This unit
-never implements, specs, or tasks a row here. Write `none` when nothing was
-deferred. Reviewed at unit close, on session resume, and whenever later work
-returns to the same area — each open row is then offered as
-plan-now / keep-deferred / discard.
+Read, never decided. The classifier over the EMPTY scope (no paths told)
+answers `standard` (`reason_kind: empty-change` — fail closed upward); over
+the lane's real carrier set (docs fabric + fix index + pre-spec, with the
+`.gitignore` executable-content trigger dropped in pre-spec commit
+`b3edbe0`) it answers **`passive`** (`reason_kind: no-executable-effect`,
+measured 2027-01-01T23:58Z). The #145 precedent is the identical shape.
+**Tier — passive**: the tier's own rule says no unit doc exists; this doc is
+the pointer the tracked issue's `--fix` route keeps beside the passive
+record (the folder exists so a reader following #148's number finds the
+chain), exactly as `docs/fix/145-pi-provider-core-1-12-2/` did.
 
 ## Future cost
 
-Standing obligations this fix imposes on future work. Each row: the rule + who it binds.
-Write `none` if it imposes none.
+- The core's own version-stamp quirk (the published 1.12.3 tarball's
+  `package.json` still reads `1.12.2`) is invisible to this repo (this
+  package never reads the core's manifest; its attribution seam reads its
+  own `package.json`), so no standing obligation lands here. If the core
+  fixes its publish stamp, D-148-2's pin note flips free before that.
 
 ## Applicable tests
 
-The tests this fix will run (triage-decided). Write exactly
-`n/a — no tests step for this fix` when there is none.
+- `bun test` (full suite) — the repo gate, green at the closing head (the
+  #143 floor: no red, wall budget intact, coverage floor intact); `src/` is
+  expected untouched, so the gate is the passivity's own proof.
+- `runner unit-doc validate` on this unit doc — the shape check (the
+  spec-by-reference list) once sections are complete.
 
 ## Known pre-existing issues
 
-Each: `<issue/observation>` + explicit `affects` or `does-not-affect` this unit.
-A red gate is never excused by an unrecorded issue.
+- **`dispatch: unresolved` for `relay tiers` without `--global`** (the
+  project carries no `.pi/agentic-workflow.json`; the pi-web bridge fills
+  `commands.execute-phase`/`commands.review-change` from
+  `/home/agent/.pi/agent/pi-agentic-workflow.json` at dispatch time) —
+  pre-existing on every prior relay in this clone (132/136/138); does-not-
+  affect: non-blocking, the dispatch itself resolves.
+- **The notice's `check-latest --report` placeholder** — the poster-side gap
+  (#145's D-145-3, unchanged); does-not-affect.
+- **The core's publish-stamp quirk** (the 1.12.3 tarball's `package.json`
+  reads `1.12.2`) — a core-side tooling note; does-not-affect.
+
+## Retirements
+
+Strictly additive unit (a pointer docs + the passive record + an index row):
+no surface retires. Computed surface inventory (`runner docs-generate`
+delivers `docs/generated/units.md`; the fix index gains row #148; the
+passive branch gains one record) — nothing removed, nothing orphaned.
 
 ## Tasks
 
-P1…Pn with stable IDs, one line each, smallest first. Final task is verification
-when the unit has behavior. Each task carries its validator — a backticked
-command plus its expected outcome (for example
-``(validator: `bun test scripts/x.test.mjs` exits 0)``) — an
-`(Implements: S1, S2)` line naming the requirements it delivers, and may carry a
-nested `Relevant files: <path, path…>` line: **metadata, never a task** (owner:
-`skills/phase-contract/SKILL.md`).
-
-- P1 — <task> (validator: `<command>` exits 0)
+- P1 — run the adoption checklist on the measured 1.12.3 surface and land
+  the verdict: npm/tarball probes (E-runs), the barrel export census, the
+  runtime canary, the repo import census, and the passive-record write
+  (`runner ceremony passive add`) when the result is the no-op; the pin
+  decision rides D-148-2. (validator: `bun test` exits 0; `runner relay
+check 148-pi-provider-core-1-12-3` exit 0 · verdict PASS)
   (Implements: S1, S2)
-  - Relevant files: <path/to/file>
-
-The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
-with no link, a link to an undeclared id, and a base requirement no bullet
-implements.
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-The citation-closure grammar (`citation-closure@1`): the two cells the closed
-citation set adds beside the link grammar. A scaffold task cites its planned
-consumer on its own `(Planned consumer: <surface, surface…>)` line; every named
-surface resolves against the unit folder's `decisions.md` `residual-promise@1`
-rows, and an unresolved or quarantined one refuses the plan by name. A
-criterion no task serves records its skip on the requirement line as
-`(skip: <reason>)`; the reason must be present — a reasoned skip closes the
-`spec-unlinked` refusal, an empty reason refuses (`spec-skip-unreasoned`).
-
-```text
-citation-closure@1
-kind | shape | what it orders
-planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows, and an unresolved or quarantined surface refuses by name
-requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present — a reasoned skip closes the refusal, an empty reason refuses
-```
+- P2 — close #147 (comment carrying the md5 measurement and the pointer to
+  #145's close chain), close #148 (comment carrying the wave's measured
+  verdict), the unit doc's `## Log` E/P rows, the fix index row status, and
+  the branch push + PR boundary (the relay's closing leg owns it).
+  (validator: `gh issue view 147 --json state` → `CLOSED`; `runner relay
+closeout 148-pi-provider-core-1-12-3` exit 0)
+  (Implements: S3)
 
 ### Planning evidence
 
-One row per Engineering claim (the closed column order and vocabularies are owned
-by `skills/pre-execution-review/references/LEDGERS.md`). Embedded here for XS/S
-units; for M/L the ledger lives in the unit folder's `planning-evidence.md` and
-this section names it instead — never both.
+| id     | authority | claim                                                                                    | phase | provenance                                                         |
+| ------ | --------- | ---------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------ |
+| PE-001 | S1        | the 1.12.3 delta is barrel-unchanged (456 = 456; declaration-only new d.ts)              | P1    | `npm pack` 1.12.2+1.12.3 + byte-compare + runtime canary (Log E1)  |
+| PE-002 | S2        | the consumed surface imports the core root barrel only; zero `pi-provider-core/pi` paths | P1    | `rg -n "pi-provider-core/pi" src/` → none (Log E2)                 |
+| PE-003 | S3        | #147's body byte-identical to #145's (one md5)                                           | P2    | `gh issue view` body dumps → md5 (Log E3)                          |
+| PE-004 | S2        | the attribution floor keeps the vendor version (the core reads its own manifest)         | P1    | `src/nan-attribution.ts` + `test/attribution.test.ts:124` (Log E4) |
 
 ### Obligations
 
-One row per normative behaviour, compatibility invariant, affected use case, and
-required failure state (`obligation-id | authority-source | affected-use-case-or-invariant | phase | task |
-implementation-owner | validator | required-evidence | status` — shape owned by
-`skills/pre-execution-review/references/LEDGERS.md`). Embedded here for XS/S
-units; for M/L the ledger lives in the unit folder's `planning-obligations.md`
-and this section names it — never both. Before the unit ships, every row is
-`verified` (or an evidenced `n/a`).
+| obligation-id | authority  | affected-use-case-or-invariant                                                                                                  | phase | task                | implementation-owner | validator                                                                                       | required-evidence | status  |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------- | -------------------- | ----------------------------------------------------------------------------------------------- | ----------------- | ------- |
+| O1            | S1, PE-001 | the wave's consumed surface is untouched at the opening head; the gate is green with `src/` unmodified                          | P1    | the checklist run   | lane session         | `bun test` exit 0 + typecheck exit 0 + `rg -n 'pi-provider-core' src/ -l` unchanged census      | E-run 1           | planned |
+| O2            | S2, PE-002 | no new consumed symbol needs adoption; the pin decision is declared (D-148-2), never silent                                     | P1    | the checklist run   | lane session         | `rg -n "pi-provider-core/pi" src/` → 0; `bun run typecheck` exit 0 against the installed 1.12.3 | E-run 2           | planned |
+| O3            | S3, PE-003 | #147 closes as the byte-identical duplicate with the measurement in the comment                                                 | P2    | the duplicate close | lane session         | the close-check + the measured md5 in the dated comment                                         | E-run 3           | planned |
+| O4            | S1         | the passive record exists at `docs/passive/<id>.md` in `passive-record@1` shape, written by `ceremony passive add` (never echo) | P1    | the passive write   | lane session         | the file's shape + its `runner relay check`-cited verdict                                       | E-run 4           | planned |
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
-> here verbatim. This block is the machine's authoritative step list; the lane
-> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+```text
+runner unit-route --triage 148-pi-provider-core-1-12-3 (2027-01-01T23:58Z)
+TRIAGE — 148-pi-provider-core-1-12-3 (fix)
+Steps: implement, evidence
+Tiers: implement: cheap, evidence: strong
+Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/148-pi-provider-core-1-12-3
+relay-seam: relays (relay.seam; absent = relays) — dispatches every leg without a question
+relay-next: create .agentic-workflow/relays/148-pi-provider-core-1-12-3/ (charter → docs/fix/148-pi-provider-core-1-12-3/SPEC.md) · set `State: Active` in .agentic-workflow/relays/148-pi-provider-core-1-12-3/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/148-pi-provider-core-1-12-3", leg: "1") as the final action · legs: 2 = 1 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 148-pi-provider-core-1-12-3` to PASS before writing `State: Complete`
+```
 
 ## Findings
-
-OPEN rows only: a row a review persisted as fix-now work and no fold has closed
-yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
-by `review-change` and `triage-issue` — the writers the `review-findings` truth
-class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
-declares; this section is that ledger's collapsed carrier, never a second ledger,
-and no other writer touches it.
-
-The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
-`review-change` and `triage-issue`. A folded row leaves the table and becomes a
-`## Log` line, so this table never grows a history column.
-
-```text
-findings-table@1
-column | shape | what it holds
-id | F<n> | the stable finding id a fold and a log line cite
-target | S<n> · <file>:<line> | the requirement or the location the finding names
-axis | <axis> | the review axis that found it
-severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
-impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
-class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
-route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`runner unit-route`), and `class` names the owner that repairs it
-```
 
 | id  | S# / file:line | axis | severity | impact | class | route |
 | --- | -------------- | ---- | -------- | ------ | ----- | ----- |
 
 ## Log
 
-Append-only. `L1` is the issue text verbatim; every later line carries one kind
-token from the closed set in `log-kind@1` below — a request or correction
-(a verbatim quote), an evidence run, a gate run, a folded finding, an owner
-decision, a phase's progress, a review run, a finding's verification. The review
-mark and the finding signatures that used to be rows in `review-findings.md` are
-`R` and `V` lines here, so a migrated unit's whole receipt history
-is one section. A correction never edits an earlier line: it
-appends. Evidence and gate lines carry the command and its exit code, so a
-reviewer re-runs a line instead of trusting a table.
-
-```text
-log-kind@1
-kind | token | what the line records
-L | L<n> | the request or a correction, quoting the requester verbatim
-E | E<n> | an evidence run — the command, its exit code and its output
-G | G<n> | a gate run — the command and its exit code
-F | F<n> | a folded finding — the fold commit and what was verified
-D | D<n> | an owner decision — the authority and what was decided
-P | P<n> | a phase's progress — what was done and the commit
-R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate exit
-V | V<n> | a finding's verification — the row it signs, the recheck and its result
-```
-
-- **L1** — <YYYY-MM-DD>, the issue, verbatim:
+- **L1** — 2027-01-01, the request, verbatim:
   ```
-  <the issue as it was written>
+  --from-issue #148, read also #147 because maybe we have missed any feature from 1.12.2, use relay legs
   ```
-- **E1** — <YYYY-MM-DD>, `<command>` · exit 0 · <output, ≤2 lines>.
-- **P1** — <YYYY-MM-DD HH:MM>, <what was done> · <commit sha>.
 
 ## Next
 
-The single next action.
+The seed leg-1 dispatch (packet `.agentic-workflow/relays/148-pi-provider-core-1-12-3/`, P1); the closing leg owns the PR boundary and both closes.
 
 ## References
 
-Issues, roadmap rows, related material. The PR closes the tracked issue via
-`Closes #<n>`. `none` if empty.
-
-## Branch
-
-`fix/<issue-number>-<topic>`
-
-## Depends on
-
-Other fixes (by folder name) that must merge first. Empty if independent.
-
-## Regression scope
-
-What previously-working behaviour must NOT break. Each row: the scenario
-and the test/command that verifies it. Write `n/a` if the fix cannot regress
-existing behaviour.
+- `docs/pre-spec/2027-01-01-148-core-1-12-3-parity-notice.md` — the pre-spec
+  floor (`questions: none`) and the measured wave table.
+- `docs/passive/2027-01-01-145-core-1-12-2-already-consumed.md` — the #145
+  no-op precedent for the identical wave shape.
+- `docs/features/138-pi-provider-core-import-sweep/SPEC.md` — the 1.12.2
+  adoption record (rows r15/r18/r19 + E36) the duplicated bullets map onto.
+- `docs/fix/README.md` — the fix index row for #148.
+- Issues: #148 (tracked wave), #147 (byte-identical re-post), #145 (closed
+  no-op), #140 (the first closed identical notice), #138 (the sweep), #142
+  (the decider).
