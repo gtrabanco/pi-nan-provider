@@ -30,8 +30,8 @@ import {
 	createProviderImagesApi,
 	baselineImageModels as coreBaselineImageModels,
 	imageSizeForAspectRatio,
-	resolveNanImageSize,
-	validateNanImageSize,
+	resolveProviderImageSize,
+	validateProviderImageSize,
 } from "pi-provider-core";
 import { withProviderAttribution } from "./nan-attribution.ts";
 
@@ -138,9 +138,9 @@ export const NAN_ASPECT_RATIO_SIZES: Readonly<Record<string, string>> = {
 
 // ── Engine seams (pi-provider-core) ───────────────────────────────────────
 
-export { createProviderImagesApi, resolveNanImageSize, validateNanImageSize };
+export { createProviderImagesApi, resolveProviderImageSize, validateProviderImageSize };
 
-export type { CreateNanImagesApiOptions } from "pi-provider-core";
+export type { CreateProviderImagesApiOptions } from "pi-provider-core";
 
 /** Resolve an `aspectRatio` (e.g. "16:9") to a concrete NaN canvas. */
 export function nanImageSizeForAspectRatio(value: string): string {

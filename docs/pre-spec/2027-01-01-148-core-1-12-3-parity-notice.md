@@ -32,6 +32,15 @@ checklist:
     `resolveRecommendedDefaultModel`, `DEFAULT_MODEL_AUTO`,
     `reportedPackageVersion`, `registerHostPackages` — all `undefined` at
     runtime. CoreProfile itself is type-only.
+    > **Superseded 2027-01-02 (leg 1, unit doc `## Log` E1–E3):** this canary
+    > and the "zero same-name modifications / 456 → 456" line above do not
+    > reproduce. Re-measured: the barrels grow 456 → 469 export names (13 live
+    > additions, zero removals), `dist/core/index.js` and its twins are
+    > modified in place, and the registry `1.12.3` tarball stamps
+    > `version: "1.12.3"` correctly. The verdict is unchanged — every legacy
+    > name this repo imports stays exported and identity-true (`===`) to its
+    > canonical twin — but the reasoning rests on the unit doc's E-rows, not
+    > on the lines above.
   - Repo probes: `src/` imports the `pi-provider-core` root barrel only
     (twenty files; zero paths import `pi-provider-core/pi`
     `rg -n "pi-provider-core/pi" src/` → none); the attribution seam

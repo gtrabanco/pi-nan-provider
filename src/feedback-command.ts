@@ -29,9 +29,9 @@ import { ADMISSION_MODES, DEFAULT_ADMISSION_MODE, stateFile, type AdmissionMode 
 // Stable NaN env name (profile envPrefix "NAN"); literal so module load needs no profile.
 const NAN_ADMISSION_MODE_ENV = "NAN_ADMISSION_MODE";
 import {
-	configFileName,
+	PROFILE_CONFIG_FILE,
 	FEEDBACK_MODEL_INHERIT,
-	loadQdiv0Config,
+	loadProfileConfig,
 	readAdmissionModeSetting,
 	readFeedbackModelSetting,
 	readGpuShellBlocked,
@@ -179,7 +179,7 @@ async function settingsStatusMessage(options: NanSettingsCommandOptions): Promis
 	// The core owns `pi-nan-config.json` (issue #139): its loader resolves the
 	// effective decider provider/model, router policy and `defaultModel` so the
 	// settings surface reports the same vocabulary the docs describe.
-	const loadedConfig = loadQdiv0Config(options.workspaceRoot ?? process.cwd(), agentDir);
+	const loadedConfig = loadProfileConfig(options.workspaceRoot ?? process.cwd(), agentDir);
 	const router = resolveRouterConfig(loadedConfig.config);
 	const defaultModel = loadedConfig.config?.defaultModel ?? "auto";
 	const decider = router.deciderModel
@@ -187,7 +187,7 @@ async function settingsStatusMessage(options: NanSettingsCommandOptions): Promis
 		: router.deciderProvider === "auto"
 			? "auto (any available classifier, NaN's when configured)"
 			: router.deciderProvider;
-	const configSource = loadedConfig.path ?? `${configFileName()} (defaults; file not found)`;
+	const configSource = loadedConfig.path ?? `${PROFILE_CONFIG_FILE()} (defaults; file not found)`;
 	return [
 		"NaN provider settings:",
 		`  feedbackModel: ${value} (${source})${value === FEEDBACK_MODEL_INHERIT ? " — uses the session model" : ""}`,

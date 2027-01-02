@@ -5,7 +5,7 @@
     "": {
       "name": "pi-nan-provider",
       "dependencies": {
-        "pi-provider-core": "1.12.2",
+        "pi-provider-core": "1.12.3",
       },
       "devDependencies": {
         "@earendil-works/pi-ai": "1.12.0",
@@ -259,7 +259,7 @@
 
     "path-key": ["path-key@3.1.1", "", {}, "sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q=="],
 
-    "pi-provider-core": ["pi-provider-core@1.12.2", "", { "dependencies": { "marked": "^18.3.0" }, "peerDependencies": { "@earendil-works/pi-ai": "^1.11.0", "@earendil-works/pi-coding-agent": "^1.11.0", "@earendil-works/pi-roam": "^1.11.0", "react": ">=19.0.0", "typebox": "1.3.27" }, "optionalPeers": ["@earendil-works/pi-ai", "@earendil-works/pi-coding-agent", "@earendil-works/pi-roam", "react", "typebox"] }, "sha512-mo6YwPbbmXSr2YTmj1aOsYv8RnKj5XfmynDxSNQInKRmEEJe62EZrReA0NKpNSNfXawQfwWURGxjZO346DjJTw=="],
+    "pi-provider-core": ["pi-provider-core@1.12.3", "", { "dependencies": { "marked": "^18.3.0" }, "peerDependencies": { "@earendil-works/pi-ai": "^1.11.0", "@earendil-works/pi-coding-agent": "^1.11.0", "@earendil-works/pi-roam": "^1.11.0", "react": ">=19.0.0", "typebox": "1.3.27" }, "optionalPeers": ["@earendil-works/pi-ai", "@earendil-works/pi-coding-agent", "@earendil-works/pi-roam", "react", "typebox"] }, "sha512-l38fhSRDE3lh1PrHASJGzDJyjeaK3Mvewdo4v4GmbegcmZbbDnENnmYBQZYwBvdgIRO61bVvcZb3Glb+/pyIIw=="],
 
     "proper-lockfile": ["proper-lockfile@4.1.2", "", { "dependencies": { "graceful-fs": "^4.2.4", "retry": "^0.12.0", "signal-exit": "^3.0.2" } }, "sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA=="],
 

@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, test } from "bun:test";
 import type { GeneratedModelEntry } from "../src/fetch-models.ts";
 import {
-	NAN_COMPAT_API,
+	OPENAI_COMPAT_API,
 	applyLiveCapabilities,
 	applyOverlay,
 	nanBaselineModels,
@@ -142,7 +142,7 @@ describe("issue #110 — terra keeps function tools exactly at effort none", () 
 
 	test("chat payload keeps tools through the full wrapper when pi-ai resolves off → none", async () => {
 		await strikeWire();
-		const kept = await payloadThroughWrapper({ id: "gpt-6.1-terra", api: NAN_COMPAT_API }, chatToolPayload("none"));
+		const kept = await payloadThroughWrapper({ id: "gpt-6.1-terra", api: OPENAI_COMPAT_API }, chatToolPayload("none"));
 		expect(Array.isArray(kept.tools)).toBe(true);
 		expect(kept.tool_choice).toBe("auto");
 	});
@@ -151,7 +151,7 @@ describe("issue #110 — terra keeps function tools exactly at effort none", () 
 		await strikeWire();
 		for (const effort of ["low", "medium", "high", "xhigh"]) {
 			const dropped = await payloadThroughWrapper(
-				{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
+				{ id: "gpt-6.1-terra", api: OPENAI_COMPAT_API },
 				chatToolPayload(effort),
 			);
 			expect("tools" in dropped).toBe(false);
@@ -161,7 +161,7 @@ describe("issue #110 — terra keeps function tools exactly at effort none", () 
 
 	test("chat payload drops tools when the payload carries no reasoning_effort (conservative)", async () => {
 		await strikeWire();
-		const dropped = await payloadThroughWrapper({ id: "gpt-6.1-terra", api: NAN_COMPAT_API }, chatToolPayload());
+		const dropped = await payloadThroughWrapper({ id: "gpt-6.1-terra", api: OPENAI_COMPAT_API }, chatToolPayload());
 		expect("tools" in dropped).toBe(false);
 	});
 });
@@ -176,7 +176,7 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		for (const id of ["gpt-6.1-sol", "gpt-6-astra"]) {
 			for (const effort of ["none", "low", undefined]) {
 				const dropped = await payloadThroughWrapper(
-					{ id, api: NAN_COMPAT_API },
+					{ id, api: OPENAI_COMPAT_API },
 					{ ...chatToolPayload(effort), model: id },
 				);
 				expect("tools" in dropped).toBe(false);
@@ -188,12 +188,12 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		await strikeWire();
 		expect(chatCompletionsToolPolicyFor("glm5.4")).toBe("keep");
 		const kept = await payloadThroughWrapper(
-			{ id: "glm5.4", api: NAN_COMPAT_API },
+			{ id: "glm5.4", api: OPENAI_COMPAT_API },
 			{ ...chatToolPayload("none"), model: "glm5.4" },
 		);
 		expect(Array.isArray(kept.tools)).toBe(true);
 		const veteran = await payloadThroughWrapper(
-			{ id: "deepseek-v4-flash", api: NAN_COMPAT_API },
+			{ id: "deepseek-v4-flash", api: OPENAI_COMPAT_API },
 			{ ...chatToolPayload("none"), model: "deepseek-v4-flash" },
 		);
 		expect(Array.isArray(veteran.tools)).toBe(true);
@@ -203,7 +203,7 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		setLiveCapabilities([{ id: "brand-new-model", mode: "chat", functionCallingEndpoints: ["/v1/responses"] }]);
 		expect(chatCompletionsToolPolicyFor("brand-new-model")).toBe("drop");
 		const dropped = await payloadThroughWrapper(
-			{ id: "brand-new-model", api: NAN_COMPAT_API },
+			{ id: "brand-new-model", api: OPENAI_COMPAT_API },
 			chatToolPayload("none"),
 		);
 		expect("tools" in dropped).toBe(false);
@@ -222,7 +222,7 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		expect(chatCompletionsToolPolicyFor("gpt-6-astra")).toBe("drop");
 		for (const id of ["gpt-6.1-sol", "gpt-6-astra"]) {
 			const dropped = await payloadThroughWrapper(
-				{ id, api: NAN_COMPAT_API },
+				{ id, api: OPENAI_COMPAT_API },
 				{ ...chatToolPayload("none"), model: id },
 			);
 			expect("tools" in dropped).toBe(false);
@@ -248,12 +248,12 @@ describe("issue #110 — the unconditional drop and keep surfaces are unchanged"
 		expect(chatCompletionsToolPolicyFor("deepseek-v4-flash")).toBe("keep");
 		expect(chatCompletionsToolPolicyFor("brand-new-model")).toBe("keep");
 		const kept = await payloadThroughWrapper(
-			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
+			{ id: "gpt-6.1-terra", api: OPENAI_COMPAT_API },
 			{ ...chatToolPayload("none"), model: "gpt-6.1-terra" },
 		);
 		expect(Array.isArray(kept.tools)).toBe(true);
 		const dropped = await payloadThroughWrapper(
-			{ id: "gpt-6.1-terra", api: NAN_COMPAT_API },
+			{ id: "gpt-6.1-terra", api: OPENAI_COMPAT_API },
 			{ ...chatToolPayload("high"), model: "gpt-6.1-terra" },
 		);
 		expect("tools" in dropped).toBe(false);
@@ -318,7 +318,7 @@ describe("issue #110 — the four /v1/responses twins", () => {
 		for (const entry of NAN_GENERATED_MODELS) {
 			const twin = TWINS.find((t) => t.twin === entry.id);
 			if (!twin) {
-				expect(entry.api ?? NAN_COMPAT_API).toBe(NAN_COMPAT_API);
+				expect(entry.api ?? OPENAI_COMPAT_API).toBe(OPENAI_COMPAT_API);
 				continue;
 			}
 			expect(entry.api).toBe("openai-responses");
@@ -352,7 +352,7 @@ describe("issue #110 — the four /v1/responses twins", () => {
 		// Non-chat ids still never surface (the #15 invariant survives twins).
 		for (const model of models) {
 			const api = (model as unknown as { api: string }).api;
-			expect(api === "openai-responses" || api === NAN_COMPAT_API).toBe(true);
+			expect(api === "openai-responses" || api === OPENAI_COMPAT_API).toBe(true);
 		}
 	});
 
@@ -380,7 +380,7 @@ describe("issue #110 — the four /v1/responses twins", () => {
 		await strikeWire();
 		const chat = applyLiveCapabilities({
 			id: "gpt-6.1-terra",
-			api: NAN_COMPAT_API,
+			api: OPENAI_COMPAT_API,
 			contextWindow: 1,
 			maxTokens: 1,
 		});
