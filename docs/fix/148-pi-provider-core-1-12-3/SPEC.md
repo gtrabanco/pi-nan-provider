@@ -176,6 +176,52 @@ closeout 148-pi-provider-core-1-12-3` exit 0)
   exit 0; `runner relay check 148-pi-provider-core-1-12-3` exit 0 · verdict PASS)
   (Implements: S1bis, S4)
 
+## Review
+
+- **R1** — 2027-01-02, the fresh-context coherence review (attempt 1 of 3;
+  reviewing leg wrote none of the P1 diff — leg 1 did). Verdict:
+  **REVIEW-PASS — 0 material blockers / 1 report-note N1**.
+- **Re-ran and green at HEAD `1237b0d`:** `bun test` 1,153 pass / 0 fail /
+  8,957 expects / 83 files; `bun run typecheck` exit 0 (131 files);
+  `bun run fmt --check` exit 0; `unit-doc validate` ok; `relay check` PASS
+  (`6ad4001550284757`); `relay obligations` FAIL → after the closes PASS
+  (O3/O4 verified).
+- **Straight verified:** `git diff --stat origin/main..HEAD` confined to
+  `docs/` (unit doc, decisions, passive record, fix index, pre-spec — no
+  `src/`, `test/`, shipped `scripts/`); the passive record at
+  `docs/passive/2027-01-02-148-core-1-12-3-delta-measured.md` in
+  `passive-record@1` shape and tracked (the `.gitignore` `!docs/passive/`
+  negation); the fix index row for #148 carries the passive-record table;
+  #147 CLOSED with its md5 measurement (E9); #148 commented and CLOSED (E10);
+  no AI stamp in code or commit authorship; no changeset fragment — the
+  released surface did not change.
+- **N1 (report-note, non-blocking, keep-as-is):** the pre-spec's
+  "barrel-unchanged / 456 = 456" reading and the "publish-stamp quirk" note
+  are superseded by the E1–E3 measurement (D-148-6 / D-148-7) and marked
+  superseded in the unit doc's `## Future cost` / `## Known pre-existing
+issues`; the superseded claims stay quoted as history, which is the intended
+  record shape.
+
+```text
+review-verdict@1
+result: REVIEW-PASS
+attempts_used: 1 of 3
+head: b54001225bcd250f72eb6c952634e7f34d9a569c
+base: 1ae19d0
+material: 0
+report_notes: 1 (N1 — superseded pre-spec claims quoted as history; intended record shape)
+budget: relay final-review (3 total)
+receipt: current at b54001225bcd250f72eb6c952634e7f34d9a569c · pr https://github.com/gtrabanco/pi-nan-provider/pull/149
+```
+
+- **R2** — 2027-01-02, the receipt boundary at the PR head: the first receipt
+  named `7780b60`; the follow-up commit `b540012` (evidence rows renumbered
+  E9/E10, no substantive change) left it stale, so a fresh receipt for
+  `b540012` was emitted through `review-receipt emit --pr 149 --scope-base
+origin/main` (which derives the affecting-path manifest) and verified:
+  `status: current`, `reason: receipt current at
+b54001225bcd250f72eb6c952634e7f34d9a569c`.
+
 ### Planning evidence
 
 | id     | authority | claim                                                                                                                                           | phase | provenance                                                                            |
