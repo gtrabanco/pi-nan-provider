@@ -174,13 +174,21 @@ issues`; the superseded claims stay quoted as history, which is the intended
 review-verdict@1
 result: REVIEW-PASS
 attempts_used: 1 of 3
-head: 1237b0dade2c8b8e31e886e98734aafe6513cb02
+head: b54001225bcd250f72eb6c952634e7f34d9a569c
 base: 1ae19d0
 material: 0
 report_notes: 1 (N1 — superseded pre-spec claims quoted as history; intended record shape)
 budget: relay final-review (3 total)
-receipt: pending at the PR head (posted after push, this commit is the reviewed head)
+receipt: current at b54001225bcd250f72eb6c952634e7f34d9a569c · pr https://github.com/gtrabanco/pi-nan-provider/pull/149
 ```
+
+- **R2** — 2027-01-02, the receipt boundary at the PR head: the first receipt
+  named `7780b60`; the follow-up commit `b540012` (evidence rows renumbered
+  E9/E10, no substantive change) left it stale, so a fresh receipt for
+  `b540012` was emitted through `review-receipt emit --pr 149 --scope-base
+origin/main` (which derives the affecting-path manifest) and verified:
+  `status: current`, `reason: receipt current at
+b54001225bcd250f72eb6c952634e7f34d9a569c`.
 
 ### Planning evidence
 
@@ -302,9 +310,10 @@ relay-next: create .agentic-workflow/relays/148-pi-provider-core-1-12-3/ (charte
 
 Complete. P1 and P2 are landed: the adoption checklist recorded the 1.12.3 wave
 at its measured floor (13 live canonical names, pin stays 1.12.2, no `src/`
-line moved), #147 closed as the byte-identical duplicate, #148 carries the
+line moved), #147 closed as the byte-identical duplicate, #148 closed with the
 wave's measured verdict, the unit doc is the PR's verification record and the
-receipt is current at the PR head. PR awaits the human merge.
+receipt is current at the PR head `b540012` (PR #149, `Closes #148`) — the PR
+awaits the human merge.
 
 ## References
 
